@@ -28,6 +28,10 @@ export type BuildingFieldStyle =
   | "other";
 
 export interface Building {
+  communityIndex?: number;
+  workspaces?: {person:Building;start:number;end:number}[];
+  communityName?: string;
+  communityMembers?: Building[];
   id: string;
   city: CityId;
   username: string;

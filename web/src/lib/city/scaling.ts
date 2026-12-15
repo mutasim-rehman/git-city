@@ -34,7 +34,7 @@ function scaleLog(
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
-export function mapCsvToBuildings(city: CityId, rows: CsvUser[]): Building[] {
+export function mapCsvToBuildings(city: CityId, rows: CsvUser[], includeAll = false): Building[] {
   if (rows.length === 0) return [];
 
   const parsed = rows
@@ -45,7 +45,7 @@ export function mapCsvToBuildings(city: CityId, rows: CsvUser[]): Building[] {
       const commits    = Number.isFinite(rawCommits) ? rawCommits : 0;
       return { row, repos, commits };
     })
-    .filter((e) => e.repos > 5 && e.commits > 10);
+    .filter((e) => Boolean(e.row.Username) && (includeAll || (e.repos > 5 && e.commits > 10)));
 
   if (parsed.length === 0) return [];
 
@@ -55,7 +55,7 @@ export function mapCsvToBuildings(city: CityId, rows: CsvUser[]): Building[] {
       b.repos - a.repos,
   );
 
-  const capped = parsed.slice(0, MAX_USERS_PER_CITY);
+  const capped = includeAll ? parsed : parsed.slice(0, MAX_USERS_PER_CITY);
 
   const commitsValues = capped.map((p) => p.commits);
   const minCommits    = Math.min(...commitsValues, 0);
@@ -90,7 +90,7 @@ export function mapCsvToBuildings(city: CityId, rows: CsvUser[]): Building[] {
     const { style: fieldStyle } = normalizeBuildingField(rawField);
 
     return {
-      id: `${city}-${index}-${row.Username}`,
+      id: includeAll ? `${city}-${row.Username.toLowerCase()}` : `${city}-${index}-${row.Username}`,
       city,
       username: row.Username,
       profileUrl: row["Profile URL"],
