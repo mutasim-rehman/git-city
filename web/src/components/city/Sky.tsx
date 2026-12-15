@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect,useMemo,useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { seededRng } from "@/components/city/utils/seededRng";
 
 // ─── Sky Dome ─────────────────────────────────────────────────────────────────
 
-export function SkyDome({ stops }: { stops: [number, string][] }) {
+export function SkyDome({ stops, radius=3800 }: { stops: [number, string][]; radius?:number }) {
+  const dome=useRef<THREE.Mesh>(null);
+  useFrame(({camera})=>{dome.current?.position.copy(camera.position)});
   const material = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 4;
@@ -23,12 +26,14 @@ export function SkyDome({ stops }: { stops: [number, string][] }) {
       side: THREE.BackSide,
       fog: false,
       depthWrite: false,
+      depthTest: false,
     });
   }, [stops]);
 
+  useEffect(()=>()=>{material.map?.dispose();material.dispose()},[material]);
   return (
-    <mesh material={material} renderOrder={-1}>
-      <sphereGeometry args={[3800, 32, 48]} />
+    <mesh ref={dome} material={material} renderOrder={-1000} frustumCulled={false}>
+      <sphereGeometry args={[radius, 32, 48]} />
     </mesh>
   );
 }

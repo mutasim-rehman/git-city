@@ -572,7 +572,8 @@ export function CentralPark({ park }: { park: LayoutRect }) {
   const { sakuraTreesByStyle, deciduousTreesByStyle } = useMemo(() => {
     const sakura: { x: number; z: number; scale: number }[][] = [[], [], [], []];
     const deciduous: { x: number; z: number; scale: number }[][] = [[], [], [], []];
-    const STEP = 11;
+    // Large rosters stretch the park to kilometres. Bound canopy instances by area.
+    const STEP = Math.max(11, Math.sqrt(w*d/9000));
 
     const minX = -w / 2 + 8;
     const maxX = w / 2 - 8;
@@ -638,7 +639,8 @@ export function CentralPark({ park }: { park: LayoutRect }) {
   const { grassPlacements, flowerPlacements } = useMemo(() => {
     const grass: { x: number; z: number; scale: number; rotY: number }[] = [];
     const flowers: { x: number; z: number; scale: number; rotY: number }[][] = [[], [], [], []];
-    const STEP = 2.4;
+    // Individual grass and flower meshes are only useful at ground level.
+    const STEP = Math.max(2.4, Math.sqrt(w*d/65000));
 
     const minX = -w / 2 + 5;
     const maxX = w / 2 - 5;

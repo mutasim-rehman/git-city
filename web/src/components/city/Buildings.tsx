@@ -96,10 +96,11 @@ const fragmentShader = /* glsl */ `
 
 interface InstancedBuildingsProps {
   buildings: PositionedBuilding[];
-  atlasTexture: THREE.CanvasTexture;
+  atlasTexture: THREE.CanvasTexture | null;
   colors: BuildingColors;
   pulseBuildingId?: string | null;
   onHover?: (building: PositionedBuilding | null) => void;
+  onSelect?: (building: PositionedBuilding) => void;
   meshRef?: RefObject<THREE.InstancedMesh | null>;
 }
 
@@ -115,6 +116,7 @@ export const InstancedBuildings = memo(function InstancedBuildings({
   colors,
   pulseBuildingId = null,
   onHover,
+  onSelect,
   meshRef: externalMeshRef,
 }: InstancedBuildingsProps) {
   const internalMeshRef = useRef<THREE.InstancedMesh | null>(null);
@@ -279,6 +281,9 @@ export const InstancedBuildings = memo(function InstancedBuildings({
       frustumCulled
       castShadow={false}
       receiveShadow={false}
+      onClick={(e) => {
+        if (e.delta < 5 && e.instanceId !== undefined && buildings[e.instanceId]) onSelect?.(buildings[e.instanceId]);
+      }}
       onPointerMove={(e) => {
         e.stopPropagation();
         if (typeof e.instanceId === "number" && buildings[e.instanceId]) {
@@ -295,8 +300,7 @@ export const InstancedBuildings = memo(function InstancedBuildings({
   );
 });
 
-function createBuildingSignTexture(username: string) {
-  const label = username.startsWith("@") ? username : `@${username}`;
+function createBuildingSignTexture(label: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 320;
@@ -355,7 +359,7 @@ export function BuildingSignBoards({
 
   const signData = useMemo(() => {
     return taggedBuildings.map((b) => {
-      const texture = createBuildingSignTexture(b.username);
+      const texture = createBuildingSignTexture(b.communityName ?? `@${b.username.replace(/^@/, "")}`);
 
       // "Banner size" is the in-world sign plate + housing.
       // Halve the original proportions.

@@ -12,14 +12,17 @@ export function SectorCityTerrain({
   layout,
   sidewalkColor,
   markingColor,
+  wide=false,
 }: {
   layout: CityLayoutResult;
   sidewalkColor: string;
   markingColor: string;
+  wide?: boolean;
 }) {
   return (
     <>
       <InstancedForestTrees
+        wide={wide}
         forest={layout.forest}
         roads={layout.roads}
         cityBounds={layout.cityBounds}
@@ -35,7 +38,7 @@ export function SectorCityTerrain({
       <MedianTrees belts={layout.greenBelts} roads={layout.roads} />
       <MedianGrass belts={layout.greenBelts} roads={layout.roads} />
       <MedianFlowers belts={layout.greenBelts} roads={layout.roads} />
-      <SectorGreenSpaces spaces={layout.greenSpaces} roads={layout.roads} />
+      <SectorGreenSpaces wide={wide} spaces={layout.greenSpaces} roads={layout.roads} />
     </>
   );
 }

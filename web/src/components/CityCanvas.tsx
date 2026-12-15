@@ -1,7 +1,9 @@
 "use client";
 
+import { Festival, FestivalSky, DuskReflections } from "./city/Festival";
+import { FlightScene, FlightHUD, session } from "./city/Skyline";
+import { makeCourse } from "@/game/skyline";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { CityId, CityTheme, PositionedBuilding } from "@/lib/types";
@@ -11,6 +13,7 @@ import {
   BuildingSignBoards,
   PulseTargetBuilding,
 } from "@/components/city/Buildings";
+import dynamic from "next/dynamic";
 import { FieldBuildingProps } from "@/components/city/FieldBuildingProps";
 import { fieldDisplayLabel, fieldEmoji } from "@/lib/city/buildingFieldStyles";
 import type { CityLayoutResult, LayoutRect } from "@/lib/city/layout";
@@ -40,6 +43,8 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { OrbitCityCamera } from "@/components/city/CameraView";
 import { StreetView, type NetPlayerState } from "@/components/city/StreetView";
 import { supabase } from "@/lib/supabaseClient";
+import { CityDiscoveries, PhotoCamera } from "./city/WorldExtras";
+import { FacadeWorkspaces, WorkspaceCamera, useWorkspace } from "./city/WorldWorkspace";
 import { DeferredMount } from "@/components/DeferredMount";
 import { gameAnalytics } from "@/lib/analytics/tracker";
 import { useGameAnalytics } from "@/lib/analytics/useGameAnalytics";
@@ -226,46 +231,43 @@ function CityAmbientAudio() {
 
 function StreetTargetTracker({
   enabled,
-  meshRef,
   buildings,
   onChange,
 }: {
   enabled: boolean;
-  meshRef: RefObject<THREE.InstancedMesh | null>;
   buildings: PositionedBuilding[];
   onChange: (b: PositionedBuilding | null) => void;
 }) {
   const { camera } = useThree();
-  const raycasterRef = useRef(new THREE.Raycaster());
-  const dirRef = useRef(new THREE.Vector3());
-  const lastIdRef = useRef<number | null>(null);
-
-  useFrame(() => {
-    if (!enabled || !meshRef.current) return;
-    const raycaster = raycasterRef.current;
-    const dir = dirRef.current.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-    raycaster.set(camera.position, dir);
-    const intersections = raycaster.intersectObject(meshRef.current, false);
-    if (intersections.length === 0) {
-      if (lastIdRef.current !== null) {
-        lastIdRef.current = null;
-        onChange(null);
+  const ray=useMemo(()=>new THREE.Ray(),[]);
+  const box=useMemo(()=>new THREE.Box3(),[]);
+  const hit=useMemo(()=>new THREE.Vector3(),[]);
+  const last=useRef<PositionedBuilding|null>(null);
+  const grid=useMemo(()=>{
+    const cells=new Map<string,PositionedBuilding[]>();
+    for(const b of buildings){
+      const key=Math.floor(b.x/128)+":"+Math.floor(b.z/128);
+      const list=cells.get(key)??[];list.push(b);cells.set(key,list);
+    }
+    return cells;
+  },[buildings]);
+  useFrame(()=>{
+    if(!enabled)return;
+    ray.origin.copy(camera.position);
+    camera.getWorldDirection(ray.direction);
+    const cx=Math.floor(camera.position.x/128),cz=Math.floor(camera.position.z/128);
+    let nearest:PositionedBuilding|null=null,best=145**2;
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+      for(const b of grid.get((cx+dx)+":"+(cz+dz))??[]){
+        box.min.set(b.x-b.width/2,0,b.z-b.depth/2);
+        box.max.set(b.x+b.width/2,b.height,b.z+b.depth/2);
+        if(ray.intersectBox(box,hit)){
+          const distance=hit.distanceToSquared(ray.origin);
+          if(distance<best){nearest=b;best=distance}
+        }
       }
-      return;
     }
-    const hit = intersections[0];
-    const instanceId = typeof hit.instanceId === "number" ? hit.instanceId : null;
-    if (instanceId === null || !buildings[instanceId]) {
-      if (lastIdRef.current !== null) {
-        lastIdRef.current = null;
-        onChange(null);
-      }
-      return;
-    }
-    if (lastIdRef.current !== instanceId) {
-      lastIdRef.current = instanceId;
-      onChange(buildings[instanceId]);
-    }
+    if(nearest!==last.current){last.current=nearest;onChange(nearest)}
   });
 
   return null;
@@ -279,6 +281,7 @@ interface CityCanvasProps {
   layoutResult: CityLayoutResult;
   playerName: string;
   focusUsername?: string | null;
+  destinationUsername?: string | null;
   carVariant?: CarVariant;
   startInStreetMode?: boolean;
   /** When true, canvas fills the viewport (for fullscreen gameplay) */
@@ -375,12 +378,15 @@ const BIOME_ENV_THEMES = {
   },
 };
 
+const WorldBuildings = dynamic(() => import("./city/WorldBuildings"), {ssr:false});
+
 export function CityCanvas({
   city,
   buildings,
   layoutResult,
   playerName,
   focusUsername,
+  destinationUsername,
   carVariant = DEFAULT_CAR_VARIANT,
   startInStreetMode = false,
   fullHeight = false,
@@ -412,7 +418,9 @@ export function CityCanvas({
     };
   }, [geoGenSettings.theme]);
 
-  const atlasTexture = useMemo(() => createWindowAtlas(theme.building), [theme.building]);
+  const legacy = !buildings[0]?.workspaces;
+  // The connected city uses analytic facade windows and only needs box picking in orbit.
+  const atlasTexture = useMemo(() => legacy?createWindowAtlas(theme.building):null, [legacy,theme.building]);
 
   const parkCenter = useMemo((): [number, number, number] => {
     const p = layoutResult.park;
@@ -422,14 +430,23 @@ export function CityCanvas({
   const defaultSpawn = useMemo(() => {
     const cx = (layoutResult.cityBounds.minX + layoutResult.cityBounds.maxX) / 2;
     const cz = (layoutResult.cityBounds.minZ + layoutResult.cityBounds.maxZ) / 2;
+    if(!legacy){
+      const park=layoutResult.park;
+      return {x:park.maxX+12,z:(park.minZ+park.maxZ)/2};
+    }
     return { x: cx, z: cz + 80 };
-  }, [layoutResult.cityBounds]);
+  }, [layoutResult.cityBounds,layoutResult.park,buildings,legacy]);
+
+  const addresses = useMemo(() => buildings.flatMap(b => b.communityMembers?.map(m => ({
+    ...b, username:m.username, profileUrl:m.profileUrl, githubId:m.githubId,
+    field:m.field,fieldStyle:m.fieldStyle,publicRepos:m.publicRepos,lifetimeCommits:m.lifetimeCommits
+  })) ?? [b]), [buildings]);
 
   const focusBuilding = useMemo(() => {
     if (!focusUsername) return null;
     const needle = focusUsername.trim().toLowerCase();
-    return buildings.find(b => b.username?.toLowerCase() === needle) ?? null;
-  }, [focusUsername, buildings]);
+    return addresses.find(b => b.username?.toLowerCase() === needle) ?? null;
+  }, [focusUsername, addresses]);
 
   const focusPosition: [number, number, number] | null = focusBuilding
     ? [focusBuilding.x, focusBuilding.height + 40, focusBuilding.z]
@@ -461,7 +478,36 @@ export function CityCanvas({
   });
   const [uiPose, setUiPose] = useState<{ x: number; z: number; yaw: number; speed: number } | null>(null);
   const [navQuery, setNavQuery] = useState("");
-  const [navTarget, setNavTarget] = useState<PositionedBuilding | null>(null);
+  const [navTarget, setNavTarget] = useState<PositionedBuilding | null>(() => addresses.find(b => b.username.toLowerCase() === destinationUsername?.toLowerCase()) ?? null);
+  const [flight,setFlight]=useState<ReturnType<typeof session>|null>(null);
+  const [navigation,setNavigation]=useState(legacy||!!destinationUsername);
+  const [night,setNight]=useState(false);
+  const [photo,setPhoto]=useState(false);
+  const [photoFov,setPhotoFov]=useState(55);
+  const [tour,setTour]=useState(false);
+  const [capture,setCapture]=useState(0);
+  const [inspection,setInspection]=useState<PositionedBuilding|null>(null);
+  const [level,setLevel]=useState<number|null>(null);
+  const [project,setProject]=useState<number|null>(null);
+  const [showLinks,setShowLinks]=useState(false);
+  const workspace=inspection?.workspaces?.find(w=>level!==null&&w.start<=level&&w.end>=level);
+  const sheet=useWorkspace(city,workspace?.person.username);
+  const repo=project===null?null:sheet?.value.projects[project];
+  const peers=useMemo(()=>{
+    if(!showLinks||!sheet)return [];
+    const names=new Set(sheet.value.links.map(link=>link[0]));
+    return buildings.filter(b=>b.id!==inspection?.id&&b.workspaces?.some(w=>names.has(w.person.username.toLowerCase())));
+  },[showLinks,sheet,buildings,inspection?.id]);
+  const inspect = useCallback((building:PositionedBuilding) => {
+    setLevel(null);setProject(null);setInspection(building);
+  },[]);
+  const selectLevel = (next:number) => {setLevel(next);setProject(null)};
+  useEffect(()=>{
+    if(!inspection)return;
+    const dismiss=(e:KeyboardEvent)=>{if(e.key==="Escape")setInspection(null)};
+    addEventListener("keydown",dismiss);
+    return ()=>removeEventListener("keydown",dismiss);
+  },[inspection]);
   const [navRoute, setNavRoute] = useState<RoadNodeId[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const arrivalLatchRef = useRef<string | null>(null);
@@ -475,7 +521,7 @@ export function CityCanvas({
   const suggestions = useMemo(() => {
     const query = navQuery.trim().replace(/^@/, "").toLowerCase();
     if (!query) return [];
-    return buildings
+    return addresses
       .filter((b) => b.username.toLowerCase().includes(query))
       .sort((a, b) => {
         const aStart = a.username.toLowerCase().startsWith(query);
@@ -485,7 +531,7 @@ export function CityCanvas({
         return a.username.localeCompare(b.username);
       })
       .slice(0, 5);
-  }, [buildings, navQuery]);
+  }, [addresses, navQuery]);
 
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [rating, setRating] = useState(0);
@@ -495,7 +541,7 @@ export function CityCanvas({
   const hasPromptedReview = useRef(false);
 
   useEffect(() => {
-    if (!cityActive) return;
+    if (!cityActive || !legacy) return;
 
     const handleMouseLeave = (e: MouseEvent) => {
       if (e.clientY < 15 && !hasPromptedReview.current) {
@@ -523,7 +569,7 @@ export function CityCanvas({
       window.clearTimeout(exitIntentTimer);
       document.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [cityActive]);
+  }, [cityActive,legacy]);
 
   const submitReview = async () => {
     if (rating === 0) return;
@@ -564,7 +610,8 @@ export function CityCanvas({
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea") return;
 
-      if ((e.key === "z" || e.key === "Z") && isPlayerInFrontOfBuilding && streetFocused) {
+      if (!flight && (e.key === "z" || e.key === "Z") && isPlayerInFrontOfBuilding && streetFocused && !inspection) {
+        if(streetFocused.workspaces){inspect(streetFocused);return;}
         setStatsBuilding(streetFocused);
         setShowStatsBox(true);
         setStatsOpenToken((t) => t + 1);
@@ -573,10 +620,10 @@ export function CityCanvas({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isPlayerInFrontOfBuilding, streetFocused]);
+  }, [flight, isPlayerInFrontOfBuilding, streetFocused, inspect, inspection]);
 
   useEffect(() => {
-    if (!showStatsBox) return;
+    if (!showStatsBox || statsBuilding?.communityMembers) return;
 
     const timer = window.setTimeout(() => {
       setShowStatsBox(false);
@@ -584,7 +631,7 @@ export function CityCanvas({
     }, 3000);
 
     return () => window.clearTimeout(timer);
-  }, [showStatsBox, statsOpenToken]);
+  }, [showStatsBox, statsOpenToken, statsBuilding]);
 
   type QualityLevel = "low" | "medium" | "high";
   const [quality, setQuality] = useState<QualityLevel>(() => {
@@ -879,7 +926,7 @@ export function CityCanvas({
   const destinationXZ = useMemo(() => (navTarget ? { x: navTarget.x, z: navTarget.z } : null), [navTarget]);
   const pulseBuildingId = navTarget?.id ?? focusBuilding?.id ?? null;
   const pulseBuilding = navTarget ?? focusBuilding ?? null;
-  const signTagBuildingId = navTarget?.id ?? null;
+  const signTagBuildingId = !inspection ? navTarget?.id ?? null : null;
   const signTargetBuildings = useMemo(() => {
     if (!signTagBuildingId) return [];
     return buildings.filter((b) => b.id === signTagBuildingId);
@@ -948,18 +995,20 @@ export function CityCanvas({
   }, [navMetrics, navRoute, roadGraph, uiPose]);
 
   const computeRouteTo = useCallback((target: PositionedBuilding) => {
+    setNavigation(true);
     const start = nearestRoadNode(roadGraph, playerPoseRef.current.x, playerPoseRef.current.z);
     const goal = nearestRoadNode(roadGraph, target.x, target.z);
     const path = aStar(roadGraph, start, goal);
     gameAnalytics.trackAction("route_started");
     setNavTarget(target);
     setNavRoute(path);
+    setShowSuggestions(false);
   }, [roadGraph]);
 
   const runNavSearch = useCallback(() => {
     const needle = navQuery.trim().replace(/^@/, "").toLowerCase();
     if (!needle) return;
-    const target = buildings.find((b) => b.username.toLowerCase() === needle);
+    const target = addresses.find((b) => b.username.toLowerCase() === needle);
     gameAnalytics.trackSearch(needle, target ? 1 : 0, !!target);
 
     searchInputRef.current?.blur();
@@ -970,7 +1019,7 @@ export function CityCanvas({
       setToast(`No user found: @${needle}`);
       window.setTimeout(() => setToast(null), 1800);
     }
-  }, [buildings, computeRouteTo, navQuery]);
+  }, [addresses, computeRouteTo, navQuery]);
 
   useEffect(() => {
     if (!streetMode || !navTarget) return;
@@ -1008,23 +1057,48 @@ export function CityCanvas({
     return [moonX, moonY, moonZ];
   }, [cityExtent]);
 
+  const [exploring,setExploring]=useState(false);
+  const canLaunch=!legacy&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
+  const launch=useCallback((target?:PositionedBuilding)=>{
+    if(document.pointerLockElement)document.exitPointerLock();
+    setFlight(session(makeCourse(layoutResult.park,buildings,Math.floor(Date.now()/86400000),target)));
+  },[layoutResult.park,buildings]);
+  const retryFlight=useCallback(()=>{if(flight)setFlight(session(flight.course))},[flight]);
+  const land=useCallback(()=>setFlight(null),[]);
+  useEffect(()=>()=>{
+    if(flight?.audio)void flight.audio.close();
+  },[flight]);
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!canLaunch||flight||
+         (e.target as HTMLElement)?.closest("input,textarea,select"))return;
+      if(e.code==="KeyF")launch();
+      if(e.code==="KeyM")setNavigation(v=>!v);
+    };
+    window.addEventListener("keydown",key);
+    return ()=>window.removeEventListener("keydown",key);
+  },[canLaunch,flight,launch]);
+  const skyStops:[number,string][]=night?[[0,"#060c20"],[.72,"#111f41"],[1,"#2e405b"]]:theme.sky;
+  const extent=Math.max(layoutResult.cityBounds.maxX-layoutResult.cityBounds.minX,layoutResult.cityBounds.maxZ-layoutResult.cityBounds.minZ);
+  const nearby=streetMode&&uiPose?streetFocused&&isPlayerInFrontOfBuilding?streetFocused:
+    buildings.find(b=>b.id===navTarget?.id&&Math.hypot(b.x-uiPose.x,b.z-uiPose.z)<65):hovered;
   return (
     <div
       className={`relative w-full overflow-hidden border border-emerald-950 bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "min-h-0 flex-1 rounded-none" : "h-[560px] rounded-3xl"}`}
     >
       <CityAmbientAudio />
       <Canvas
-        shadows
-        camera={{ position: [800, 700, 1000], fov: 55, near: 8, far: qualityConfig.cameraFar }}
+        dpr={quality==="low"?1:[1,1.5]} gl={{antialias:quality==="high"}} shadows={quality!=="low"}
+        camera={{ position: [800, 700, 1000], fov: 55, near: .3, far: Math.max(extent * 2.8,qualityConfig.cameraFar) }}
       >
-        <color attach="background" args={["#020c1b"]} />
-        <fog attach="fog" args={[theme.fogColor, theme.fogNear, theme.fogFar]} />
+        <color attach="background" args={[night?"#060c20":"#6e9ebe"]} />
+        <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:"#ffc6a8", streetMode?(legacy?theme.fogNear:125):extent*.92, streetMode?(legacy?theme.fogFar:990):extent*3.8]} />
 
         {/* Lights */}
-        <ambientLight intensity={theme.ambientIntensity * 1.1} color={theme.ambientColor} />
+        <ambientLight intensity={theme.ambientIntensity * (night?.44:1.1)} color={theme.ambientColor} />
         <directionalLight
           position={theme.sunPos}
-          intensity={theme.sunIntensity * 2.4}
+          intensity={theme.sunIntensity * (night?.13:2.0)}
           color={theme.sunColor}
           castShadow
           shadow-mapSize-width={qualityConfig.shadowMapSize}
@@ -1036,12 +1110,14 @@ export function CityCanvas({
           shadow-camera-top={1800}
           shadow-camera-bottom={-1800}
         />
-        <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * 1.8} color={theme.fillColor} />
-        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * 2.8]} />
+        <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.40:1.3)} color={theme.fillColor} />
+        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.68:2.4)]} />
 
         {/* Sky & atmosphere */}
-        <SkyDome stops={theme.sky} />
-        <Stars />
+        {night||legacy?<SkyDome stops={skyStops} radius={extent*1.6} />:<FestivalSky radius={extent*1.6}/>}
+        {!legacy&&!night&&<DuskReflections/>}{!legacy&&<Festival park={layoutResult.park}/>}
+        {flight&&<FlightScene flight={flight}/>}
+        {night&&<Stars />}
 
         {/* Moon-only lighting: camera must see MOON_LIGHT_LAYER; beam runs from city center toward moon
         <EnableMoonLayerOnCamera layer={MOON_LIGHT_LAYER} />
@@ -1051,15 +1127,16 @@ export function CityCanvas({
         <Moon position={moonPosition} />
         */}
 
-        <SunDisc position={theme.sunPos as [number, number, number]} />
+        {night?<Moon position={moonPosition}/>:legacy&&<SunDisc position={theme.sunPos as [number, number, number]} />}
 
         {/* Ground */}
-        <GroundPlane color={theme.groundColor} />
+        <GroundPlane color={theme.groundColor} extent={extent*6} />
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
 
         <SectorCityTerrain
           layout={layoutResult}
+          wide={!legacy}
           sidewalkColor={theme.sidewalkColor}
           markingColor={theme.roadMarkingColor}
         />
@@ -1067,16 +1144,18 @@ export function CityCanvas({
 
 
         {/* Buildings */}
-        <InstancedBuildings
+        {(legacy||!streetMode)&&<InstancedBuildings
           buildings={buildings}
           atlasTexture={atlasTexture}
           colors={theme.building}
           pulseBuildingId={pulseBuildingId}
           onHover={setHovered}
+          onSelect={b=>{if(!streetMode && b.workspaces && !inspection)inspect(b)}}
           meshRef={instancedRef}
-        />
-        <FieldBuildingProps buildings={buildings} />
-        <PulseTargetBuilding building={pulseBuilding} />
+        />}
+        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} street={streetMode&&!inspection} detailAt={inspection??(streetMode?uiPose:null)}/>}
+        {!flight&&!legacy&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
+        <PulseTargetBuilding building={inspection?null:pulseBuilding} />
         <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />
 
         {/* Scenery — deferred so roads/buildings/player car appear first */}
@@ -1090,17 +1169,18 @@ export function CityCanvas({
             hScale={geoGenSettings.hScale}
             seedOffset={geoGenSettings.seedOffset}
           />
-          <Clouds extent={cityExtent} />
+          {(legacy||night)&&<Clouds extent={cityExtent} />}
         </DeferredMount>
 
-        {!streetMode && (
-          <OrbitCityCamera focusPosition={focusPosition} controlsRef={controlsRef} />
+        {!streetMode && !inspection && !exploring && (
+          <OrbitCityCamera focusPosition={focusPosition} controlsRef={controlsRef} overviewExtent={legacy?undefined:extent} tour={photo&&tour} />
         )}
 
-        {streetMode && (
+        {(streetMode || !legacy) && (
           <>
             <StreetView
               onExit={() => setStreetMode(false)}
+              inspecting={!!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
               carVariant={carVariant}
               onVehiclePose={(pose) => {
@@ -1128,20 +1208,64 @@ export function CityCanvas({
               viewRadius={qualityConfig.npcViewRadius}
               moonPosition={moonPosition}
               remotePlayers={otherPlayers}
-              localPlayerName={playerName}
+              localPlayerName={legacy?playerName:""}
               localPlayerColor={localPlayerColor}
             />
             <StreetTargetTracker
-              enabled={streetMode}
-              meshRef={instancedRef}
+              enabled={!flight && streetMode && !inspection}
               buildings={buildings}
               onChange={setStreetFocused}
             />
           </>
         )}
 
+        {inspection&&<>
+          <WorkspaceCamera building={inspection} level={level} project={project} projectCount={sheet?.value.projects.length??0}/>
+          <FacadeWorkspaces building={inspection} level={level} projects={sheet?.value.projects??[]} selected={project} onFloor={selectLevel} onProject={setProject} peers={peers}/>
+        </>}
+        {photo&&<PhotoCamera fov={photoFov} capture={capture}/>}
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
+
+      {flight?<FlightHUD flight={flight} retry={retryFlight} exit={land} open={()=>{land();inspect(flight.course.target)}}/>:<>
+      {canLaunch&&<button className="launch" onClick={()=>launch()}>
+        <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
+         <path fill="#ff4262" d="M22 1 44 18 22 40 0 18Z"/><path fill="#ffb73a" d="M22 1V40L0 18Z"/>
+         <path fill="#fff1bd" d="M0 18Q22 8 44 18Q22 14 0 18M22 39 12 45 28 48 15 57 33 47 18 44Z"/>
+        </svg>
+        <small>Basant　/　Daily flight</small><strong>Fly a kite <kbd>F</kbd></strong>
+      </button>}
+      {!legacy&&!exploring&&<div className="absolute right-3 top-3 z-40 flex max-w-[95%] flex-wrap justify-end gap-1 text-xs">
+        {!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
+        <button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setNight(v=>!v)}>{night?"Daytime":"Nighttime"}</button>
+        {!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(v=>!v);setStreetMode(false)}}>{photo?"Exit photo mode":"Photo mode"}</button>}
+        {photo&&<><label className="rounded bg-slate-950/90 px-3 py-2">Lens <input aria-label="Field of view" type="range" min="30" max="78" value={photoFov} onChange={e=>setPhotoFov(Number(e.target.value))}/></label>
+          <button className="rounded bg-slate-950/90 px-3 py-2" aria-pressed={tour} onClick={()=>setTour(v=>!v)}>{tour?"Stop orbit":"Orbit tour"}</button>
+          <button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setCapture(v=>v+1)}>Save image</button></>}
+      </div>}
+      {!legacy&&!inspection&&nearby?.workspaces&&!photo&&<button className="absolute bottom-24 left-1/2 z-40 -translate-x-1/2 rounded bg-slate-950/95 px-4 py-2 text-sm" onClick={()=>inspect(nearby)}>Inspect {nearby.communityName}</button>}
+      {inspection&&<section aria-label="Building directory" className="absolute right-3 top-16 z-40 max-h-[80%] w-[min(21rem,46vw)] overflow-auto rounded-lg border border-slate-600 bg-slate-950/95 p-4 text-slate-100">
+        <button className="mb-3 underline" onClick={()=>setInspection(null)}>Back to {streetMode?"driving":"city view"}</button>
+        <h2 className="text-lg font-semibold">{inspection.communityName}</h2>
+        <p className="text-xs text-slate-300">{inspection.workspaces?.length} occupants · {inspection.publicRepos.toLocaleString()} public repositories</p>
+        <p className="my-2 text-xs">Select a floor on the facade or in the directory.</p>
+        {inspection.workspaces?.map(w=><button key={w.person.id} className="block w-full border-t border-slate-700 py-1.5 text-left text-sm" aria-pressed={workspace===w} onClick={()=>selectLevel(w.start)}>F{w.start}{w.end!==w.start?`–${w.end}`:""} · @{w.person.username}</button>)}
+        {workspace&&<div className="mt-3 border-t border-slate-700 pt-2">
+          <h3 className="mb-2 font-semibold">Projects on floor {level}</h3>
+          <p className="text-xs">{!sheet?"Loading project records…":sheet.error?"Project records could not be loaded.":sheet.value.projects.length?"Open a lit window to inspect its repository.":"Repository details are unavailable for this developer."}</p>
+          {sheet?.value.projects.map((p,i)=><button key={p.name} className="block py-1 text-left text-xs underline" onClick={()=>setProject(i)}>{i+1}. {p.name}</button>)}
+          {repo&&<article className="mt-3 rounded bg-slate-800 p-3 text-sm">
+            <h4 className="font-semibold">{repo.name}</h4><p className="mt-1">{repo.description||"Description unavailable."}</p>
+            <p className="my-2 text-xs">{repo.language||"Language unavailable"} · {repo.stars??"—"} stars · {repo.forks??"—"} forks {repo.updated_at?` · Updated ${repo.updated_at.slice(0,10)}`:""}</p>
+            {!!repo.topics?.length&&<p className="my-2 text-xs">{repo.topics.join(" · ")}</p>}
+            <a className="text-amber-200 underline" href={`https://github.com/${encodeURIComponent(workspace.person.username)}/${encodeURIComponent(repo.name)}`} rel="noreferrer" target="_blank">Open GitHub repository ↗</a>
+          </article>}
+          {!!sheet?.value.links.length&&<details className="mt-4"><summary>Project similarities</summary>
+            <button className="my-2 text-xs underline" aria-pressed={showLinks} onClick={()=>setShowLinks(v=>!v)}>{showLinks?"Hide links":"Show links in city"}</button>
+            {sheet.value.links.map(([peer,own,other,topics])=><p key={peer} className="mb-2 text-xs">@{peer} · {own} ↔ {other} · {topics.join(", ")}</p>)}
+          </details>}
+        </div>}
+      </section>}
 
       {showPerf && perfSample && (
         <div className="pointer-events-none absolute left-4 top-4 z-40 rounded-xl border border-emerald-400/40 bg-black/80 px-3 py-2 text-[10px] font-mono text-emerald-100 shadow-[0_0_24px_rgba(16,185,129,0.45)] backdrop-blur">
@@ -1179,7 +1303,7 @@ export function CityCanvas({
                   return (
                     <>
                       <p className="font-semibold text-emerald-100 truncate">
-                        {active.username}
+                        {active.communityName ?? active.username}
                       </p>
                       <p className="mt-0.5 text-[10px] tracking-[0.12em] text-emerald-200/85 truncate">
                         {fieldEmoji(active.fieldStyle)}{" "}
@@ -1198,7 +1322,7 @@ export function CityCanvas({
                       {`${city.toUpperCase()} · Git City`}
                     </p>
                     <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-emerald-300/70">
-                      {`${buildings.length.toLocaleString()} developers rendered as towers`}
+                      {`${addresses.length.toLocaleString()} developers · ${buildings.length.toLocaleString()} buildings`}
                     </p>
                   </>
                 );
@@ -1211,15 +1335,15 @@ export function CityCanvas({
                 onClick={() => setShowReviewModal(true)}
                 className="rounded-xl border border-emerald-900 bg-black px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300/75 hover:border-emerald-700 hover:text-emerald-100 transition"
               >
-                ⭐ Review
+                Review
               </button>
-              <button
+              {legacy&&<button
                 type="button"
                 onClick={() => setStreetMode((prev) => !prev)}
                 className="rounded-xl border border-emerald-800 bg-black px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300 transition hover:border-emerald-600 hover:text-emerald-100"
               >
-                {streetMode ? "✈ Fly" : "🚗 Drive"}
-              </button>
+                {streetMode ? "Aerial" : "Drive"}
+              </button>}
               <button
                 type="button"
                 onClick={() => setShowGeoGen((prev) => !prev)}
@@ -1280,7 +1404,7 @@ export function CityCanvas({
       )}
 
       {/* Navigation + minimap (street mode) */}
-      {streetMode && (
+      {streetMode && !inspection && !exploring && (
         <div className="absolute bottom-4 left-4 z-30 flex flex-col-reverse items-start gap-3">
           <div className="rounded-3xl border border-emerald-900 bg-black/50 p-2 shadow-[0_0_35px_rgba(6,78,59,0.25)] backdrop-blur-md">
             <Minimap
@@ -1294,11 +1418,13 @@ export function CityCanvas({
               sectors={layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
               park={layoutResult.park}
               lake={layoutResult.lake}
-              size={200}
+              size={legacy?200:156}
             />
           </div>
 
-          <div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
+          {!legacy&&!navigation&&!navTarget&&<div className="font-mono text-xs text-white drop-shadow-md"><b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s　WASD</div>}
+          {!legacy&&<button className="rounded-lg bg-slate-950/90 px-4 py-2 text-xs" onClick={()=>setNavigation(v=>!v)}>{navigation?"Close":"Find developer"}　M</button>}
+          {navigation&&<div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
               Navigation
             </p>
@@ -1331,7 +1457,7 @@ export function CityCanvas({
                   <div className="absolute left-0 right-0 top-10 z-50 rounded-xl border border-emerald-900 bg-black/95 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.85)] max-h-48 overflow-y-auto">
                     {suggestions.map((b) => (
                       <button
-                        key={b.id}
+                        key={b.username}
                         type="button"
                         onMouseDown={() => {
                           setNavQuery(`@${b.username}`);
@@ -1407,6 +1533,8 @@ export function CityCanvas({
             {navTarget && (
               <div className="mt-2 text-[11px] text-emerald-200/90">
                 Destination: <span className="font-semibold text-emerald-100">@{navTarget.username}</span>
+                {navTarget.workspaces&&<button className="mt-2 block text-amber-200 underline" onClick={()=>launch(navTarget)}>Fly a kite to this rooftop</button>}
+                {navTarget.workspaces&&<button className="underline" onClick={()=>inspect(navTarget)}>View address</button>}
                 {navRoute.length > 0 && (
                   <span className="ml-2 text-sky-300/80">
                     ({navRoute.length - 1} hops)
@@ -1426,7 +1554,7 @@ export function CityCanvas({
               </div>
             )}
 
-          </div>
+          </div>}
         </div>
       )}
 
@@ -1439,7 +1567,7 @@ export function CityCanvas({
       )}
 
       {/* Stats interaction prompt and box */}
-      {isPlayerInFrontOfBuilding && streetFocused && !showStatsBox && (
+      {isPlayerInFrontOfBuilding && streetFocused && legacy && !showStatsBox && (
         <div className="absolute left-1/2 bottom-24 -translate-x-1/2 z-35 animate-bounce pointer-events-none">
           <div className="rounded-xl border border-emerald-400 bg-black/90 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-300 shadow-[0_0_20px_rgba(52,211,153,0.5)]">
             Press <span className="text-white px-1.5 py-0.5 bg-emerald-800 rounded border border-emerald-500">Z</span> to view stats
@@ -1457,7 +1585,7 @@ export function CityCanvas({
               </div>
               <div className="min-w-0">
                 <h3 className="font-bold text-emerald-100 text-sm truncate">
-                  @{statsBuilding.username}
+                  {statsBuilding.communityMembers ? `Community · ${statsBuilding.communityMembers.length} residents` : `@${statsBuilding.username}`}
                 </h3>
                 <p className="text-[10px] text-emerald-400/80 font-mono tracking-wider uppercase">
                   {fieldDisplayLabel(statsBuilding)}
@@ -1499,7 +1627,7 @@ export function CityCanvas({
             </div>
             
             <div className="mt-5 text-center text-[9px] uppercase tracking-widest text-emerald-500/50 font-mono">
-              Auto-closes in 3s
+              {statsBuilding.communityMembers ? <button onClick={() => setShowStatsBox(false)}>Close community directory</button> : "Auto-closes in 3s"}
             </div>
           </div>
         </div>
@@ -1562,6 +1690,7 @@ export function CityCanvas({
           </div>
         </div>
       )}
+      </>}
     </div>
   );
 }

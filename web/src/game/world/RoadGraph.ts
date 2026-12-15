@@ -85,26 +85,39 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     return id;
   };
 
-  for (const seg of layout.roads) {
-    const step =
-      seg.kind === "arterial" ? WAYPOINT_SPACING : WAYPOINT_SPACING * 1.4;
-    const pts = sampleSegment(seg, step);
-    let prevId: RoadNodeId | null = null;
-    for (const p of pts) {
-      const id = ensureNode(p.x, p.z);
-      if (prevId && prevId !== id) {
-        const prev = nodes.get(prevId)!;
-        const cur = nodes.get(id)!;
-        addUndirectedEdge(
-          edges,
-          prevId,
-          id,
-          dist2D(prev.x, prev.z, cur.x, cur.z),
-        );
-      }
-      prevId = id;
+  const points = layout.roads.map(seg => sampleSegment(seg, seg.kind === "arterial" ? WAYPOINT_SPACING : WAYPOINT_SPACING * 1.4));
+  const connectors: [{x:number;z:number},{x:number;z:number}][] = [];
+  const vertical = layout.roads.flatMap((r,i) => Math.abs(r.x1-r.x2)<.1 ? [{r,i}] : []);
+  const horizontal = layout.roads.flatMap((r,i) => Math.abs(r.z1-r.z2)<.1 ? [{r,i}] : []);
+  const clamp = (v:number,a:number,b:number) => Math.max(Math.min(a,b),Math.min(v,Math.max(a,b)));
+  for(const {r:v,i} of vertical){
+    for(const {r:h,i:j} of horizontal){
+      const x=v.x1,z=h.z1;
+      const alongV=clamp(z,v.z1,v.z2),alongH=clamp(x,h.x1,h.x2);
+      if(Math.abs(z-alongV)>(h.kind==="arterial"?h.width/2+.1:.1) ||
+         Math.abs(x-alongH)>(v.kind==="arterial"?v.width/2+.1:.1))continue;
+      const vp={x,z:alongV}, hp={x:alongH,z};
+      points[i].push(vp);
+      points[j].push(hp);
+      if(vp.z!==hp.z||vp.x!==hp.x)connectors.push([vp,hp]);
     }
   }
+  function join(a:RoadNodeId,b:RoadNodeId){
+    if(a===b)return;
+    const from=nodes.get(a)!,to=nodes.get(b)!;
+    addUndirectedEdge(edges,a,b,dist2D(from.x,from.z,to.x,to.z));
+  }
+  for(const [i,seg] of layout.roads.entries()){
+    const dx=seg.x2-seg.x1,dz=seg.z2-seg.z1;
+    points[i].sort((a,b)=>(a.x-b.x)*dx+(a.z-b.z)*dz);
+    let prev:RoadNodeId|undefined;
+    for(const {x,z} of points[i]){
+      const id=ensureNode(x,z);
+      if(prev!==undefined)join(prev,id);
+      prev=id;
+    }
+  }
+  for(const [from,to] of connectors)join(ensureNode(from.x,from.z),ensureNode(to.x,to.z));
 
   return {
     nodes,
@@ -155,10 +168,11 @@ export function snapToDrivingLane(
   graph: RoadGraph,
   x: number,
   z: number,
-): { x: number; z: number } {
+): { x: number; z: number; headingX:number; headingZ:number } {
   let bestX = x;
   let bestZ = z;
   let bestDistSq = Infinity;
+  let headingX=0,headingZ=0;
 
   for (const seg of graph.segments) {
     const hit = closestPointOnSegment(x, z, seg.x1, seg.z1, seg.x2, seg.z2);
@@ -189,8 +203,9 @@ export function snapToDrivingLane(
       bestDistSq = dSq;
       bestX = sx;
       bestZ = sz;
+      headingX=hit.segDx;headingZ=hit.segDz;
     }
   }
 
-  return { x: bestX, z: bestZ };
+  return { x: bestX, z: bestZ, headingX,headingZ };
 }

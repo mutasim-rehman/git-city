@@ -35,10 +35,15 @@ export class NpcTraffic {
   private readonly graph: RoadGraph;
   private readonly maxCars: number;
   private cars: NpcCar[] = [];
+  private readonly nearby: RoadNodeId[];
 
-  constructor(graph: RoadGraph, maxCars = 10) {
+  constructor(graph: RoadGraph, maxCars = 10, spawn?: {x:number;z:number}) {
     this.graph = graph;
     this.maxCars = Math.max(0, Math.min(48, maxCars));
+    this.nearby=spawn?[...graph.nodes.values()].filter(n=>{
+      const d=Math.hypot(n.x-spawn.x,n.z-spawn.z);
+      return d>33&&d<320;
+    }).map(n=>n.id):[];
     this.seedInitialCars();
   }
 
@@ -56,11 +61,12 @@ export class NpcTraffic {
     const count = this.maxCars;
     const nextCars: NpcCar[] = [];
     for (let i = 0; i < count; i++) {
-      const start = this.randomNode(1000 + i * 17);
-      const goal = this.randomNode(2000 + i * 31);
+      const start = this.nearby.length ? this.nearby[Math.floor(i*this.nearby.length/count)] : this.randomNode(1000 + i * 17);
+      const goal = this.nearby.length>1 ? this.nearby[(Math.floor(i*this.nearby.length/count)+Math.ceil(this.nearby.length/2))%this.nearby.length] : this.randomNode(2000 + i * 31);
       const route = aStar(this.graph, start, goal);
       const startPos = nodeWorldPosition(this.graph, start);
-      const yaw = seededRng(i * 41) * Math.PI * 2;
+      const next=nodeWorldPosition(this.graph,route[1]??start);
+      const yaw = Math.atan2(startPos.x-next.x,startPos.z-next.z);
 
       const controller = new VehicleController({
         ...DEFAULT_VEHICLE_TUNING,

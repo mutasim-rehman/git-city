@@ -4,8 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CityId, PositionedBuilding } from "@/lib/types";
 import type { CityLayoutResult } from "@/lib/city/layout";
-import { loadCityData } from "@/lib/data/csvClient";
-import { mapCsvToBuildings } from "@/lib/city/scaling";
+import {loadWorld} from "@/lib/district/world";
 import { computeCityLayout } from "@/lib/city/layout";
 import { loadShowroomAssets, warmShowroomExtras } from "@/lib/loadAssets";
 import { CitySelector } from "@/components/CitySelector";
@@ -65,6 +64,7 @@ function PhaseStatusScreen({
 }
 
 export default function Home() {
+  const [destination, setDestination] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("boot");
   const [selectedCity, setSelectedCity] = useState<CityId>("islamabad");
   const [buildings, setBuildings] = useState<PositionedBuilding[]>([]);
@@ -141,24 +141,19 @@ export default function Home() {
           : Promise.resolve();
 
         // CSV fetch + layout computation (runs concurrently with showroomAssetsPromise)
-        const csvPromise = loadCityData(selectedCity).then((csv) => {
+        const legacy = new URLSearchParams(location.search).get("version") === "2";
+        const csvPromise = loadWorld(selectedCity,legacy).then((lots) => {
           if (canceled) return null;
           setBootMessage("Generating skyline and roads…");
           setBootProgress((prev) => Math.max(prev, 30));
 
-          const mapped = mapCsvToBuildings(selectedCity, csv);
-          const layout = computeCityLayout(mapped);
-
+          const layout = computeCityLayout(lots);
           if (!canceled) {
             setBuildings(layout.buildings);
             setLayoutResult(layout);
-
-            const totalDevs = csv.length;
-            const totalBuildings = layout.buildings.length;
-            const totalCommits = csv.reduce((acc, row) => {
-              const val = Number(row.Lifetime_Commits);
-              return acc + (Number.isFinite(val) ? val : 0);
-            }, 0);
+            const totalDevs = lots.reduce((count,b)=>count+(b.workspaces?.length??1),0);
+            const totalBuildings=layout.buildings.length;
+            const totalCommits=lots.reduce((sum,b)=>sum+b.lifetimeCommits,0);
             setStats({ devs: totalDevs, buildings: totalBuildings, commits: totalCommits });
           }
           return layout;
@@ -221,6 +216,7 @@ export default function Home() {
                 setError("Enter a player name before starting.");
                 return;
               }
+              setDestination(new URLSearchParams(window.location.search).get("destination"));
               setCarVariant(car);
               setSelectedBiome(biome);
               setFade("out");
@@ -296,6 +292,7 @@ export default function Home() {
             initialBiome={selectedBiome}
             startInStreetMode
             fullHeight
+            destinationUsername={selectedCity === "islamabad" ? destination : null}
             cityActive={phase === "play"}
           />
         </div>

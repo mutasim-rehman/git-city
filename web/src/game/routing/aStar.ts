@@ -51,7 +51,10 @@ export function aStar(graph: RoadGraph, start: RoadNodeId, goal: RoadNodeId): Ro
         cameFrom.set(e.to, current);
         gScore.set(e.to, tentative);
         const f = tentative + heuristic(graph, e.to, goal);
-        if (!inOpen.has(e.to)) {
+        if (inOpen.has(e.to)) {
+        const entry=open.find(entry=>entry.id===e.to);
+        if(entry)entry.f=f;
+      }else{
           open.push({ id: e.to, f });
           inOpen.add(e.to);
         }

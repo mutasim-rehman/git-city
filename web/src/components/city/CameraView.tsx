@@ -55,20 +55,33 @@ export function CameraFocus({
 export function OrbitCityCamera({
   focusPosition,
   controlsRef,
+  overviewExtent,
+  tour=false,
 }: {
   focusPosition: [number, number, number] | null;
   controlsRef: RefObject<OrbitControlsImpl | null>;
+  overviewExtent?: number;
+  tour?:boolean;
 }) {
+  useEffect(()=>{
+    const control=controlsRef.current;
+    if(!overviewExtent||!control||focusPosition)return;
+    control.object.position.set(overviewExtent*.72,overviewExtent*.84,overviewExtent*.85);
+    control.target.set(0,0,0);
+    control.update();
+  },[controlsRef,overviewExtent,focusPosition]);
   return (
     <>
       <OrbitControls
         ref={controlsRef}
+        autoRotate={tour}
+        autoRotateSpeed={.5}
         enablePan
         enableZoom
         enableRotate
         maxPolarAngle={Math.PI / 2.1}
-        minDistance={250}
-        maxDistance={3200}
+        minDistance={overviewExtent?12:250}
+        maxDistance={overviewExtent?overviewExtent*1.9:3200}
         enableDamping
         dampingFactor={0.06}
       />

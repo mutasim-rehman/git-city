@@ -669,19 +669,42 @@ export function InstancedForestTreesGroup({
 
 // ─── Instanced Forest Trees ──────────────────────────────────────────────────
 
+function ForestCanopies({trees}:{trees:TreePlacement[]}){
+  const canopy=useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(()=>{
+    const mesh=canopy.current!;
+    const matrix=new THREE.Matrix4(),color=new THREE.Color();
+    const palette=["#395641","#506944","#445f4b","#61734e"];
+    trees.forEach(({x,z,scale},i)=>{
+      const spread=scale*(.8+seededRng(i+300)*.5);
+      matrix.makeScale(spread*2.45,scale*3.8,spread*2.45).setPosition(x,scale*3.5,z);
+      mesh.setMatrixAt(i,matrix);
+      mesh.setColorAt(i,color.set(palette[i%palette.length]));
+    });
+    mesh.instanceMatrix.needsUpdate=true;
+    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    mesh.computeBoundingSphere();
+  },[trees]);
+  return <instancedMesh ref={canopy} args={[undefined,undefined,trees.length]} receiveShadow>
+    <icosahedronGeometry args={[1,0]}/><meshStandardMaterial flatShading roughness={.94}/>
+  </instancedMesh>;
+}
+
 export function InstancedForestTrees({
   forest,
   roads = [],
   cityBounds,
+  wide=false,
 }: {
   forest: LayoutRect;
   roads?: any[];
   cityBounds?: LayoutRect;
+  wide?:boolean;
 }) {
   const trees = useMemo((): TreePlacement[] => {
     if (!cityBounds) return [];
     const out: TreePlacement[] = [];
-    const step = 12;
+    const step = wide ? 20 : 12;
     for (let x = forest.minX; x < forest.maxX; x += step) {
       for (let z = forest.minZ; z < forest.maxZ; z += step) {
         const s = x * 0.13 + z * 0.17;
@@ -713,7 +736,7 @@ export function InstancedForestTrees({
       }
     }
     return out.slice(0, 6000);
-  }, [forest, roads, cityBounds]);
+  }, [forest, roads, cityBounds,wide]);
 
   // Group trees by style index deterministically
   const treesByStyle = useMemo(() => {
@@ -733,7 +756,7 @@ export function InstancedForestTrees({
         <planeGeometry args={[center.w, center.d]} />
         <meshStandardMaterial color={TREE_COLORS.forestGround} roughness={1.0} metalness={0} />
       </mesh>
-      {treesByStyle.map((groupTrees, idx) => (
+      {wide?<ForestCanopies trees={trees}/>:treesByStyle.map((groupTrees, idx) => (
         <InstancedForestTreesGroup
           key={idx}
           styleIndex={idx}
@@ -1364,13 +1387,15 @@ export function MedianFlowers({ belts, roads = [] }: { belts: LayoutRect[]; road
 export function SectorGreenSpaces({
   spaces,
   roads = [],
+  wide=false,
 }: {
   spaces: LayoutRect[];
   roads?: any[];
+  wide?:boolean;
 }) {
   const grassPlacements = useMemo(() => {
     const out: { x: number; z: number; scale: number; rotY: number }[] = [];
-    const STEP = 1.45;
+    const STEP = wide?3.1:1.45;
     for (const sp of spaces) {
       for (let x = sp.minX; x < sp.maxX; x += STEP) {
         for (let z = sp.minZ; z < sp.maxZ; z += STEP) {
@@ -1384,11 +1409,11 @@ export function SectorGreenSpaces({
       }
     }
     return out.slice(0, 80_000);
-  }, [spaces, roads]);
+  }, [spaces, roads,wide]);
 
   const flowerPlacements = useMemo(() => {
     const out: { x: number; z: number; scale: number; rotY: number }[][] = [[], [], [], []];
-    const STEP = 3.2;
+    const STEP = wide?5.5:3.2;
     for (const sp of spaces) {
       for (let x = sp.minX; x < sp.maxX; x += STEP) {
         for (let z = sp.minZ; z < sp.maxZ; z += STEP) {
@@ -1403,11 +1428,11 @@ export function SectorGreenSpaces({
       }
     }
     return out;
-  }, [spaces, roads]);
+  }, [spaces, roads,wide]);
 
   const treePlacements = useMemo(() => {
     const groups: TreePlacement[][] = [[], [], [], []];
-    const STEP = 18;
+    const STEP = wide?26:18;
     for (const sp of spaces) {
       for (let x = sp.minX; x < sp.maxX; x += STEP) {
         for (let z = sp.minZ; z < sp.maxZ; z += STEP) {
@@ -1422,7 +1447,7 @@ export function SectorGreenSpaces({
       }
     }
     return groups;
-  }, [spaces, roads]);
+  }, [spaces, roads,wide]);
 
   const grassGeoSG = useMemo(() => {
     const p1 = new THREE.PlaneGeometry(2.4, 2.4);

@@ -121,6 +121,7 @@ function RemoteStreetCar({ player }: { player: NetPlayerState }) {
 
 export function StreetView({
   onExit,
+  inspecting = false,
   focusBuilding,
   carVariant,
   onVehiclePose,
@@ -134,6 +135,7 @@ export function StreetView({
   defaultSpawn,
 }: {
   onExit: () => void;
+  inspecting?: boolean;
   focusBuilding: PositionedBuilding | null;
   carVariant: CarVariant;
   onVehiclePose: (pose: { x: number; z: number; yaw: number; speed: number }) => void;
@@ -175,7 +177,8 @@ export function StreetView({
     const lane = snapToDrivingLane(roadGraph, rawX, rawZ);
     const spawnPos = new THREE.Vector3(lane.x, 1.5, lane.z);
     const toMoon = new THREE.Vector3(moonPosition[0] - spawnPos.x, 0, moonPosition[2] - spawnPos.z).normalize();
-    const yaw = toMoon.lengthSq() > 1e-6 ? Math.atan2(-toMoon.x, -toMoon.z) : fallbackYaw;
+    const direction=toMoon.x*lane.headingX+toMoon.z*lane.headingZ>=0?1:-1;
+    const yaw=lane.headingX||lane.headingZ?Math.atan2(-lane.headingX*direction,-lane.headingZ*direction):fallbackYaw;
     return { pos: spawnPos, yaw };
   }, [focusBuilding, moonPosition, defaultSpawn.x, defaultSpawn.z, roadGraph]);
 
@@ -198,7 +201,7 @@ export function StreetView({
     game.setVehicleTuning(driveTuning);
   }, [game, driveTuning]);
 
-  const npcTraffic = useMemo(() => new NpcTraffic(roadGraph, npcMaxCars), [roadGraph, npcMaxCars]);
+  const npcTraffic = useMemo(() => new NpcTraffic(roadGraph, npcMaxCars,spawnConfig.pos), [roadGraph, npcMaxCars,spawnConfig.pos]);
   const npcMeshRef = useRef<THREE.InstancedMesh | null>(null);
   const tmpObj = useMemo(() => new THREE.Object3D(), []);
 
@@ -370,8 +373,8 @@ export function StreetView({
   useFrame((_, delta) => {
     const snapshot = game.update(delta, (fixedDt) => {
       npcTraffic.step(fixedDt, game.state.player.vehicle);
-    });
-    if (snapshot.exit) onExit();
+    }, inspecting);
+    if (!inspecting && snapshot.exit) onExit();
 
     const v = game.state.player.vehicle;
     onVehiclePose({ x: v.position.x, z: v.position.z, yaw: v.yaw, speed: v.speed });
@@ -427,12 +430,14 @@ export function StreetView({
     xd.multiplyScalar(Math.exp(-c * Math.min(delta, 0.05)));
     x.addScaledVector(xd, Math.min(delta, 0.05));
 
-    camera.position.copy(x);
-    camera.lookAt(targetPosSmoothed.current.x, focusY, targetPosSmoothed.current.z);
+    if (!inspecting) {
+      camera.position.copy(x);
+      camera.lookAt(targetPosSmoothed.current.x, focusY, targetPosSmoothed.current.z);
+    }
 
     // Subtle speed feel: widen FOV a bit at high speed
     const cam = camera as THREE.PerspectiveCamera;
-    if ("fov" in cam) {
+    if (!inspecting && "fov" in cam) {
       const baseFov = 55;
       const speed01 = Math.min(1, Math.abs(v.speed) / Math.max(1, driveTuning.maxSpeed));
       const targetFov = baseFov + speed01 * 9;
@@ -444,7 +449,7 @@ export function StreetView({
     const m = npcMeshRef.current;
     if (m) {
       const cars = npcTraffic.getCars();
-      const count = Math.min(m.count, cars.length);
+      const count = Math.min(m.instanceMatrix.count, cars.length);
       let visibleIdx = 0;
       for (let i = 0; i < count; i++) {
         const c = cars[i].vehicle;
@@ -466,9 +471,9 @@ export function StreetView({
   return (
     <group>
       <StreetCar carGroupRef={carRef} variant={carVariant} />
-      <group ref={localLabelRef} position={[spawnConfig.pos.x, 10.5, spawnConfig.pos.z]}>
+      {localPlayerName&&<group ref={localLabelRef} position={[spawnConfig.pos.x, 10.5, spawnConfig.pos.z]}>
         <VehicleLabel name={localPlayerName} color={localPlayerColor} />
-      </group>
+      </group>}
       {remotePlayers.map((p) => (
         <RemoteStreetCar key={p.id} player={p} />
       ))}
