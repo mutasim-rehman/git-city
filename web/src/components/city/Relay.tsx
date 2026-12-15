@@ -1,4 +1,5 @@
 "use client";
+import { pass, nearestPass } from "@/lib/city/relief";
 import { useEffectEvent, useCallback, useEffect, useState } from "react";
 import { crossings, shores } from "@/lib/city/sound";
 import "./relay.css";
@@ -174,8 +175,15 @@ export function useRelay(city: string, pose: Pose | null, active: boolean) {
     begin,
     chart,
     toggle,
-    warp,
+    warp,setWarp,
     jump,
+    vista(fraction: number) {
+      const i = Math.round((pass.length - 2) * fraction),
+        a = pass[i],
+        b = pass[i + 1];
+      setWarp({ x: a.x, z: a.z, yaw: Math.atan2(a.x - b.x, a.z - b.z) });
+      toggle(false);
+    },
     lit,
     frontier,
     target: goal,
@@ -205,6 +213,13 @@ export function RelayHUD({
     n = shores.filter((_, i) => r.lit(i)).length;
   const dx = r.x - (pose?.x ?? 0),
     dz = r.z - (pose?.z ?? 0);
+  const onPass = pose ? nearestPass(pose.x, pose.z) : null;
+  const climbing =
+    onPass &&
+    onPass.distance < 14 &&
+    onPass.index > 0 &&
+    onPass.index < pass.length - 3 &&
+    !r.tour;
   const turn = Math.atan2(dx, -dz) + (pose?.yaw ?? 0);
   if (r.intro)
     return (
@@ -247,18 +262,30 @@ export function RelayHUD({
           　＋
         </small>
         <strong>
-          {!r.tour && n === 7 ? "Network restored" : s.name}{" "}
+          {climbing
+            ? onPass.index < 56
+              ? "Juniper Rise"
+              : onPass.index < 104
+                ? "Lake Azure"
+                : onPass.index < 212
+                  ? "Snowcap Pass"
+                  : "Cedar Valley"
+            : !r.tour && n === 7
+              ? "Network restored"
+              : s.name}{" "}
           <span style={{ transform: "rotate(" + turn + "rad)" }}>↑</span>
         </strong>
         <div>
-          {n === 7 && !r.tour
-            ? "Open the weekly circuit"
-            : Math.round(Math.hypot(dx, dz)) +
-              " m　·　" +
-              (r.task?.[0] ?? "Drive under the diamond")}
+          {climbing
+            ? "Calder Scenic Drive · " + Math.round(onPass.y + 7) + " m ASL"
+            : n === 7 && !r.tour
+              ? "Open the weekly circuit"
+              : Math.round(Math.hypot(dx, dz)) +
+                " m　·　" +
+                (r.task?.[0] ?? "Drive under the diamond")}
         </div>
       </button>
-      {!r.chart&&r.log && <div className="radio">{r.log}</div>}
+      {!r.chart && r.log && <div className="radio">{r.log}</div>}
       {r.chart && (
         <section>
           <small>Signal chart　/　{city}</small>
@@ -266,9 +293,9 @@ export function RelayHUD({
             Close
           </button>
           <p>
-            Cross a bridge from a lit district. Follow the gold line through local
-            stops to the central diamond or hit six kite gates on a flight to
-            that shore. Lit districts become fast travel stops.
+            Cross a bridge from a lit district. Follow the gold line through
+            local stops to the central diamond or hit six kite gates on a flight
+            to that shore. Lit districts become fast travel stops.
           </p>
           {shores.map(({ name, color }, i) => (
             <button
@@ -293,6 +320,22 @@ export function RelayHUD({
               </span>
             </button>
           ))}
+          {!r.tour && (
+            <>
+              <small>Calder Scenic Drive</small>
+              {["North Gate", "Lake Azure", "Snowcap Pass", "Cedar Valley"].map(
+                (name, i) => (
+                  <button
+                    key={name}
+                    onClick={() => r.vista([0, 0.206, 0.417, 0.76][i])}
+                  >
+                    {name}
+                    <span>Travel</span>
+                  </button>
+                ),
+              )}
+            </>
+          )}
           {n === 7 ? (
             <button onClick={() => (r.tour ? r.setTour(null) : r.race())}>
               {r.tour ? "End circuit" : "Race the weekly circuit"}{" "}

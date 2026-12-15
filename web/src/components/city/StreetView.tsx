@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef } from "react";
+import {sample,useLook} from "@/game/input/FreeLook";
+import type {Space} from "@/game/airspace";
 import {Motor,Fleet} from "@/game/content/Coachwork";
+import { nearestPass, pavement, pass } from "@/lib/city/relief";
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 
@@ -87,7 +90,7 @@ function RemoteStreetCar({ player }: { player: NetPlayerState }) {
 
   useFrame(() => {
     if (!groupRef.current) return;
-    groupRef.current.position.set(player.x, .08, player.z);
+    groupRef.current.position.set(player.x, .08+pavement(player.x,player.z), player.z);
     groupRef.current.rotation.set(0, player.yaw, 0);
   });
   return (
@@ -101,7 +104,7 @@ function RemoteStreetCar({ player }: { player: NetPlayerState }) {
 }
 
 export function StreetView({
-  onExit,
+  onExit,space,airborne,
   inspecting = false,warp,coastal=false,headlights=false,
   focusBuilding,
   carVariant,
@@ -115,7 +118,7 @@ export function StreetView({
   localPlayerColor,
   defaultSpawn,
 }: {
-  onExit: () => void;
+  onExit: () => void;space:Space;airborne:boolean;
   inspecting?:boolean;headlights?:boolean;coastal?:boolean;warp?:{x:number;z:number;yaw:number}|null;
   focusBuilding: PositionedBuilding | null;
   carVariant: CarVariant;
@@ -129,7 +132,7 @@ export function StreetView({
   localPlayerName: string;
   localPlayerColor: string;
 }) {
-  const { camera, gl } = useThree();
+  const { camera } = useThree();
 
   const spawnConfig = useMemo(() => {
     let rawX: number;
@@ -185,9 +188,10 @@ export function StreetView({
   const npcTraffic = useMemo(() => new NpcTraffic(roadGraph, npcMaxCars,spawnConfig.pos), [roadGraph, npcMaxCars,spawnConfig.pos]);
   const braking=useRef(false);
   useEffect(() => {
+    if(inspecting)return;
     const detach = game.input.attach();
     return detach;
-  }, [game]);
+  }, [game,inspecting]);
 
   // Camera spring state (world space)
   const camPos = useRef(new THREE.Vector3(spawnConfig.pos.x, spawnConfig.pos.y + cfg.eyeOffset + 10, spawnConfig.pos.z + 30));
@@ -198,85 +202,13 @@ export function StreetView({
   const baseOrbitPitch = coastal?.036:.18;
   const minOrbitPitch = -1.08;
   const maxOrbitPitch = 1.22;
-  const lookYawTarget = useRef(0);
-  const lookPitchTarget = useRef(0);
-  const zoomTarget = useRef(1);
-  const lookYaw = useRef(0);
-  const lookPitch = useRef(0);
+  const look=useLook(!inspecting);
   const zoom = useRef(1);
-  const draggingRef = useRef(false);
-  const lastPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const lastLookInputAt = useRef(typeof performance !== "undefined" ? performance.now() : 0);
-
-  useEffect(() => {
-    const el = gl.domElement;
-    const maxPitchOffset = maxOrbitPitch - baseOrbitPitch;
-    const minPitchOffset = minOrbitPitch - baseOrbitPitch;
-
-    const markLookInput = () => {
-      lastLookInputAt.current = performance.now();
-    };
-
-    const applyLookDelta = (dx: number, dy: number) => {
-      markLookInput();
-      // Normal third-person feel: moving right looks right, moving up looks skyward.
-      lookYawTarget.current -= dx * 0.0062;
-      lookPitchTarget.current += dy * 0.0048;
-      lookPitchTarget.current = THREE.MathUtils.clamp(lookPitchTarget.current, minPitchOffset, maxPitchOffset);
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      draggingRef.current = true;
-      lastPointerRef.current.x = e.clientX;
-      lastPointerRef.current.y = e.clientY;
-      try {
-        el.setPointerCapture(e.pointerId);
-      } catch {
-        // ignore (some browsers)
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!draggingRef.current) return;
-      const dx = e.clientX - lastPointerRef.current.x;
-      const dy = e.clientY - lastPointerRef.current.y;
-      lastPointerRef.current.x = e.clientX;
-      lastPointerRef.current.y = e.clientY;
-      applyLookDelta(dx, dy);
-    };
-
-    const endDrag = () => {
-      draggingRef.current = false;
-    };
-
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const factor = 1 - e.deltaY * 0.0012;
-      const next = zoomTarget.current * factor;
-      zoomTarget.current = Math.max(0.55, Math.min(1.6, next));
-    };
-
-    el.addEventListener("pointerdown", onPointerDown);
-    el.addEventListener("pointermove", onPointerMove);
-    el.addEventListener("pointerup", endDrag);
-    el.addEventListener("pointercancel", endDrag);
-    window.addEventListener("blur", endDrag);
-    el.addEventListener("wheel", onWheel, { passive: false } as AddEventListenerOptions);
-
-    return () => {
-      el.removeEventListener("pointerdown", onPointerDown);
-      el.removeEventListener("pointermove", onPointerMove);
-      el.removeEventListener("pointerup", endDrag);
-      el.removeEventListener("pointercancel", endDrag);
-      window.removeEventListener("blur", endDrag);
-      el.removeEventListener("wheel", onWheel);
-    };
-  }, [gl, baseOrbitPitch, maxOrbitPitch, minOrbitPitch]);
-
+  const pivot=useRef(new THREE.Vector3());
   // Classic driving-camera distance cycle (V key).
   // 0 → Far (default), 1 → Medium, 2 → Close, 3 → Reset back to original Far.
   useEffect(() => {
+    if(inspecting)return;
     const camZoomFar = 1.0;
     const camZoomMedium = 0.85;
     const camZoomClose = 0.7;
@@ -298,18 +230,18 @@ export function StreetView({
 
       camState = (camState + 1) % 4;
 
-      zoomTarget.current = zoomByState[camState];
+      look.current.zoom = zoomByState[camState];
 
       // State 3 is "reset": restore default behind-car orientation too.
       if (camState === 3) {
-        lookYawTarget.current = 0;
-        lookPitchTarget.current = 0;
+        look.current.x = 0;
+        look.current.y = 0;
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [inspecting,look]);
 
   // Smooth camera target (reduces perceived shake from fast steering / physics jitter)
   const targetPosSmoothed = useRef(new THREE.Vector3(spawnConfig.pos.x, spawnConfig.pos.y, spawnConfig.pos.z));
@@ -326,8 +258,8 @@ export function StreetView({
     if(warp&&warped.current!==warp){
       warped.current=warp;
       car.position.set(warp.x,1.5,warp.z);car.velocity.setScalar(0);car.speed=0;car.yaw=warp.yaw;car.steerAngle=0;
-      targetPosSmoothed.current.copy(car.position);targetYawSmoothed.current=car.yaw;
-      camVel.current.setScalar(0);camPos.current.set(warp.x,10,warp.z+20);
+      car.position.y+=pavement(warp.x,warp.z);targetPosSmoothed.current.copy(car.position);targetYawSmoothed.current=car.yaw;
+      camVel.current.setScalar(0);camPos.current.set(warp.x+18*Math.sin(warp.yaw),car.position.y+7,warp.z+18*Math.cos(warp.yaw));
     }
     const snapshot = game.update(delta, (fixedDt) => {
       npcTraffic.step(fixedDt, car);
@@ -336,12 +268,23 @@ export function StreetView({
         let nearest=Infinity,px=0,pz=0;
         const {x,z}=car.position;
         for(const road of roadGraph.segments){
+          if(road.id.startsWith("calder"))continue;
           const pad=road.width/2-1;
           const dx=THREE.MathUtils.clamp(x,Math.min(road.x1,road.x2)-pad,Math.max(road.x1,road.x2)+pad)-x;
           const dz=THREE.MathUtils.clamp(z,Math.min(road.z1,road.z2)-pad,Math.max(road.z1,road.z2)+pad)-z;
           const dist=dx*dx+dz*dz;
           if(dist<nearest){nearest=dist;px=dx;pz=dz}
           if(!dist)break;
+        }
+        const hit=nearestPass(x,z);
+        if(hit.index>=0 && nearest>0){
+          const a=pass[hit.index],b=pass[hit.index+1],dx=b.x-a.x,dz=b.z-a.z;
+          const t=THREE.MathUtils.clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);
+          const excess=Math.max(0,hit.distance-8);
+          if(excess*excess<nearest){
+            const f=excess/Math.max(.001,hit.distance);
+            px=(a.x+t*dx-x)*f;pz=(a.z+t*dz-z)*f;nearest=excess*excess;
+          }
         }
         if(nearest>0){
           if(Math.abs(car.speed)>2)car.yaw+=car.steerAngle*Math.sign(car.speed)*fixedDt*1.35;
@@ -355,7 +298,11 @@ export function StreetView({
     if (!inspecting && snapshot.exit) onExit();
 
     const v = game.state.player.vehicle;
-    onVehiclePose({ x: v.position.x, z: v.position.z, yaw: v.yaw, speed: v.speed });
+    if(coastal)v.position.y=1.5+pavement(v.position.x,v.position.z);
+    space.traffic.length=0;
+    for(const npc of npcTraffic.getCars())space.traffic.push(npc.vehicle.position);
+    space.traffic.push(...remotePlayers);
+    if(!airborne)onVehiclePose({ x: v.position.x, z: v.position.z, yaw: v.yaw, speed: v.speed });
 
     if(lamps.current){
       lamps.current.position.copy(v.position);lamps.current.rotation.y=v.yaw;
@@ -363,8 +310,9 @@ export function StreetView({
     if (carRef.current) {
       const sideX = Math.cos(v.yaw) * cfg.sideOffset;
       const sideZ = -Math.sin(v.yaw) * cfg.sideOffset;
-      carRef.current.position.set(v.position.x + sideX, .09, v.position.z + sideZ);
-      carRef.current.rotation.set(0, v.yaw, 0);
+      carRef.current.position.set(v.position.x + sideX, v.position.y-1.4, v.position.z + sideZ);
+      const front=coastal?pavement(v.position.x-3*Math.sin(v.yaw),v.position.z-3*Math.cos(v.yaw)):0;
+      carRef.current.rotation.set(Math.atan2(front-v.position.y+1.5,3), v.yaw, 0,"YXZ");
     }
     if (localLabelRef.current) {
       localLabelRef.current.position.set(v.position.x, v.position.y + 9.2, v.position.z);
@@ -375,22 +323,11 @@ export function StreetView({
     targetPosSmoothed.current.lerp(v.position, smoothAlpha);
     targetYawSmoothed.current = lerpAngle(targetYawSmoothed.current, v.yaw, smoothAlpha);
 
-    // Smooth user offsets too (prevents abrupt camera jumps when dragging)
-    const idleLookMs = performance.now() - lastLookInputAt.current;
-    if (!draggingRef.current && idleLookMs > 1800 && Math.abs(v.speed) > 1.5) {
-      const recenterAlpha = 1 - Math.exp(-delta * 0.9);
-      lookYawTarget.current += (0 - lookYawTarget.current) * recenterAlpha;
-      lookPitchTarget.current += (0 - lookPitchTarget.current) * recenterAlpha;
-    }
-
-    const lookAlpha = 1 - Math.exp(-delta * 18);
-    lookYaw.current += (lookYawTarget.current - lookYaw.current) * lookAlpha;
-    lookPitch.current += (lookPitchTarget.current - lookPitch.current) * lookAlpha;
-    zoom.current += (zoomTarget.current - zoom.current) * lookAlpha;
-
+    const a=sample(look.current,delta,!inspecting&&Math.abs(v.speed)>1.5);
+    zoom.current+=(a.zoom-zoom.current)*(1-Math.exp(-delta*18));
     const distance = Math.max(18, cfg.forwardOffset * 0.7) * zoom.current;
-    const orbitYaw = targetYawSmoothed.current + lookYaw.current;
-    const orbitPitch = THREE.MathUtils.clamp(baseOrbitPitch + lookPitch.current, minOrbitPitch, maxOrbitPitch);
+    const orbitYaw = targetYawSmoothed.current + a.yaw;
+    const orbitPitch = THREE.MathUtils.clamp(baseOrbitPitch + a.pitch, minOrbitPitch, maxOrbitPitch);
     const horizontalDistance = Math.cos(orbitPitch) * distance;
     const focusY = targetPosSmoothed.current.y + cfg.eyeOffset * 0.42 + (coastal?1.57:2.4);
     const desired = tmpDesired.current.set(
@@ -398,10 +335,10 @@ export function StreetView({
       focusY + Math.sin(orbitPitch) * distance + 3.5,
       targetPosSmoothed.current.z + Math.cos(orbitYaw) * horizontalDistance,
     );
-    desired.y = Math.max(v.position.y + 3.5, desired.y);
+    desired.y = Math.max(v.position.y - .42, desired.y);
 
     // critically damped-ish spring
-    const k = coastal?85:24;
+    const k = coastal?138:24;
     // Slightly overdamp to avoid “shaky” oscillation while keeping the orbit snappy.
     const c = (coastal?1.6:2.05) * Math.sqrt(k);
     const x = camPos.current;
@@ -413,6 +350,11 @@ export function StreetView({
 
     if (!inspecting) {
       camera.position.copy(x);
+      // Keep the chase spring for driving, bypass its lag during direct mouse input.
+      if(performance.now()-a.last<200){camera.position.copy(desired);x.copy(desired);xd.setScalar(0)}
+      const anchor=pivot.current.set(targetPosSmoothed.current.x,focusY,targetPosSmoothed.current.z);
+      space.clip(camera.position,anchor,space.traffic);
+      if(carRef.current)carRef.current.visible=camera.position.distanceTo(anchor)>4.8;
       camera.lookAt(targetPosSmoothed.current.x, focusY, targetPosSmoothed.current.z);
     }
 
@@ -431,11 +373,11 @@ export function StreetView({
 
   return (
     <group>
-      {headlights&&<group ref={lamps}>
+      {!airborne&&headlights&&<group ref={lamps}>
         <pointLight color="#ffdfa5" distance={31} intensity={190} position={[0,3,-9]} />
         <pointLight color="#ff3937" distance={9} intensity={27} position={[0,1,5]} />
       </group>}
-      <group ref={carRef}><Motor id={carVariant} brake={braking}/></group>
+      <group visible={!airborne} ref={carRef}><Motor id={carVariant} brake={braking}/></group>
       {localPlayerName&&<group ref={localLabelRef} position={[spawnConfig.pos.x, 10.5, spawnConfig.pos.z]}>
         <VehicleLabel name={localPlayerName} color={localPlayerColor} />
       </group>}

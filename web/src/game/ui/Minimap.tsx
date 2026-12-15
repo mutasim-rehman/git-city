@@ -1,11 +1,12 @@
 "use client";
 
+import {land,surface} from "@/lib/city/relief";
 import * as React from "react";
 import type { RoadGraph, RoadNodeId } from "../world/RoadGraph";
 import type { LayoutRect } from "@/lib/city/layout";
 
 type Props = {
-  graph: RoadGraph;
+  graph: RoadGraph;air?:boolean;
   playerXZ: { x: number; z: number } | null;
   playerYaw?: number | null;
   playerColor?: string;
@@ -53,7 +54,7 @@ function rectToSvg(
 }
 
 export function Minimap({
-  mask,graph,
+  mask,graph,air,
   playerXZ,
   playerYaw = null,
   playerColor = "rgba(236,72,153,0.95)",
@@ -65,7 +66,18 @@ export function Minimap({
   lake = null,
   size = 180,
 }: Props) {
-  const bounds = graph.bounds;
+  const bounds = React.useMemo(()=>air?{minX:-4350,maxX:4350,minZ:-4350,maxZ:4350}:graph.bounds,[air,graph]);
+  const terrain=React.useMemo(()=>{
+    if(!graph.segments.some(r=>r.id.startsWith("calder")))return null;
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
+    const ctx=canvas.getContext("2d")!;
+    for(let z=bounds.minZ;z<bounds.maxZ;z+=air?80:32)for(let x=bounds.minX;x<bounds.maxX;x+=air?80:32){
+      const p=project(bounds,x,z,size),h=land(x,z);
+      ctx.fillStyle=h<surface(x,z)?"#1f7897":h>290?"#8f9987":h>110?"#396756":"#234d45";
+      ctx.fillRect(p.x,p.y,2,2)
+    }
+    return canvas.toDataURL()
+  },[bounds,graph,size,air]);
 
   const routePoints = React.useMemo(() => {
     if (!route.length) return "";
@@ -123,6 +135,7 @@ export function Minimap({
           strokeWidth={2}
         />
 
+        {terrain&&<image href={terrain} width={size} height={size}/>}
         {lake && (
           <rect
             {...rectToSvg(bounds, lake, size)}
@@ -160,7 +173,7 @@ export function Minimap({
         {graph.segments.map((seg) => {
           const p1 = project(bounds, seg.x1, seg.z1, size);
           const p2 = project(bounds, seg.x2, seg.z2, size);
-          const stroke =seg.id.startsWith("span")?"#ffd282":
+          const stroke =seg.id.startsWith("calder")?"#fbda8a":seg.id.startsWith("span")?"#ffd282":
             seg.kind === "arterial"
               ? "rgba(251,191,36,0.45)"
               : "rgba(148,163,184,0.22)";
@@ -190,6 +203,7 @@ export function Minimap({
           />
         )}
 
+        {air&&playerP&&destP&&<line x1={playerP.x} y1={playerP.y} x2={destP.x} y2={destP.y} stroke="#7bffdf" strokeDasharray="3 2"/>}
         {destP && (
           <>
             <circle cx={destP.x} cy={destP.y} r={18} fill="rgba(125,211,252,0.08)" />

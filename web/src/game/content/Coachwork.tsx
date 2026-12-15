@@ -1,4 +1,5 @@
 "use client";
+import {pavement} from "@/lib/city/relief";
 import * as T from "three";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -404,7 +405,7 @@ export function Fleet({
       if (!m) continue;
       o.position.set(
         v.position.x + Math.cos(v.yaw) * 3.4,
-        0.1,
+        .1+pavement(v.position.x,v.position.z),
         v.position.z - Math.sin(v.yaw) * 3.4,
       );
       o.rotation.set(0, v.yaw, 0);

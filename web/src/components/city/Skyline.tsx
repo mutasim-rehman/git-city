@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {useLook,sample as sampleLook} from "@/game/input/FreeLook";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import {
@@ -150,6 +151,7 @@ function tick(f: Flight, delta: number) {
 }
 
 export function FlightScene({ flight: f,onDelivery }: { flight: Flight;onDelivery:()=>void }) {
+  const look=useLook(!f.pause&&!f.run.done);
   const { course: c, run: r } = f;
   const kite = useRef<T.Group>(null),
     ghost = useRef<T.Group>(null),
@@ -193,6 +195,9 @@ export function FlightScene({ flight: f,onDelivery }: { flight: Flight;onDeliver
       );
     cam.position.copy(place(r.x, r.y + 7, 27 - r.d));
     cam.lookAt(place(r.x, r.y - 5, -r.d - 85));
+    const a=sampleLook(look.current,delta,true);
+    cam.rotateY(a.yaw);
+    cam.rotateX(-a.pitch);
     cam.rotateZ(-r.vx * 0.0018);
     cam.fov = 58 + r.boost * 0.25;
     cam.updateProjectionMatrix();

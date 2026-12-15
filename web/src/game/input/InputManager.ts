@@ -21,7 +21,7 @@ const DEFAULT_KEYMAP: KeyMap = {
   steerLeft: ["KeyA", "ArrowLeft"],
   steerRight: ["KeyD", "ArrowRight"],
   handbrake: ["Space"],
-  exit: ["Escape"],
+  exit: [],
 };
 
 export class InputManager {
@@ -51,10 +51,16 @@ export class InputManager {
       this.keys[e.code] = false;
     };
 
+    const clear=()=>{this.keys={};this.exitRequested=false};
+    window.addEventListener("blur",clear);
+    document.addEventListener("pointerlockchange",clear);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
 
     return () => {
+      clear();
+      window.removeEventListener("blur",clear);
+      document.removeEventListener("pointerlockchange",clear);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };

@@ -1,3 +1,4 @@
+import { pass } from "./relief";
 import type { Building, PositionedBuilding } from "../types";
 import type { CityLayoutResult, RoadSegment } from "./layout";
 
@@ -257,6 +258,7 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
       26,
     );
   });
+  pass.slice(1).forEach((b,i)=>{const a=pass[i];road("calder"+i,a.x,a.z,b.x,b.z,20)});
   const slots = parcels();
   const buildings: PositionedBuilding[] = lots.map((lot, i) => {
     const { id, x, z } = slots[i],
@@ -282,7 +284,7 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
     sectors,
     park: { minX: -144, maxX: 144, minZ: -315, maxZ: 315 },
     cityBounds: bounds,
-    bounds,
+    bounds:{minX:-2300,maxX:2100,minZ:-3300,maxZ:1760},
     greenBelts: [],
     greenSpaces: [],
     lake: { ...bounds, minZ: 1500, maxZ: 1800 },

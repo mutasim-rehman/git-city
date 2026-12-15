@@ -1,4 +1,6 @@
 "use client";
+import { Calder } from "./Calder";
+import { pavement } from "@/lib/city/relief";
 import { Boulevard } from "./Boulevard";
 import { jobs } from "./Relay";
 import { useFrame } from "@react-three/fiber";
@@ -119,6 +121,30 @@ function scenery(layout: CityLayoutResult, mask: number) {
         ][i],
       ],
     );
+    // Break up vacant dock blocks with a planted waterfront park.
+    if (i === 4 || i === 1)
+      for (let row = -s.m; row < s.m; row++)
+        for (let col = -s.n; col < s.n; col++) {
+          const u = Math.abs(col + 0.5);
+          if (!(
+            (i === 4 && row >= 2 && u > 4 - row) ||
+            (i === 1 && row === -4 && u > 2)
+          ))
+            continue;
+          const X = x + (col + 0.5) * s.w,
+            Z = z + (row + 0.5) * s.d;
+          stone.push(
+            [X, 0.01, Z, s.w - 20, 0.12, s.d - 20, "#79a268"],
+            [X, 0.11, Z, 6, 0.14, s.d - 18, "#e7cc94"],
+            [X, 0.12, Z, s.w - 16, 0.14, 5, "#e7cc94"],
+          );
+          for (let k = 0; k < 44; k++) {
+            const dx = Math.sin(k * 45.6) * 51,
+              dz = Math.sin(k * 13.2) * 34;
+            if (Math.abs(dx) > 7 && Math.abs(dz) > 6)
+              tree(X + dx, Z + dz, i, k);
+          }
+        }
     for (let j = 0; j < 4; j++) {
       const horiz = j % 2 === 0,
         sign = j < 2 ? 1 : -1,
@@ -192,6 +218,7 @@ function scenery(layout: CityLayoutResult, mask: number) {
     }
   }
   for (const r of layout.roads) {
+    if (r.id.startsWith("calder")) continue;
     const horizontal = r.z1 === r.z2,
       span = r.id.startsWith("span"),
       length = Math.hypot(r.x2 - r.x1, r.z2 - r.z1),
@@ -255,66 +282,9 @@ function scenery(layout: CityLayoutResult, mask: number) {
       }
     }
   }
-  // Overlapping headlands with clusters of buildings on the opposite bank.
-  for (let i = 0; i < 180; i++) {
-    const a = (i * Math.PI) / 90,
-      x = Math.cos(a) * (2510 + 93 * Math.sin(a * 9)),
-      z = Math.sin(a) * (2190 + 104 * Math.cos(a * 7));
-    const hill = 45 + 95 * Math.pow(Math.sin(5 * a), 4) + 35 * Math.cos(17 * a);
-    leaf.push([x, -24, z, 530, hill + 75, 510, "#4a6664"]);
-    for (let j = 0; j < 6; j++) {
-      const h =
-        11 +
-        Math.abs(Math.sin(i * 93 + j * 41)) ** 4 *
-          (24 + 98 * Math.cos(a * 7) ** 8);
-      stone.push([
-        x * 0.95 + j * 21,
-        h * 0.5 - 6,
-        z * 0.95 + Math.cos(j * 43) * 54,
-        18 + j * 2,
-        h,
-        28,
-        "#677380",
-      ]);
-    }
-  }
   return { stone, leaf, roofs, lamps };
 }
 
-function Tide({ night }: { night: boolean }) {
-  const mat = useRef<T.ShaderMaterial>(null);
-  useFrame(({ clock }) => {
-    if (mat.current) mat.current.uniforms.t.value = clock.elapsedTime;
-  });
-  const uniforms = useMemo(
-    () => ({ t: { value: 0 }, dark: { value: night ? 1 : 0 } }),
-    [night],
-  );
-  return (
-    <mesh rotation-x={-Math.PI / 2} position={[0, -7, 0]}>
-      <planeGeometry args={[13000, 13000]} />
-      <shaderMaterial
-        ref={mat}
-        uniforms={uniforms}
-        vertexShader={`varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`}
-        fragmentShader={`
- uniform float t,dark;varying vec3 p;
- void main(){
- vec3 v=normalize(cameraPosition-p);
- float w=sin(p.z*.73+sin(.29*p.x+t)+t*1.7)+.5*sin(p.x*.58+p.z*1.53-t*2.);
- w*=1.-smoothstep(180.,900.,distance(p,cameraPosition));
- float rim=pow(1.-abs(v.y),4.);
- vec3 sea=mix(vec3(.012,.24,.29),vec3(.36,.49,.62),rim)+.038*w;
- float sun=pow(max(0.,dot(normalize(v.xz),normalize(vec2(.27,1.)))),38.);
- sea+=vec3(1.,.56,.23)*sun*(.24+smoothstep(.86,1.43,w));
- sea=mix(sea,vec3(.95,.54,.34),smoothstep(650.,2400.,distance(p,cameraPosition)));
- gl_FragColor=vec4(sea*mix(1.,.13,dark),1.);
- #include <colorspace_fragment>
- }`}
-      />
-    </mesh>
-  );
-}
 export function Archipelago({
   stages,
   layout,
@@ -338,7 +308,7 @@ export function Archipelago({
   });
   return (
     <>
-      <Tide key={String(night)} night={night} />
+      <Calder night={night} plots={layout.buildings} />
       <PortLife mask={mask} />
       <Boulevard />
       <Stations stages={stages} mask={mask} />
@@ -383,8 +353,8 @@ export function Archipelago({
 export function Arrival() {
   useFrame(({ camera, clock }) => {
     const a = clock.elapsedTime * 0.018;
-    camera.position.set(784 + Math.sin(a) * 135, 287 + Math.sin(a) * 48, -30);
-    camera.lookAt(-140, 91, -836);
+    camera.position.set(970 + Math.sin(a) * 390, 700 + Math.sin(a) * 85, 2260);
+    camera.lookAt(-135, 35, -380);
   });
   return null;
 }
@@ -403,7 +373,7 @@ function PortLife({ mask }: { mask: number }) {
       boat.position.set(
         (i % 2 === 0 ? 1 : -1) * (518 + 12 * i),
         -5.8 + Math.sin(t * 15) * 0.32,
-        v * 1500,
+        v * 1240,
       );
       boat.rotation.y = u > 0 ? 0 : Math.PI;
       boat.rotation.z = Math.cos(t * 14) * 0.06;
@@ -483,13 +453,14 @@ export function SignalPath({
     for (let i = 1; i < route.length; i++) {
       const a = graph.nodes.get(route[i - 1])!,
         b = graph.nodes.get(route[i])!;
+      if (a.z < -1261 || b.z < -1261 || (a.z < -421 && a.x < -750)) continue;
       const dx = b.x - a.x,
         dz = b.z - a.z,
         n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 10));
       for (let j = 0; j < n; j++)
         items.push([
           a.x + (dx * j) / n,
-          0.27,
+          0.27 + pavement(a.x + (dx * j) / n, a.z + (dz * j) / n),
           a.z + (dz * j) / n,
           dx ? 4 : 1,
           0.075,

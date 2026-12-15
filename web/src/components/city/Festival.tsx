@@ -6,7 +6,7 @@ import type { LayoutRect } from "@/lib/city/layout";
 
 const sky = `
 varying vec3 ray;
-uniform float t;
+uniform float t,weather;
 float rand(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){
  vec2 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);
@@ -17,19 +17,21 @@ void main(){
  float h=max(d.y,0.);
  vec3 col=mix(vec3(1.,.56,.34),vec3(.32,.41,.73),smoothstep(.0,.32,h));
  col=mix(col,vec3(.025,.095,.29),smoothstep(.22,.85,h));
- vec3 sun=normalize(vec3(-.27,.135,-1.));
+ if(weather==1.)col=mix(vec3(1.,.69,.51),vec3(.12,.46,.77),smoothstep(.0,.38,h));
+ vec3 sun=normalize(vec3(weather==1.?.65:-.27,weather==1.?.078:.135,-1.));
  float r=length(d-sun);
  col+=vec3(1.,.43,.12)*exp(-r*6.)+vec3(1.,.92,.56)*(1.-smoothstep(.065,.067,r));
  vec2 uv=d.xz/(h+.055)*vec2(1.1,3.)+vec2(t*.012,0.);
  float n=.54*noise(uv)+.29*noise(uv*2.3)+.12*noise(uv*5.5)+.05*noise(uv*13.);
  float mask=smoothstep(.51,.62,n)*smoothstep(.015,.14,h);
  col=mix(col,mix(vec3(1.,.76,.53),vec3(.66,.53,.69),smoothstep(.54,.75,n)),mask*.68);
+ if(weather==2.)col=mix(vec3(.43,.56,.64),vec3(.18,.26,.38),smoothstep(.04,.65,h))+.24*n;
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`;
-export function FestivalSky({ radius }: { radius: number }) {
+export function FestivalSky({ radius,weather=0 }: { radius: number;weather?:number }) {
   const dome = useRef<T.Mesh<T.SphereGeometry, T.ShaderMaterial>>(null);
-  const uniforms = useMemo(() => ({ t: { value: 0 } }), []);
+  const uniforms = useMemo(() => ({ t: { value: 0 },weather:{value:weather} }), [weather]);
   useFrame(({ camera, clock }) => {
     dome.current?.position.copy(camera.position);
     if (dome.current)

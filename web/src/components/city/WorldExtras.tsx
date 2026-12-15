@@ -1,5 +1,6 @@
 "use client";
 
+import {useLook,sample} from "@/game/input/FreeLook";
 import {Html} from "@react-three/drei";
 import {useFrame,useThree} from "@react-three/fiber";
 import {useEffect,useRef,useState} from "react";
@@ -12,7 +13,7 @@ export function PhotoCamera({fov,capture}:{fov:number;capture:number}){
  const handled=useRef(capture);
  useFrame(()=>{
    if(camera instanceof T.PerspectiveCamera&&camera.fov!==fov){
-     camera.fov=fov;
+     Object.assign(camera,{fov});
      camera.updateProjectionMatrix();
    }
    if(handled.current===capture)return;
@@ -81,6 +82,7 @@ export function CityDiscoveries({city,layout,pose,onExplore}:{city:CityId;layout
 
 function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:string;origin:number[];local:number[];onExit:()=>void}){
  const keys=useRef(new Set<string>()),position=useRef(new T.Vector3(origin[0],kind===2?-8:kind===1?4.4:16,origin[1]+(kind===0?16:5)));
+ const look=useLook(true);
  const yaw=useRef(kind===0?Math.PI:0);
  const [exhibit,setExhibit]=useState<number|null>(null);
  useEffect(()=>{
@@ -93,13 +95,16 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
  useFrame(({camera},delta)=>{
   const held=keys.current,dt=Math.min(delta,.05);
   yaw.current+=(Number(held.has("ArrowLeft"))-Number(held.has("ArrowRight")))*dt*1.3;
+  const heading=yaw.current+look.current.yaw;
   const forward=Number(held.has("w")||held.has("ArrowUp"))-Number(held.has("s")||held.has("ArrowDown"));
   const side=Number(held.has("d"))-Number(held.has("a"));
-  position.current.x+=(-Math.sin(yaw.current)*forward+Math.cos(yaw.current)*side)*dt*5;
-  position.current.z+=(-Math.cos(yaw.current)*forward-Math.sin(yaw.current)*side)*dt*5;
+  position.current.x+=(-Math.sin(heading)*forward+Math.cos(heading)*side)*dt*5;
+  position.current.z+=(-Math.cos(heading)*forward-Math.sin(heading)*side)*dt*5;
   position.current.x=T.MathUtils.clamp(position.current.x,origin[0]-9,origin[0]+9);
   position.current.z=T.MathUtils.clamp(position.current.z,origin[1]+(kind===0?11:-6),origin[1]+(kind===0?20:6));
-  camera.position.copy(position.current);camera.lookAt(position.current.x-Math.sin(yaw.current),position.current.y,position.current.z-Math.cos(yaw.current));
+  const a=sample(look.current,dt,false);
+  camera.position.copy(position.current);
+  camera.rotation.set(-a.pitch,yaw.current+a.yaw,0,"YXZ");
  });
  const y=kind===2?-10:kind===1?2.3:14;
  const labels=["Project communities","Developer floors","Repository windows"];

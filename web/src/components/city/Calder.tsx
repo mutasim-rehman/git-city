@@ -1,0 +1,596 @@
+"use client";
+import {ridgeSites} from "@/game/airspace";
+import { useMemo, useRef, useLayoutEffect, useEffect } from "react";
+import { useFrame } from "@react-three/fiber";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import * as T from "three";
+import {
+  lake,
+  hash,
+  land,
+  nearestPass,
+  pass,
+  surface,
+  urban,
+} from "@/lib/city/relief";
+const { abs, sin, cos, min, max, hypot } = Math;
+type Plant = [number, number, number, number, number, number, string, number?];
+type Grove = Record<"pine" | "crown" | "stone" | "wood" | "roof", Plant[]>;
+function grove(): Grove {
+  return { pine: [], crown: [], stone: [], wood: [], roof: [] };
+}
+function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
+  const ref = useRef<T.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = ref.current!,
+      o = new T.Object3D(),
+      c = new T.Color();
+    items.forEach(([x, y, z, w, h, d, col, r = 0], i) => {
+      o.position.set(x, y, z);
+      o.rotation.set(0, r, 0);
+      o.scale.set(w, h, d);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      m.setColorAt(i, c.set(col));
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [items]);
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[undefined, undefined, items.length]}
+      castShadow
+      receiveShadow
+    >
+      {kind === "wood" ? (
+        <boxGeometry />
+      ) : kind === "pine" || kind === "roof" ? (
+        <coneGeometry args={[0.5, 1, kind === "roof" ? 4 : 7]} />
+      ) : (
+        <icosahedronGeometry args={[0.5, 0]} />
+      )}
+      <meshStandardMaterial flatShading roughness={0.94} />
+    </instancedMesh>
+  );
+}
+function Forest({ g }: { g: Grove }) {
+  return (
+    <>
+      {(Object.keys(g) as (keyof Grove)[]).map((k) =>
+        g[k].length ? <Nursery key={k} items={g[k]} kind={k} /> : null,
+      )}
+    </>
+  );
+}
+// Each patch has a fixed topology. Edge coordinates coincide across all resolutions.
+function patch(X: number, Z: number) {
+  const step = (a: number) =>
+    a >= -4 && a < 4 ? 12 : a >= -6 && a < 6 ? 36 : 96;
+  const dx = step(X),
+    dz = step(Z + 1),
+    width = 576 / dx + 1,
+    height = 576 / dz + 1;
+  const n = width * height,
+    p = new Float32Array(n * 3),
+    colors = new Float32Array(n * 3),
+    depth = new Float32Array(n),
+    water = new Float32Array(n * 3),
+    tri: number[] = [],
+    wet: number[] = [];
+  const g = grove(),
+    color = new T.Color();
+  const quad = (a: number, b: number, c: number) => {
+    tri.push(a, b, c);
+    if (max(depth[a], depth[b], depth[c]) > -0.4) wet.push(a, b, c);
+  };
+  for (let j = 0; j < height; j++)
+    for (let i = 0; i < width; i++) {
+      const x = X * 576 + i * dx,
+        z = Z * 576 + j * dz,
+        k = j * width + i,
+        y = land(x, z),
+        level = surface(x, z);
+      p.set([x, y, z], 3 * k);
+      water.set([x, level, z], 3 * k);
+      depth[k] = level - y;
+      if (i && j) {
+        quad(k - width - 1, k - 1, k);
+        quad(k - width - 1, k, k - width);
+      }
+    }
+  for (let j = 0; j < height; j++)
+    for (let i = 0; i < width; i++) {
+      const k = j * width + i;
+      let x = p[k * 3],
+        y = p[k * 3 + 1],
+        z = p[k * 3 + 2];
+      const r = hash(x, z),
+        s = hash(z + 41, x),
+        u = -depth[k];
+      const sx = (p[3 * (i ? k - 1 : k + 1) + 1] - y) / dx,
+        sz = (p[3 * (j ? k - width : k + width) + 1] - y) / dz,
+        slope = hypot(sx, sz);
+      const moisture =
+        sin(x * 0.019 + sin(z * 0.025)) +
+        cos(z * 0.013 - x * 0.007) +
+        sin((x + z) * 0.044) * 0.52;
+      const rock = slope > 0.64 || y > 315 + moisture * 50;
+      color.set(
+        y > 515 + moisture * 51 && slope < 1.9
+          ? "#f3f3ed"
+          : rock
+            ? slope > 1
+              ? "#6c6873"
+              : "#959096"
+            : u < 5 + r * 2
+              ? "#ecc991"
+              : y > 235
+                ? "#849459"
+                : moisture > 0.35
+                  ? "#497b49"
+                  : moisture < -0.6
+                    ? "#9cb95c"
+                    : "#719e50",
+      );
+      color.multiplyScalar((0.83 + 0.26 * r) * (0.88 + 0.14 * min(1, sx - sz)));
+      color.toArray(colors, 3 * k);
+      if (
+        !i ||
+        !j ||
+        dx > 36 ||
+        dz > 36 ||
+        u < 0.6 ||
+        urban(x, z) < 15 ||
+        y > 430
+      )
+        continue;
+      const jx = (hash(x + 84, z) - 0.5) * dx * 0.88,
+        jz = (hash(x, z + 17) - 0.5) * dz * 0.88;
+      x += jx;
+      z += jz;
+      y -= sx * jx + sz * jz;
+      if (y < surface(x, z) + 0.4 || ridgeSites.some(([a,b])=>Math.hypot(a-x,b-z)<24)) continue;
+      const road = nearestPass(x, z);
+      if (
+        road.distance < 16 ||
+        (abs(z) < 19 && abs(x) < 800) ||
+        (abs(abs(z) - 840) < 19 && abs(x) < 800)
+      )
+        continue;
+      if (rock || u < 4) {
+        if (s > 0.66)
+          g.stone.push([
+            x,
+            y,
+            z,
+            4 + 12 * r,
+            5 + 7 * s,
+            7 + 7 * r,
+            u < 4 ? "#948177" : "#717179",
+            r * 6,
+          ]);
+        continue;
+      }
+      const near = road.distance < 90;
+      if (lake(x, z) < 570 && z < -1600 && road.distance < 110 && x > -800)
+        continue;
+      if (near && y < 45 && abs(road.distance - 39) < 15) continue;
+      if (
+        road.distance > 36 &&
+        urban(x, z) < 174 &&
+        hash(Math.round(x), Math.round(z)) < 0.064 &&
+        slope < 0.19 &&
+        u > 9
+      ) {
+        g.wood.push([
+          x,
+          y + 1,
+          z,
+          15,
+          11,
+          12,
+          r > 0.45 ? "#dcad74" : "#edddbc",
+        ]);
+        g.roof.push([
+          x,
+          y + 10,
+          z,
+          25,
+          8,
+          22,
+          s > 0.45 ? "#534955" : "#a44d39",
+          Math.PI / 4,
+        ]);
+        continue;
+      }
+
+      if (
+        r >
+        0.36 +
+          moisture * 0.24 +
+          0.21 * sin(x * 0.007 + z * 0.006) +
+          (u < 12 ? 0.12 : 0)
+      ) {
+        if (near) {
+          for (let b = 0; b < 5; b++)
+            g.crown.push([
+              x + b * 0.35,
+              y + 0.39,
+              z + 0.7 * sin(b),
+              0.64,
+              0.9 + s,
+              0.7,
+              b === 3 ? "#ffb853" : b === 2 ? "#fff3d3" : "#73953d",
+            ]);
+        }
+        continue;
+      }
+      const H = 8 + s * 17 + (near ? 0 : 6),
+        pine = y > 80 || s < 0.52;
+      g.wood.push([x, y + H * 0.19 - 1, z, 1.3, H * 0.47 + 3, 1.3, "#563e36"]);
+      if (pine) {
+        g.pine.push([
+          x,
+          y + H * 0.46,
+          z,
+          H * 0.51,
+          H * 0.66,
+          H * 0.5,
+          s > 0.62 ? "#17473d" : "#225843",
+          s * 6,
+        ]);
+        if (near)
+          g.pine.push([
+            x,
+            y + H * 0.62,
+            z,
+            H * 0.43,
+            H * 0.59,
+            H * 0.43,
+            s > 0.62 ? "#1c5643" : "#316c4c",
+            s * 5,
+          ]);
+        if (dx === 12 && dz === 12)
+          g.pine.push([
+            x,
+            y + H * 0.79,
+            z,
+            H * 0.31,
+            H * 0.54,
+            H * 0.31,
+            s > 0.62 ? "#246849" : "#387e51",
+            s * 4,
+          ]);
+      } else {
+        g.crown.push(
+          [
+            x,
+            y + H * 0.54,
+            z,
+            H * 0.66,
+            H * 0.73,
+            H * 0.69,
+            s > 0.91 ? "#db873d" : "#488346",
+            s * 6,
+          ],
+          [
+            x + 3,
+            y + H * 0.65,
+            z - 2,
+            H * 0.46,
+            H * 0.55,
+            H * 0.56,
+            s > 0.91 ? "#ffc760" : "#80a644",
+          ],
+        );
+      }
+    }
+  const mesh = (verts: Float32Array, index: number[]) => {
+    const b = new T.BufferGeometry();
+    b.setAttribute("position", new T.BufferAttribute(verts, 3));
+    b.setIndex(index);
+    b.computeBoundingSphere();
+    return b;
+  };
+  const soil = mesh(p, tri);
+  soil.setAttribute("color", new T.BufferAttribute(colors, 3));
+  soil.computeVertexNormals();
+  const sea = wet.length ? mesh(water, wet) : null;
+  sea?.setAttribute("depthM", new T.BufferAttribute(depth, 1));
+  return { soil, sea, g };
+}
+const vertex = `attribute float depthM;varying float d;varying vec3 world;uniform float t;
+void main(){world=position;d=depthM;world.y+=smoothstep(.0,5.,d)*(.21*sin(position.x*.08+t)+.12*sin(position.z*.17-t*1.6));gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`;
+const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights;
+void main(){
+ vec3 V=normalize(cameraPosition-world);float dist=distance(cameraPosition,world);
+ vec2 q=world.xz;
+ float chop=sin(q.x*.39+sin(q.y*.18)+t*1.55)+.55*cos(q.y*.61+t*1.72+sin(q.x*.29));
+ float wave=.45*sin(q.x*.082+q.y*.155+t)+.31*sin(q.y*.23+sin(q.x*.1)-t)+chop*(1.-smoothstep(80.,600.,dist))*.43;
+ float depth=d+wave*.57;
+ vec3 base=mix(vec3(.37,.87,.69),vec3(.025,.53,.56),smoothstep(0.,9.,depth));
+ base=mix(base,world.y>0.?vec3(.016,.22,.33):vec3(.009,.115,.255),smoothstep(8.,58.,depth));
+ float fresnel=pow(1.-abs(V.y),3.);
+ vec3 reflected=mix(vec3(.25,.55,.85),vec3(1.,.56,.29),fresnel);
+ // March the reflected ray against a coarse elevation and rooftop atlas.
+ vec3 ray=reflect(-V,normalize(vec3(.036*wave,1.,.017*chop)));
+ for(int i=1;i<=12;i++){
+ float f=float(i);vec3 p=world+ray*(12.+f*f*9.);
+ float h=texture2D(heights,p.xz/8192.+.5).r*1024.-128.;
+ if(h>p.y+2.){reflected=mix(vec3(.028,.108,.125),vec3(.29,.34,.44),smoothstep(50.,440.,h));break;}
+ }
+ vec3 col=mix(base,reflected,.14+fresnel*.69)+wave*.017;
+ float glint=pow(max(0.,dot(ray,normalize(vec3(-.27,.135,-1.)))),160.);
+ col+=vec3(1.,.61,.24)*glint*(.42+smoothstep(.27,.8,wave));
+ float edge=1.-smoothstep(.1,1.34,depth);
+ float lace=1.-smoothstep(.08,.39,abs(depth-2.1+.55*sin(q.y*.3+t)));
+ col=mix(col,vec3(.9,1.,.94),clamp(edge+.69*lace,0.,1.));
+ col=mix(col,col*vec3(.1,.17,.32)+vec3(.09,.17,.31)*glint,dark);
+ col=mix(col,mix(vec3(1.,.56,.34),vec3(.014,.024,.064),dark),smoothstep(4250.,10000.,dist));
+ gl_FragColor=vec4(col,mix(.52,1.,smoothstep(.0,6.,d))+.45*edge);
+ #include <colorspace_fragment>
+}`;
+function highway() {
+  const p: number[] = [],
+    rgb: number[] = [],
+    idx: number[] = [],
+    g = grove();
+  const point = (i: number, u: number, h: number) => {
+    const a = pass[max(0, i - 1)],
+      b = pass[min(i + 1, pass.length - 1)],
+      l = hypot(b.x - a.x, b.z - a.z),
+      m = pass[i];
+    return [
+      m.x + (u * (a.z - b.z)) / l,
+      m.y + h,
+      m.z + (u * (b.x - a.x)) / l,
+    ] as const;
+  };
+  function strip(i: number, l: number, r: number, h: number, color: string) {
+    const n = p.length / 3,
+      c = new T.Color(color);
+    for (const j of [i, i + 1])
+      for (const u of [l, r]) {
+        p.push(...point(j, u, h));
+        rgb.push(c.r, c.g, c.b);
+      }
+    idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+  }
+  for (let i = 0; i < pass.length - 1; i++) {
+    strip(i, -12, 12, 0.02, "#ba9874");
+    strip(i, -10, 10, 0.08, "#394053");
+    const bridge = lake(pass[i].x, pass[i].z) < 464;
+    if (bridge) {
+      strip(i, -11, 11, -1, "#674735");
+      if (i % 2 === 0) g.wood.push([...point(i, 0, -20), 14, 40, 4, "#8a8075"]);
+    }
+    for (const sign of [-1, 1]) {
+      if (bridge) {
+        strip(i, sign * 10.3, sign * 10.72, 1.62, "#bf5c37");
+        for (let j = 0; j < 4; j++) {
+          const a = point(i, sign * 10.5, 0.28),
+            b = point(i + 1, sign * 10.5, 0.28);
+          g.wood.push([
+            a[0] + ((b[0] - a[0]) * j) / 4,
+            a[1] + ((b[1] - a[1]) * j) / 4,
+            a[2] + ((b[2] - a[2]) * j) / 4,
+            0.41,
+            2.8,
+            0.41,
+            "#9b4534",
+          ]);
+        }
+      }
+      strip(i, sign * 9.1, sign * 9.36, 0.12, "#fff2c8");
+      strip(i, sign * 0.12, sign * 0.29, 0.13, "#ffbe53");
+      g.wood.push(
+        [...point(i, sign * 10.4, 0.61), 0.35, 1.64, 0.35, "#eee0c6"],
+        [...point(i, sign * 10.4, 1.24), 0.41, 0.37, 0.41, "#e2582d"],
+      );
+      if (i % 4 === 0 && pass[i].y < 40) {
+        const [x, , z] = point(i, sign * 39, 0),
+          y = land(x, z);
+        if (y < 0 || abs(y - pass[i].y) > 7) continue;
+        g.wood.push(
+          [x, y + 2, z, 22, 14, 16, i % 3 ? "#ac6243" : "#ffdda3"],
+          [x + 6, y + 12, z, 2, 9, 2, "#75443c"],
+        );
+        g.roof.push([x, y + 14, z, 35, 10, 26, "#394650", Math.PI / 4]);
+        for (const j of [-1, 1])
+          for (const k of [-1, 1])
+            g.wood.push([x + j * 11, y + 5, z + k * 4, 0.3, 3, 4, "#ffd47b"]);
+      }
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  // Basalt shelves around the twin falls and a fire lookout on the summit.
+  for (let j = -9; j <= 9; j++) {
+    const x = -898 + j * 16,
+      z = -2530 + 23 * cos(j * 0.43);
+    const h = 90 + 42 * cos(j * 0.27) + hash(j, 2) * 7;
+    g.wood.push([
+      x,
+      44,
+      z - 26,
+      24,
+      h * 2 - 88,
+      86,
+      j % 2 ? "#635e64" : "#706972",
+      0.06 * sin(j),
+    ]);
+    g.wood.push([x, h, z - 26, 24, 5, 86, "#73944d", 0.06 * sin(j)]);
+    if (Math.abs(j) > 1 && h > 70)
+      g.stone.push([x, 56, z + 12, 29, (h - 56) * 1.55, 27, "#67616b", j]);
+    for (let a = 0; a < 3; a++)
+      g.stone.push([
+        x,
+        54,
+        z + 20 + a * 8,
+        24,
+        21 + hash(j, a) * 31,
+        24,
+        "#74757a",
+        a,
+      ]);
+  }
+  const summit = pass.reduce((a, b) => (a.y > b.y ? a : b));
+  const x = summit.x,
+    z = summit.z - 33,
+    y = land(x, z);
+  for (const dx of [-6, 6])
+    for (const dz of [-6, 6])
+      g.wood.push([x + dx, y + 11, z + dz, 1.8, 37, 1.8, "#653933"]);
+  g.wood.push(
+    [x, y + 28, z, 24, 2, 24, "#804738"],
+    [x, y + 34, z, 18, 10, 18, "#d16a35"],
+    [x, y + 35, z, 18.3, 5, 18.3, "#ffe290"],
+  );
+  g.roof.push([x, y + 44, z, 34, 11, 34, "#30475b", Math.PI / 4]);
+  return { geo, g };
+}
+function atlas(
+  plots: {
+    x: number;
+    z: number;
+    height: number;
+    width: number;
+    depth: number;
+  }[],
+) {
+  const a = new Uint8Array(512 * 512);
+  for (let i = 0; i < a.length; i++)
+    a[i] = min(
+      255,
+      (128 + land(((i % 512) - 256) * 16, (Math.floor(i / 512) - 256) * 16)) /
+        4,
+    );
+  for (const b of plots)
+    for (let i = -b.width / 2; i < b.width / 2; i += 12)
+      for (let j = -b.depth / 2; j < b.depth / 2; j += 12)
+        a[
+          Math.round((b.z + j) / 16 + 256) * 512 +
+            Math.round((b.x + i) / 16 + 256)
+        ] = (128 + b.height) / 4;
+  const t = new T.DataTexture(a, 512, 512, T.RedFormat);
+  t.needsUpdate = true;
+  return t;
+}
+function Falls({ night }: { night: boolean }) {
+  const mat = useRef<T.ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({ t: { value: 0 }, moon: { value: 0 } }), []);
+  useFrame(({ clock }) => {
+    if (!mat.current) return;
+    mat.current.uniforms.t.value = clock.elapsedTime;
+    mat.current.uniforms.moon.value = night ? 1 : 0;
+  });
+  return (
+    <group position={[-898, 97, -2474]}>
+      <mesh rotation-x={-0.18}>
+        <planeGeometry args={[44, 82]} />
+        <shaderMaterial
+          ref={mat}
+          uniforms={uniforms}
+          side={T.DoubleSide}
+          vertexShader={`varying vec2 tex;void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+          fragmentShader={`varying vec2 tex;uniform float t,moon;void main(){
+ float x=tex.x+.013*sin(tex.y*6.+t);if(x>.59&&x<.72||x<.03||x>.97)discard;
+ float streak=sin(132.*x+sin(tex.y*11.+t*6.))*.2+.3*tex.y;
+ gl_FragColor=vec4(mix(vec3(.3,.76,.79),vec3(.96,1.,1.),.83-streak)*mix(vec3(1.),vec3(.22,.33,.51),moon),1.);
+ #include <colorspace_fragment>
+ }`}
+        />
+      </mesh>
+      {Array.from({ length: 12 }, (_, i) => (
+        <mesh
+          key={i}
+          position={[i * 4 - 23, -37, 8 + 4 * sin(i)]}
+          scale={[10, 6 + 3 * cos(i), 12]}
+        >
+          <icosahedronGeometry args={[1, 1]} />
+          <meshStandardMaterial color="#daf8ef" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+export function Calder({
+  night,
+  plots,
+}: {
+  night: boolean;
+  plots: Parameters<typeof atlas>[0];
+}) {
+  const tiles = useMemo(
+    () =>
+      Array.from({ length: 36 }, (_, i) => {
+        const tiles = Array.from({ length: 16 }, (_, j) =>
+          patch(
+            (i % 6) * 4 + (j % 4) - 12,
+            Math.floor(i / 6) * 4 + Math.floor(j / 4) - 12,
+          ),
+        );
+        const g = grove();
+        for (const tile of tiles)
+          for (const kind of Object.keys(g) as (keyof Grove)[])
+            g[kind].push(...tile.g[kind]);
+        const wet = tiles.flatMap((t) => (t.sea ? [t.sea] : []));
+        return {
+          soil: mergeGeometries(tiles.map((t) => t.soil))!,
+          sea: wet.length ? mergeGeometries(wet) : null,
+          g,
+        };
+      }),
+    [],
+  );
+  const route = useMemo(() => highway(), []);
+  const water = useMemo(
+    () =>
+      new T.ShaderMaterial({
+        uniforms: {
+          heights: { value: atlas(plots) },
+          t: { value: 0 },
+          dark: { value: 0 },
+        },
+        vertexShader: vertex,
+        fragmentShader: fragment,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [plots],
+  );
+  useEffect(
+    () => () => {
+      water.uniforms.heights.value.dispose();
+      water.dispose();
+    },
+    [water],
+  );
+  useFrame(({ clock }) => {
+    Object.assign(water.uniforms.t,{value:clock.elapsedTime});
+    Object.assign(water.uniforms.dark,{value:night?1:0});
+  });
+  return (
+    <>
+      {tiles.map(({ soil, sea, g }, i) => (
+        <group key={i}>
+          <mesh geometry={soil} receiveShadow>
+            <meshStandardMaterial vertexColors roughness={1} flatShading />
+          </mesh>
+          {sea && <mesh geometry={sea} material={water} />}
+          <Forest g={g} />
+        </group>
+      ))}
+      <Falls night={night} />
+      <mesh geometry={route.geo} receiveShadow>
+        <meshStandardMaterial side={T.DoubleSide} vertexColors />
+      </mesh>
+      <Forest g={route.g} />
+    </>
+  );
+}
