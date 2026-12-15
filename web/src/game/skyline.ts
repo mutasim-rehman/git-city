@@ -18,9 +18,11 @@ export function makeCourse(
   const angle = 0.24 + ((day * 2.399963) % 2.65);
   const goalX = x + Math.sin(angle) * 2250,
     goalZ = z - Math.cos(angle) * 2250;
+  let altitude=236;
   let target = buildings[0],
     closest = Infinity;
   for (const b of buildings) {
+    if(b.height)altitude=Math.max(altitude,b.height+52);
     const d = (goalX - b.x) ** 2 + (goalZ - b.z) ** 2;
     if (d < closest) {
       closest = d;
@@ -66,7 +68,7 @@ export function makeCourse(
   return {
     x,
     z,
-    target,
+    altitude,target,
     custom: !!destination,
     yaw,
     distance,

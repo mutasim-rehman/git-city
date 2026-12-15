@@ -3,6 +3,9 @@
 import { Festival, FestivalSky, DuskReflections } from "./city/Festival";
 import { FlightScene, FlightHUD, session } from "./city/Skyline";
 import { makeCourse } from "@/game/skyline";
+import { Archipelago, Arrival, SignalPath } from "./city/Archipelago";
+import { useRelay, RelayHUD } from "./city/Relay";
+import {shores} from "@/lib/city/sound";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -380,6 +383,25 @@ const BIOME_ENV_THEMES = {
 
 const WorldBuildings = dynamic(() => import("./city/WorldBuildings"), {ssr:false});
 
+// Keep the sun's shadow texels concentrated on the street under the camera.
+function AvenueSun({night,resolution}:{night:boolean;resolution:number}){
+  const light=useRef<THREE.DirectionalLight>(null);
+  const target=useMemo(()=>new THREE.Object3D(),[]);
+  useFrame(({camera})=>{
+    const x=Math.round(camera.position.x/4)*4,z=Math.round(camera.position.z/4)*4;
+    target.position.set(x,0,z);
+    light.current?.position.set(x+105,760,z+296);
+  });
+  return <>
+    <primitive object={target}/>
+    <directionalLight ref={light} target={target} color={night?"#99baff":"#ffdfb0"}
+      intensity={night?.72:3.1} castShadow
+      shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
+      shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
+      shadow-camera-left={-92} shadow-camera-right={92} shadow-camera-top={92} shadow-camera-bottom={-92}/>
+  </>
+}
+
 export function CityCanvas({
   city,
   buildings,
@@ -432,7 +454,7 @@ export function CityCanvas({
     const cz = (layoutResult.cityBounds.minZ + layoutResult.cityBounds.maxZ) / 2;
     if(!legacy){
       const park=layoutResult.park;
-      return {x:park.maxX+12,z:(park.minZ+park.maxZ)/2};
+      return {x:0,z:park.minZ+115};
     }
     return { x: cx, z: cz + 80 };
   }, [layoutResult.cityBounds,layoutResult.park,buildings,legacy]);
@@ -499,7 +521,7 @@ export function CityCanvas({
     return buildings.filter(b=>b.id!==inspection?.id&&b.workspaces?.some(w=>names.has(w.person.username.toLowerCase())));
   },[showLinks,sheet,buildings,inspection?.id]);
   const inspect = useCallback((building:PositionedBuilding) => {
-    setLevel(null);setProject(null);setInspection(building);
+    setLevel(building.workspaces?.find(w=>w.person.username===building.username)?.start??null);setProject(null);setInspection(building);
   },[]);
   const selectLevel = (next:number) => {setLevel(next);setProject(null)};
   useEffect(()=>{
@@ -902,7 +924,7 @@ export function CityCanvas({
         const dx = navTarget.x - playerPoseRef.current.x;
         const dz = navTarget.z - playerPoseRef.current.z;
         const d = Math.sqrt(dx * dx + dz * dz);
-        if (d < 26) {
+        if (d < (navTarget.workspaces?39:26)) {
           const key = navTarget.id;
           if (arrivalLatchRef.current !== key) {
             arrivalLatchRef.current = key;
@@ -1058,26 +1080,41 @@ export function CityCanvas({
   }, [cityExtent]);
 
   const [exploring,setExploring]=useState(false);
-  const canLaunch=!legacy&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
+  const relay=useRelay(city,uiPose,!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
+  const intro=!legacy&&relay.intro;
+  const objective=relay.target;
+  const relayRoute=useMemo(()=>{
+    if(legacy||!uiPose||(!objective&&!relay.tour))return [];
+    const goal={x:relay.x,z:relay.z};
+    return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,goal.x,goal.z));
+  },[legacy,roadGraph,uiPose,objective,relay.tour,relay.x,relay.z]);
+  const canLaunch=!intro&&!legacy&&!relay.tour&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
   const launch=useCallback((target?:PositionedBuilding)=>{
     if(document.pointerLockElement)document.exitPointerLock();
+    if(!target&&objective){
+      const residents=buildings.filter(b=>b.sectorId===objective);
+      target=residents[Math.floor(Date.now()/86400000)%residents.length];
+    }
+    relay.toggle(false);
     setFlight(session(makeCourse(layoutResult.park,buildings,Math.floor(Date.now()/86400000),target)));
-  },[layoutResult.park,buildings]);
+  },[layoutResult.park,buildings,objective,relay.toggle]);
   const retryFlight=useCallback(()=>{if(flight)setFlight(session(flight.course))},[flight]);
   const land=useCallback(()=>setFlight(null),[]);
+  const deliver=()=>{if(flight&&relay.frontier.includes(flight.course.target.sectorId))relay.restore(flight.course.target.sectorId)};
   useEffect(()=>()=>{
     if(flight?.audio)void flight.audio.close();
   },[flight]);
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!canLaunch||flight||
+      if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!canLaunch&&!relay.tour)||flight||
          (e.target as HTMLElement)?.closest("input,textarea,select"))return;
-      if(e.code==="KeyF")launch();
+      if(e.code==="KeyF"&&canLaunch)launch();
       if(e.code==="KeyM")setNavigation(v=>!v);
     };
     window.addEventListener("keydown",key);
     return ()=>window.removeEventListener("keydown",key);
-  },[canLaunch,flight,launch]);
+  },[canLaunch,flight,launch,relay.tour]);
+  const onStreet=!legacy&&!intro&&!flight&&streetMode;
   const skyStops:[number,string][]=night?[[0,"#060c20"],[.72,"#111f41"],[1,"#2e405b"]]:theme.sky;
   const extent=Math.max(layoutResult.cityBounds.maxX-layoutResult.cityBounds.minX,layoutResult.cityBounds.maxZ-layoutResult.cityBounds.minZ);
   const nearby=streetMode&&uiPose?streetFocused&&isPlayerInFrontOfBuilding?streetFocused:
@@ -1088,35 +1125,35 @@ export function CityCanvas({
     >
       <CityAmbientAudio />
       <Canvas
-        dpr={quality==="low"?1:[1,1.5]} gl={{antialias:quality==="high"}} shadows={quality!=="low"}
+        dpr={quality==="low"?1:[1,1.5]} gl={{antialias:quality!=="low"}} shadows={quality!=="low"}
         camera={{ position: [800, 700, 1000], fov: 55, near: .3, far: Math.max(extent * 2.8,qualityConfig.cameraFar) }}
       >
         <color attach="background" args={[night?"#060c20":"#6e9ebe"]} />
-        <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:"#ffc6a8", streetMode?(legacy?theme.fogNear:125):extent*.92, streetMode?(legacy?theme.fogFar:990):extent*3.8]} />
+        <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:"#ffc6a8", streetMode?(legacy?theme.fogNear:intro?700:380):extent*.92, streetMode?(legacy?theme.fogFar:intro?3200:2150):extent*3.8]} />
 
         {/* Lights */}
-        <ambientLight intensity={theme.ambientIntensity * (night?.44:1.1)} color={theme.ambientColor} />
-        <directionalLight
+        <ambientLight intensity={theme.ambientIntensity * (night?.42:onStreet?.72:1.1)} color={theme.ambientColor} />
+        {onStreet?<AvenueSun night={night} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
           position={theme.sunPos}
-          intensity={theme.sunIntensity * (night?.13:2.0)}
+          intensity={theme.sunIntensity * (night?.13:1.65)}
           color={theme.sunColor}
           castShadow
           shadow-mapSize-width={qualityConfig.shadowMapSize}
           shadow-mapSize-height={qualityConfig.shadowMapSize}
           shadow-camera-near={50}
           shadow-camera-far={3200}
-          shadow-camera-left={-1800}
+          shadow-normalBias={.16} shadow-bias={-.00015} shadow-camera-left={-1800}
           shadow-camera-right={1800}
           shadow-camera-top={1800}
           shadow-camera-bottom={-1800}
-        />
+        />}
         <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.40:1.3)} color={theme.fillColor} />
-        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.68:2.4)]} />
+        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.54:onStreet?1.31:1.85)]} />
 
         {/* Sky & atmosphere */}
         {night||legacy?<SkyDome stops={skyStops} radius={extent*1.6} />:<FestivalSky radius={extent*1.6}/>}
-        {!legacy&&!night&&<DuskReflections/>}{!legacy&&<Festival park={layoutResult.park}/>}
-        {flight&&<FlightScene flight={flight}/>}
+        {!legacy&&<DuskReflections night={night}/>}{!legacy&&<Festival park={layoutResult.park}/>}
+        {flight&&<FlightScene flight={flight} onDelivery={deliver}/>}
         {night&&<Stars />}
 
         {/* Moon-only lighting: camera must see MOON_LIGHT_LAYER; beam runs from city center toward moon
@@ -1130,16 +1167,18 @@ export function CityCanvas({
         {night?<Moon position={moonPosition}/>:legacy&&<SunDisc position={theme.sunPos as [number, number, number]} />}
 
         {/* Ground */}
-        <GroundPlane color={theme.groundColor} extent={extent*6} />
+        {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
+        {intro&&<Arrival/>}
+        {(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!navTarget&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={relay.x} z={relay.z} stop={!!relay.task}/>}
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
 
-        <SectorCityTerrain
+        {legacy&&<SectorCityTerrain
           layout={layoutResult}
           wide={!legacy}
           sidewalkColor={theme.sidewalkColor}
           markingColor={theme.roadMarkingColor}
-        />
+        />}
 
 
 
@@ -1153,13 +1192,13 @@ export function CityCanvas({
           onSelect={b=>{if(!streetMode && b.workspaces && !inspection)inspect(b)}}
           meshRef={instancedRef}
         />}
-        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} street={streetMode&&!inspection} detailAt={inspection??(streetMode?uiPose:null)}/>}
-        {!flight&&!legacy&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
+        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} street={streetMode&&!inspection&&!intro} powered={relay.mask} detailAt={inspection??(streetMode?uiPose:null)}/>}
+        {!intro&&!flight&&!legacy&&!relay.chart&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
         <PulseTargetBuilding building={inspection?null:pulseBuilding} />
         <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />
 
         {/* Scenery — deferred so roads/buildings/player car appear first */}
-        <DeferredMount timeoutMs={2000}>
+        {legacy&&<DeferredMount timeoutMs={2000}>
           <Mountains
             buildings={buildings}
             cityBounds={layoutResult.cityBounds}
@@ -1170,7 +1209,7 @@ export function CityCanvas({
             seedOffset={geoGenSettings.seedOffset}
           />
           {(legacy||night)&&<Clouds extent={cityExtent} />}
-        </DeferredMount>
+        </DeferredMount>}
 
         {!streetMode && !inspection && !exploring && (
           <OrbitCityCamera focusPosition={focusPosition} controlsRef={controlsRef} overviewExtent={legacy?undefined:extent} tour={photo&&tour} />
@@ -1180,7 +1219,7 @@ export function CityCanvas({
           <>
             <StreetView
               onExit={() => setStreetMode(false)}
-              inspecting={!!flight || !!inspection || !streetMode || exploring}
+              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={intro || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
               carVariant={carVariant}
               onVehiclePose={(pose) => {
@@ -1212,7 +1251,7 @@ export function CityCanvas({
               localPlayerColor={localPlayerColor}
             />
             <StreetTargetTracker
-              enabled={!flight && streetMode && !inspection}
+              enabled={!intro && !flight && streetMode && !inspection}
               buildings={buildings}
               onChange={setStreetFocused}
             />
@@ -1227,13 +1266,14 @@ export function CityCanvas({
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
 
-      {flight?<FlightHUD flight={flight} retry={retryFlight} exit={land} open={()=>{land();inspect(flight.course.target)}}/>:<>
-      {canLaunch&&<button className="launch" onClick={()=>launch()}>
+      {!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
+      {!intro&&(flight?<FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId)||relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={()=>{land();inspect(flight.course.target)}}/>:<>
+      {canLaunch&&!relay.chart&&<button className="launch" onClick={()=>launch()}>
         <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
          <path fill="#ff4262" d="M22 1 44 18 22 40 0 18Z"/><path fill="#ffb73a" d="M22 1V40L0 18Z"/>
          <path fill="#fff1bd" d="M0 18Q22 8 44 18Q22 14 0 18M22 39 12 45 28 48 15 57 33 47 18 44Z"/>
         </svg>
-        <small>Basant　/　Daily flight</small><strong>Fly a kite <kbd>F</kbd></strong>
+        <small>{objective?"6 gates · "+shores[objective].name:"Basant · Daily flight"}</small><strong>Fly a kite <kbd>F</kbd></strong>
       </button>}
       {!legacy&&!exploring&&<div className="absolute right-3 top-3 z-40 flex max-w-[95%] flex-wrap justify-end gap-1 text-xs">
         {!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
@@ -1247,11 +1287,9 @@ export function CityCanvas({
       {inspection&&<section aria-label="Building directory" className="absolute right-3 top-16 z-40 max-h-[80%] w-[min(21rem,46vw)] overflow-auto rounded-lg border border-slate-600 bg-slate-950/95 p-4 text-slate-100">
         <button className="mb-3 underline" onClick={()=>setInspection(null)}>Back to {streetMode?"driving":"city view"}</button>
         <h2 className="text-lg font-semibold">{inspection.communityName}</h2>
-        <p className="text-xs text-slate-300">{inspection.workspaces?.length} occupants · {inspection.publicRepos.toLocaleString()} public repositories</p>
-        <p className="my-2 text-xs">Select a floor on the facade or in the directory.</p>
-        {inspection.workspaces?.map(w=><button key={w.person.id} className="block w-full border-t border-slate-700 py-1.5 text-left text-sm" aria-pressed={workspace===w} onClick={()=>selectLevel(w.start)}>F{w.start}{w.end!==w.start?`–${w.end}`:""} · @{w.person.username}</button>)}
+        <p className="text-xs text-slate-300">{inspection.workspaces?.length} occupants · {inspection.workspaces?.reduce((sum,w)=>sum+w.person.publicRepos,0).toLocaleString()} public repositories</p>
         {workspace&&<div className="mt-3 border-t border-slate-700 pt-2">
-          <h3 className="mb-2 font-semibold">Projects on floor {level}</h3>
+          <h3 className="mb-2 font-semibold">F{level} · <a className="text-amber-200" href={"https://github.com/"+encodeURIComponent(workspace.person.username)} target="_blank" rel="noreferrer">@{workspace.person.username} ↗</a></h3>
           <p className="text-xs">{!sheet?"Loading project records…":sheet.error?"Project records could not be loaded.":sheet.value.projects.length?"Open a lit window to inspect its repository.":"Repository details are unavailable for this developer."}</p>
           {sheet?.value.projects.map((p,i)=><button key={p.name} className="block py-1 text-left text-xs underline" onClick={()=>setProject(i)}>{i+1}. {p.name}</button>)}
           {repo&&<article className="mt-3 rounded bg-slate-800 p-3 text-sm">
@@ -1265,6 +1303,8 @@ export function CityCanvas({
             {sheet.value.links.map(([peer,own,other,topics])=><p key={peer} className="mb-2 text-xs">@{peer} · {own} ↔ {other} · {topics.join(", ")}</p>)}
           </details>}
         </div>}
+        <p className="my-2 text-xs">Select a floor on the facade or in the directory.</p>
+        {inspection.workspaces?.map(w=><button key={w.person.id} className="block w-full border-t border-slate-700 py-1.5 text-left text-sm aria-pressed:text-amber-300" aria-pressed={workspace===w} onClick={()=>selectLevel(w.start)}>F{w.start}{w.end!==w.start?`–${w.end}`:""} · @{w.person.username}</button>)}
       </section>}
 
       {showPerf && perfSample && (
@@ -1288,7 +1328,7 @@ export function CityCanvas({
       )}
 
       {/* HUD */}
-      <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+      {(legacy||!streetMode)&&<div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
         <div className="w-full max-w-md rounded-2xl border border-emerald-900 bg-black/75 px-4 py-3 text-xs text-slate-100 shadow-[0_0_30px_rgba(6,78,59,0.35)] backdrop-blur-md">
           <div className="flex justify-between gap-3 items-center">
             <div className="min-w-0">
@@ -1357,7 +1397,7 @@ export function CityCanvas({
             </div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {showGeoGen && (
         <div className="pointer-events-auto absolute right-4 bottom-24 z-40 w-56 rounded-2xl border border-emerald-900 bg-black/85 p-4 text-slate-100 shadow-[0_0_40px_rgba(6,78,59,0.35)] backdrop-blur-md">
@@ -1413,12 +1453,12 @@ export function CityCanvas({
               playerYaw={uiPose?.yaw ?? null}
               playerColor={localPlayerColor}
               otherPlayers={otherPlayers.map((p) => ({ id: p.id, x: p.x, z: p.z, color: p.color, name: p.name }))}
-              destinationXZ={destinationXZ}
-              route={navRoute}
+              destinationXZ={destinationXZ??(relayRoute.length?{x:relay.x,z:relay.z}:null)}
+              route={navTarget?navRoute:relayRoute}
               sectors={layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
               park={layoutResult.park}
-              lake={layoutResult.lake}
-              size={legacy?200:156}
+              lake={legacy?layoutResult.lake:null}
+              mask={legacy?undefined:relay.mask} size={legacy?200:156}
             />
           </div>
 
@@ -1690,7 +1730,7 @@ export function CityCanvas({
           </div>
         </div>
       )}
-      </>}
+      </>)}
     </div>
   );
 }

@@ -46,7 +46,8 @@ async function fetchAllGithubUsers(city: CityId): Promise<GithubUserRow[]> {
     .from("github_users")
     .select(GITHUB_USER_COLUMNS, { count: "exact" })
     .eq("city_id", city)
-    .range(0, SUPABASE_PAGE_SIZE - 1);
+    .range(0, SUPABASE_PAGE_SIZE - 1)
+    .retry(false); // Proceed to the next data source on initial connection failure.
 
   if (firstError) throw firstError;
   if (!firstPage?.length) return [];

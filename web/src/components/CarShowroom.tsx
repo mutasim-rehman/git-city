@@ -1,16 +1,21 @@
 "use client";
 
 import * as React from "react";
-import "@/lib/gltf";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls, Html, Environment, useGLTF, useProgress } from "@react-three/drei";
+import { OrbitControls, Html, useProgress } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import type { CarVariant, CarModelTuning } from "@/game/content/cars";
-import { CAR_CONFIGS, CAR_VARIANTS, DEFAULT_CAR_VARIANT, GARAGE_MODEL_PATH, getCarStats } from "@/game/content/cars";
-import { preloadCarModel } from "@/lib/loadAssets";
-import { SHOWROOM_ENV_PRESET } from "@/lib/loadAssets";
-import { CarModelTuner, useCarModelTuning } from "@/components/city/CarModelTuner";
+import {
+  CAR_CONFIGS,
+  CAR_VARIANTS,
+  DEFAULT_CAR_VARIANT,
+  getCarStats,
+} from "@/game/content/cars";
+import {
+  CarModelTuner,
+  useCarModelTuning,
+} from "@/components/city/CarModelTuner";
 
 function seededRng(seed: number): number {
   return Math.abs((Math.sin(seed * 127.1 + 311.7) * 43758.5453) % 1);
@@ -30,22 +35,14 @@ function updateTriple(
   return next;
 }
 
-function CarModel({ variant, scaleMul = 1, modelTuning }: { variant: CarVariant; scaleMul?: number; modelTuning?: Partial<CarModelTuning> }) {
-  const cfg = CAR_CONFIGS[variant] ?? CAR_CONFIGS[DEFAULT_CAR_VARIANT];
-  const gltf = useGLTF(cfg.modelPath);
-  const yaw = modelTuning?.modelYaw ?? cfg.modelYaw;
-  const tilt = modelTuning?.modelTilt ?? cfg.modelTilt;
-  const scale = (modelTuning?.scale ?? cfg.scale) * scaleMul;
-  return (
-    <group>
-      <group rotation-y={yaw} rotation-x={tilt}>
-        <primitive object={gltf.scene} scale={scale} />
-      </group>
-    </group>
-  );
-}
-
-function Turntable({ children, speed = 0.35 }: { children: React.ReactNode; speed?: number }) {
+import { Motor, paintOf, paints } from "@/game/content/Coachwork";
+function Turntable({
+  children,
+  speed = 0.35,
+}: {
+  children: React.ReactNode;
+  speed?: number;
+}) {
   const ref = React.useRef<THREE.Group>(null);
   const { invalidate } = useThree();
   useFrame((_, dt) => {
@@ -64,7 +61,11 @@ const GARAGE_PRESET = {
 
 const CAR_SHOWROOM_PRESETS: Record<
   CarVariant,
-  { scaleMul: number; position: [number, number, number]; pivot: [number, number, number] }
+  {
+    scaleMul: number;
+    position: [number, number, number];
+    pivot: [number, number, number];
+  }
 > = {
   cm1: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
   cm3: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
@@ -73,42 +74,6 @@ const CAR_SHOWROOM_PRESETS: Record<
   cm6: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
   cm7: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
 };
-
-function GarageModel({
-  scale,
-  position,
-  rotationY,
-  onBounds,
-}: {
-  scale: number;
-  position: [number, number, number];
-  rotationY: number;
-  onBounds?: (b: { size: THREE.Vector3; center: THREE.Vector3 }) => void;
-}) {
-  const gltf = useGLTF(GARAGE_MODEL_PATH);
-  const group = React.useRef<THREE.Group>(null);
-
-  const computeBounds = React.useCallback(() => {
-    if (!group.current) return;
-    const box = new THREE.Box3().setFromObject(group.current);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-    onBounds?.({ size, center });
-  }, [onBounds]);
-
-  React.useEffect(() => {
-    computeBounds();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [computeBounds, scale, position[0], position[1], position[2], rotationY]);
-
-  return (
-    <group ref={group} scale={scale} position={position} rotation-y={rotationY}>
-      <primitive object={gltf.scene} />
-    </group>
-  );
-}
 
 function GarageDebugViz({
   bounds,
@@ -137,7 +102,12 @@ function GarageDebugViz({
       {bounds && (
         <mesh position={[bounds.center.x, bounds.center.y, bounds.center.z]}>
           <boxGeometry args={[bounds.size.x, bounds.size.y, bounds.size.z]} />
-          <meshBasicMaterial color="#38bdf8" wireframe transparent opacity={0.65} />
+          <meshBasicMaterial
+            color="#38bdf8"
+            wireframe
+            transparent
+            opacity={0.65}
+          />
         </mesh>
       )}
     </>
@@ -145,6 +115,7 @@ function GarageDebugViz({
 }
 
 function ShowroomScene({
+  paint,
   variant,
   garage,
   carPlacement,
@@ -154,7 +125,12 @@ function ShowroomScene({
   debug,
 }: {
   variant: CarVariant;
-  garage: { scale: number; position: [number, number, number]; rotationY: number };
+  paint: string;
+  garage: {
+    scale: number;
+    position: [number, number, number];
+    rotationY: number;
+  };
   carPlacement: {
     position: [number, number, number];
     pivot: [number, number, number];
@@ -164,10 +140,24 @@ function ShowroomScene({
   modelTuning?: Partial<CarModelTuning>;
   camera: {
     target: [number, number, number];
-    posLimits: { x: [number, number]; y: [number, number]; z: [number, number] };
-    onLiveChange?: (v: { pos: [number, number, number]; target: [number, number, number] }) => void;
+    posLimits: {
+      x: [number, number];
+      y: [number, number];
+      z: [number, number];
+    };
+    onLiveChange?: (v: {
+      pos: [number, number, number];
+      target: [number, number, number];
+    }) => void;
   };
-  debug: { enabled: boolean; onGarageBounds?: (b: { size: THREE.Vector3; center: THREE.Vector3 }) => void; bounds: { size: THREE.Vector3; center: THREE.Vector3 } | null };
+  debug: {
+    enabled: boolean;
+    onGarageBounds?: (b: {
+      size: THREE.Vector3;
+      center: THREE.Vector3;
+    }) => void;
+    bounds: { size: THREE.Vector3; center: THREE.Vector3 } | null;
+  };
 }) {
   const { camera: threeCamera } = useThree();
   const camRig = React.useRef<THREE.Group>(null);
@@ -190,14 +180,20 @@ function ShowroomScene({
     if (!camera.onLiveChange) return;
     const pos = threeCamera.position;
     const t = controlsRef.current?.target;
-    const target: [number, number, number] = t ? [t.x, t.y, t.z] : camera.target;
+    const target: [number, number, number] = t
+      ? [t.x, t.y, t.z]
+      : camera.target;
     camera.onLiveChange({ pos: [pos.x, pos.y, pos.z], target });
   }, [camera, threeCamera]);
 
   const onControlsChange = React.useCallback(() => {
     if (isApplyingClampRef.current) return;
     // Enforce camera XYZ limits even while orbiting.
-    const next = clamp3([threeCamera.position.x, threeCamera.position.y, threeCamera.position.z]);
+    const next = clamp3([
+      threeCamera.position.x,
+      threeCamera.position.y,
+      threeCamera.position.z,
+    ]);
     if (
       next[0] !== threeCamera.position.x ||
       next[1] !== threeCamera.position.y ||
@@ -228,21 +224,75 @@ function ShowroomScene({
 
       <group ref={camRig}>
         <ambientLight intensity={2.25} />
-        <rectAreaLight args={["#ec4899", 18, 12, 5]} position={[10, 8, 8]} rotation={[0, -0.8, 0]} />
-        <rectAreaLight args={["#7dd3fc", 10, 10, 4]} position={[-12, 6, -6]} rotation={[0, 0.8, 0]} />
-        <spotLight position={[0, 14, 6]} angle={0.35} penumbra={0.6} intensity={65} color="#f9a8d4" castShadow />
-        <pointLight position={[0, 6, -12]} intensity={18} color="#a855f7" distance={60} />
+        <rectAreaLight
+          args={["#ec4899", 18, 12, 5]}
+          position={[10, 8, 8]}
+          rotation={[0, -0.8, 0]}
+        />
+        <rectAreaLight
+          args={["#7dd3fc", 10, 10, 4]}
+          position={[-12, 6, -6]}
+          rotation={[0, 0.8, 0]}
+        />
+        <spotLight
+          position={[0, 14, 6]}
+          angle={0.35}
+          penumbra={0.6}
+          intensity={65}
+          color="#f9a8d4"
+          castShadow
+        />
+        <pointLight
+          position={[0, 6, -12]}
+          intensity={18}
+          color="#a855f7"
+          distance={60}
+        />
       </group>
 
-      <GarageModel
-        scale={garage.scale}
-        position={garage.position}
-        rotationY={garage.rotationY}
-        onBounds={debug.onGarageBounds}
-      />
-
-      {/* Rotate around a tunable pivot point so you can match the garage turntable center */}
-      <group position={carPlacement.pivot}>
+      <group
+        position={[
+          garage.position[0] + 2.85,
+          garage.position[1],
+          garage.position[2] - 2.3,
+        ]}
+        rotation-y={garage.rotationY}
+        scale={garage.scale / 2.15}
+      >
+        <directionalLight
+          position={[5, 12, 9]}
+          intensity={2.9}
+          color="#ffe8cc"
+          castShadow
+        />
+        <mesh position={[0, -0.15, 0]} receiveShadow>
+          <cylinderGeometry args={[7, 7, 0.65, 80]} />
+          <meshStandardMaterial color="#374657" />
+        </mesh>
+        {[5.9, 6.75].map((r) => (
+          <mesh key={r} rotation-x={-Math.PI / 2} position={[0, 0.19, 0]}>
+            <ringGeometry args={[r, r + 0.06, 80]} />
+            <meshBasicMaterial color="#ffcc71" />
+          </mesh>
+        ))}
+        <mesh position={[0, -0.58, 0]}>
+          <cylinderGeometry args={[40, 40, 0.12, 64]} />
+          <meshStandardMaterial color="#23263a" />
+        </mesh>
+        {Array.from({ length: 21 }, (_, i) => (
+          <mesh key={i} position={[(i - 10) * 1.8, 3, -10]}>
+            <boxGeometry args={[0.14, 12, 0.14]} />
+            <meshBasicMaterial color={i % 4 ? "#34425d" : "#85dfdb"} />
+          </mesh>
+        ))}
+      </group>
+      <group
+        position={[
+          carPlacement.pivot[0] + 2.85,
+          carPlacement.pivot[1],
+          carPlacement.pivot[2] - 2.3,
+        ]}
+      >
         <Turntable speed={carPlacement.turntableSpeed}>
           <group
             position={[
@@ -252,16 +302,24 @@ function ShowroomScene({
             ]}
             castShadow
           >
-            <CarModel variant={variant} scaleMul={carScaleMul} modelTuning={modelTuning} />
+            <group
+              scale={carScaleMul * 0.5 * (modelTuning?.scale ?? 1)}
+              rotation-x={modelTuning?.modelTilt ?? 0}
+              rotation-y={modelTuning?.modelYaw ?? 0}
+            >
+              <Motor id={variant} color={paint} />
+            </group>
           </group>
         </Turntable>
       </group>
 
       {debug.enabled && (
-        <GarageDebugViz bounds={debug.bounds} garageOrigin={garage.position} pivot={carPlacement.pivot} />
+        <GarageDebugViz
+          bounds={debug.bounds}
+          garageOrigin={garage.position}
+          pivot={carPlacement.pivot}
+        />
       )}
-
-      <Environment preset={SHOWROOM_ENV_PRESET} />
 
       <OrbitControls
         ref={controlsRef}
@@ -287,7 +345,10 @@ function StatBar({ label, value }: { label: string; value: number }) {
       <div className="h-2 flex-1 overflow-hidden rounded-full border border-emerald-950 bg-black">
         <div
           className="h-full rounded-full bg-gradient-to-r from-emerald-800 to-emerald-400"
-          style={{ width: `${clamp(value, 0, 100)}%`, transition: "width 200ms ease-out" }}
+          style={{
+            width: `${clamp(value, 0, 100)}%`,
+            transition: "width 200ms ease-out",
+          }}
         />
       </div>
       <div className="w-10 text-right text-[10px] font-mono text-slate-100/90">
@@ -303,22 +364,31 @@ export function CarShowroom({
   cityLabel,
 }: {
   initialCar?: CarVariant;
-  onStart: (car: CarVariant, biome: "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk") => void;
+  onStart: (
+    car: CarVariant,
+    biome: "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk",
+  ) => void;
   cityLabel?: string;
 }) {
-  const [idx, setIdx] = React.useState(() => Math.max(0, CAR_VARIANTS.indexOf(initialCar)));
+  const [idx, setIdx] = React.useState(() =>
+    Math.max(0, CAR_VARIANTS.indexOf(initialCar)),
+  );
   const variant = CAR_VARIANTS[idx] ?? DEFAULT_CAR_VARIANT;
   const cfg = CAR_CONFIGS[variant];
   const stats = React.useMemo(() => getCarStats(variant), [variant]);
 
-  React.useEffect(() => {
-    preloadCarModel(variant);
-  }, [variant]);
-
-  const [selectedBiome, setSelectedBiome] = React.useState<"alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk">("alpine");
+  const [colors, setColors] = React.useState<
+    Partial<Record<CarVariant, string>>
+  >({});
+  const paint = colors[variant] ?? paintOf(variant);
+  const [selectedBiome, setSelectedBiome] = React.useState<
+    "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk"
+  >("alpine");
 
   const [garageScale, setGarageScale] = React.useState(GARAGE_PRESET.scale);
-  const [garagePos, setGaragePos] = React.useState<[number, number, number]>(GARAGE_PRESET.position);
+  const [garagePos, setGaragePos] = React.useState<[number, number, number]>(
+    GARAGE_PRESET.position,
+  );
   const [garageRotY, setGarageRotY] = React.useState(0);
   const [carPos, setCarPos] = React.useState<[number, number, number]>(
     CAR_SHOWROOM_PRESETS[variant]?.position ?? [0, 0.75, 0],
@@ -327,15 +397,30 @@ export function CarShowroom({
     CAR_SHOWROOM_PRESETS[variant]?.pivot ?? [0, 0.75, 0],
   );
   const [turntableSpeed, setTurntableSpeed] = React.useState(0.35);
-  const [carScaleMul, setCarScaleMul] = React.useState(CAR_SHOWROOM_PRESETS[variant]?.scaleMul ?? 1.0);
+  const [carScaleMul, setCarScaleMul] = React.useState(
+    CAR_SHOWROOM_PRESETS[variant]?.scaleMul ?? 1.0,
+  );
   const [debugEnabled, setDebugEnabled] = React.useState(false);
-  const { tuning: modelTuning, setTuning: setModelTuning, reset: resetModelTuning } = useCarModelTuning(variant);
-  const [garageBounds, setGarageBounds] = React.useState<{ size: THREE.Vector3; center: THREE.Vector3 } | null>(null);
-  const [cameraPos, setCameraPos] = React.useState<[number, number, number]>([15, 8.15, 16]);
+  const {
+    tuning: modelTuning,
+    setTuning: setModelTuning,
+    reset: resetModelTuning,
+  } = useCarModelTuning(variant);
+  const [garageBounds, setGarageBounds] = React.useState<{
+    size: THREE.Vector3;
+    center: THREE.Vector3;
+  } | null>(null);
+  const [cameraPos, setCameraPos] = React.useState<[number, number, number]>([
+    15, 8.15, 16,
+  ]);
   const [cameraFov, setCameraFov] = React.useState(40);
-  const [cameraTarget, setCameraTarget] = React.useState<[number, number, number]>(GARAGE_PRESET.target);
-  const [liveCameraPos, setLiveCameraPos] = React.useState<[number, number, number]>(cameraPos);
-  const [liveCameraTarget, setLiveCameraTarget] = React.useState<[number, number, number]>(cameraTarget);
+  const [cameraTarget, setCameraTarget] = React.useState<
+    [number, number, number]
+  >(GARAGE_PRESET.target);
+  const [liveCameraPos, setLiveCameraPos] =
+    React.useState<[number, number, number]>(cameraPos);
+  const [liveCameraTarget, setLiveCameraTarget] =
+    React.useState<[number, number, number]>(cameraTarget);
   const cameraPosLimits = React.useMemo(
     () => ({
       x: [-16.95, 16.89] as [number, number],
@@ -356,8 +441,10 @@ export function CarShowroom({
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === "ArrowRight") setIdx((i) => (i + 1) % CAR_VARIANTS.length);
-      if (e.code === "ArrowLeft") setIdx((i) => (i - 1 + CAR_VARIANTS.length) % CAR_VARIANTS.length);
-      if (e.code === "Enter") onStart(variant, selectedBiome);
+      if (e.code === "ArrowLeft")
+        setIdx((i) => (i - 1 + CAR_VARIANTS.length) % CAR_VARIANTS.length);
+      if (e.code === "Enter" && !(e.target instanceof HTMLButtonElement))
+        onStart(variant, selectedBiome);
       if (e.key === "F4") setDebugEnabled((v) => !v);
     };
     window.addEventListener("keydown", onKeyDown);
@@ -385,8 +472,13 @@ export function CarShowroom({
           }
         >
           <ShowroomScene
+            paint={paint}
             variant={variant}
-            garage={{ scale: garageScale, position: garagePos, rotationY: garageRotY }}
+            garage={{
+              scale: garageScale,
+              position: garagePos,
+              rotationY: garageRotY,
+            }}
             carPlacement={{ position: carPos, pivot, turntableSpeed }}
             carScaleMul={carScaleMul}
             modelTuning={modelTuning}
@@ -398,7 +490,11 @@ export function CarShowroom({
                 setLiveCameraTarget(v.target);
               },
             }}
-            debug={{ enabled: debugEnabled, onGarageBounds: setGarageBounds, bounds: garageBounds }}
+            debug={{
+              enabled: debugEnabled,
+              onGarageBounds: setGarageBounds,
+              bounds: garageBounds,
+            }}
           />
         </React.Suspense>
       </Canvas>
@@ -411,7 +507,9 @@ export function CarShowroom({
           </p>
           <div className="mt-2 flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate text-xl font-semibold text-slate-100">{cfg.label}</p>
+              <p className="truncate text-xl font-semibold text-slate-100">
+                {cfg.label}
+              </p>
               <p className="mt-1 text-[11px] text-emerald-200/70">
                 {cityLabel ? `Map: ${cityLabel}` : "Map loading…"}
               </p>
@@ -427,21 +525,50 @@ export function CarShowroom({
             <StatBar label="Handle" value={stats.handling} />
           </div>
 
-          {/* Biome Preset selection */}
+          <div className="mt-4 flex gap-3">
+            {paints.map((color, i) => (
+              <button
+                key={color}
+                aria-label={
+                  [
+                    "Vermilion",
+                    "Sunflower",
+                    "Jade",
+                    "Cobalt",
+                    "Porcelain",
+                    "Ink",
+                    "Berry",
+                  ][i]
+                }
+                aria-pressed={color === paint}
+                style={{ background: color }}
+                className="h-7 w-7 rounded-full border border-white/30 aria-pressed:ring-2 ring-white ring-offset-2 ring-offset-black"
+                onClick={() => {
+                  setColors({ ...colors, [variant]: color });
+                  try {
+                    localStorage.setItem("northstar.paint." + variant, color);
+                  } catch {}
+                }}
+              />
+            ))}
+          </div>
           <div className="mt-4 border-t border-emerald-950 pt-3">
             <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-emerald-300/80 mb-2">
               Select Biome Preset
             </p>
             <div className="grid grid-cols-2 gap-1 font-mono text-[9px]">
-              {(["alpine", "canyon", "volcanic", "tundra", "cyberpunk"] as const).map((t) => (
+              {(
+                ["alpine", "canyon", "volcanic", "tundra", "cyberpunk"] as const
+              ).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setSelectedBiome(t)}
-                  className={`rounded-lg py-1 px-1.5 text-center border transition ${selectedBiome === t
+                  className={`rounded-lg py-1 px-1.5 text-center border transition ${
+                    selectedBiome === t
                       ? "border-emerald-700 bg-black text-emerald-100 font-semibold shadow-[0_0_10px_rgba(6,78,59,0.45)]"
                       : "border-emerald-950 bg-black text-emerald-300/65 hover:border-emerald-800 hover:text-emerald-100"
-                    }`}
+                  }`}
                 >
                   {t}
                 </button>
@@ -457,9 +584,22 @@ export function CarShowroom({
             >
               Drive
             </button>
-            <div className="hidden sm:block rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[10px] font-mono uppercase tracking-[0.25em] text-white/30">
-              ← →
-            </div>
+            {[-1, 1].map((step) => (
+              <button
+                key={step}
+                type="button"
+                className="h-10 w-10 rounded-lg border border-white/20 text-white hover:bg-white/20"
+                aria-label={step < 0 ? "Previous vehicle" : "Next vehicle"}
+                onClick={() =>
+                  setIdx(
+                    (i) =>
+                      (i + step + CAR_VARIANTS.length) % CAR_VARIANTS.length,
+                  )
+                }
+              >
+                {step < 0 ? "←" : "→"}
+              </button>
+            ))}
           </div>
 
           {/* Garage + model tuning controls (debug) */}
@@ -478,7 +618,9 @@ export function CarShowroom({
 
               <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-sky-200/70">Showroom placement</p>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-sky-200/70">
+                    Showroom placement
+                  </p>
                   <button
                     type="button"
                     className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-mono uppercase tracking-[0.25em] text-white/60 hover:bg-white/10"
@@ -490,7 +632,9 @@ export function CarShowroom({
 
                 {garageBounds && (
                   <div className="mt-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white/35">
-                    Bounds: {garageBounds.size.x.toFixed(2)} × {garageBounds.size.y.toFixed(2)} × {garageBounds.size.z.toFixed(2)}
+                    Bounds: {garageBounds.size.x.toFixed(2)} ×{" "}
+                    {garageBounds.size.y.toFixed(2)} ×{" "}
+                    {garageBounds.size.z.toFixed(2)}
                   </div>
                 )}
 
@@ -498,7 +642,9 @@ export function CarShowroom({
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                       <span>Garage scale</span>
-                      <span className="text-white/30">{garageScale.toFixed(2)}</span>
+                      <span className="text-white/30">
+                        {garageScale.toFixed(2)}
+                      </span>
                     </div>
                     <input
                       className="w-full accent-sky-400"
@@ -507,7 +653,9 @@ export function CarShowroom({
                       max={20}
                       step={0.01}
                       value={garageScale}
-                      onChange={(e) => setGarageScale(parseFloat(e.target.value))}
+                      onChange={(e) =>
+                        setGarageScale(parseFloat(e.target.value))
+                      }
                     />
                   </div>
 
@@ -516,7 +664,9 @@ export function CarShowroom({
                       <label key={`garage-pos-${axis}`} className="block">
                         <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                           <span>G {axis}</span>
-                          <span className="text-white/30">{garagePos[axisIdx].toFixed(2)}</span>
+                          <span className="text-white/30">
+                            {garagePos[axisIdx].toFixed(2)}
+                          </span>
                         </div>
                         <input
                           className="w-full accent-sky-400"
@@ -537,7 +687,9 @@ export function CarShowroom({
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                       <span>Car scale</span>
-                      <span className="text-white/30">{carScaleMul.toFixed(2)}</span>
+                      <span className="text-white/30">
+                        {carScaleMul.toFixed(2)}
+                      </span>
                     </div>
                     <input
                       className="w-full accent-emerald-500"
@@ -546,24 +698,32 @@ export function CarShowroom({
                       max={10}
                       step={0.01}
                       value={carScaleMul}
-                      onChange={(e) => setCarScaleMul(parseFloat(e.target.value))}
+                      onChange={(e) =>
+                        setCarScaleMul(parseFloat(e.target.value))
+                      }
                     />
                   </div>
 
                   <div className="rounded-xl border border-white/10 bg-black/20 p-2">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.25em] text-sky-200/60">Camera</div>
+                    <div className="text-[10px] font-mono uppercase tracking-[0.25em] text-sky-200/60">
+                      Camera
+                    </div>
                     <div className="mt-2 space-y-3">
                       <div className="rounded-lg border border-white/10 bg-black/25 px-2 py-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white/45">
                         <div className="flex items-center justify-between">
                           <span>Live pos</span>
                           <span className="text-white/30">
-                            {liveCameraPos[0].toFixed(2)}, {liveCameraPos[1].toFixed(2)}, {liveCameraPos[2].toFixed(2)}
+                            {liveCameraPos[0].toFixed(2)},{" "}
+                            {liveCameraPos[1].toFixed(2)},{" "}
+                            {liveCameraPos[2].toFixed(2)}
                           </span>
                         </div>
                         <div className="mt-1 flex items-center justify-between">
                           <span>Live tgt</span>
                           <span className="text-white/30">
-                            {liveCameraTarget[0].toFixed(2)}, {liveCameraTarget[1].toFixed(2)}, {liveCameraTarget[2].toFixed(2)}
+                            {liveCameraTarget[0].toFixed(2)},{" "}
+                            {liveCameraTarget[1].toFixed(2)},{" "}
+                            {liveCameraTarget[2].toFixed(2)}
                           </span>
                         </div>
                       </div>
@@ -571,7 +731,9 @@ export function CarShowroom({
                       <div>
                         <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                           <span>FOV</span>
-                          <span className="text-white/30">{cameraFov.toFixed(0)}</span>
+                          <span className="text-white/30">
+                            {cameraFov.toFixed(0)}
+                          </span>
                         </div>
                         <input
                           className="w-full accent-sky-400"
@@ -580,7 +742,9 @@ export function CarShowroom({
                           max={90}
                           step={1}
                           value={cameraFov}
-                          onChange={(e) => setCameraFov(parseFloat(e.target.value))}
+                          onChange={(e) =>
+                            setCameraFov(parseFloat(e.target.value))
+                          }
                         />
                       </div>
 
@@ -589,7 +753,9 @@ export function CarShowroom({
                           <label key={`cam-pos-${axis}`} className="block">
                             <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                               <span>Cam {axis}</span>
-                              <span className="text-white/30">{cameraPos[axisIdx].toFixed(2)}</span>
+                              <span className="text-white/30">
+                                {cameraPos[axisIdx].toFixed(2)}
+                              </span>
                             </div>
                             <input
                               className="w-full accent-sky-400"
@@ -612,7 +778,9 @@ export function CarShowroom({
                               value={cameraPos[axisIdx]}
                               onChange={(e) => {
                                 const v = parseFloat(e.target.value);
-                                setCameraPos((p) => updateTriple(p, axisIdx, v));
+                                setCameraPos((p) =>
+                                  updateTriple(p, axisIdx, v),
+                                );
                               }}
                             />
                           </label>
@@ -624,7 +792,9 @@ export function CarShowroom({
                           <label key={`cam-target-${axis}`} className="block">
                             <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                               <span>Tgt {axis}</span>
-                              <span className="text-white/30">{cameraTarget[axisIdx].toFixed(2)}</span>
+                              <span className="text-white/30">
+                                {cameraTarget[axisIdx].toFixed(2)}
+                              </span>
                             </div>
                             <input
                               className="w-full accent-emerald-400"
@@ -635,7 +805,9 @@ export function CarShowroom({
                               value={cameraTarget[axisIdx]}
                               onChange={(e) => {
                                 const v = parseFloat(e.target.value);
-                                setCameraTarget((p) => updateTriple(p, axisIdx, v));
+                                setCameraTarget((p) =>
+                                  updateTriple(p, axisIdx, v),
+                                );
                               }}
                             />
                           </label>
@@ -647,7 +819,9 @@ export function CarShowroom({
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                       <span>Garage yaw</span>
-                      <span className="text-white/30">{garageRotY.toFixed(2)}</span>
+                      <span className="text-white/30">
+                        {garageRotY.toFixed(2)}
+                      </span>
                     </div>
                     <input
                       className="w-full accent-sky-400"
@@ -656,7 +830,9 @@ export function CarShowroom({
                       max={Math.PI}
                       step={0.01}
                       value={garageRotY}
-                      onChange={(e) => setGarageRotY(parseFloat(e.target.value))}
+                      onChange={(e) =>
+                        setGarageRotY(parseFloat(e.target.value))
+                      }
                     />
                   </div>
 
@@ -665,7 +841,9 @@ export function CarShowroom({
                       <label key={`car-pos-${axis}`} className="block">
                         <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                           <span>Car {axis}</span>
-                          <span className="text-white/30">{carPos[axisIdx].toFixed(2)}</span>
+                          <span className="text-white/30">
+                            {carPos[axisIdx].toFixed(2)}
+                          </span>
                         </div>
                         <input
                           className="w-full accent-emerald-500"
@@ -688,7 +866,9 @@ export function CarShowroom({
                       <label key={`pivot-${axis}`} className="block">
                         <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                           <span>Pivot {axis}</span>
-                          <span className="text-white/30">{pivot[axisIdx].toFixed(2)}</span>
+                          <span className="text-white/30">
+                            {pivot[axisIdx].toFixed(2)}
+                          </span>
                         </div>
                         <input
                           className="w-full accent-emerald-400"
@@ -709,7 +889,9 @@ export function CarShowroom({
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
                       <span>Turntable speed</span>
-                      <span className="text-white/30">{turntableSpeed.toFixed(2)}</span>
+                      <span className="text-white/30">
+                        {turntableSpeed.toFixed(2)}
+                      </span>
                     </div>
                     <input
                       className="w-full accent-emerald-400"
@@ -718,7 +900,9 @@ export function CarShowroom({
                       max={2.0}
                       step={0.01}
                       value={turntableSpeed}
-                      onChange={(e) => setTurntableSpeed(parseFloat(e.target.value))}
+                      onChange={(e) =>
+                        setTurntableSpeed(parseFloat(e.target.value))
+                      }
                     />
                   </div>
                 </div>
@@ -741,7 +925,7 @@ export function CarShowroom({
             Git City
           </p>
           <p className="mt-2 text-sm text-slate-100/80">
-            Choose a car, then drop straight into the city. No menus. No breaks.
+            Pick a car and a paint finish. Use the arrow keys to change models.
           </p>
         </div>
         <div className="text-right text-[10px] font-mono uppercase tracking-[0.35em] text-white/25">
@@ -754,4 +938,3 @@ export function CarShowroom({
 
 // Deterministic “warm-up” so lighting doesn’t look identical each reload.
 void seededRng(1);
-

@@ -1,0 +1,132 @@
+.shore {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  color: #fff9e7;
+  font:
+    14px/1.5 Arial,
+    sans-serif;
+}
+.shore button,
+.shore .garage,
+.shore section {
+  pointer-events: auto;
+}
+.shore button,
+.shore .garage {
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    filter 0.2s;
+}
+.shore button:hover,
+.shore .garage:hover {
+  filter: brightness(1.25);
+  color: #ffbf69;
+}
+.shore small {
+  font: 700 11px monospace;
+  letter-spacing: 0.15em;
+  color: #ffd583;
+  text-transform: uppercase;
+}
+.shore.intro {
+  display: flex;
+  align-items: start;
+  justify-content: center;
+  flex-direction: column;
+  padding: 7vw;
+  background: linear-gradient(90deg, #071b31eb, transparent 78%);
+  pointer-events: auto;
+}
+.shore h1 {
+  font: 900 clamp(56px, 8vw, 132px)/0.85 Arial;
+  letter-spacing: -0.08em;
+  margin: 24px 0 12px;
+}
+.shore em {
+  font: italic 1.25em/0.98 Georgia;
+  color: #ffd584;
+  letter-spacing: -0.08em;
+}
+.shore p {
+  max-width: 350px;
+  margin: 14px 0 22px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.shore.intro button:not(.garage) {
+  background: #ffcb68;
+  color: #16283b;
+  padding: 15px 28px;
+  border-radius: 40px;
+  font-weight: bold;
+}
+.shore .garage {
+  display: block;
+  color: #fff9;
+  margin-top: 18px;
+  text-decoration: underline;
+}
+.shore .dispatch,
+.shore section,
+.shore .radio {
+  position: absolute;
+  background: #0b2034ed;
+  border: 1px solid #ffffff30;
+  box-shadow: 0 6px 26px #02113740;
+  border-radius: 14px;
+  padding: 14px 18px;
+  left: 18px;
+  top: 64px;
+  text-align: left;
+}
+.shore .dispatch strong {
+  display: block;
+  font: bold 23px Arial;
+  margin: 6px 0;
+  letter-spacing: -0.04em;
+}
+.shore .dispatch div {
+  font-size: 12px;
+  color: #d7edef;
+}
+.shore span {
+  float: right;
+  color: #ffce7f;
+  margin-left: 15px;
+}
+.shore section {
+  top: 12px;
+  max-height: 96%;
+  overflow: auto;
+  width: min(365px, 93vw);
+  background: #0b2034fa;
+}
+.shore section p {
+  font-size: 14px;
+}
+.shore section button:not(:first-of-type) {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 10px 2px;
+  border-top: 1px solid #ffffff24;
+}
+.shore button:disabled {
+  opacity: 0.48;
+}
+.shore .radio {
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  max-width: 400px;
+  border-left: 4px solid #ffd287;
+}
+@media (max-height: 700px) {
+  .shore .dispatch {
+    top: 50px;
+    padding: 8px 14px;
+  }
+}

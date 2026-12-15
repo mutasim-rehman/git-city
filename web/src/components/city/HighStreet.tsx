@@ -1,0 +1,688 @@
+"use client";
+import { useMemo, useLayoutEffect, useRef, useEffect } from "react";
+import * as T from "three";
+import { shores } from "@/lib/city/sound";
+import type { PositionedBuilding } from "@/lib/types";
+
+const venues = [
+  ["PETAL", "BLOOMS", "#226d61", "#fc9786"],
+  ["MAISON", "PATISSERIE", "#a64034", "#ffdb78"],
+  ["LIDO", "GELATO", "#3599a2", "#ffb9ad"],
+  ["PARK", "COFFEE", "#20433c", "#f39042"],
+  ["ORBIT", "JAZZ CLUB", "#41234e", "#ff4278"],
+  ["STAR", "HOTEL", "#173956", "#ffbe42"],
+  ["MISO", "NOODLES", "#a02027", "#ff573a"],
+  ["RIALTO", "CINEMA", "#832640", "#ffca5b"],
+  ["PIP", "BAKERY", "#ae5036", "#ffb548"],
+  ["JUNE", "BOOKS", "#28575a", "#e2aa67"],
+  ["OLD OAK", "TAVERN", "#5f3436", "#83c379"],
+  ["OLIVE", "PIZZA", "#357146", "#fb5432"],
+  ["GROVE", "DELI", "#52744a", "#d1ed68"],
+  ["WEST", "VINYL", "#32415a", "#f79344"],
+  ["MINT", "TEA", "#2d786a", "#afefb5"],
+  ["KITE", "STUDIO", "#525b92", "#fcb679"],
+  ["TIDE", "OYSTERS", "#2b6172", "#85d8fe"],
+  ["ATLAS", "HOTEL", "#273141", "#f5c05e"],
+  ["HAVEN", "DINER", "#255073", "#ff7657"],
+  ["PORT", "MARKET", "#923b37", "#ffad79"],
+  ["VOLT", "ARCADE", "#3a256c", "#dc64ff"],
+  ["RAY", "OPTICS", "#116a77", "#36ffe4"],
+  ["PIXEL", "KARAOKE", "#502364", "#ff4fac"],
+  ["NEON", "RAMEN", "#312a5a", "#ff6378"],
+  ["RIVET", "WORKSHOP", "#4a453d", "#fcb048"],
+  ["DOCK", "SUPPLY", "#57413d", "#ffa775"],
+  ["UNION", "ROASTERS", "#642e23", "#ffc579"],
+  ["IRON", "RECORDS", "#313743", "#f4894f"],
+];
+const milk = "#ffedc6",
+  iron = "#25303d",
+  wood = "#925138",
+  leaf = "#318254",
+  gold = "#d59549";
+function lettering() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 2048;
+  canvas.height = 2048;
+  const ctx = canvas.getContext("2d")!;
+  ctx.textAlign = "center";
+  venues.forEach(([name, type, base, accent], i) => {
+    const x = (i % 4) * 512,
+      y = Math.floor(i / 4) * 288;
+    ctx.fillStyle = base;
+    ctx.fillRect(x, y, 512, 288);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = accent;
+    ctx.strokeRect(x + 8, y + 8, 496, 124);
+    ctx.strokeRect(x + 8, y + 152, 496, 126);
+    ctx.fillStyle = milk;
+    ctx.font = i % 3 ? "900 81px Arial" : "italic bold 82px Georgia";
+    ctx.fillText(name, x + 256, y + 99, 464);
+    ctx.fillStyle = accent;
+    ctx.font = "900 78px Arial";
+    ctx.fillText(type, x + 256, y + 242, 470);
+  });
+  const t = new T.CanvasTexture(canvas);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+type Piece = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  string,
+  number,
+  number,
+  number,
+];
+type Shape = "stone" | "bulb" | "ball" | "pole" | "canopy" | "shade" | "pool";
+function Parts({ list, kind }: { list: Piece[]; kind: Shape }) {
+  const mesh = useRef<T.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = mesh.current!,
+      o = new T.Object3D(),
+      c = new T.Color();
+    list.forEach(([x, y, z, w, h, d, color, yaw, rx, rz], i) => {
+      o.position.set(x, y, z);
+      o.rotation.set(rx, yaw, rz, "YXZ");
+      o.scale.set(w, h, d);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      m.setColorAt(i, c.set(color));
+    });
+    m.count = list.length;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [list]);
+  const flat = kind === "shade" || kind === "pool";
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, undefined, Math.max(1, list.length)]}
+      castShadow={!flat && kind !== "bulb"}
+      receiveShadow
+    >
+      {flat ? (
+        <planeGeometry />
+      ) : kind === "ball" ? (
+        <icosahedronGeometry args={[0.5, 1]} />
+      ) : kind === "pole" || kind === "canopy" ? (
+        <cylinderGeometry args={[kind === "pole" ? 0.5 : 0.065, 0.5, 1, 10]} />
+      ) : (
+        <boxGeometry />
+      )}
+      {flat ? (
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          vertexShader={`varying vec2 p;varying vec3 tone;void main(){p=uv*2.-1.;tone=vec3(0.);
+ #ifdef USE_INSTANCING_COLOR
+ tone=instanceColor;
+ #endif
+ gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`}
+          fragmentShader={`varying vec2 p;varying vec3 tone;void main(){gl_FragColor=vec4(tone,(1.-smoothstep(.22,1.,length(p)))*${kind === "pool" ? 0.38 : 0.56});
+ #include <colorspace_fragment>
+ }`}
+        />
+      ) : kind === "bulb" ? (
+        <meshBasicMaterial toneMapped={false} />
+      ) : (
+        <meshStandardMaterial roughness={0.8} flatShading />
+      )}
+    </instancedMesh>
+  );
+}
+function district(
+  buildings: PositionedBuilding[],
+  cx: number,
+  cz: number,
+  night: boolean,
+) {
+  const parts: Record<Shape, Piece[]> = {
+    stone: [],
+    ball: [],
+    pole: [],
+    bulb: [],
+    canopy: [],
+    shade: [],
+    pool: [],
+  };
+  const xyz: number[] = [],
+    uv: number[] = [],
+    indices: number[] = [];
+  function shop(
+    x: number,
+    z: number,
+    angle: number,
+    venue: number,
+    seed: number,
+    park = false,
+    kiosk = park,
+  ) {
+    const [, , base, accent] = venues[venue],
+      c = Math.cos(angle),
+      s = Math.sin(angle);
+    const pos = (u: number, v: number) => [
+      x + c * u + s * v,
+      z - s * u + c * v,
+    ];
+    function put(
+      u: number,
+      y: number,
+      v: number,
+      w: number,
+      h: number,
+      d: number,
+      color: string,
+      shape: Shape = "stone",
+      pitch = 0,
+      roll = 0,
+    ) {
+      const [X, Z] = pos(u, v);
+      parts[shape].push([X, y, Z, w, h, d, color, angle, pitch, roll]);
+    }
+    function label(
+      u: number,
+      y: number,
+      v: number,
+      w: number,
+      h: number,
+      turn: number,
+      line: number,
+    ) {
+      const [X, Z] = pos(u, v),
+        a = angle + turn,
+        k = xyz.length / 3;
+      for (const [i, j] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        xyz.push(
+          X + Math.cos(a) * w * (i - 0.5),
+          y + h * (j - 0.5),
+          Z - Math.sin(a) * w * (i - 0.5),
+        );
+        uv.push(
+          ((venue % 4) * 512 + 3 + 506 * i) / 2048,
+          1 -
+            (Math.floor(venue / 4) * 288 + line * 144 + 3 + 138 * (1 - j)) /
+              2048,
+        );
+      }
+      indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    }
+    const shadow = (u: number, v: number, w: number, d: number) =>
+      put(u, 0.225, v, w, 0.99 * d, 1, "#190f23", "shade", -Math.PI / 2);
+    function person(u: number, v: number, i: number, seated = false) {
+      const skin = ["#99543a", "#dd9662", "#f0b684", "#754336"][i % 4],
+        shirt = [accent, "#ed6547", "#fff6ce", "#377aa2", "#3f976f", "#7a4a86"][
+          i % 6
+        ],
+        y = seated ? -0.24 : 0;
+      shadow(u, v, 1.69, 0.89);
+      for (const side of [-1, 1]) {
+        put(
+          u + side * 0.14,
+          0.67 + y * 0.5,
+          v + 0.1 * side,
+          0.195,
+          0.87 + y,
+          0.23,
+          iron,
+          "stone",
+          side * 0.13,
+        );
+        put(
+          u + side * 0.14,
+          0.31,
+          v + 0.13 * side,
+          0.24,
+          0.18,
+          0.38,
+          "#382b2c",
+        );
+        put(
+          u + side * 0.35,
+          1.35 + y,
+          v,
+          0.195,
+          0.69,
+          0.25,
+          shirt,
+          "stone",
+          side * 0.28,
+        );
+        put(
+          u + side * 0.35,
+          1.01 + y,
+          v - 0.1 * side,
+          0.17,
+          0.21,
+          0.18,
+          skin,
+          "ball",
+        );
+      }
+      put(u, 1.34 + y, v, 0.58, 0.84, 0.43, shirt);
+      put(u, 1.99 + y, v, 0.55, 0.63, 0.53, skin, "ball");
+      put(u, 2.17 + y, v - 0.045, 0.61, 0.42, 0.6, i % 3 ? iron : gold, "ball");
+      if (i % 2) put(u, 2.25 + y, v + 0.08, 0.65, 0.12, 0.7, shirt, "pole");
+    }
+    function planter(u: number, v: number) {
+      shadow(u, v, 2.2, 1.65);
+      put(u, 0.63, v, 1.14, 0.92, 1.14, base, "pole");
+      put(u, 1.04, v, 1.24, 0.12, 1.24, gold, "pole");
+      for (let j = -1; j <= 1; j++) {
+        put(
+          u + 0.38 * j,
+          1.43 + ((0.21 * (j + 1)) % 2),
+          v,
+          0.93,
+          1.19,
+          0.97,
+          j ? leaf : "#5c9e48",
+          "ball",
+        );
+        put(
+          u + 0.36 * j,
+          1.85,
+          v + 0.36,
+          0.33,
+          0.29,
+          0.29,
+          j ? accent : milk,
+          "ball",
+        );
+      }
+    }
+    // Flank alternate courts with a stall and a vendor beneath the lanterns.
+    if (
+      !park &&
+      [0, 1, 2, 5].includes(Math.floor(venue / 4)) &&
+      seed % 3 !== 0
+    ) {
+      const alley = Math.round(z / 105) * 105 < z ? 1 : -1;
+      const u = -alley * s * 17;
+      put(u, 1.09, -6, 3.9, 1.85, 2.05, wood);
+      put(u, 2.06, -6, 4.3, 0.19, 2.37, milk);
+      for (const j of [-1, 1])
+        put(u + j * 1.77, 2.86, -6.59, 0.14, 4.49, 0.14, iron);
+      for (let j = -3; j <= 3; j++) {
+        put(
+          u + j * 0.66,
+          4.69,
+          -6,
+          0.67,
+          0.22,
+          3.52,
+          j % 2 ? accent : milk,
+          "stone",
+          0.18,
+        );
+        put(
+          u + j * 0.49,
+          2.34,
+          -5.45,
+          0.37,
+          0.49,
+          0.36,
+          j % 3 ? gold : leaf,
+          "pole",
+        );
+      }
+      person(u, -7.51, seed + 5);
+      planter(u + alley * s * 2.66, -4.91);
+      if (seed % 2 === 1) person(u - 0.42, -3.77, seed + 4);
+    }
+    if (kiosk) {
+      put(0, 3, -3, 19, 6, 6, base);
+      put(0, 6.24, -3, 20, 0.6, 7, milk);
+      for (const edge of [-1, 1]) {
+        put(9.51 * edge, 2.95, -3, 0.11, 3.76, 4.19, iron);
+        for (let j = -1; j <= 1; j++) {
+          put(
+            9.6 * edge,
+            2.97,
+            -3 + j * 1.25,
+            0.11,
+            3.37,
+            1.1,
+            "#ca8350",
+            "bulb",
+          );
+          put(9.68 * edge, 3.71, -3 + j * 1.25, 0.12, 0.1, 1.22, iron);
+        }
+        put(9.63 * edge, 4.95, -3, 0.43, 0.24, 4.74, gold);
+      }
+      put(0, 6.64, -3, 19, 0.34, 6.4, iron);
+      put(0, 7.2, -3, 4, 1, 3, "#7c8385");
+      put(0, 8.58, -0.43, 10.5, 2.8, 0.23, base);
+      label(0, 8.58, -0.29, 10.4, 2.74, 0, 0);
+      for (const dir of [-1, 1]) {
+        put(8.83 * dir, 7.84, -3, 0.23, 2.22, 5.2, base);
+        label(8.955 * dir, 7.84, -3, 5.17, 2.19, (dir * Math.PI) / 2, 1);
+      }
+      for (let i = 0; i < 6; i++)
+        put(-2.5 + i, 6.9, -0.5, 0.11, 1.1, 0.12, iron);
+    }
+    // Stone plinth, deep door surround and lit display bays.
+    put(0, 0.1, 2.94, 23, 0.21, 6.7, "#c6ac91");
+    for (let i = -5; i <= 5; i++)
+      put(i * 2, 0.211, 2.95, 0.032, 0.009, 6.6, "#938476");
+    shadow(0, 0.6, 30, 6);
+    put(0, 2.49, 0.16, 18.8, 4.8, 0.42, base);
+    put(0, 1.99, 0.41, 2.66, 3.58, 0.09, "#172331");
+    put(0, 1.98, 0.49, 0.095, 3.53, 0.08, gold);
+    for (let i = 0; i < 3; i++)
+      put(
+        0,
+        0.25 + i * 0.13,
+        1.28 - i * 0.23,
+        3.2,
+        0.15,
+        1.27 - i * 0.28,
+        milk,
+      );
+    for (const side of [-1, 1]) {
+      put(1.67 * side, 2.1, 0.86, 0.36, 4, 1.51, milk);
+      put(5.27 * side, 2.1, 0.78, 6.7, 3.36, 0.8, "#203041");
+      put(
+        5.27 * side,
+        2.21,
+        1.21,
+        6.44,
+        2.84,
+        0.12,
+        night ? "#e58f53" : "#a36441",
+        "bulb",
+      );
+      for (let j = 0; j < 4; j++) {
+        const u = (2.86 + j * 1.59) * side;
+        put(u, 2.1, 1.36, 0.108, 3.35, 0.19, base);
+        put(
+          u + 0.44 * side,
+          1.44,
+          1.36,
+          0.59,
+          0.86,
+          0.18,
+          j % 2 ? accent : milk,
+        );
+        put(u + 0.52 * side, 3.31, 1.39, 0.63, 0.19, 0.23, milk, "bulb");
+      }
+      put(5.27 * side, 1, 1.35, 6.7, 0.61, 0.28, base);
+      put(5.27 * side, 2.85, 1.36, 6.7, 0.14, 0.18, iron);
+      put(9 * side, 2.43, 0.83, 0.67, 4.7, 1.7, milk);
+      put(9 * side, 4.46, 0.9, 1.05, 0.39, 1.84, gold);
+      for (let j = 0; j < 9; j++) {
+        const u = side * (2.12 + j * 0.8),
+          color = j % 2 && (seed % 3 || park) ? milk : base;
+        put(u, 3.95, 2.27, 0.81, 0.16, 2.43, color, "stone", 0.31);
+        put(u, 3.43, 3.4, 0.8, 0.4, 0.14, color);
+      }
+      planter(side * 8.3, 2.54);
+    }
+    put(0, 5.21, 0.64, 19.6, 1.61, 1.48, base);
+    put(0, 6.14, 0.71, 20, 0.27, 1.78, milk);
+    put(0, 4.44, 0.76, 19.7, 0.12, 1.6, gold, "bulb");
+    label(-3.9, 5.22, 1.4, 7.62, 1.48, 0, 0);
+    label(4, 5.22, 1.4, 7.62, 1.48, 0, 1);
+    if (night) put(0, 0.238, 4, 21, 11, 1, accent, "pool", -Math.PI / 2);
+    // Blade signs read from both directions. Keep a clear path below them.
+    const side = seed % 2 ? 1 : -1,
+      U = side * 6.7;
+    if (!park) {
+      if (venue === 5 || venue === 7 || venue === 20 || venue === 6) {
+        const edge = -side * 8.1;
+        put(edge, 12.18, 1.9, 0.52, 10.6, 2.02, base);
+        for (const dir of [-1, 1])
+          for (let i = 0; i < 5; i++) {
+            put(
+              edge + dir * 0.28,
+              8.1 + i * 2.05,
+              1.85,
+              0.12,
+              1.35,
+              1.37,
+              i % 2 ? accent : milk,
+              "bulb",
+            );
+            put(edge + dir * 0.36, 8.1 + i * 2.05, 1.85, 0.1, 0.79, 0.81, base);
+          }
+      }
+
+      put(U, 13.18, 2.72, 0.21, 0.22, 5.61, iron);
+      put(U, 12.05, 3.26, 0.45, 2.35, 5.19, base);
+      put(U, 10.84, 3.26, 0.49, 0.13, 5.32, accent, "bulb");
+      for (const dir of [-1, 1])
+        label(
+          U + dir * 0.24,
+          12.04,
+          3.26,
+          5.14,
+          2.29,
+          (dir * Math.PI) / 2,
+          seed % 2,
+        );
+      for (let j = 0; j < 4; j++) {
+        const y = 7.4 + j * 3.5;
+        for (let m = -3; m <= 3; m++) {
+          const u = m * 3.48;
+          put(u, y + 1, 0.19, 2.85, 0.26, 0.49, milk);
+          put(u, y - 1.64, 0.25, 2.74, 0.24, 0.59, milk);
+          if ((j + m + seed) % 5 === 0) {
+            put(u, y - 1.52, 0.53, 2, 0.44, 0.69, wood);
+            put(u, y - 1.21, 0.5, 2.19, 0.51, 0.71, leaf, "ball");
+          }
+        }
+        if (seed % 3 === 0) {
+          put(-3 * side, y - 1.4, 1, 6, 0.14, 2, iron);
+          put(-3 * side, y - 0.19, 1.89, 6, 0.13, 0.12, iron);
+          for (let m = -5; m <= 5; m++)
+            put(-3 * side + m * 0.56, y - 0.83, 1.89, 0.067, 1.23, 0.08, iron);
+          put(
+            -3 * side,
+            y + 0.35,
+            1.1,
+            5.45,
+            0.18,
+            1.21,
+            iron,
+            "stone",
+            0,
+            (j % 2 ? 1 : -1) * 0.69,
+          );
+        } else
+          for (const edge of [-1, 1])
+            put(edge * 11.8, y - 0.24, 0.23, 0.58, 3.56, 0.65, milk);
+      }
+    }
+    const dining =
+      park || [1, 2, 3, 6, 10, 11, 12, 14, 16, 18, 23, 26].includes(venue);
+    if (dining) {
+      const u = -side * 5;
+      shadow(u, 4.63, 5.31, 3.7);
+      put(u, 1, 4.57, 0.15, 1.7, 0.15, iron, "pole");
+      put(u, 1.43, 4.57, 2.14, 0.17, 2.14, wood, "pole");
+      put(u, 1.71, 4.67, 0.37, 0.43, 0.37, milk, "pole");
+      for (const d of [-1, 1]) {
+        put(u + d * 1.58, 0.68, 4.61, 0.86, 0.92, 0.86, base);
+        put(u + d * 2, 1.46, 4.61, 0.13, 0.88, 0.93, base);
+      }
+      person(u + 1.58, 4.61, seed, true);
+      if (park || seed % 2) {
+        put(u, 2.46, 4.57, 0.11, 4.6, 0.11, wood, "pole");
+        put(u, 4.47, 4.57, 5.05, 1.35, 5.05, accent, "canopy");
+        put(u, 3.82, 4.57, 5.12, 0.18, 5.12, milk, "pole");
+      }
+    } else {
+      put(-side * 5, 0.83, 4.61, 4, 0.19, 1.19, wood);
+      put(-side * 5, 1.34, 4.01, 4, 0.92, 0.15, wood);
+      for (const d of [-1, 1])
+        put(-side * 5 + d * 1.52, 0.53, 4.61, 0.19, 0.72, 1, iron);
+    }
+    person(side * 3.94, 3.24, seed + 1);
+    if (seed % 3 !== 1) person(side * 2.98, 4.44, seed + 3);
+    put(side * 6.75, 1.07, 4.58, 1.38, 1.88, 0.16, wood, "stone", -0.16);
+    put(side * 6.75, 1.07, 4.7, 1.19, 1.6, 0.08, iron, "stone", -0.16);
+    for (let i = 0; i < 4; i++)
+      put(
+        side * 6.75,
+        1.42 - 0.24 * i,
+        4.81 + 0.04 * i,
+        0.86 - i * 0.11,
+        0.065,
+        0.09,
+        milk,
+      );
+  }
+  // Orient corner shops to the avenue, with a perpendicular arcade for wide lots.
+  for (const b of buildings) {
+    if (Math.abs(b.x - cx) > 182 || Math.abs(b.z - cz) > 182) continue;
+    const id = b.sectorId,
+      s = shores[id],
+      seed = Math.abs(Math.floor(b.x * 13 + b.z * 41));
+    const north = Math.round((b.z - s.z) / s.d) * s.d + s.z;
+    if (
+      north < b.z &&
+      b.width > 30 &&
+      b.width < 44 &&
+      Math.abs(b.x - cx) < 116 &&
+      Math.abs(b.z - cz) < 116
+    ) {
+      const dir = Math.sign(north - b.z);
+      shop(
+        b.x,
+        b.z + dir * b.depth * 0.425,
+        dir === 1 ? 0 : Math.PI,
+        id * 4 + (seed % 4),
+        seed + 1,
+        true,
+        false,
+      );
+    }
+    for (const side of [-1, 1]) {
+      const x = b.x + (side * b.width) / 2;
+      const street = s.x + Math.round((x - s.x) / s.w) * s.w;
+      if (Math.abs(x - street) > 18 || Math.sign(street - x) !== side) continue;
+      const venue =
+        id * 4 +
+        ((Math.floor((b.z + 40) / 50) +
+          Math.round(street / s.w) * 3 +
+          (side > 0 ? 2 : 0) +
+          100) %
+          4);
+      shop(x, b.z, (side * Math.PI) / 2, venue, seed);
+      if (b.z > north && (id === 0 || id === 1 || id === 5 || id === 2)) {
+        const z = north + s.d / 2;
+        // Lantern court in the gap between the two rows of buildings.
+        for (let j = 0; j < 3; j++) {
+          const X = x - side * (3 + j * 10);
+          parts.stone.push([X, 6.94, z, 0.09, 0.09, 24, iron, 0, 0, 0]);
+          for (let i = -2; i <= 2; i++) {
+            const y = 5.72 + 0.19 * i * i,
+              Z = z + i * 3.7;
+            parts.pole.push([X, 6.41, Z, 0.08, 1.22, 0.08, iron, 0, 0, 0]);
+            parts.bulb.push([
+              X,
+              y,
+              Z,
+              1.01,
+              1.33,
+              1.01,
+              i % 2 ? "#ff502d" : "#ffcb65",
+              0,
+              0,
+              0,
+            ]);
+            parts.stone.push([X, y - 0.64, Z, 0.6, 0.14, 0.6, iron, 0, 0, 0]);
+            if (night)
+              parts.pool.push([
+                X,
+                0.17,
+                Z,
+                9,
+                7,
+                1,
+                "#ff582a",
+                0,
+                -Math.PI / 2,
+                0,
+              ]);
+          }
+        }
+        parts.stone.push([
+          x - side * 14,
+          0.032,
+          z,
+          32,
+          0.14,
+          17,
+          "#805a58",
+          0,
+          0,
+          0,
+        ]);
+        for (let k = -1; k <= 1; k++)
+          parts.stone.push([
+            x - side * 14,
+            0.108,
+            z + k * 6,
+            32,
+            0.02,
+            0.1,
+            gold,
+            0,
+            0,
+            0,
+          ]);
+      }
+    }
+  }
+  if (Math.abs(cx) < 200 && Math.abs(cz + 254) < 220) {
+    shop(18, -238, -Math.PI / 2, 1, 1, true);
+    shop(18, -269, -Math.PI / 2, 3, 2, true);
+    shop(-18, -294, Math.PI / 2, 2, 3, true);
+  }
+  const signs = new T.BufferGeometry();
+  signs.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+  signs.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  signs.setIndex(indices);
+  return { parts, signs };
+}
+export function HighStreet({
+  buildings,
+  cx,
+  cz,
+  night,
+}: {
+  buildings: PositionedBuilding[];
+  cx: number;
+  cz: number;
+  night: boolean;
+}) {
+  const atlas = useMemo(() => lettering(), []);
+  useEffect(() => () => atlas.dispose(), [atlas]);
+  const { parts, signs } = useMemo(
+    () => district(buildings, cx, cz, night),
+    [buildings, cx, cz, night],
+  );
+  return (
+    <>
+      {(Object.keys(parts) as Shape[])
+        .filter((k) => parts[k].length > 0)
+        .map((k) => (
+          <Parts key={k} kind={k} list={parts[k]} />
+        ))}
+      <mesh geometry={signs}>
+        <meshBasicMaterial map={atlas} toneMapped={false} />
+      </mesh>
+    </>
+  );
+}

@@ -1,3 +1,4 @@
+import {soundLayout} from "./sound";
 import type { Building, PositionedBuilding } from "../types";
 
 // ─── Road / biome dimensions (shared with CityCanvas + RoadGraph) ─────────────
@@ -395,6 +396,7 @@ export function computeCityLayout(buildings: Building[]): CityLayoutResult {
 
   if (!buildings.length) return empty;
 
+  if(buildings[0].workspaces)return soundLayout(buildings);
   const bySector = distributeBuildingsEvenly(buildings);
 
   const sectorSizes: { w: number; d: number }[][] = Array.from(

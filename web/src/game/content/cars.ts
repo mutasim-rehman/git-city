@@ -1,12 +1,10 @@
 export type CarVariant = "cm1" | "cm3" | "cm4" | "cm5" | "cm6" | "cm7";
 
-export const GARAGE_MODEL_PATH = "/models/garage.glb";
 
 export const DEFAULT_CAR_VARIANT: CarVariant = "cm1";
 
 export type CarConfig = {
   label: string;
-  modelPath: string;
   audioPath: string;
   scale: number;
   modelYaw: number;
@@ -35,8 +33,8 @@ export type CarModelTuning = Pick<
 >;
 
 const DEFAULT_TUNING: CarModelTuning = {
-  scale: 1.5,
-  modelYaw: Math.PI / 2,
+  scale: 1,
+  modelYaw: 0,
   modelTilt: 0,
   forwardOffset: 10,
   downOffset: 1.5,
@@ -47,11 +45,10 @@ const DEFAULT_TUNING: CarModelTuning = {
   eyeOffset: 2,
 };
 
-function carEntry(id: CarVariant, label: string, tuning: Partial<CarModelTuning> = {}): CarConfig {
+function carEntry(label: string, tuning: Partial<CarModelTuning> = {}): CarConfig {
   const t = { ...DEFAULT_TUNING, ...tuning };
   return {
     label,
-    modelPath: `/models/${id}.glb`,
     audioPath: "/audios/city_music.mp3",
     ...t,
   };
@@ -59,19 +56,18 @@ function carEntry(id: CarVariant, label: string, tuning: Partial<CarModelTuning>
 
 /** Showroom / garage preview. */
 export const CAR_SHOWROOM_CONFIGS: Record<CarVariant, CarConfig> = {
-  cm1: carEntry("cm1", "Car 1", { scale: 145 }),
-  cm3: carEntry("cm3", "Car 3", { scale: 0.09 }),
-  cm4: carEntry("cm4", "Car 4", { scale: 2.05 }),
-  cm5: carEntry("cm5", "Car 5", { scale: 0.012 }),
-  cm6: carEntry("cm6", "Car 6", { scale: 0.9 }),
-  cm7: carEntry("cm7", "Car 7", { scale: 0.6 }),
+  cm1: carEntry("Comet GT"),
+  cm3: carEntry("Arrow RS"),
+  cm4: carEntry("Crosstown Taxi"),
+  cm5: carEntry("Pip Hatch"),
+  cm6: carEntry("Summit 4x4"),
+  cm7: carEntry("Regent 58"),
 };
 
 /** In-game driving. */
 export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
   cm1: {
-    label: "Car 1",
-    modelPath: "/models/cm1.glb",
+    label: "Comet GT",
     audioPath: "/audios/city_music.mp3",
     scale: 249.95,
     modelYaw: 3.12,
@@ -85,8 +81,7 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     eyeOffset: 0.8,
   },
   cm3: {
-    label: "Car 3",
-    modelPath: "/models/cm3.glb",
+    label: "Arrow RS",
     audioPath: "/audios/city_music.mp3",
     scale: 0.17,
     modelYaw: 6.28,
@@ -100,8 +95,7 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     eyeOffset: 2,
   },
   cm4: {
-    label: "Car 4",
-    modelPath: "/models/cm4.glb",
+    label: "Crosstown Taxi",
     audioPath: "/audios/city_music.mp3",
     scale: 4.7,
     modelYaw: 0.0468,
@@ -115,8 +109,7 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     eyeOffset: 2,
   },
   cm5: {
-    label: "Car 5",
-    modelPath: "/models/cm5.glb",
+    label: "Pip Hatch",
     audioPath: "/audios/city_music.mp3",
     scale: 0.02,
     modelYaw: 3.1168,
@@ -130,8 +123,7 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     eyeOffset: 2,
   },
   cm6: {
-    label: "Car 6",
-    modelPath: "/models/cm6.glb",
+    label: "Summit 4x4",
     audioPath: "/audios/city_music.mp3",
     scale: 1.7,
     modelYaw: 6.28,
@@ -145,11 +137,10 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     eyeOffset: 2,
   },
   cm7: {
-    label: "Car 7",
-    modelPath: "/models/cm7.glb",
+    label: "Regent 58",
     audioPath: "/audios/city_music.mp3",
     scale: 0.95,
-    modelYaw: Math.PI / 2,
+    modelYaw: 0,
     modelTilt: 0,
     forwardOffset: 10,
     downOffset: 1.5,
@@ -225,7 +216,6 @@ export function formatCarConfigSnippet(variant: CarVariant, tuning: CarModelTuni
   return [
     `  ${variant}: {`,
     `    label: "${cfg.label}",`,
-    `    modelPath: "${cfg.modelPath}",`,
     `    audioPath: "${cfg.audioPath}",`,
     `    scale: ${tuning.scale.toFixed(2)},`,
     `    modelYaw: ${formatRadians(tuning.modelYaw)},`,

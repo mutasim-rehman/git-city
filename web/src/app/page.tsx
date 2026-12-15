@@ -6,7 +6,6 @@ import type { CityId, PositionedBuilding } from "@/lib/types";
 import type { CityLayoutResult } from "@/lib/city/layout";
 import {loadWorld} from "@/lib/district/world";
 import { computeCityLayout } from "@/lib/city/layout";
-import { loadShowroomAssets, warmShowroomExtras } from "@/lib/loadAssets";
 import { CitySelector } from "@/components/CitySelector";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
@@ -79,7 +78,6 @@ export default function Home() {
   const [fade, setFade] = useState<"none" | "out" | "in">("none");
   const [musicStarted, setMusicStarted] = useState(false);
   const showroomMusicRef = useRef<HTMLAudioElement | null>(null);
-  const assetsLoadedRef = useRef(false);
 
   useEffect(() => {
     const audio = new Audio("/audios/showroom.mp3");
@@ -114,7 +112,6 @@ export default function Home() {
 
   useEffect(() => {
     if (phase === "carSelect") {
-      warmShowroomExtras();
       void import("@/components/CityCanvas");
     }
   }, [phase]);
@@ -128,23 +125,11 @@ export default function Home() {
         setBootMessage("Downloading city data…");
         setBootProgress(5);
 
-        // Kick off GLTF/showroom loading immediately — runs in parallel with CSV fetch
-        const showroomAssetsPromise = !assetsLoadedRef.current
-          ? loadShowroomAssets((p) => {
-              if (canceled) return;
-              // Only update the message if city layout hasn't finished yet
-              setBootMessage((prev) =>
-                prev.startsWith("Generating") ? prev : p.message
-              );
-              setBootProgress((prev) => Math.max(prev, 15 + (p.progress * 60) / 100));
-            })
-          : Promise.resolve();
-
-        // CSV fetch + layout computation (runs concurrently with showroomAssetsPromise)
+        const garage=/[?&](garage=1|version=2)/.test(location.search);
         const legacy = new URLSearchParams(location.search).get("version") === "2";
         const csvPromise = loadWorld(selectedCity,legacy).then((lots) => {
           if (canceled) return null;
-          setBootMessage("Generating skyline and roads…");
+          setBootMessage("Connecting the seven districts…");
           setBootProgress((prev) => Math.max(prev, 30));
 
           const layout = computeCityLayout(lots);
@@ -159,12 +144,7 @@ export default function Home() {
           return layout;
         });
 
-        // Enter garage as soon as city data is ready — showroom assets continue in background
         const layout = await csvPromise;
-        void showroomAssetsPromise.then(() => {
-          if (!canceled) assetsLoadedRef.current = true;
-        });
-
         if (canceled) return;
 
         if (!layout) {
@@ -174,7 +154,8 @@ export default function Home() {
 
         setBootMessage("Ready");
         setBootProgress(100);
-        setPhase("carSelect");
+        if(!garage)setDestination(new URLSearchParams(location.search).get("destination"));
+        setPhase(garage?"carSelect":"play");
       } catch (err) {
         console.error(err);
         if (!canceled) setError("Failed to load. Please try again.");
@@ -194,7 +175,7 @@ export default function Home() {
         <>
           <div className="min-h-screen bg-[#0d1117]" />
           <LoadingScreen
-            title="Booting Git City"
+            title="Northstar City"
             message={error ?? bootMessage}
             progress={bootProgress}
             audioStarted={musicStarted}

@@ -28,6 +28,7 @@ export type BuildingFieldStyle =
   | "other";
 
 export interface Building {
+  architecture?: string;
   communityIndex?: number;
   workspaces?: {person:Building;start:number;end:number}[];
   communityName?: string;

@@ -15,6 +15,7 @@ type Props = {
   sectors?: Array<{ id: number; rect: LayoutRect }>;
   park?: LayoutRect | null;
   lake?: LayoutRect | null;
+  mask?:number;
   size?: number;
 };
 
@@ -52,7 +53,7 @@ function rectToSvg(
 }
 
 export function Minimap({
-  graph,
+  mask,graph,
   playerXZ,
   playerYaw = null,
   playerColor = "rgba(236,72,153,0.95)",
@@ -149,7 +150,7 @@ export function Minimap({
               y={r.y}
               width={r.w}
               height={r.h}
-              fill="none"
+              fill={mask===undefined?"none":mask&(1<<s.id)?"#267b73":"#30425c"}
               stroke="rgba(148,163,184,0.2)"
               strokeWidth={0.8}
             />
@@ -159,7 +160,7 @@ export function Minimap({
         {graph.segments.map((seg) => {
           const p1 = project(bounds, seg.x1, seg.z1, size);
           const p2 = project(bounds, seg.x2, seg.z2, size);
-          const stroke =
+          const stroke =seg.id.startsWith("span")?"#ffd282":
             seg.kind === "arterial"
               ? "rgba(251,191,36,0.45)"
               : "rgba(148,163,184,0.22)";
@@ -182,7 +183,7 @@ export function Minimap({
           <polyline
             points={routePoints}
             fill="none"
-            stroke="rgba(236,72,153,0.85)"
+            stroke="#ffcb65"
             strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"

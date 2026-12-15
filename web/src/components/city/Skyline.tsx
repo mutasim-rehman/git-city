@@ -149,7 +149,7 @@ function tick(f: Flight, delta: number) {
   }
 }
 
-export function FlightScene({ flight: f }: { flight: Flight }) {
+export function FlightScene({ flight: f,onDelivery }: { flight: Flight;onDelivery:()=>void }) {
   const { course: c, run: r } = f;
   const kite = useRef<T.Group>(null),
     ghost = useRef<T.Group>(null),
@@ -158,7 +158,9 @@ export function FlightScene({ flight: f }: { flight: Flight }) {
   const point = useMemo(() => new T.Vector3(), []);
   useFrame(({ camera }, delta) => {
     const cam = camera as T.PerspectiveCamera;
+    const finished=r.done;
     tick(f, delta);
+    if(!finished&&r.done&&r.hits>=6)onDelivery();
     kite.current!.position.set(r.x, r.y, -r.d);
     kite.current!.rotation.set(
       -0.37 + r.vy * 0.008,
@@ -186,7 +188,7 @@ export function FlightScene({ flight: f }: { flight: Flight }) {
     const place = (x: number, y: number, z: number) =>
       point.set(
         c.x + Math.cos(c.yaw) * x + Math.sin(c.yaw) * z,
-        150 + y,
+        c.altitude+y,
         c.z - Math.sin(c.yaw) * x + Math.cos(c.yaw) * z,
       );
     cam.position.copy(place(r.x, r.y + 7, 27 - r.d));
@@ -196,7 +198,7 @@ export function FlightScene({ flight: f }: { flight: Flight }) {
     cam.updateProjectionMatrix();
   });
   return (
-    <group position={[c.x, 150, c.z]} rotation={[0, c.yaw, 0]}>
+    <group position={[c.x, c.altitude, c.z]} rotation={[0, c.yaw, 0]}>
       <group ref={kite}>
         <Kite />
       </group>
@@ -262,21 +264,22 @@ export function FlightScene({ flight: f }: { flight: Flight }) {
           </group>
         ))}
       </group>
-      <mesh position={[0, -70, -c.distance]}>
-        <cylinderGeometry args={[2, 6, 140, 12, 1, true]} />
+      <mesh position={[0, -c.altitude/2, -c.distance]}>
+        <cylinderGeometry args={[2, 6, c.altitude, 12, 1, true]} />
         <meshBasicMaterial color="#ffec76" transparent opacity={0.52} />
       </mesh>
     </group>
   );
 }
 
-export function FlightHUD({
+export function FlightHUD({eligible,
   flight: f,
   exit,
   retry,
   open,
 }: {
   flight: Flight;
+  eligible:boolean;
   exit: () => void;
   retry: () => void;
   open: () => void;
@@ -402,7 +405,7 @@ export function FlightHUD({
                   : "Fly through the gold rings for a boost."}
           </p>
           {r.done ? (
-            <button onClick={open}>Explore @{c.target.username} ↗</button>
+            <><p>{c.target.sectorLabel} · {!eligible?"Connect a neighbouring island first":r.hits>=6?"Signal delivered":"Six gates needed for a signal"}</p><button onClick={open}>Explore @{c.target.username} ↗</button></>
           ) : (
             <button
               onClick={() => {

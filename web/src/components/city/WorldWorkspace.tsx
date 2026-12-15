@@ -37,18 +37,35 @@ export function useWorkspace(city:string,developer:string|undefined){
   return uid&&result?.key===city+uid?result:null;
 }
 
+// Match the setback planes of the shells in Fabric.
+function facadeAt(b:PositionedBuilding,level:number){
+  const k=b.architecture;
+  let width=.83,depth=b.depth*.425;
+  if(k==='deco'||k==='gothic'){
+    if(level>Math.floor(b.floors*.8)){depth=b.depth*.295;width=.42;}
+    else if(level>Math.floor(b.floors*.36)){depth=b.depth*.37;width=.6;}
+  } else if(k==='prism'){
+    width=.49;
+    const cut=Math.floor(b.floors*.43);
+    depth=b.depth*(level<=cut?.42-.015*(level-.5)/cut:.405-.025*(level-.5-cut)/(b.floors-cut));
+  } else if(k==='row')depth=b.depth*.42+1.5;
+  else if(k==='slab') depth=b.depth*.39;
+  return {front:depth+.03,span:b.width*width};
+}
+
 export function WorkspaceCamera({building,level,project=null,projectCount=0}:{building:PositionedBuilding;level:number|null;project?:number|null;projectCount?:number}){
   const {camera}=useThree();
   const points=useMemo(()=>{
-    const z=building.z+building.depth*.43,y=level===null?Math.min(building.height*.58,22):5+(level-.5)*3.5;
+    const {front,span}=facadeAt(building,level??1);
+    const z=building.z+front,y=level===null?Math.min(building.height*.58,22):5+(level-.5)*3.5;
     if(project!==null&&level!==null){
       const columns=Math.max(1,Math.min(projectCount,6));
-      const x=building.x+building.width*.83*((project%columns+.5)/columns-.5);
+      const x=building.x+span*((project%columns+.5)/columns-.5);
       return {eye:new T.Vector3(x+2,y+2.8,z+12),target:new T.Vector3(x+1.8,y+.3,z+2)};
     }
-    const distance=level===null?Math.max(20,building.height*1.05):15;
+    const distance=level===null?Math.max(20,building.height*1.05):Math.min(23,building.width*.61);
     return {eye:new T.Vector3(building.x+distance*.16,y+distance*.12,z+distance),
-      target:new T.Vector3(building.x+building.width*.15,y,z)};
+      target:new T.Vector3(building.x+building.width*.05,y,z)};
   },[building,level,project,projectCount]);
   useFrame((_,dt)=>{
     if(camera.position.distanceToSquared(points.eye)>80**2)camera.position.copy(points.eye);
@@ -62,18 +79,19 @@ export function FacadeWorkspaces({building,level,projects,selected,onFloor,onPro
   building:PositionedBuilding;level:number|null;projects:Project[];selected:number|null;
   onFloor:(level:number)=>void;onProject:(project:number)=>void;peers:PositionedBuilding[];
 }){
-  const front=building.depth*.424;
+
   const levels=building.workspaces?.flatMap(w=>Array.from({length:w.end-w.start+1},(_,i)=>({level:w.start+i,user:w.person.username})))??[];
   const cells=projects.slice(0,12);
   const windowsPerRow=Math.min(cells.length,6);
-  const span=building.width*.83;
+
   return <>
    <group position={[building.x,0,building.z]}>
-    {levels.map(f=>{
+    {levels.filter(f=>level===null||Math.abs(f.level-level)<3).map(f=>{
+      const {front,span}=facadeAt(building,f.level);
       const y=5+(f.level-.5)*3.5;
       return <group key={f.level} position={[0,y,front]}>
         <mesh position={[0,-1.45,.15]}><boxGeometry args={[span,.14,.24]}/><meshStandardMaterial color={level===f.level?"#e9ac58":"#787d6d"}/></mesh>
-        <Html position={[-span*.55,0,.35]} center zIndexRange={[10,0]}>
+        <Html position={[-span*.34,0,.65]} center zIndexRange={[10,0]}>
           <button className="whitespace-nowrap rounded border border-amber-300/60 bg-slate-950/95 px-2 py-1 text-xs text-amber-100" aria-pressed={level===f.level} onClick={()=>onFloor(f.level)} title={`@${f.user}`}>F{f.level}</button>
         </Html>
         {f.level===level&&cells.map((p,i)=>{

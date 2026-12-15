@@ -120,7 +120,7 @@ export function Festival({ park }: { park: LayoutRect }) {
     m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <group position={[park.maxX + 12, 0, (park.minZ + park.maxZ) / 2]}>
+    <group position={[0, 0, (park.minZ + park.maxZ) / 2]}>
       <Boulevard />
       <instancedMesh
         ref={flock}
@@ -156,7 +156,7 @@ function Boulevard() {
       for (let k = 0; k < 3; k++) colors.push(c.r, c.g, c.b);
     }
     const height = (x: number) => 10.8 + 0.024 * x * x;
-    for (let row = -4; row < 15; row++) {
+    for (let row = -4; row < 4; row++) {
       const z = -30 - row * 56;
       for (let i = 0; i < 20; i++) {
         const x = -11 + i * 1.7,
@@ -190,7 +190,7 @@ function Boulevard() {
 }
 
 // A tiny studio panorama gives the metal and glass a horizon to reflect.
-export function DuskReflections() {
+export function DuskReflections({night}:{night:boolean}) {
   const env = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -198,9 +198,9 @@ export function DuskReflections() {
     const ctx = canvas.getContext("2d")!;
     const g = ctx.createLinearGradient(0, 0, 0, 128);
     for (const [i, color] of [
-      "#6272ba",
-      "#fff3dc",
-      "#ffbc97",
+      night?"#19305c":"#6272ba",
+      night?"#758abc":"#fff3dc",
+      night?"#c38276":"#ffbc97",
       "#242136",
       "#090921",
     ].entries())
@@ -215,7 +215,7 @@ export function DuskReflections() {
     tex.colorSpace = T.SRGBColorSpace;
     tex.mapping = T.EquirectangularReflectionMapping;
     return tex;
-  }, []);
+  }, [night]);
   useEffect(() => () => env.dispose(), [env]);
   return <primitive object={env} attach="environment" />;
 }
