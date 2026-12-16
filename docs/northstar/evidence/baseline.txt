@@ -1,0 +1,182 @@
+title 2864 GIT CITY　 /　ISLAMABAD　 •　 03
+Northstar
+City
+
+Six districts went dark in the storm. Carry the signal across the bridges and bring their lights back, one shore at a time.
+
+Take the wheel　→
+Choose car & city
+drive 19327 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+11 m　Meet Noor
+T　Walk　 ·　 P　Pause
+NORTHSTAR　1 / 7　＋
+☰　Scene
+0 m/s
+t1797437539432 20528 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+3 m　Meet Noor
+E　Talk to Noor01 · 89sT　Drive
+☰　Scene
+0 m/s
+e1797437540656 21752 Park guide
+LETTER 1　 /　 Crown Post
+Noor
+
+A bakery closed before the last tram. Could you bring Sana her old shop key?
+
+E　Carry to Orchard StepsLater
+0 m/s
+e1797437541856 22952 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Orchard Steps ↑
+81 m　Deliver to Sana
+In your bag · Orchard Steps
+☰　Scene
+0 m/s
+t1797437543050 24146 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Orchard Steps ↑
+82 m　Deliver to Sana
+In your bag · Orchard Steps
+NORTHSTAR　1 / 7　＋
+☰　Scene
+0 m/s
+m1797437544785 25881 Park guide
+Crown Park
+Meridian
+Prospect Row
+Westbank
+Exchange Point
+Prism Quay
+Red Hook Works
+Lake Azure
+C A L D E R
+Juniper Rise
+Northstar Sound
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+H
+H
+H
+H
+H
+H
+H
+H
+▲
+−N ↑+Locate me　Click a building or pin a road
+NORTHSTAR　/　ISLAMABAD
+Open Road
+All
+Places
+People
+Repos
+Crown Post · POST
+11 m
+Orchard Steps · BREAD
+82 m
+Clock Arcade · COFFEE
+371 m
+Meridian Lab · FILM
+695 m
+Prism Gardens · BLOOM
+1345 m
+Prospect Radio · VINYL
+1179 m
+Westbank Pictures · CINEMA
+1167 m
+Red Hook Press 
+Park guide
+Crown Park
+Meridian
+Prospect Row
+Westbank
+Exchange Point
+Prism Quay
+Red Hook Works
+Lake Azure
+C A L D E R
+Juniper Rise
+Northstar Sound
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+H
+H
+H
+H
+H
+H
+H
+H
+▲
+−N ↑+Locate me　Click a building or pin a road
+NORTHSTAR　/　ISLAMABAD
+Open Road
+All
+Places
+People
+Repos
+Crown Post · POST
+11 m
+Orchard Steps · BREAD
+82 m
+Clock Arcade · COFFEE
+371 m
+Meridian Lab · FILM
+695 m
+Prism Gardens · BLOOM
+1345 m
+Prospect Radio · VINYL
+1179 m
+Westbank Pictures · CINEMA
+1167 m
+Red Hook Press · PRINT
+1580 m
+Exchange Pier · TICKETS
+1095 m
+Saffron Marina
+1877 m
+Freight Basin
+2077 m
+South Quay
+785 m
+Azure Float
+2126 m
+Snowcap Lodge
+2928 m
+East Summit
+2533 m
+Beacon Island
+2509 m
+Meridian Roof
+384 m
+Harbor Exchange
+1462 m
+Prospect Tower
+1042 m
+Follow mail
+Free roam
+Close
+NORTHSTAR　1 / 7　＋
+0 m/s

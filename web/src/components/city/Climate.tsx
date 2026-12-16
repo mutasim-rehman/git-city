@@ -4,7 +4,7 @@ import * as T from "three"
 export const wet={value:0}
 export function useClimate(run:boolean){
  const [hour,set]=useState(17.35),[auto,play]=useState(true),[sky,change]=useState(0)
- useEffect(()=>{if(!auto||!run)return;const timer=setInterval(()=>set(h=>(h+.0125)%24),500);return()=>clearInterval(timer)},[auto,run])
+ useEffect(()=>{if(!auto||!run)return;const timer=setInterval(()=>set(h=>(h+.003)%24),500);return()=>clearInterval(timer)},[auto,run])
  const sun=Math.cos((hour-12)*Math.PI/12)
  const day=T.MathUtils.smoothstep(sun,-.18,.36),high=T.MathUtils.smoothstep(sun,.14,.85)
  return {hour,auto,play,set,sky,change,day,high,night:sun<-.045,weather:sky===2?2:high>.55?3:hour<12?1:0}

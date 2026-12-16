@@ -16,7 +16,7 @@ interface Props {
 
 export function CitySelector({ selected, onSelect, disabled }: Props) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-4">
+    <div className="flex flex-wrap items-center justify-center gap-1">
       {(Object.keys(LABELS) as CityId[]).map((city) => {
         const active = city === selected;
         return (
@@ -25,7 +25,7 @@ export function CitySelector({ selected, onSelect, disabled }: Props) {
             type="button"
             disabled={disabled}
             onClick={() => onSelect(city)}
-            className={`px-6 py-3 rounded-xl border bg-black text-sm font-semibold tracking-wide transition-all
+            className={`px-2 py-2 rounded-xl border bg-black text-sm font-semibold tracking-wide transition-all
               ${
                 active
                   ? "text-emerald-100 border-emerald-700 shadow-[0_0_18px_rgba(6,78,59,0.55)]"

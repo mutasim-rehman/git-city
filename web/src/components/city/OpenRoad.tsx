@@ -286,7 +286,7 @@ export function RoadMap({
           <button
             onClick={() => {
               go(null);
-              l.choose(-1);
+              l.switchMode(false);
             }}
           >
             Follow mail

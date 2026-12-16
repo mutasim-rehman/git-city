@@ -22,6 +22,8 @@ export function usePost(
   pose: Pose | null,
   enabled: boolean,
   ship: boolean,
+  sandbox: boolean,
+  setSandbox: (free:boolean) => void,
 ) {
   const [profile, set] = useState(() => readPost(city)),
     [page, panel] = useState(""),
@@ -31,6 +33,12 @@ export function usePost(
     [pin, mark] = useState(-1),
     [notice, say] = useState(""),
     [tracked, track] = useState(true);
+  function switchMode(free:boolean) {
+    setSandbox(free);
+    mark(-1);
+    track(!free);
+    menu("");
+  }
   const [park, setPark] = useState({ x: 0, z: 0 });
   const [seconds, setSeconds] = useState(0);
   const time = useRef(0),
@@ -56,7 +64,7 @@ export function usePost(
       arrival++;
     }
   }
-  const byCar = distance(park, p) < 8,
+  const byCar = distance(park, p) < 8.6,
     canBus = bus.open && distance(bus, p) < (bus.at === 3 ? 19 : 12);
   function save(next: Profile) {
     set(next);
@@ -93,8 +101,8 @@ export function usePost(
     // Exit toward the counter regardless of the vehicle's heading.
     const stop = stops.find(s => Math.abs(s.z - p.z) <= 6 && Math.abs(s.x - p.x) <= 15);
     if (stop) {
-      const x = stop.x - 3.2;
-      const z = stop.z + 2.6;
+      const x = stop.x - 2.9;
+      const z = stop.z + 1.8;
       if (distance(p, {x,z}) > 2.3) {
         walk({x, z, y: ground(x,z), yaw: Math.atan2(x-stop.x,z-stop.z), speed: 0});
         return;
@@ -109,6 +117,7 @@ export function usePost(
     if (riding) return;
     if (!foot) return toast("Stop and press T to talk on foot");
     if (at < 0) return toast(target >= 0 ? "Walk to the gold ring · " + stops[target].person : "Find a post counter on M");
+    if (sandbox) return toast(stops[at].person + " · Switch to Stories in P for mail");
     if (at !== j.goal || j.finished) {
       toast(
         stops[at].person +
@@ -187,6 +196,7 @@ export function usePost(
     };
   });
   return {
+    sandbox, switchMode,
     foot,
     first,
     riding,
@@ -237,7 +247,7 @@ export function PostHUD({
       {!ship && !page && (
         <>
           {!navigating&&<button className="post-card" onClick={() => l.menu("map")}>
-            <small>NORTHSTAR POST　 /　 {profile.done}　 ·　 M MAP　 R FM</small>
+            <small>{l.sandbox ? 'GIT CITY · SANDBOX' : 'NORTHSTAR POST · ' + profile.done}　 ·　 M MAP　 R FM</small>
             <strong>
               {s ? s.name : "Free roam"}{" "}
               {s && (
@@ -257,7 +267,7 @@ export function PostHUD({
             {s
               ? Math.round(distance(p, s)) +
                 " m　" +
-                (l.target === j.goal
+                (!l.sandbox && l.target === j.goal
                   ? (profile.carrying ? "Deliver to " : "Meet ") + s.person
                   : "Waypoint")
               : "Open city map"}
@@ -277,7 +287,7 @@ export function PostHUD({
                   )}
                   {l.arrival > 0 && !l.canBus && (
                     <span style={{ color: "#8df2d6", padding: "0 10px" }}>
-                      01 · {l.arrival}s
+                      Bus · {l.arrival}s
                     </span>
                   )}
                   {l.canBus && <button onClick={l.board}>B　Board 01</button>}
@@ -339,6 +349,7 @@ export function PostHUD({
           ) : (
             <>
               <article><small>NORTHSTAR　 /　 {profile.credits} STAMPS</small><h1>Off duty</h1>
+                    <button onClick={() => l.switchMode(!l.sandbox)}>{l.sandbox ? "Return to Stories" : "Explore Sandbox"}</button>
                     <p>
                       {profile.done}{" "}
                       {profile.done === 1 ? "delivery" : "deliveries"} ·{" "}

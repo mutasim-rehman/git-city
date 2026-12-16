@@ -8,7 +8,7 @@ import {loadWorld} from "@/lib/district/world";
 import { computeCityLayout } from "@/lib/city/layout";
 import { CitySelector } from "@/components/CitySelector";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
+import { CAR_VARIANTS, DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
 
 const CarShowroom = dynamic(
   () => import("@/components/CarShowroom").then((m) => ({ default: m.CarShowroom })),
@@ -121,6 +121,15 @@ export default function Home() {
 
     async function boot() {
       try {
+        const saved = JSON.parse(localStorage.getItem("northstar.garage.v1") || "{}");
+        if (CAR_VARIANTS.includes(saved.car)) setCarVariant(saved.car);
+        if (["alpine","canyon","volcanic","tundra","cyberpunk"].includes(saved.biome)) setSelectedBiome(saved.biome);
+        if (!location.search && saved.city !== selectedCity && ["lahore","karachi","islamabad"].includes(saved.city)) {
+          setSelectedCity(saved.city);
+          return;
+        }
+      } catch { /* Storage may be unavailable. */ }
+      try {
         setError(null);
         setBootMessage("Downloading city data…");
         setBootProgress(5);
@@ -198,6 +207,9 @@ export default function Home() {
                 return;
               }
               setDestination(new URLSearchParams(window.location.search).get("destination"));
+              try {
+                localStorage.setItem("northstar.garage.v1", JSON.stringify({car, biome, city:selectedCity}));
+              } catch { /* Continue playing without persistence. */ }
               setCarVariant(car);
               setSelectedBiome(biome);
               setFade("out");
@@ -216,7 +228,7 @@ export default function Home() {
             }}
           />
 
-          <div className="absolute right-6 top-6 z-50">
+          <div className="absolute right-3 top-3 z-50 w-[min(360px,46vw)] max-h-[70dvh] overflow-y-auto">
             <div className="rounded-2xl border border-emerald-900 bg-black/70 px-4 py-3 shadow-[0_0_28px_rgba(6,78,59,0.28)] backdrop-blur-md">
               <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-emerald-300/80">
                 Map

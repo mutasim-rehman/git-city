@@ -264,5 +264,5 @@
 .almanac button{padding:7px;border-radius:10px}
 .almanac input{accent-color:#ffcb65;width:115px}
 .almanac button[aria-pressed=true]{background:#ffcb65;color:#102329}
-.post .post-help{animation:fade-tips 8s forwards;pointer-events:none}
-@keyframes fade-tips{0%,78%{opacity:1}100%{opacity:0}}
+.post .post-help{max-width:94vw;white-space:normal;text-align:center;pointer-events:auto}
+.post-help button:focus-visible,.post-help button:hover{color:#ffcf77;text-decoration:underline}

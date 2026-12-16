@@ -199,6 +199,7 @@ export function useRelay(city: string, pose: Pose | null, active: boolean) {
 }
 type Relay = ReturnType<typeof useRelay>;
 export function RelayHUD({
+  start, resume,
   r,
   pose,
   city,
@@ -208,6 +209,8 @@ export function RelayHUD({
   pose: Pose | null;
   city: string;
   fly: () => void;
+  start: (sandbox:boolean) => void;
+  resume: string;
 }) {
   const s = shores[r.target],
     n = shores.filter((_, i) => r.lit(i)).length;
@@ -228,11 +231,11 @@ export function RelayHUD({
         <h1>
           Northstar
           <br />
-          <em>City</em>
+          <em>Stories</em>
         </h1>
         <p>
           {n === 1
-            ? "Six districts went dark in the storm. Carry the signal across the bridges and bring their lights back, one shore at a time."
+            ? "The storm shut six districts down. Find Noor at Crown Post and bring the old bakery back to life."
             : n === 7
               ? "The network is back. Race the weekly circuit through all seven districts."
               : n +
@@ -240,7 +243,8 @@ export function RelayHUD({
                 s.name +
                 "."}
         </p>
-        <button onClick={() => r.begin(false)}>Take the wheel　→</button>
+        <button onClick={() => start(false)}>{resume || "Take the wheel"}　→</button>
+        <button className="garage" onClick={() => start(true)}>Git City · Sandbox</button>
         <button
           className="garage"
           onClick={() => location.assign("/?garage=1")}
@@ -258,7 +262,7 @@ export function RelayHUD({
               " s · Circuit　" +
               (r.tour.step + 1) +
               " / 8"
-            : "Northstar　" + n + " / 7"}
+            : "Districts lit　" + n + " / 7"}
           　＋
         </small>
         <strong>

@@ -1074,13 +1074,28 @@ export function CityCanvas({
   }, [cityExtent]);
 
   const [exploring,setExploring]=useState(false);
-  const relay=useRelay(city,uiPose,!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
+  const [freeDrive,setFreeDrive]=useState(false);
+  const relay=useRelay(city,uiPose,!freeDrive&&!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
   const intro=!legacy&&relay.intro;
   const live=!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
-  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship);
+  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship,freeDrive,setFreeDrive);
   const foot=life.foot,paused=!!life.page;
   const mail=live&&!ship&&!goal?stops[life.target]:null;
-  const objective=relay.target;
+  const objective=life.sandbox ? 0 : relay.target;
+  const deliveries = life.profile.done;
+  const previousDeliveries = useRef(deliveries);
+  useEffect(() => {
+    if (previousDeliveries.current === 0 && deliveries === 1 && climate.sky === 3) climate.change(0);
+    previousDeliveries.current = deliveries;
+  },[deliveries, climate.sky, climate.change]);
+  const checkpoint = stops[life.j.from];
+  const resume = life.profile.done || life.profile.carrying ? "Continue story · " + checkpoint.name : "";
+  function start(sandbox:boolean) {
+    life.switchMode(sandbox);
+    if (!sandbox && resume) relay.setWarp({x:checkpoint.x-11,z:checkpoint.z,yaw:0});
+    if (!sandbox && !life.profile.done) climate.change(3);
+    relay.begin(false);
+  }
   const relayRoute=useMemo(()=>{
     if(mail&&uiPose)return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,mail.x,mail.z));
     if(ship||legacy||!uiPose||(!objective&&!relay.tour))return [];
@@ -1105,7 +1120,7 @@ export function CityCanvas({
   },[layoutResult.park,buildings,objective,relay.toggle,legacy]);
   const retryFlight=useCallback(()=>{if(flight)setFlight(session(flight.course))},[flight]);
   const land=useCallback(()=>setFlight(null),[]);
-  const deliver=()=>{if(flight&&relay.frontier.includes(flight.course.target.sectorId))relay.restore(flight.course.target.sectorId)};
+  const deliver=()=>{if(!freeDrive&&flight&&relay.frontier.includes(flight.course.target.sectorId))relay.restore(flight.course.target.sectorId)};
   useEffect(()=>()=>{
     if(flight?.audio)void flight.audio.close();
   },[flight]);
@@ -1251,7 +1266,7 @@ export function CityCanvas({
           meshRef={instancedRef}
         />}
         {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} street={streetMode&&!inspection&&!intro} powered={relay.mask} detailAt={inspection??(streetMode?uiPose:null)}/>}
-        {!ship&&!intro&&!flight&&!legacy&&!relay.chart&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
+        {!ship&&!intro&&!flight&&!legacy&&!relay.chart&&!paused&&(life.sandbox||life.profile.done>0)&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
         <PulseTargetBuilding building={inspection?null:pulseBuilding} />
         <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />
 
@@ -1333,7 +1348,7 @@ export function CityCanvas({
       {life.page==="map"&&<RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal?navRoute:relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch}/>}
       {live&&!paused&&goal&&!ship&&uiPose&&navHint&&<div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining??distance(goal,uiPose))} m　·　{Math.ceil((navMetrics?.remaining??distance(goal,uiPose))/(foot?4:18))} s</span></div>}
       {ship&&!clean&&!inspection&&<Panel s={instruments??ship} view={view} muted={muted} goal={airGoal} light={light??night} space={space} select={choosePad} handle={airControl}/>}
-      {!foot&&!ship&&!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
+      {!life.sandbox&&!foot&&!ship&&!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD start={start} resume={resume} r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
       {!intro&&(flight?<FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId)||relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={()=>{land();inspect(flight.course.target)}}/>:<>
       {canLaunch&&toolsOpen&&!relay.chart&&<button className="launch" onClick={()=>launch()}>
         <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">

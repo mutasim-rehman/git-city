@@ -197,7 +197,9 @@ export function WalkerRig({
             ) &&
             distance({ x, z }, park) > 2.15 &&
             !stops.some(
-              (s) => Math.abs(x - s.x - 3) < 1.65 && Math.abs(z - s.z) < 2.65,
+              (s,i) => (Math.abs(x - s.x - 3) < 2.5 && Math.abs(z - s.z) < 2.85) ||
+                (i < 4 && Math.hypot(x-s.x+2.35,z-s.z-4.85) < .55) ||
+                Math.hypot(x-s.x,z-s.z) < .72,
             ) &&
             !space.traffic.some((p) => Math.hypot(x - p.x, z - p.z) < 2.2)
           );
@@ -234,7 +236,7 @@ export function WalkerRig({
         if (
           (Math.abs(bus.x - x) < 1.93 && Math.abs(bus.z - z) < 5.5) ||
           stops.some(
-            (q) => Math.abs(q.x + 3 - x) < 1.95 && Math.abs(q.z - z) < 2.9,
+            (q) => Math.abs(q.x + 3 - x) < 2.55 && Math.abs(q.z - z) < 2.9,
           )
         ) {
           eye.lerp(target, 1 - (step - 1) / steps);
@@ -355,6 +357,30 @@ function Board({ i }: { i: number }) {
     </mesh>
   );
 }
+function ResidentName({name}:{name:string}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 384;
+    canvas.height = 112;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.roundRect(0,0,384,112,56);
+    ctx.fill();
+    ctx.fillStyle = "#ffdc83";
+    ctx.font = "bold 70px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(name,192,81);
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    return map;
+  },[name]);
+  useEffect(()=>()=>texture.dispose(),[texture]);
+  return <sprite position={[-.32,2.53,0]} scale={[1.84,.54,1]} renderOrder={20}>
+    <spriteMaterial map={texture} depthWrite={false} depthTest={false} transparent />
+  </sprite>;
+}
+
 function Market({
   i,
   open,
@@ -368,7 +394,7 @@ function Market({
     g = useMemo(() => kiosk(i, open), [i, open]);
   const local = useMemo(
     () => ({
-      coat: i % 6,
+      coat: (i + 1) % 6,
       skin: i % 3,
       hat: i % 2 === 0,
       carrying: false,
@@ -385,6 +411,12 @@ function Market({
         <meshStandardMaterial vertexColors />
       </mesh>
       <Board i={i} />
+      {open && <group position={[.85,2.92,0]}>
+        {[-2,-1,0,1,2].map(n => <mesh key={n} position={[0,.045*n*n,n]}>
+          <sphereGeometry args={[.13,8,6]} />
+          <meshBasicMaterial color="#ffe092" />
+        </mesh>)}
+      </group>}
       <group rotation-y={Math.PI / 2}>
         <Figure profile={local} />
       </group>
@@ -394,7 +426,8 @@ function Market({
             <ringGeometry args={[2.4, 2.54, 40]} />
             <meshBasicMaterial color="#ffdb65" />
           </mesh>
-          <mesh position={[0, 2.65, 0]}>
+          <ResidentName name={s.person}/>
+          <mesh position={[0, 3.5, 0]}>
             <octahedronGeometry args={[0.36]} />
             <meshBasicMaterial color="#ffdf73" />
           </mesh>
