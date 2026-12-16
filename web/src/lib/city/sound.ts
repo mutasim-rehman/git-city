@@ -1,4 +1,4 @@
-import { pass } from "./relief";
+import { pass,harbors } from "./relief";
 import type { Building, PositionedBuilding } from "../types";
 import type { CityLayoutResult, RoadSegment } from "./layout";
 
@@ -259,6 +259,7 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
     );
   });
   pass.slice(1).forEach((b,i)=>{const a=pass[i];road("calder"+i,a.x,a.z,b.x,b.z,20)});
+  harbors.forEach(({path},k)=>path.slice(1).forEach((b,i)=>road("pier"+k+"-"+i,path[i].x,path[i].z,b.x,b.z,18)))
   const slots = parcels();
   const buildings: PositionedBuilding[] = lots.map((lot, i) => {
     const { id, x, z } = slots[i],

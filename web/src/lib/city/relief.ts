@@ -115,6 +115,15 @@ export function pavement(x: number, z: number) {
   const p = nearestPass(x, z);
   return p.distance < 18 ? p.y : 0;
 }
+// Tidal crescents join two existing cross streets on each outer shore.
+export const harbors=[{name:"Saffron Marina",x:1548,z:-840,sign:1},{name:"Freight Basin",x:-1582,z:840,sign:-1}].map(h=>{
+ const path=Array.from({length:33},(_,i)=>({x:h.x+h.sign*216*sin(i*Math.PI/32),z:h.z-315*cos(i*Math.PI/32)}))
+ return {...h,path}
+})
+export function onPier(x:number,z:number){
+ if(abs(x)<1540)return false
+ return harbors.some(h=>abs(z-h.z)<328&&h.sign*(x-h.x)>-9&&abs(hypot((x-h.x)/216,(z-h.z)/315)-1)<.039)
+}
 export function urban(x: number, z: number) {
   return min(
     max(abs(x) - 450, abs(z) - 1260),
@@ -207,6 +216,10 @@ export function land(x: number, z: number) {
     h = (road.y - 0.67 + max(0, road.distance - 11) * 0.033) * (1 - u) + h * u;
     if (lake(x, z) < 450)
       h = min(h, road.y - 0.87 - 34 * smooth(450, 384, lake(x, z)));
+  }
+  if(abs(x)>1520)for(const port of harbors){
+    const radius=hypot((x-port.x)/315,(z-port.z)/408)
+    if(radius<1.26)h=min(h,-19+smooth(.91,1.26,radius)*150)
   }
   return max(-108, h);
 }

@@ -1,4 +1,5 @@
 "use client";
+import {wet} from "./Climate"
 import {ridgeSites} from "@/game/airspace";
 import { useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -49,7 +50,7 @@ function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
       {kind === "wood" ? (
         <boxGeometry />
       ) : kind === "pine" || kind === "roof" ? (
-        <coneGeometry args={[0.5, 1, kind === "roof" ? 4 : 9,kind==="roof"?1:3]} onUpdate={g=>{
+        <coneGeometry args={[0.5, 1, kind === "roof" ? 4 : 7,kind==="roof"?1:2]} onUpdate={g=>{
  if(kind==="roof"||g.userData.cut)return;g.userData.cut=true;
  const p=g.attributes.position;
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(x,z),y=p.getY(i),scale=.92+.16*Math.sin(a*4+3*y);
@@ -401,6 +402,17 @@ function highway() {
         [...point(i, sign * 10.4, 0.61), 0.35, 1.64, 0.35, "#eee0c6"],
         [...point(i, sign * 10.4, 1.24), 0.41, 0.37, 0.41, "#e2582d"],
       );
+      if(!bridge&&pass[i].y>10&&pass[i].y<54){
+        const [u,,v]=point(i,sign*(20+hash(i,sign)*6),0)
+        const ground=land(u,v)
+        if(ground>0&&sign>0&&i%2===0){
+          g.wood.push([u,ground+3,v,1.25,10,1.21,"#583333"])
+          for(let b=0;b<7;b++){
+            const a=b*2.4
+            g.crown.push([u+Math.cos(a)*3.6,ground+7+hash(i,b)*4,v+Math.sin(a)*3,6.8,5,6.3,["#ae4960","#fcad96","#e37784","#ffd0ad"][(b+i)%4]])
+          }
+        }
+      }
       if(!bridge&&pass[i].y<185){
         const [x,,z]=point(i,sign*15,0),[X,,Z]=point(i+1,sign*15,0);
         const angle=Math.atan2(X-x,Z-z);
@@ -492,6 +504,21 @@ function highway() {
         "#74757a",
         a,
       ]);
+  }
+  // Lookout bell tower on Juniper Rise, visible from the first bend.
+  const hill=pass.findIndex(m=>m.y>=32)
+  if(hill>0){
+    const [x,,z]=point(hill,-78,0),y=land(x,z)
+    g.wood.push([x,y+2,z,32,10,32,"#827362"])
+    for(let j=0;j<4;j++){
+      const h=y+7+j*8,w=23-j*3
+      g.wood.push([x,h+3,z,w,6,w,"#9d3829"],[x,h+5,z,w+.6,1,w+.6,"#ffd795"])
+      for(const side of [-1,1])for(let k=-2;k<=2;k++){
+        g.wood.push([x+side*w/2,h+3,z+k*w/5,.7,6,.68,"#412c36"],[x+k*w/5,h+3,z+side*w/2,.68,6,.7,"#412c36"])
+      }
+      g.roof.push([x,h+8,z,w*1.96,6,w*1.96,"#264454",Math.PI/4])
+    }
+    g.wood.push([x,y+43,z,.85,10,.85,"#d89739"])
   }
   const summit = pass.reduce((a, b) => (a.y > b.y ? a : b));
   const x = summit.x,
@@ -627,7 +654,7 @@ export function Calder({
   );
   useFrame(({ clock }) => {
     Object.assign(water.uniforms.t,{value:clock.elapsedTime});
-    Object.assign(water.uniforms.dark,{value:night?1:0});
+    Object.assign(water.uniforms.dark,{value:night?1:wet.value*.46});
   });
   return (
     <>

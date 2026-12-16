@@ -1,6 +1,7 @@
 "use client";
+import {asphalt} from "./Climate"
 import { Calder } from "./Calder";
-import { pavement } from "@/lib/city/relief";
+import { pavement,harbors } from "@/lib/city/relief";
 import { Boulevard } from "./Boulevard";
 import { jobs } from "./Relay";
 import { useFrame } from "@react-three/fiber";
@@ -59,14 +60,14 @@ function Batch({
       {shape === "box" ? (
         <boxGeometry />
       ) : shape === "leaf" ? (
-        <icosahedronGeometry args={[0.5, 1]} />
+        <icosahedronGeometry args={[0.5, 0]} />
       ) : (
         <cylinderGeometry args={[0.15, 0.5, 1, 8]} />
       )}
       {light ? (
         <meshBasicMaterial toneMapped={false} />
       ) : (
-        <meshStandardMaterial flatShading roughness={0.86} />
+        <meshStandardMaterial flatShading roughness={0.86} onBeforeCompile={shape==="box"?asphalt:undefined} />
       )}
     </instancedMesh>
   );
@@ -78,10 +79,14 @@ function scenery(layout: CityLayoutResult, mask: number) {
     roofs: Part[] = [],
     lamps: Part[] = [];
   const tree = (x: number, z: number, i: number, k: number) => {
-    const h = 7 + ((((k * 17) % 7) + 7) % 7);
+    const h = 6.5 + ((((k * 17) % 7) + 7) % 7);
     stone.push([x, h * 0.35, z, 1, h * 0.7, 1, "#704034"]);
     const col =
       i === 2 ? "#ec8273" : i === 6 ? "#c76833" : k % 3 ? "#2b7050" : "#659541";
+    if(i===0||i===3)for(let n=0;n<5;n++){
+      const a=k*13+n*2.4,r=h*(.29+.06*Math.sin(n+k))
+      leaf.push([x+r*Math.cos(a),h*(1.07+.22*Math.sin(a*3)),z+r*Math.sin(a),h*.52,h*.49,h*.55,["#4c803e","#7f9e41","#35654a","#98ae4c","#5b914b"][n]])
+    }
     leaf.push(
       [x, h, z, h * 0.77, h * (.84+.19*Math.sin(k)), h * 0.77, col],
       [
@@ -233,8 +238,50 @@ function scenery(layout: CityLayoutResult, mask: number) {
       lamps.push([x + side * w * 0.5, 9, z + d * 0.49, 1.7, 2, 1.7, "#ffe09a"]);
     }
   }
+  for(const port of harbors){
+    const {sign,x,z,path}=port
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz)
+      function deck(side:number,y:number,w:number,h:number,d:number,color:string,lit=false){
+        const u=(a.x+b.x)/2+side*dz/len,v=(a.z+b.z)/2-side*dx/len
+        ;(lit?lamps:stone).push([u,y,v,w,h,d,color,0,0,yaw])
+      }
+      deck(0,-1.45,21,3,len+2.1,"#394056")
+      deck(0,.1,.24,.045,len*.63,"#fff1c1")
+      for(const dir of [-1,1]){
+        deck(dir*8.7,.16,2.85,.26,len+2,"#ccb397")
+        deck(dir*9.92,1.25,.26,.32,len+2,"#644e43")
+        deck(dir*9.92,.72,.33,1.52,.33,"#423f45")
+        deck(dir*6.95,.094,.2,.06,len+.4,"#ffdf87")
+        if(i%2===0){deck(dir*8.7,3,.19,6,.21,"#323540");deck(dir*8.7,6,.69,.92,.69,"#ffda84",true)}
+      }
+      if(i%3===0)deck(0,-8,13,15,4,"#76695b")
+    }
+    for(let i=-2;i<=2;i++){
+      const Z=z+i*76,X=x+sign*89
+      stone.push([X,-5,Z,127,5,9,"#a57b5c"])
+      if(sign>0){
+        for(let j=-1;j<=1;j++)for(const dir of [-1,1]){
+          const u=X+j*32,v=Z+dir*16
+          stone.push([u,-5.8,v,10,3,20,"#f2eadd"],[u,-3.9,v,8,1.5,14,"#2e6777"],[u,-2.86,v,6,1.7,9,"#ffefd1"],[u,9,v,.38,27,.4,"#c6b899"])
+          for(let k=0;k<10;k++)stone.push([u+4.8-k*.43,k*1.95+1,v,9-k*.86,2,.22,(i+j)%3?"#ffefcf":"#e4774a"])
+        }
+      }else{
+        stone.push([X,-4,Z,135,9,68,"#7a7167"])
+        for(let row=-1;row<=1;row++)for(let j=-3;j<=3;j++)for(let k=0;k<1+Math.abs((row+j+i)%3);k++){
+          const u=X+15*j,v=Z+row*17
+          stone.push([u,3+5*k,v,14,4.88,6,["#ad4433","#397893","#d98e35","#20756c"][(i+j+k+row+12)%4]])
+          for(const dir of [-1,1])stone.push([u+dir*6.7,3+5*k,v,.3,5,6.18,"#493e37"])
+        }
+        if(i%2===0){
+          stone.push([X-48,23,Z,5,46,6,"#d8822b"],[X-48,47,Z,9,5,10,"#eda937"],[X-42,54,Z,5,4,87,"#ed9c2b"],[X-42,38,Z+36,.5,29,.5,"#393b46"],[X-42,23,Z+36,6,3,3,"#ecb04f"])
+          for(let j=-3;j<=3;j++)stone.push([X-42,58,Z+j*11,2,12,1,"#ffd45b",j%2?.98:-.98])
+        }
+      }
+    }
+  }
   for (const r of layout.roads) {
-    if (r.id.startsWith("calder")) continue;
+    if (r.id.startsWith("calder")||r.id.startsWith("pier")) continue;
     const horizontal = r.z1 === r.z2,
       span = r.id.startsWith("span"),
       length = Math.hypot(r.x2 - r.x1, r.z2 - r.z1),
@@ -273,7 +320,13 @@ function scenery(layout: CityLayoutResult, mask: number) {
       add(t, 0, 0.114, 0.28, 0.035, 6, "#fff0bf");
     for (const sign of [-1, 1]) {
       add(0, sign * (width / 2 - 1), 0.095, 0.25, 0.04, length, "#e9d9b9");
-      if (!span) continue;
+      if(!span){
+        for(let t=-length/2+34;t<length/2;t+=105){
+          add(t,sign*(width/2-1.83),.103,1.04,.046,2.12,"#222c36")
+          for(let j=-3;j<=3;j++)add(t+j*.27,sign*(width/2-1.83),.14,.91,.04,.081,"#777779")
+        }
+        continue
+      }
       add(0, sign * 13, 1, 0.75, 2, length, "#e2b880");
       add(0, sign * 13, 2.1, 0.8, 0.32, length, on ? "#62ffde" : color, true);
       for (const end of [-1, 1]) {
@@ -466,13 +519,15 @@ export function SignalPath({
 }) {
   const marks = useMemo(() => {
     const items: Part[] = [];
-    for (let i = 1; i < route.length; i++) {
+    let ahead=0
+    for (let i = 1; i < route.length && ahead<185; i++) {
       const a = graph.nodes.get(route[i - 1])!,
         b = graph.nodes.get(route[i])!;
 
       const dx = b.x - a.x,
         dz = b.z - a.z,
         n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 10));
+      ahead+=Math.hypot(dx,dz)
       const angle=Math.atan2(dx,dz)
       for(let j=0;j<n;j++){
         const x=a.x+dx*(j+.5)/n,z=a.z+dz*(j+.5)/n

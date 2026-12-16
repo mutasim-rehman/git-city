@@ -270,6 +270,13 @@ export function StreetView({
         for(const road of roadGraph.segments){
           if(road.id.startsWith("calder"))continue;
           const pad=road.width/2-1;
+          if(road.id.startsWith("pier")){
+            const u=road.x2-road.x1,v=road.z2-road.z1
+            const t=THREE.MathUtils.clamp(((x-road.x1)*u+(z-road.z1)*v)/(u*u+v*v),0,1)
+            const a=road.x1+t*u-x,b=road.z1+t*v-z,r=Math.hypot(a,b),gap=Math.max(0,r-pad)
+            if(gap*gap<nearest){nearest=gap*gap;px=a*gap/Math.max(.001,r);pz=b*gap/Math.max(.001,r)}
+            continue
+          }
           const dx=THREE.MathUtils.clamp(x,Math.min(road.x1,road.x2)-pad,Math.max(road.x1,road.x2)+pad)-x;
           const dz=THREE.MathUtils.clamp(z,Math.min(road.z1,road.z2)-pad,Math.max(road.z1,road.z2)+pad)-z;
           const dist=dx*dx+dz*dz;

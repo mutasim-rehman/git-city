@@ -6,7 +6,7 @@ import type { LayoutRect } from "@/lib/city/layout";
 
 const sky = `
 varying vec3 ray;
-uniform float t,weather;
+uniform float t,weather,day,high,cloud,hour;
 float rand(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){
  vec2 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);
@@ -18,22 +18,24 @@ void main(){
  vec3 col=mix(vec3(1.,.56,.34),vec3(.32,.41,.73),smoothstep(.0,.32,h));
  col=mix(col,vec3(.025,.095,.29),smoothstep(.22,.85,h));
  if(weather==1.)col=mix(vec3(1.,.69,.51),vec3(.12,.46,.77),smoothstep(.0,.38,h));
- vec3 sun=normalize(vec3(weather==1.?.65:-.27,weather==1.?.078:.135,-1.));
+ vec3 sun=normalize(vec3(570.*sin((hour-12.)*.261799),270.+420.*high,-280.));
  float r=length(d-sun);
  col+=vec3(1.,.43,.12)*exp(-r*6.)+vec3(1.,.92,.56)*(1.-smoothstep(.065,.067,r));
  vec2 uv=d.xz/(h+.055)*vec2(1.1,3.)+vec2(t*.012,0.);
  float n=.54*noise(uv)+.29*noise(uv*2.3)+.12*noise(uv*5.5)+.05*noise(uv*13.);
  float mask=smoothstep(.51,.62,n)*smoothstep(.015,.14,h);
  col=mix(col,mix(vec3(1.,.76,.53),vec3(.66,.53,.69),smoothstep(.54,.75,n)),mask*.68);
- if(weather==3.)col=mix(vec3(.72,.87,.94),vec3(.055,.34,.67),smoothstep(.0,.62,h))+.18*n;
- if(weather==2.)col=mix(vec3(.43,.56,.64),vec3(.18,.26,.38),smoothstep(.04,.65,h))+.24*n;
+ col=mix(col,mix(vec3(.69,.83,.93),vec3(.055,.27,.59),smoothstep(.0,.62,h))+.18*n,high);
+ col=mix(col,mix(vec3(.43,.51,.61),vec3(.12,.19,.31),smoothstep(.04,.65,h))+.17*n,cloud);
+ col=mix(mix(vec3(.039,.057,.125),vec3(.003,.006,.024),smoothstep(.0,.55,h))+.013*n,col,day);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`;
-export function FestivalSky({ radius,weather=0 }: { radius: number;weather?:number }) {
+export function FestivalSky({ radius,weather=0,climate }: {climate:import("./Climate").Climate; radius: number;weather?:number }) {
   const dome = useRef<T.Mesh<T.SphereGeometry, T.ShaderMaterial>>(null);
-  const uniforms = useMemo(() => ({ t: { value: 0 },weather:{value:weather} }), [weather]);
+  const uniforms = useMemo(() => ({ t: { value: 0 },day:{value:1},high:{value:0},hour:{value:17},cloud:{value:0},weather:{value:0} }), []);
   useFrame(({ camera, clock }) => {
+    uniforms.day.value=climate.day;uniforms.high.value=climate.high;uniforms.hour.value=climate.hour;uniforms.weather.value=weather;uniforms.cloud.value+=((climate.sky?1:0)-uniforms.cloud.value)*.045;
     dome.current?.position.copy(camera.position);
     if (dome.current)
       dome.current.material.uniforms.t.value = clock.elapsedTime;

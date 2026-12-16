@@ -360,21 +360,86 @@ function district(
         }
         put(9.63 * edge, 4.95, -3, 0.43, 0.24, 4.74, gold);
       }
-      put(0, 6.64, -3, 19, 0.34, 6.4, iron);
-      put(0, 7.2, -3, 4, 1, 3, "#7c8385");
-      put(0, 8.58, -0.43, 10.5, 2.8, 0.23, base);
-      label(0, 8.58, -0.29, 10.4, 2.74, 0, 0);
-      for (const dir of [-1, 1]) {
-        put(8.83 * dir, 7.84, -3, 0.23, 2.22, 5.2, base);
-        label(8.955 * dir, 7.84, -3, 5.17, 2.19, (dir * Math.PI) / 2, 1);
+      // The park's shops occupy the ground floor of narrow walk-ups.
+      const area=Math.floor(venue/4)
+      const levels=area===1?6+seed%3:area===6?1:area===5?4:2+seed%3,top=6.5+levels*4.4
+      const wall=area===1?"#ad8963":area===5?"#d9e5df":area===2?"#513757":area===6?"#9e5434":["#c69068","#e3ae72","#ad684e","#77a39c"][seed%4],tile=seed%2?"#364459":"#435e61"
+      put(0,(top+6.5)/2,-3,19,top-6.5,6,wall)
+      for(let level=0;level<levels;level++){
+        const y=8.65+level*4.4
+        put(0,y-2.05,-3,19.45,.24,6.48,milk)
+        for(const side of [-1,1]){
+          put(9.23*side,y,-.04,.51,4.25,.5,milk)
+          put(9.52*side,y,-3,.14,3,2.6,iron)
+          put(9.62*side,y,-3,.15,2.78,2.29,night?"#ffa354":"#375365",night?"bulb":"stone")
+          for(const u of [-1,0,1])put(9.73*side,y,-3+u*1.15,.18,3,.14,milk)
+          put(9.7*side,y+.52,-3,.24,.12,2.6,milk)
+          put(9.83*side,y-1.55,-3,.85,.3,3.2,milk)
+          put(9.98*side,y-1.21,-3,.58,.48,2.6,"#804639")
+          for(let j=-3;j<=3;j++){
+            put(10.03*side,y-.93,-3+j*.38,.78,.63,.68,j%2?"#608139":"#41643d","ball")
+            put(10.36*side,y-.74,-3+j*.38,.29,.27,.3,j%2?"#ff765b":"#ffc655","ball")
+          }
+        }
+        for(let j=-2;j<=2;j++){
+          const u=j*3.55, warm=night&&(j+level)%3!==1
+          put(u,y,.06,2.35,3.28,.25,milk)
+          put(u,y,.21,1.96,2.95,.12,iron)
+          put(u,y,.3,1.68,2.65,.08,warm?"#ffae59":"#295064",warm?"bulb":"stone")
+          put(u,y+.56,.36,1.86,.11,.1,gold)
+          put(u,y,.36,.09,2.82,.1,iron)
+          put(u,y+1.67,.28,2.6,.18,.62,milk)
+          if((j+level+seed)%2===0){
+            put(u,y-1.52,.54,2.98,.25,1.3,milk)
+            put(u,y-.53,1.1,2.88,.1,.13,iron)
+            for(let k=-4;k<=4;k++)put(u+k*.34,y-1,1.1,.065,.92,.065,iron)
+          }else for(let k=-1;k<=1;k++)put(u+k*.73,y+1.28,.63,.74,.14,1.23,k===0?milk:base,"stone",.44)
+        }
       }
-      for (let i = 0; i < 6; i++)
-        put(-2.5 + i, 6.9, -0.5, 0.11, 1.1, 0.12, iron);
+      for(let k=0;k<3;k++)put(0,top+.21*k,-3,19.6+.48*k,.24,6.7+.35*k,k===1?gold:milk)
+      if(area===1){
+        for(let j=-3;j<=3;j++){
+          const h=12-Math.abs(j)*2.7
+          put(j*2.64,top+h/2,-3,2.6,h,6,tile)
+          put(j*2.64,top+h/2,.2,.3,h,.4,gold,"bulb")
+        }
+        for(const side of [-1,1])for(const j of [-1,1])put(side*9.61,(top+6)/2,-3+j*2,1,top-5,1,milk)
+      }else if(area===5||area===4){
+        for(let j=0;j<=levels;j++){
+          const y=6.5+j*4.4
+          put(0,y,-2.3,21,.4,9.8,milk)
+          put(0,y+.74,2.5,20.8,1.13,.12,"#55949b")
+          for(const side of [-1,1])put(side*10.34,y+.74,-2.34,.12,1.13,9.73,"#55949b")
+        }
+        for(let j=-3;j<=3;j++)put(j*2.31,top+1.62,-2,2.9,2.7,3.3,j%2?"#63844c":leaf,"ball")
+      }else if(area===2){
+        for(let j=0;j<4;j++)put(0,top+.73*j,-3,21-j*.57,.31,8, j%2?accent:"#ff747a","bulb")
+        for(const side of [-1,1]){
+          put(side*9.88,top*.55,-3,.42,top*.65,2.1,base)
+          for(let n=0;n<5;n++)put(side*10.2,top*.35+n*1.88,-3,1.39,1.6,1.39,n%2?accent:"#ff6042","ball")
+        }
+      }else if(area===6){
+        for(let j=-3;j<=3;j++)put(j*2.76,top+1,-3,3.9,.35,7.5,tile,"stone",0,.48)
+        for(const j of [-6,6])put(j,top+2,-3,1.8,4,1.8,iron,"pole")
+      }else{
+      for(let k=0;k<10;k++)put(0,top+.8+k*.29,-3,20-.4*k,.35,7.3-.39*k,tile)
+      for(const u of [-6,0,6]){
+        put(u,top+1.55,-.42,2.15,1.92,1.74,milk)
+        put(u,top+1.56,.47,1.45,1.49,.12,iron)
+        put(u,top+2.61,-.38,2.59,.25,2.13,tile)
+      }
+      put(6,top+3.55,-4,1.3,2.5,1.25,wall)
+      put(6,top+4.9,-4,1.6,.27,1.55,milk)
+      }
+      label(9.78,5.13,-3,5.18,1.52,Math.PI/2,1)
+      label(-9.78,5.13,-3,5.18,1.52,-Math.PI/2,1)
     }
     // Stone plinth, deep door surround and lit display bays.
     put(0, 0.1, 2.94, 23, 0.21, 6.7, "#c6ac91");
     for (let i = -5; i <= 5; i++)
       put(i * 2, 0.211, 2.95, 0.032, 0.009, 6.6, "#938476");
+    for(let j=0;j<5;j++) put(0,.214,j*1.28,22.9,.009,.038,"#897665")
+    put(0,.13,6.22,23,.28,.31,milk)
     shadow(0, 0.6, 30, 6);
     put(0, 2.49, 0.16, 18.8, 4.8, 0.42, base);
     put(0, 1.99, 0.41, 2.66, 3.58, 0.09, "#172331");
@@ -561,7 +626,7 @@ function district(
         b.x,
         b.z + dir * b.depth * 0.425,
         dir === 1 ? 0 : Math.PI,
-        id * 4 + (seed % 4),
+        [0,4,20,8,12,16,24][id] + (seed % 4),
         seed + 1,
         true,
         false,
@@ -572,7 +637,7 @@ function district(
       const street = s.x + Math.round((x - s.x) / s.w) * s.w;
       if (Math.abs(x - street) > 18 || Math.sign(street - x) !== side) continue;
       const venue =
-        id * 4 +
+        [0,4,20,8,12,16,24][id] +
         ((Math.floor((b.z + 40) / 50) +
           Math.round(street / s.w) * 3 +
           (side > 0 ? 2 : 0) +
@@ -649,6 +714,18 @@ function district(
     shop(18, -238, -Math.PI / 2, 1, 1, true);
     shop(18, -269, -Math.PI / 2, 3, 2, true);
     shop(-18, -294, Math.PI / 2, 2, 3, true);
+  }
+  // Free-standing shops in the civic blocks, facing the primary boulevard.
+  for(const id of [1,2,3,4,5,6]){
+    const h=shores[id]
+    if(Math.abs(cx-h.x)>200||Math.abs(cz-h.z)>245)continue
+    const palette=[0,4,20,8,12,16,24][id]
+    for(const side of [-1,1])for(const row of [-1,1]){
+      const Z=h.z+row*36, X=h.x+side*18
+      const v=palette+(side>0?1:0)+(row>0?2:0)
+      shop(X,Z,-side*Math.PI/2,v,v+1,true)
+      if(id===3||id===2)shop(X,h.z+row*80,-side*Math.PI/2,palette+(v+2)%4,v+2,true)
+    }
   }
   const signs = new T.BufferGeometry();
   signs.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));

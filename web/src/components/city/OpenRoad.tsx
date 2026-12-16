@@ -1,3 +1,4 @@
+import {harbors} from "@/lib/city/relief"
 import { useRef, useState, useMemo, useEffect } from "react";
 import type { PositionedBuilding as Building } from "@/lib/types";
 import { distance, type Pad } from "@/game/airspace";
@@ -80,6 +81,7 @@ export function RoadMap({
   const places = useMemo(
     () => [
       ...stops.map((s) => ({ ...s, name: s.name + " · " + s.sign })),
+      ...harbors.map(h=>({...h.path[16],name:h.name})),
       ...pads.map((p) => ({ ...p, pad: p })),
     ],
     [pads],

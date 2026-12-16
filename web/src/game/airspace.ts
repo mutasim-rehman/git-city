@@ -1,4 +1,4 @@
-import { land, nearestPass, urban, surface } from "../lib/city/relief";
+import { onPier,land, nearestPass, urban, surface } from "../lib/city/relief";
 import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
 export type Point = { x: number; z: number };
@@ -11,7 +11,7 @@ export const ridgeSites = [
   [-378, 2280],
 ];
 export function ground(x: number, z: number) {
-  if (urban(x, z) < 0) return 0;
+  if (urban(x, z) < 0||onPier(x,z)) return 0;
   const road = nearestPass(x, z);
   if (road.distance < 10) return road.y;
   if (abs(x) < 800 && min(abs(z), abs(abs(z) - 840)) < 12) return 0;

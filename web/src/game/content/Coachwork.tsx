@@ -236,7 +236,13 @@ function coach(id: CarVariant, paint: string, lod = 0) {
     tyre(s * (w + 0.02), R, l * 0.615, R * 0.18, 0.03, steel);
     for (let i = 0; i < 3; i++)
       box(s * (0.32 + i * 0.21), h * 0.69, l + 0.087, 0.088, 0.28, 0.06, ink);
-    box(s * 1.29, 0.44, l - 0.03, 0.48, 0.24, 0.31, steel);
+    for(const off of (sport||id==="cm1"?[-.19,.19]:[0])){
+      const x=s*(1.25+off)
+      for(const [size,z,mat] of [[.178,.12,steel],[.129,.16,ink]] as const)
+        add(new T.CylinderGeometry(size,size,.28,12).rotateX(Math.PI/2),mat,x,.44,l+z)
+    }
+    box(s*1.12,.69,l+.115,.54,.072,.08,"#ed4d32")
+    for(let j=1;j<4;j++)box(s*j*.23,.39,l+.08,.05,.31,.47,trim)
     if (classic)
       for (const z of [-l * 0.625, l * 0.615])
         add(

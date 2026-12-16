@@ -36,6 +36,7 @@ import { SectorCityTerrain } from "@/components/city/SectorCityTerrain";
 import { cityExtentFromBounds } from "@/components/city/cityExtent";
 import type { RoadNodeId } from "@/game/world/RoadGraph";
 import { aStar } from "@/game/routing/aStar";
+import {Air,Almanac,useClimate,type Climate} from "./city/Climate";
 import {RoadMap} from "./city/OpenRoad";
 import {address,turnInfo,type Place} from "@/game/directions";
 import {Radio} from "./city/Radio";
@@ -190,14 +191,9 @@ function PerfCollector({
 
 function CityAmbientAudio({pose}:{pose:{current:{x:number;z:number;speed:number}}}) {
   useEffect(() => {
-    const cityMusic = new Audio("/audios/city_music.mp3");
     const cityAmbience = new Audio("/audios/distrant_city_noise.mp3");
     const wind = new Audio("/audios/wind.mp3");
 
-    cityMusic.loop = true;
-    // Defer download until user gesture — city_music.mp3 is 65 MB, auto-preloading it kills load perf
-    cityMusic.preload = "none";
-    cityMusic.volume = 0.16;
 
     cityAmbience.loop = true;
     cityAmbience.preload = "none";
@@ -207,7 +203,6 @@ function CityAmbientAudio({pose}:{pose:{current:{x:number;z:number;speed:number}
     wind.volume = 0.2;
 
     const unlock = () => {
-      tryPlayAudio(cityMusic);
       tryPlayAudio(cityAmbience);
     };
 
@@ -237,8 +232,6 @@ function CityAmbientAudio({pose}:{pose:{current:{x:number;z:number;speed:number}
       if (windTimer !== null) window.clearTimeout(windTimer);
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
-      cityMusic.pause();
-      cityMusic.currentTime = 0;
       cityAmbience.pause();
       cityAmbience.currentTime = 0;
       wind.pause();
@@ -403,19 +396,19 @@ const BIOME_ENV_THEMES = {
 const WorldBuildings = dynamic(() => import("./city/WorldBuildings"), {ssr:false});
 
 // Keep the sun's shadow texels concentrated on the street under the camera.
-function AvenueSun({night,resolution,weather}:{night:boolean;resolution:number;weather:number}){
+function AvenueSun({a,resolution}:{a:Climate;resolution:number}){
   const light=useRef<THREE.DirectionalLight>(null);
   const target=useMemo(()=>new THREE.Object3D(),[]);
   useFrame(({camera})=>{
     const x=Math.round(camera.position.x/4)*4,z=Math.round(camera.position.z/4)*4;
     const y=Math.max(0,Math.round((camera.position.y-16)/4)*4);
     target.position.set(x,y,z);
-    light.current?.position.set(x+(weather===1?-480:weather===3?225:530),(weather===3?730:510)+y,z+264);
+    light.current?.position.set(x+570*Math.sin((a.hour-12)*Math.PI/12),y+270+420*a.high,z-280);
   });
   return <>
     <primitive object={target}/>
-    <directionalLight ref={light} target={target} color={night?"#99baff":weather===3?"#fff5df":"#ffdfb0"}
-      intensity={night?.72:weather===2?1.42:weather===1?2.65:3.1} castShadow
+    <directionalLight ref={light} target={target} color={new THREE.Color("#8cafff").lerp(new THREE.Color("#ffb470").lerp(new THREE.Color("#fff2dd"),a.high),a.day)}
+      intensity={(.48+a.day*3.12)*(a.sky?.29:1)} castShadow
       shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
       shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
       shadow-radius={3} shadow-camera-left={-92} shadow-camera-right={92} shadow-camera-top={92} shadow-camera-bottom={-92}/>
@@ -536,8 +529,8 @@ export function CityCanvas({
   const [clean,setClean]=useState(false);
   const [mouse,setMouse]=useState(false);
   const [navigation,setNavigation]=useState(legacy);
-  const [weather,setWeather]=useState(0);
-  const [night,setNight]=useState(false);
+  const climate=useClimate(!legacy)
+  const {night,weather,day}=climate
   const [photo,setPhoto]=useState(false);
   const [photoFov,setPhotoFov]=useState(55);
   const [tour,setTour]=useState(false);
@@ -1188,7 +1181,7 @@ export function CityCanvas({
 
         {/* Lights */}
         <ambientLight intensity={theme.ambientIntensity * (night?.42:onStreet?.33:1.1)} color={theme.ambientColor} />
-        {onStreet?<AvenueSun weather={weather} night={night} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
+        {onStreet?<AvenueSun a={climate} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
           position={theme.sunPos}
           intensity={theme.sunIntensity * (night?.13:1.65)}
           color={theme.sunColor}
@@ -1203,13 +1196,14 @@ export function CityCanvas({
           shadow-camera-bottom={-1800}
         />}
         <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.38:onStreet?.48:1.3)} color={theme.fillColor} />
-        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.54:onStreet?1.08:1.85)]} />
+        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (onStreet?.32+.56*day:night?.54:1.85)]} />
 
         {/* Sky & atmosphere */}
-        {night||legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky radius={extent*3.5} weather={weather}/>}
+        {!legacy&&<Air a={climate} street={onStreet}/>}
+        {legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky climate={climate} radius={extent*3.5} weather={weather}/>}
         {!legacy&&<DuskReflections night={night}/>}{!legacy&&<Festival park={layoutResult.park}/>}
         {flight&&<FlightScene flight={flight} onDelivery={deliver}/>}
-        {night&&<Stars />}
+        {night&&!climate.sky&&<Stars />}
 
         {/* Moon-only lighting: camera must see MOON_LIGHT_LAYER; beam runs from city center toward moon
         <EnableMoonLayerOnCamera layer={MOON_LIGHT_LAYER} />
@@ -1346,8 +1340,7 @@ export function CityCanvas({
         {airReady&&<>{!foot&&<button className="rounded bg-slate-950/90 px-3 py-2 text-amber-200" onClick={()=>airControl("KeyH")}>{ship?instruments?.landed?"Drive · H":"Land to drive":"Helicopter · H"}</button>}
           <LookPanel open={mouse} toggle={()=>setMouse(v=>!v)}/></>}
         {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
-        {!legacy&&!night&&<button title="Change sky" className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setWeather(w=>(w+1)%4)}>{["Sunset","Morning","Mist","Daylight"][weather]}</button>}
-        <button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setNight(v=>!v)}>{night?"Daytime":"Nighttime"}</button>
+        {!legacy&&<Almanac a={climate}/>}
         {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(v=>!v);setStreetMode(false)}}>{photo?"Exit photo mode":"Photo mode"}</button>}
         {photo&&<><label className="rounded bg-slate-950/90 px-3 py-2">Lens <input aria-label="Field of view" type="range" min="30" max="78" value={photoFov} onChange={e=>setPhotoFov(Number(e.target.value))}/></label>
           <button className="rounded bg-slate-950/90 px-3 py-2" aria-pressed={tour} onClick={()=>setTour(v=>!v)}>{tour?"Stop orbit":"Orbit tour"}</button>
@@ -1533,7 +1526,7 @@ export function CityCanvas({
             />
           </div>
 
-          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md"><b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s　WASD</div>}
+          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md"><b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s</div>}
           {legacy&&navigation&&<div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
               Navigation
