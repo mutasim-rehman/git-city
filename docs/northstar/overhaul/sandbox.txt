@@ -1,0 +1,151 @@
+show 16457 SELECT YOUR CAR
+
+Arrow RS
+
+Map: ISLAMABAD
+
+2/6
+81 km/h　1490 kg　12.0 m/s²
+Lights offRev engine
+SPEED
+100
+ACCEL
+69
+HANDLE
+10
+
+SELECT BIOME PRESET
+
+alpine
+canyon
+volcanic
+tundra
+cyberpunk
+DRIVE
+←
+→
+
+GIT CITY
+
+Pick a car and a paint f
+spawn 18612 Park guide
+GIT CITY · SANDBOX　 ·　 M MAP　 R FM
+Free roam
+Open city map
+W drive · A/D steer · Space brake · F walk · P pause
+☰　Scene
+N
+0 m/s
+radio 20576 87.6 FM
+Afterglow
+91.3 FM
+Blue Hour
+96.1 FM
+Mehr FM
+101.8 FM
+Flux
+107.2 FM
+Cirrus
+Off
+Night jazz
+Blue Hour
+Corner booth
+
+Northstar Ensemble · Original score
+
+
+MuteDone
+N
+0 m/s
+Audio RMS by output [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0.006177936083846792,
+  0,
+  0,
+  0,
+  0,
+  0.008013140562669578
+]
+fast 23710 Park guide
+GIT CITY · SANDBOX　 ·　 M MAP　 R FM
+Free roam
+Open city map
+Space brake · A/D steer · M map
+♫　Blue Hour　·　Corner booth
+☰　Scene
+N
+23 m/s
+driving rAF { samples: 676, median: 7, p95: 14, max: 62.5 }
+offroad 27606 Park guide
+Damage 29% · Stop + Y repair
+GIT CITY · SANDBOX　 ·　 M MAP　 R FM
+Free roam
+Open city map
+W drive · A/D steer · Space brake · F walk · P pause
+♫　Blue Hour　·　Corner booth
+☰　Scene
+N
+0 m/s
+map 31855 Crown Park
+Meridian
+Prospect Row
+Westbank
+Exchange Point
+Prism Quay
+Red Hook Works
+Lake Azure
+C A L D E R
+Juniper Rise
+Northstar Sound
+2
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+H
+H
+H
+H
+H
+H
+H
+H
+▲
+−N ↑+Locate me　Click a building or pin a road
+Search plac
+flight 38092 ♫　Blue Hour　·　Corner booth
+KESTREL　 /　CHASE
+Climb
+0 m/s　103 m AGL　111 m ASL
+↑
+Azure Float · 2076 m　▾
+67 m ASL　G · Next pad
+V · Chase
+Light off · B
+Mute rotor
+W ↑　S ↓　Arrows / Num 8 5 4 6 bank　A D turn
+X hover　G site　C hide HUD　Esc
+cockpit 39475 ♫　Blue Hour　·　Corner booth
+0 KT
+119 M
+KESTREL　 /　COCKPIT
+Hover
+0 m/s　111 m AGL　119 m ASL
+↑
+Azure Float · 2076 m　▾
+67 m ASL　G · Next pad
+V · Cockpit
+Light off · B
+Mute rotor
+W ↑　S ↓　Arrows / Num 8 5 4 6 bank　A D turn
+X hover　G site

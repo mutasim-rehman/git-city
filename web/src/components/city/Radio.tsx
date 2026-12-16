@@ -301,7 +301,7 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
     preview = dial[hover] || current;
   if (!open)
     return current && !l.page && !mute && !l.foot ? (
-      <small className="frequency">
+      <small className="frequency" style={air?{top:18,bottom:"auto",right:"35%"}:undefined}>
         ♫　{current.name}　·　{current.titles[song]}
       </small>
     ) : null;

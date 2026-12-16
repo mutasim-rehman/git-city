@@ -1,5 +1,5 @@
 import {inputCode,actions,bindings,bind,label} from "@/game/input/bindings";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useEffectEvent } from "react";
 import {
   coats,
   unlock,
@@ -160,9 +160,8 @@ export function usePost(
       ride(false);
     } else ride(true);
   }
-  useEffect(() => {
-    if (!enabled && !page) return;
-    const down = (e: KeyboardEvent) => {
+  const handleKey = useEffectEvent((e:KeyboardEvent)=>{
+      if(!enabled&&!page)return;
       if(page&&inputCode(e)==="Escape"){menu("");return}
       if (e.repeat || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
       if (inputCode(e) === "Escape" || inputCode(e) === "KeyP") {
@@ -188,17 +187,18 @@ export function usePost(
       }
       if (inputCode(e) === "KeyB") board();
       if (inputCode(e) === "KeyV" && foot) view((v) => !v);
-    };
-    const blur = () => {
-      if (!page) menu("pause");
-    };
+  });
+  const pauseOnBlur=useEffectEvent(()=>{if(enabled&&!page)menu("pause")});
+  useEffect(()=>{
+    const down=(e:KeyboardEvent)=>handleKey(e);
+    const blur=()=>pauseOnBlur();
     window.addEventListener("keydown", down);
     window.addEventListener("blur", blur);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("blur", blur);
     };
-  });
+  },[]);
   return {
     sandbox, switchMode,
     foot,
@@ -302,7 +302,7 @@ export function PostHUD({
                   {!here &&
                     !l.canBus &&
                     !l.byCar &&
-                    "Shift run　 V view　 Tab map"}
+                    label('ShiftLeft')+' run · '+label('Space')+' jump · '+label('KeyV')+' view'}
                 </>
               ) : (
                 <button onClick={() => l.toggle()}>
@@ -344,7 +344,7 @@ export function PostHUD({
                     : here.note}
               </p>
               <button onClick={l.accept}>
-                E　
+                {label('KeyE')}　
                 {profile.carrying
                   ? profile.done === 0 ? "Give Sana the bakery key" : "Hand over the letter"
                   : "Carry to " + to.name}

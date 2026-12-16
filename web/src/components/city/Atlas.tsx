@@ -323,7 +323,8 @@ export function Atlas({
             </button>
           );
         })}
-        {l.target>=0 && places[l.target] && <strong className="dot" style={{...pos(places[l.target]),background:"#ffcb65",color:"#172433",pointerEvents:"none"}}>★</strong>}
+        {target && <strong className="dot" style={{...pos(target),background:'#ffcb65',color:'#172433',pointerEvents:'none'}}>◎</strong>}
+        {!target && l.target>=0 && places[l.target] && <strong className="dot" style={{...pos(places[l.target]),background:"#ffcb65",color:"#172433",pointerEvents:"none"}}>★</strong>}
         {pick && (
           <strong className="dot" style={pos(pick)}>
             ◎

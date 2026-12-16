@@ -1,0 +1,32 @@
+> web@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.1.6 (webpack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 12.8s
+  Running TypeScript ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/10) ...
+  Generating static pages using 11 workers (2/10)
+  Generating static pages using 11 workers (4/10)
+  Generating static pages using 11 workers (7/10)
+✓ Generating static pages using 11 workers (10/10) in 473.7ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /admin
+├ ƒ /api/admin/analytics
+├ ƒ /api/admin/login
+├ ƒ /api/admin/logout
+├ ƒ /api/admin/session
+├ ƒ /api/city/[city]
+├ ƒ /api/road-search
+└ ƒ /district
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

@@ -259,6 +259,7 @@ export function StreetView({
   const tmpToTarget = useRef(new THREE.Vector3());
 
   const previous=useRef(new THREE.Vector3());
+  const lastYaw=useRef(0);
   const rear=useRef(false);
   const [lights, toggleLights]=React.useState<boolean|null>(null);
   const [damage, setDamage]=React.useState(()=>{
@@ -294,6 +295,7 @@ export function StreetView({
       camVel.current.setScalar(0);camPos.current.set(warp.x+18*Math.sin(warp.yaw),car.position.y+7,warp.z+18*Math.cos(warp.yaw));
     }
     previous.current.copy(car.position);
+    lastYaw.current=car.yaw;
     game.vehicle.condition=1-damage*.005;
     const solid=(x:number,z:number)=>space.block(x,z,1.9)>ground(x,z)+.5;
     const snapshot = game.update(delta, (fixedDt) => {
@@ -302,7 +304,7 @@ export function StreetView({
         const before=previous.current;
         const p=car.position;
         const base=ground(before.x,before.z);
-        const sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);
+        let sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);
         const occupied=(x:number,z:number)=>{
           const h=ground(x,z);
           if(Math.abs(x)>4180||Math.abs(z)>4180||h<surface(x,z)||Math.abs(h-base)>.85)return true;
@@ -312,6 +314,13 @@ export function StreetView({
           }
           return false;
         };
+        // A turn can swing the nose into a wall even without translation.
+        if(car.yaw!==lastYaw.current && occupied(before.x,before.z)){
+          car.yaw=lastYaw.current;
+          game.vehicle.yawVelocity=0;
+          sn=Math.sin(car.yaw);cs=Math.cos(car.yaw);
+        }
+        lastYaw.current=car.yaw;
         let impact=resolveStatic(car,before,occupied);
         for(const npc of npcTraffic.getCars()){
           const v=npc.vehicle,dx=p.x-v.position.x,dz=p.z-v.position.z;
