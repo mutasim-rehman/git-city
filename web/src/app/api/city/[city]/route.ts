@@ -78,6 +78,11 @@ async function fetchAllGithubUsers(city: CityId): Promise<CsvUser[]> {
 /** Cache aggregated city payloads at the edge — one browser request instead of ~20 Supabase round-trips. */
 export const revalidate = 3600;
 
+// No live overlay. The browser can use its bundled city snapshot.
+function noOverlay() {
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "public, s-maxage=60" } });
+}
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ city: string }> },
@@ -90,7 +95,7 @@ export async function GET(
   try {
     const data = await fetchAllGithubUsers(city as CityId);
     if (data.length === 0) {
-      return NextResponse.json({ error: "No data" }, { status: 404 });
+      return noOverlay();
     }
 
     return NextResponse.json(data, {
@@ -100,6 +105,6 @@ export async function GET(
     });
   } catch (err) {
     console.error("[api/city] fetch failed:", err);
-    return NextResponse.json({ error: "Failed to load city data" }, { status: 500 });
+    return noOverlay();
   }
 }

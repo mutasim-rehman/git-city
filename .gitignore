@@ -27,3 +27,6 @@ lahore.csv
 .cursor
 eda_output
 checkpoint_unified.json
+
+# Required public city snapshots
+!web/public/world/*/roster.csv

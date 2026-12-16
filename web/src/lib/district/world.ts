@@ -14,13 +14,14 @@ export async function loadWorld(city: CityId, legacy: boolean) {
     fetch(`/world/${city}/roster.csv`).then(async (res) => {
       if (!res.ok) throw Error("City roster unavailable");
       return csvParse(await res.text()) as unknown as CsvUser[];
-    }),
+    }).catch(() => []),
     fetch(`/world/${city}/communities.json`).then(async (res) => {
       if (!res.ok) throw Error("Community assignments unavailable");
       return res.json() as Promise<Manifest>;
     }),
     loadCityData(city).catch(() => []),
   ]);
+  if (!roster.length && !live.length) throw Error("No city roster or backup available");
   const indexed = new Map(
     roster.map((row) => [row.Username.toLowerCase(), row]),
   );
