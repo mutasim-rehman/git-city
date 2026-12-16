@@ -1,3 +1,4 @@
+import {green,route as shuttle} from "../post";
 import * as THREE from "three";
 import type { RoadGraph, RoadNodeId } from "../world/RoadGraph";
 import { nodeWorldPosition } from "../world/RoadGraph";
@@ -118,8 +119,9 @@ export class NpcTraffic {
   /**
    * Fixed-step update. Does simple waypoint-following and very light separation.
    */
-  step(dt: number, player: VehicleState | null) {
+  step(dt: number, player: VehicleState | null,time=0) {
     const cars = this.cars;
+    const bus=shuttle(time);
     if (!cars.length) return;
 
     for (let i = 0; i < cars.length; i++) {
@@ -141,6 +143,9 @@ export class NpcTraffic {
       const dz = wp.z - car.vehicle.position.z;
       const dist = Math.sqrt(dx * dx + dz * dz);
 
+      const vertical=Math.abs(dz)>Math.abs(dx);
+      const signal=wp.x===0&&wp.z<=-315&&wp.z>=-840&&dist>10&&dist<29&&vertical!==green(wp.x,wp.z,time);
+      if(signal){car.vehicle.speed=0;car.vehicle.velocity.setScalar(0);continue}
       if (dist < 18 && car.routeIdx < car.route.length - 1) {
         car.routeIdx++;
       } else if (dist < 22 && car.routeIdx >= car.route.length - 1) {
@@ -156,13 +161,14 @@ export class NpcTraffic {
       const tooSlow = speedAbs < car.targetSpeed - 4;
 
       // Basic separation: if close to another car or player, brake.
-      let nearBlock = false;
+      const ahead=(x:number,z:number)=>-x*Math.sin(car.vehicle.yaw)-z*Math.cos(car.vehicle.yaw)>0;
+      let nearBlock=Math.hypot(bus.x-car.vehicle.position.x,bus.z-car.vehicle.position.z)<14;
       for (let j = 0; j < cars.length; j++) {
         if (j === i) continue;
         const o = cars[j].vehicle.position;
         const ddx = o.x - car.vehicle.position.x;
         const ddz = o.z - car.vehicle.position.z;
-        if (ddx * ddx + ddz * ddz < 18 * 18) {
+        if (ddx * ddx + ddz * ddz < 13 * 13&&ahead(ddx,ddz)) {
           nearBlock = true;
           break;
         }

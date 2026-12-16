@@ -481,8 +481,7 @@ export function Panel({
         {goal && (
           <div className="mt-1 text-amber-200">
             {Math.round(goal.y + 7)} m ASL　
-            {goal.name.startsWith("@")
-              ? "Developer rooftop"
+            {goal.base===0?(goal.name.startsWith("@")?"Developer rooftop":"Land nearby")
               : distance(goal, s) <= 85 && !s.landed
                 ? "L · Assist landing"
                 : "G · Next pad"}

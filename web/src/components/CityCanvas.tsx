@@ -1,6 +1,10 @@
 "use client";
 
-import {airspace,craft,distance,type Ship} from "@/game/airspace";
+import {Print} from "./city/Print";
+import {PostHUD,usePost} from "./city/Post";
+import {PostScene,WalkerRig} from "./city/PostScene";
+import {stops} from "@/game/post";
+import {airspace,craft,distance,ground,type Ship} from "@/game/airspace";
 import {Helicopter,Panel,LookPanel,useAviationKeys} from "./city/Aviation";
 import {Ports} from "./city/Kestrel";
 import {snapToDrivingLane} from "@/game/world/RoadGraph";
@@ -32,6 +36,9 @@ import { SectorCityTerrain } from "@/components/city/SectorCityTerrain";
 import { cityExtentFromBounds } from "@/components/city/cityExtent";
 import type { RoadNodeId } from "@/game/world/RoadGraph";
 import { aStar } from "@/game/routing/aStar";
+import {RoadMap} from "./city/OpenRoad";
+import {address,turnInfo,type Place} from "@/game/directions";
+import {Radio} from "./city/Radio";
 import { Minimap } from "@/game/ui/Minimap";
 import { NpcTraffic } from "@/game/ai/NpcTraffic";
 import { DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
@@ -181,7 +188,7 @@ function PerfCollector({
   return null;
 }
 
-function CityAmbientAudio() {
+function CityAmbientAudio({pose}:{pose:{current:{x:number;z:number;speed:number}}}) {
   useEffect(() => {
     const cityMusic = new Audio("/audios/city_music.mp3");
     const cityAmbience = new Audio("/audios/distrant_city_noise.mp3");
@@ -216,10 +223,17 @@ function CityAmbientAudio() {
 
     unlock();
     queueWind();
+    const mix=window.setInterval(()=>{
+      const {x,z,speed}=pose.current;
+      const rural=THREE.MathUtils.smoothstep(Math.max(Math.abs(x)-1480,Math.abs(z)-1130),0,400);
+      cityAmbience.volume+=(.125-.115*rural-cityAmbience.volume)*.18;
+      wind.volume+=(.075+.19*rural+Math.min(.12,Math.abs(speed)*.003)-wind.volume)*.18;
+    },200);
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
 
     return () => {
+      clearInterval(mix);
       if (windTimer !== null) window.clearTimeout(windTimer);
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
@@ -230,7 +244,7 @@ function CityAmbientAudio() {
       wind.pause();
       wind.currentTime = 0;
     };
-  }, []);
+  }, [pose]);
 
   return null;
 }
@@ -396,15 +410,15 @@ function AvenueSun({night,resolution,weather}:{night:boolean;resolution:number;w
     const x=Math.round(camera.position.x/4)*4,z=Math.round(camera.position.z/4)*4;
     const y=Math.max(0,Math.round((camera.position.y-16)/4)*4);
     target.position.set(x,y,z);
-    light.current?.position.set(x+(weather===1?-395:105),760+y,z+296);
+    light.current?.position.set(x+(weather===1?-480:weather===3?225:530),(weather===3?730:510)+y,z+264);
   });
   return <>
     <primitive object={target}/>
-    <directionalLight ref={light} target={target} color={night?"#99baff":"#ffdfb0"}
+    <directionalLight ref={light} target={target} color={night?"#99baff":weather===3?"#fff5df":"#ffdfb0"}
       intensity={night?.72:weather===2?1.42:weather===1?2.65:3.1} castShadow
       shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
       shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
-      shadow-camera-left={-92} shadow-camera-right={92} shadow-camera-top={92} shadow-camera-bottom={-92}/>
+      shadow-radius={3} shadow-camera-left={-92} shadow-camera-right={92} shadow-camera-top={92} shadow-camera-bottom={-92}/>
   </>
 }
 
@@ -509,14 +523,19 @@ export function CityCanvas({
   const [navTarget, setNavTarget] = useState<PositionedBuilding | null>(() => addresses.find(b => b.username.toLowerCase() === destinationUsername?.toLowerCase()) ?? null);
   const [flight,setFlight]=useState<ReturnType<typeof session>|null>(null);
   const space=useMemo(()=>airspace(buildings),[buildings]);
+  const [pin,setPin]=useState<Place|null>(null)
+  const goal=useMemo(()=>navTarget?address(navTarget):pin,[navTarget,pin])
+  const arrival=useMemo(()=>goal?snapToDrivingLane(roadGraph,goal.x,goal.z):goal,[roadGraph,goal])
   const [ship,setShip]=useState<Ship|null>(null);
   // Sample the mutable flight simulation into immutable HUD frames.
   const [instruments,setInstruments]=useState<Ship|null>(null);
   const [view,setView]=useState(0),[pad,setPad]=useState(1);
   const [light,setLight]=useState<boolean|null>(null),[muted,setMuted]=useState(false);
+  const [mailAir,setMailAir]=useState(false);
+  const [toolsOpen,setToolsOpen]=useState(false);
   const [clean,setClean]=useState(false);
   const [mouse,setMouse]=useState(false);
-  const [navigation,setNavigation]=useState(legacy||!!destinationUsername);
+  const [navigation,setNavigation]=useState(legacy);
   const [weather,setWeather]=useState(0);
   const [night,setNight]=useState(false);
   const [photo,setPhoto]=useState(false);
@@ -547,7 +566,7 @@ export function CityCanvas({
   },[inspection]);
   const [navRoute, setNavRoute] = useState<RoadNodeId[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const arrivalLatchRef = useRef<string | null>(null);
+
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [showStatsBox, setShowStatsBox] = useState(false);
@@ -647,7 +666,7 @@ export function CityCanvas({
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea") return;
 
-      if (!ship && !flight && (e.key === "z" || e.key === "Z") && isPlayerInFrontOfBuilding && streetFocused && !inspection) {
+      if (!document.querySelector(".post-cover") && !ship && !flight && (e.key === "z" || e.key === "Z") && isPlayerInFrontOfBuilding && streetFocused && !inspection) {
         if(streetFocused.workspaces){inspect(streetFocused);return;}
         setStatsBuilding(streetFocused);
         setShowStatsBox(true);
@@ -936,32 +955,15 @@ export function CityCanvas({
       setUiPose({ ...playerPoseRef.current });
       if(ship)setInstruments({...ship});
 
-      if (navTarget&&!ship) {
-        const dx = navTarget.x - playerPoseRef.current.x;
-        const dz = navTarget.z - playerPoseRef.current.z;
-        const d = Math.sqrt(dx * dx + dz * dz);
-        if (d < (navTarget.workspaces?39:26)) {
-          const key = navTarget.id;
-          if (arrivalLatchRef.current !== key) {
-            arrivalLatchRef.current = key;
-            gameAnalytics.trackBuildingVisit(navTarget.username, navTarget.sectorId);
-            gameAnalytics.trackAction("arrived_at_building");
-            setToast(`Arrived at @${navTarget.username}`);
-            setNavTarget(null);
-            setNavQuery("");
-            setNavRoute([]);
-            window.setTimeout(() => setToast(null), 1800);
-          }
-        } else if (d > 60) {
-          // allow re-trigger after leaving the destination area
-          if (arrivalLatchRef.current === navTarget.id) arrivalLatchRef.current = null;
-        }
+      if(goal&&(!ship||ship.landed)&&arrival&&(distance(goal,playerPoseRef.current)<(navTarget?.workspaces?37:16)||(!ship&&distance(arrival,playerPoseRef.current)<14&&distance(arrival,goal)<50))){
+        if(navTarget){gameAnalytics.trackBuildingVisit(navTarget.username,navTarget.sectorId);gameAnalytics.trackAction("arrived_at_building")}
+        setToast("Arrived at "+goal.name);setPin(null);setNavTarget(null);setNavQuery("");setNavRoute([])
+        window.setTimeout(()=>setToast(null),2200)
       }
-    }, 120);
-    return () => window.clearInterval(id);
-  }, [streetMode, navTarget,ship]);
-
-  const destinationXZ = useMemo(() => (navTarget ? { x: navTarget.x, z: navTarget.z } : null), [navTarget]);
+    },120)
+    return ()=>window.clearInterval(id)
+  },[streetMode,goal,navTarget,ship,arrival])
+  const destinationXZ=goal
   const pulseBuildingId = navTarget?.id ?? focusBuilding?.id ?? null;
   const pulseBuilding = navTarget ?? focusBuilding ?? null;
   const signTagBuildingId = !inspection ? navTarget?.id ?? null : null;
@@ -1012,33 +1014,15 @@ export function CityCanvas({
     };
   }, [destinationXZ, navRoute, roadGraph, uiPose]);
 
-  const navHint = useMemo(() => {
-    if (!uiPose || !navMetrics || navRoute.length < 2) return null;
-
-    const nextId = navRoute[Math.min(navRoute.length - 1, navMetrics.closestIndex + 1)];
-    const next = roadGraph.nodes.get(nextId);
-    if (!next) return null;
-
-    const toX = next.x - uiPose.x;
-    const toZ = next.z - uiPose.z;
-    const bearing = Math.atan2(-toX, -toZ); // match our forward convention (-sin, -cos)
-    let delta = bearing - uiPose.yaw;
-    while (delta > Math.PI) delta -= Math.PI * 2;
-    while (delta < -Math.PI) delta += Math.PI * 2;
-
-    const abs = Math.abs(delta);
-    const turn = abs < 0.35 ? "Go straight" : delta > 0 ? "Turn left" : "Turn right";
-    const dist = Math.sqrt(toX * toX + toZ * toZ);
-    return { turn, dist };
-  }, [navMetrics, navRoute, roadGraph, uiPose]);
-
+  const navHint=goal&&uiPose?turnInfo(roadGraph,navRoute,uiPose,goal):null
   const computeRouteTo = useCallback((target: PositionedBuilding) => {
     setNavigation(legacy);
     const start = nearestRoadNode(roadGraph, playerPoseRef.current.x, playerPoseRef.current.z);
-    const goal = nearestRoadNode(roadGraph, target.x, target.z);
+    const curb=snapToDrivingLane(roadGraph,target.x,target.z);
+    const goal = nearestRoadNode(roadGraph,curb.x,curb.z);
     const path = aStar(roadGraph, start, goal);
     gameAnalytics.trackAction("route_started");
-    setNavTarget(target);
+    setPin(null);setNavTarget(target);
     setNavRoute(path);
     setShowSuggestions(false);
   }, [roadGraph,legacy]);
@@ -1060,16 +1044,16 @@ export function CityCanvas({
   }, [addresses, computeRouteTo, navQuery]);
 
   useEffect(() => {
-    if (!streetMode || !navTarget ||ship) return;
+    if (!streetMode || !arrival ||ship) return;
     const id = window.setInterval(() => {
       const start = nearestRoadNode(roadGraph, playerPoseRef.current.x, playerPoseRef.current.z);
-      const goal = nearestRoadNode(roadGraph, navTarget.x, navTarget.z);
-      const nextPath = aStar(roadGraph, start, goal);
-      if (!nextPath.length) return;
+      const end = nearestRoadNode(roadGraph,arrival.x,arrival.z);
+      const nextPath = aStar(roadGraph, start, end);
+
       setNavRoute((prev) => (sameRoute(prev, nextPath) ? prev : nextPath));
     }, 900);
     return () => window.clearInterval(id);
-  }, [navTarget, roadGraph, streetMode,ship]);
+  }, [arrival, roadGraph, streetMode,ship]);
 
   useEffect(() => {
     if(ship)return;
@@ -1099,13 +1083,18 @@ export function CityCanvas({
   const [exploring,setExploring]=useState(false);
   const relay=useRelay(city,uiPose,!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
   const intro=!legacy&&relay.intro;
+  const live=!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
+  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship);
+  const foot=life.foot,paused=!!life.page;
+  const mail=live&&!ship&&!goal?stops[life.target]:null;
   const objective=relay.target;
   const relayRoute=useMemo(()=>{
+    if(mail&&uiPose)return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,mail.x,mail.z));
     if(ship||legacy||!uiPose||(!objective&&!relay.tour))return [];
     const goal={x:relay.x,z:relay.z};
     return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,goal.x,goal.z));
-  },[ship,legacy,roadGraph,uiPose,objective,relay.tour,relay.x,relay.z]);
-  const canLaunch=!ship&&!mouse&&!intro&&!legacy&&!relay.tour&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
+  },[mail,ship,legacy,roadGraph,uiPose,objective,relay.tour,relay.x,relay.z]);
+  const canLaunch=!paused&&!foot&&!ship&&!mouse&&!intro&&!legacy&&!relay.tour&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
   const launch=useCallback((target?:PositionedBuilding)=>{
     if(document.pointerLockElement)document.exitPointerLock();
     if(!target&&objective){
@@ -1132,21 +1121,20 @@ export function CityCanvas({
       if(ship||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!canLaunch&&!relay.tour)||flight||
          (e.target as HTMLElement)?.closest("input,textarea,select"))return;
       if(e.code==="KeyF"&&canLaunch)launch();
-      if(e.code==="KeyM")setNavigation(v=>!v);
     };
     window.addEventListener("keydown",key);
     return ()=>window.removeEventListener("keydown",key);
   },[canLaunch,flight,launch,relay.tour,ship]);
-  const airGoal=navTarget?{name:"@"+navTarget.username,x:navTarget.x,z:navTarget.z,y:space.block(navTarget.x,navTarget.z),base:0}:space.pads[pad];
-  const airReady=!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
+  const delivery=mailAir&&life.profile.carrying&&!goal?stops[life.j.to]:null;
+  const airGoal=delivery?{...delivery,y:0,base:0}:goal?goal.pad??{...goal,y:Math.max(ground(goal.x,goal.z),space.block(goal.x,goal.z)),base:0}:space.pads[pad];
+  const airReady=!paused&&!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
   const choosePad=(i:number)=>{
     if(ship)ship.assist=false;
-    setPad(i);setNavTarget(null);setNavQuery("");setNavRoute([]);setNavigation(false);
+    setMailAir(false);setPad(i);setPin(null);setNavTarget(null);setNavQuery("");setNavRoute([]);setNavigation(false);
   };
   const airControl=(code:string)=>{
     if(code==="Escape"){setClean(false);setMouse(false);setNavigation(false);return}
-    if(mouse)return;
-    if(code==="KeyM"&&ship){setClean(false);setNavigation(v=>!v);return}
+    if(mouse||foot)return;
     if(code==="KeyH"){
       if(ship){
         if(!ship.landed){setToast("Land before switching to a car");window.setTimeout(()=>setToast(null),2100);return}
@@ -1156,7 +1144,7 @@ export function CityCanvas({
       }else{
         const next=craft(playerPoseRef.current);
         next.y=Math.max(next.y,space.block(next.x,next.z,4)+.08);
-        setInstruments({...next});setShip(next);setView(0);setLight(null);
+        setMailAir(life.profile.carrying);setInstruments({...next});setShip(next);setView(0);setLight(null);
       }
       setNavigation(false);return;
     }
@@ -1166,28 +1154,40 @@ export function CityCanvas({
     if(code==="KeyB")setLight(!(light??night));
     if(code==="KeyU")setMuted(v=>!v);
     if(code==="KeyG")choosePad((pad+1)%space.pads.length);
-    if(code==="KeyL"&&!navTarget&&!ship.landed&&distance(ship,airGoal)<=85)ship.assist=!ship.assist;
+    if(code==="KeyL"&&!delivery&&(!goal||goal.pad)&&!ship.landed&&distance(ship,airGoal)<=85)ship.assist=!ship.assist;
   };
   useAviationKeys(airReady,airControl);
   const onStreet=!legacy&&!intro&&!flight&&streetMode;
   const skyStops:[number,string][]=night?[[0,"#060c20"],[.72,"#111f41"],[1,"#2e405b"]]:theme.sky;
   const extent=Math.max(layoutResult.cityBounds.maxX-layoutResult.cityBounds.minX,layoutResult.cityBounds.maxZ-layoutResult.cityBounds.minZ);
+  function navigate(place:Place|null){
+    if(place?.building){computeRouteTo(place.building);return}
+    setNavTarget(null);setPin(place);if(place?.pad)setPad(space.pads.indexOf(place.pad))
+    const p=playerPoseRef.current,curb=place&&snapToDrivingLane(roadGraph,place.x,place.z)
+    setNavRoute(curb?aStar(roadGraph,nearestRoadNode(roadGraph,p.x,p.z),nearestRoadNode(roadGraph,curb.x,curb.z)):[])
+  }
+  function travel(place:Place){
+    const lane=snapToDrivingLane(roadGraph,place.x,place.z)
+    relay.setWarp({x:lane.x,z:lane.z,yaw:Math.atan2(-lane.headingX,-lane.headingZ)})
+    navigate(null)
+  }
   const nearby=streetMode&&uiPose?streetFocused&&isPlayerInFrontOfBuilding?streetFocused:
     buildings.find(b=>b.id===navTarget?.id&&Math.hypot(b.x-uiPose.x,b.z-uiPose.z)<65):hovered;
   return (
     <div
-      className={`relative w-full overflow-hidden border border-emerald-950 bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "min-h-0 flex-1 rounded-none" : "h-[560px] rounded-3xl"}`}
+      className={`${live?"in-town":""} relative w-full overflow-hidden border border-emerald-950 bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "min-h-0 flex-1 rounded-none" : "h-[560px] rounded-3xl"}`}
     >
-      <CityAmbientAudio />
+      <CityAmbientAudio pose={playerPoseRef}/>
       <Canvas
         dpr={quality==="low"?1:[1,1.5]} gl={{antialias:quality!=="low"}} shadows={quality!=="low"}
         camera={{ position: [800, 700, 1000], fov: 55, near: .3, far: Math.max(extent * 4,qualityConfig.cameraFar) }}
       >
+        {onStreet&&!photo&&!inspection&&!exploring&&quality!=="low"&&<Print high={quality==="high"} night={night}/>}
         <color attach="background" args={[night?"#060c20":"#6e9ebe"]} />
-        <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:weather===2?"#adc4d0":weather===1?"#f8d6bf":"#ffc6a8", streetMode?(legacy?theme.fogNear:intro?1200:530):extent*.91, streetMode?(legacy?theme.fogFar:weather===2?1750:intro?7100:flight?5400:4050):extent*2.86]} />
+        <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:weather===3?"#bad4df":weather===2?"#adc4d0":weather===1?"#eacdb6":"#e5b8a7", streetMode?(legacy?theme.fogNear:intro?1200:115):extent*.91, streetMode?(legacy?theme.fogFar:weather===2?1750:intro?7100:flight?5400:2880):extent*2.86]} />
 
         {/* Lights */}
-        <ambientLight intensity={theme.ambientIntensity * (night?.42:onStreet?.72:1.1)} color={theme.ambientColor} />
+        <ambientLight intensity={theme.ambientIntensity * (night?.42:onStreet?.33:1.1)} color={theme.ambientColor} />
         {onStreet?<AvenueSun weather={weather} night={night} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
           position={theme.sunPos}
           intensity={theme.sunIntensity * (night?.13:1.65)}
@@ -1202,8 +1202,8 @@ export function CityCanvas({
           shadow-camera-top={1800}
           shadow-camera-bottom={-1800}
         />}
-        <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.40:1.3)} color={theme.fillColor} />
-        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.54:onStreet?1.31:1.85)]} />
+        <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.38:onStreet?.48:1.3)} color={theme.fillColor} />
+        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.54:onStreet?1.08:1.85)]} />
 
         {/* Sky & atmosphere */}
         {night||legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky radius={extent*3.5} weather={weather}/>}
@@ -1224,7 +1224,8 @@ export function CityCanvas({
         {/* Ground */}
         {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
         {intro&&<Arrival/>}
-        {(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!navTarget&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={relay.x} z={relay.z} stop={!!relay.task}/>}
+        {live&&!ship&&goal&&<SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget}/>}
+        {(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!goal&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={mail?.x??relay.x} z={mail?.z??relay.z} stop={!mail&&!!relay.task}/>}
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
 
@@ -1274,9 +1275,11 @@ export function CityCanvas({
           <>
             {!legacy&&<Ports space={space}/>}
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
-            <StreetView space={space} airborne={!!ship}
+            {!legacy&&<PostScene l={life} night={night} pose={uiPose}/>}
+            {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
+            <StreetView time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
               onExit={() => setStreetMode(false)}
-              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={!!ship || mouse || (!legacy&&navigation) || showReviewModal || intro || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
+              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || intro || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
               carVariant={carVariant}
               onVehiclePose={(pose) => {
@@ -1300,7 +1303,7 @@ export function CityCanvas({
               }}
               roadGraph={roadGraph}
               defaultSpawn={defaultSpawn}
-              npcMaxCars={qualityConfig.npcMaxCars}
+              npcMaxCars={qualityConfig.npcMaxCars*2}
               viewRadius={qualityConfig.npcViewRadius}
               moonPosition={moonPosition}
               remotePlayers={otherPlayers}
@@ -1323,28 +1326,35 @@ export function CityCanvas({
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
 
+      {live&&!clean&&!navigation&&!mouse&&<PostHUD l={life} navigating={!!goal} ship={!!ship}/>}
+      {!legacy&&<Radio l={life} air={!!ship}/>}
+      {life.page==="map"&&<RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal?navRoute:relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch}/>}
+      {live&&!paused&&goal&&!ship&&uiPose&&navHint&&<div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining??distance(goal,uiPose))} m　·　{Math.ceil((navMetrics?.remaining??distance(goal,uiPose))/(foot?4:18))} s</span></div>}
       {ship&&!clean&&!inspection&&<Panel s={instruments??ship} view={view} muted={muted} goal={airGoal} light={light??night} space={space} select={choosePad} handle={airControl}/>}
-      {!ship&&!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
+      {!foot&&!ship&&!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
       {!intro&&(flight?<FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId)||relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={()=>{land();inspect(flight.course.target)}}/>:<>
-      {canLaunch&&!relay.chart&&<button className="launch" onClick={()=>launch()}>
+      {canLaunch&&toolsOpen&&!relay.chart&&<button className="launch" onClick={()=>launch()}>
         <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
          <path fill="#ff4262" d="M22 1 44 18 22 40 0 18Z"/><path fill="#ffb73a" d="M22 1V40L0 18Z"/>
          <path fill="#fff1bd" d="M0 18Q22 8 44 18Q22 14 0 18M22 39 12 45 28 48 15 57 33 47 18 44Z"/>
         </svg>
         <small>{objective?"6 gates · "+shores[objective].name:"Basant · Daily flight"}</small><strong>Fly a kite <kbd>F</kbd></strong>
       </button>}
-      {!clean&&!legacy&&!exploring&&<div className="absolute right-3 top-3 z-40 flex max-w-[95%] flex-wrap justify-end gap-1 text-xs">
-        {airReady&&<><button className="rounded bg-slate-950/90 px-3 py-2 text-amber-200" onClick={()=>airControl("KeyH")}>{ship?instruments?.landed?"Drive · H":"Land to drive":"Helicopter · H"}</button>
+      {!clean&&!legacy&&!exploring&&!paused&&<div className="absolute right-3 top-3 z-40 flex max-w-[95%] flex-wrap justify-end gap-1 text-xs">
+        {live&&<button className="tools-toggle" onClick={()=>setToolsOpen(v=>!v)}>{toolsOpen?"Close ×":"☰　Scene"}</button>}
+        {(!live||toolsOpen||mouse)&&<>
+        {airReady&&<>{!foot&&<button className="rounded bg-slate-950/90 px-3 py-2 text-amber-200" onClick={()=>airControl("KeyH")}>{ship?instruments?.landed?"Drive · H":"Land to drive":"Helicopter · H"}</button>}
           <LookPanel open={mouse} toggle={()=>setMouse(v=>!v)}/></>}
-        {!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
-        {!legacy&&!night&&<button title="Change sky" className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setWeather(w=>(w+1)%3)}>{["Sunset","Dawn","Mist"][weather]}</button>}
+        {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
+        {!legacy&&!night&&<button title="Change sky" className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setWeather(w=>(w+1)%4)}>{["Sunset","Morning","Mist","Daylight"][weather]}</button>}
         <button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setNight(v=>!v)}>{night?"Daytime":"Nighttime"}</button>
-        {!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(v=>!v);setStreetMode(false)}}>{photo?"Exit photo mode":"Photo mode"}</button>}
+        {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(v=>!v);setStreetMode(false)}}>{photo?"Exit photo mode":"Photo mode"}</button>}
         {photo&&<><label className="rounded bg-slate-950/90 px-3 py-2">Lens <input aria-label="Field of view" type="range" min="30" max="78" value={photoFov} onChange={e=>setPhotoFov(Number(e.target.value))}/></label>
           <button className="rounded bg-slate-950/90 px-3 py-2" aria-pressed={tour} onClick={()=>setTour(v=>!v)}>{tour?"Stop orbit":"Orbit tour"}</button>
           <button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setCapture(v=>v+1)}>Save image</button></>}
+      </>}
       </div>}
-      {!clean&&!legacy&&!inspection&&nearby?.workspaces&&!photo&&<button className="absolute bottom-24 left-1/2 z-40 -translate-x-1/2 rounded bg-slate-950/95 px-4 py-2 text-sm" onClick={()=>inspect(nearby)}>Inspect {nearby.communityName}</button>}
+      {!clean&&!legacy&&!paused&&!inspection&&nearby?.workspaces&&!photo&&<button className="absolute bottom-24 left-1/2 z-40 -translate-x-1/2 rounded bg-slate-950/95 px-4 py-2 text-sm" onClick={()=>inspect(nearby)}>Inspect {nearby.communityName}</button>}
       {inspection&&<section aria-label="Building directory" className="absolute right-3 top-16 z-40 max-h-[80%] w-[min(21rem,46vw)] overflow-auto rounded-lg border border-slate-600 bg-slate-950/95 p-4 text-slate-100">
         <button className="mb-3 underline" onClick={()=>setInspection(null)}>Back to {ship?"flight":streetMode?"driving":"city view"}</button>
         <h2 className="text-lg font-semibold">{inspection.communityName}</h2>
@@ -1514,8 +1524,8 @@ export function CityCanvas({
               playerYaw={uiPose?.yaw ?? null}
               playerColor={localPlayerColor}
               otherPlayers={otherPlayers.map((p) => ({ id: p.id, x: p.x, z: p.z, color: p.color, name: p.name }))}
-              air={!!ship} destinationXZ={ship?airGoal:destinationXZ??(relayRoute.length?{x:relay.x,z:relay.z}:null)}
-              route={ship?[]:navTarget?navRoute:relayRoute}
+              air={!!ship} destinationXZ={ship?airGoal:destinationXZ??mail??(relayRoute.length?{x:relay.x,z:relay.z}:null)}
+              route={ship?[]:goal?navRoute:relayRoute}
               sectors={layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
               park={layoutResult.park}
               lake={legacy?layoutResult.lake:null}
@@ -1523,10 +1533,8 @@ export function CityCanvas({
             />
           </div>
 
-          {!ship&&!legacy&&!navigation&&navTarget&&<div className="rounded-lg bg-slate-950/90 p-2 text-xs text-white">@{navTarget.username}　{navHint&&navHint.turn+" · "+Math.round(navHint.dist)+" m"}</div>}
-          {!ship&&!legacy&&!navigation&&!navTarget&&<div className="font-mono text-xs text-white drop-shadow-md"><b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s　WASD</div>}
-          {!legacy&&<button className="rounded-lg bg-slate-950/90 px-4 py-2 text-xs" onClick={()=>setNavigation(v=>!v)}>{navigation?"Close":"Find developer"}　M</button>}
-          {navigation&&<div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
+          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md"><b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s　WASD</div>}
+          {legacy&&navigation&&<div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
               Navigation
             </p>

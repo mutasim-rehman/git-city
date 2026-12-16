@@ -32,6 +32,27 @@ function load(name) {
   );
   return exp;
 }
+const {job,deliver,stops,route,empty,nearest,green}=load(path.resolve("src/game/post"));
+let profile=empty;
+for(let day=0;day<stops.length;day++){
+ assert.equal(job(profile,123).goal,day);
+ const letter=deliver(profile,123);
+ assert.ok(letter.carrying);
+ assert.equal(job(letter,123).goal,(day+1)%stops.length);
+ profile=deliver(letter,123);
+}
+assert.equal(profile.credits,450);
+const outgoing=deliver(profile,124);
+assert.equal(job(outgoing,124).goal,job(outgoing,125).goal);
+const completed=deliver(outgoing,125);
+assert.ok(job(completed,124).finished&&!job(completed,125).finished);
+assert.equal(deliver(completed,124),completed);
+for(let t=0;t<96;t+=.05){
+ const a=route(t),b=route(t+.05);
+ assert.ok(Math.hypot(b.x-a.x,b.z-a.z)<2.6);
+ if(a.open)assert.equal(nearest({x:11,z:a.z}),a.at);
+}
+assert.notEqual(green(0,-315,0),green(0,-315,9));
 const { loadWorld } = load(path.resolve("src/lib/district/world"));
 const { computeCityLayout } = load(path.resolve("src/lib/city/layout"));
 const { createGridRoadGraph } = load(path.resolve("src/game/world/RoadGraph"));
@@ -42,7 +63,24 @@ const { createGridRoadGraph } = load(path.resolve("src/game/world/RoadGraph"));
       g = createGridRoadGraph(layout);
     const {airspace,craft,tick,distance}=load(path.resolve("src/game/airspace"));
     const region=airspace(layout.buildings);
+    const {turnInfo}=load(path.resolve("src/game/directions"));
+    const {nearestRoadNode,snapToDrivingLane}=load(path.resolve("src/game/world/RoadGraph"));
+    const {aStar}=load(path.resolve("src/game/routing/aStar"));
+    const start=nearestRoadNode(g,0,-200)
+    for(const place of [...stops,...layout.buildings.filter((_,i)=>i%23===0)]){
+      const lane=snapToDrivingLane(g,place.x,place.z)
+      const end=nearestRoadNode(g,lane.x,lane.z)
+      const pathIds=aStar(g,start,end)
+      assert.equal(pathIds.at(-1),end,city+" "+(place.name||place.username))
+      assert.ok(Number.isFinite(turnInfo(g,pathIds,{x:0,z:-200,yaw:0},place).dist))
+    }
+    const grid={nodes:new Map([["a",{x:0,z:0}],["b",{x:0,z:-60}],["c",{x:50,z:-60}]])}
+    const hint=turnInfo(grid,["a","b","c"],{x:0,z:0,yaw:0},grid.nodes.get("c"))
+    assert.equal(hint.dist,60)
+    assert.match(hint.turn,/Right/)
+
     assert.equal(region.pads.length,8);
+    for(const stop of stops)assert.ok(region.block(stop.x,stop.z,.45)<1,stop.name);
     function advance(s,seconds,input=[],pad=null){
       const keys=new Set(input);
       for(let i=0;i<90*seconds;i++)tick(s,keys,region,1/90,pad);

@@ -20,6 +20,7 @@ type Part = [
   string,
   number?,
   number?,
+  number?,
 ];
 function Batch({
   items,
@@ -35,9 +36,9 @@ function Batch({
     const m = ref.current!,
       o = new T.Object3D(),
       c = new T.Color();
-    items.forEach(([x, y, z, w, h, d, col, rx = 0, rz = 0], i) => {
+    items.forEach(([x, y, z, w, h, d, col, rx = 0, rz = 0, ry = 0], i) => {
       o.position.set(x, y, z);
-      o.rotation.set(rx, 0, rz);
+      o.rotation.set(rx, ry, rz,"YXZ");
       o.scale.set(w, h, d);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
@@ -82,9 +83,9 @@ function scenery(layout: CityLayoutResult, mask: number) {
     const col =
       i === 2 ? "#ec8273" : i === 6 ? "#c76833" : k % 3 ? "#2b7050" : "#659541";
     leaf.push(
-      [x, h, z, h * 0.77, h * 0.93, h * 0.77, col],
+      [x, h, z, h * 0.77, h * (.84+.19*Math.sin(k)), h * 0.77, col],
       [
-        x - 1.9,
+        x - 1.9+1.2*Math.sin(k*1.7),
         h * 0.77,
         z - 1.2,
         h * 0.67,
@@ -92,7 +93,7 @@ function scenery(layout: CityLayoutResult, mask: number) {
         h * 0.59,
         k % 3 ? "#417945" : "#94b655",
       ],
-      [x + 2, h * 0.8, z + 2, h * 0.62, h * 0.71, h * 0.62, col],
+      [x + 2+.9*Math.cos(k), h * 0.8, z + 2*Math.sin(k), h * 0.62, h * 0.71, h * 0.62, col],
     );
   };
   layout.sectors.forEach(({ rect: r, centerX: x, centerZ: z }, i) => {
@@ -121,6 +122,21 @@ function scenery(layout: CityLayoutResult, mask: number) {
         ][i],
       ],
     );
+    // Crosswalks flank the civic avenue. Leave the central park paths open.
+    if(i===0||i===1||i===2){
+      for(let row=1-s.m;row<s.m;row++){
+        if(i===0&&Math.abs(row)<3&&row!==0)continue
+        const corner=z+row*s.d
+        for(const side of [-1,1]){
+          for(let stripe=-4;stripe<=4;stripe++)
+            stone.push([x+stripe*1.9,.138,corner+side*13,1.05,.026,4.1,"#efdcb4"])
+          stone.push([x+side*5,.14,corner+side*16.5,8,.03,.38,"#ffefc8"])
+          for(const bank of [-1,1]){
+            stone.push([x+bank*10.9,.18,corner+side*13,1.65,.08,3.8,"#d3984f"])
+          }
+        }
+      }
+    }
     // Break up vacant dock blocks with a planted waterfront park.
     if (i === 4 || i === 1)
       for (let row = -s.m; row < s.m; row++)
@@ -453,20 +469,20 @@ export function SignalPath({
     for (let i = 1; i < route.length; i++) {
       const a = graph.nodes.get(route[i - 1])!,
         b = graph.nodes.get(route[i])!;
-      if (a.z < -1261 || b.z < -1261 || (a.z < -421 && a.x < -750)) continue;
+
       const dx = b.x - a.x,
         dz = b.z - a.z,
         n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 10));
-      for (let j = 0; j < n; j++)
-        items.push([
-          a.x + (dx * j) / n,
-          0.27 + pavement(a.x + (dx * j) / n, a.z + (dz * j) / n),
-          a.z + (dz * j) / n,
-          dx ? 4 : 1,
-          0.075,
-          dz ? 4 : 1,
-          "#ffd34f",
-        ]);
+      const angle=Math.atan2(dx,dz)
+      for(let j=0;j<n;j++){
+        const x=a.x+dx*(j+.5)/n,z=a.z+dz*(j+.5)/n
+        for(const side of [-1,1]){
+          const u=x+side*.68*Math.cos(angle),v=z-side*.68*Math.sin(angle)
+          const yaw=angle-side*.8
+          const slope=Math.atan2(pavement(u+Math.sin(yaw),v+Math.cos(yaw))-pavement(u-Math.sin(yaw),v-Math.cos(yaw)),2)
+          items.push([u,pavement(u,v)+.32,v,.49,.085,2.34,"#ffcb65",-slope,0,yaw])
+        }
+      }
     }
     return items;
   }, [route, graph]);
@@ -474,7 +490,7 @@ export function SignalPath({
     <>
       <Batch items={marks} light />
       {stop && (
-        <group position={[x, 0, z]}>
+        <group position={[x, pavement(x,z), z]}>
           <mesh rotation-x={-Math.PI / 2} position={[0, 0.33, 0]}>
             <ringGeometry args={[14, 16, 36]} />
             <meshBasicMaterial color="#ffca55" toneMapped={false} />

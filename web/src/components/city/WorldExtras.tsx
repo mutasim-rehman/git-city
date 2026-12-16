@@ -118,6 +118,22 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
    {slab("back",[0,2,-8],[24,4,.4],"#354550")}
    {[-1,1].map(side=>slab("wall"+side,[side*11.5,2,0],[.4,4,16],"#62676a"))}
    <pointLight position={[0,3,0]} intensity={80} distance={28} color="#ffe4ba"/>
+   {kind===1&&<>
+    {slab("rug",[0,.24,0],[17,.045,11],"#285854")}
+    {[-1,1].map(side=><group key={side}>
+     {slab("trim",[0,.29,side*5.22],[16,.04,.09],"#f3bb62")}
+     {slab("light",[side*5,3.89,0],[.38,.16,13],"#ffdc98")}
+     {slab("bench",[side*7,.52,1],[1.8,.62,5],"#9c523a")}
+     {slab("seat",[side*7,.9,1],[1.82,.24,5.1],"#edb266")}
+    </group>)}
+    {[-1,0,1].map(i=><group key={i} position={[i*6,0,-4.6]}>
+     {slab("plinth",[0,.7,0],[2.2,1,1.32],"#bf8558")}
+     {slab("case",[0,1.71,0],[1.47,1.12,1],"#dbc79f")}
+     {slab("screen",[0,1.73,.51],[1.17,.77,.04],"#143237")}
+     {slab("keys",[0,1.22,.72],[1.28,.1,.48],"#f3e1be")}
+     {[0,1,2].map(k=>slab("text"+k,[-k*.07,1.95-k*.18,.54],[.88-k*.14,.06,.03],"#85f5cf"))}
+    </group>)}
+   </>}
    {labels.map((label,i)=><group key={label} position={[(i-1)*6,1.9,-7.7]}>
     {slab("frame",[0,0,0],[4.7,2.7,.18],"#b08c55")}
     <Html center position={[0,0,.2]} zIndexRange={[18,4]}><button onClick={()=>setExhibit(i)} className="w-32 rounded bg-slate-950 p-3 text-sm text-amber-100">{label}</button></Html>

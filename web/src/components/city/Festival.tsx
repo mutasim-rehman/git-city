@@ -25,6 +25,7 @@ void main(){
  float n=.54*noise(uv)+.29*noise(uv*2.3)+.12*noise(uv*5.5)+.05*noise(uv*13.);
  float mask=smoothstep(.51,.62,n)*smoothstep(.015,.14,h);
  col=mix(col,mix(vec3(1.,.76,.53),vec3(.66,.53,.69),smoothstep(.54,.75,n)),mask*.68);
+ if(weather==3.)col=mix(vec3(.72,.87,.94),vec3(.055,.34,.67),smoothstep(.0,.62,h))+.18*n;
  if(weather==2.)col=mix(vec3(.43,.56,.64),vec3(.18,.26,.38),smoothstep(.04,.65,h))+.24*n;
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>

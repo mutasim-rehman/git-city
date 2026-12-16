@@ -1,0 +1,390 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  coats,
+  unlock,
+  stops,
+  job,
+  readPost,
+  deliver,
+  nearest,
+  route,
+  type Profile,
+} from "@/game/post";
+import { distance, ground, type Point } from "@/game/airspace";
+import { typing, release } from "@/game/input/FreeLook";
+
+
+import type { Walker } from "./PostScene";
+import "./post.css";
+type Pose = Point & { speed: number; yaw: number };
+export function usePost(
+  city: string,
+  pose: Pose | null,
+  enabled: boolean,
+  ship: boolean,
+) {
+  const [profile, set] = useState(() => readPost(city)),
+    [page, panel] = useState(""),
+    [foot, walk] = useState<Walker | null>(null),
+    [first, view] = useState(false),
+    [riding, ride] = useState(false),
+    [pin, mark] = useState(-1),
+    [notice, say] = useState(""),
+    [tracked, track] = useState(true);
+  const [park, setPark] = useState({ x: 0, z: 0 });
+  const [seconds, setSeconds] = useState(0);
+  const time = useRef(0),
+    timer = useRef(0);
+  const [day, roll] = useState(() => Math.floor(Date.now() / 86400000));
+  useEffect(() => {
+    const id = setInterval(
+      () => roll(Math.floor(Date.now() / 86400000)),
+      30000,
+    );
+    return () => clearInterval(id);
+  }, []);
+  const j = job(profile, day),
+    target = pin >= 0 ? pin : tracked && !j.finished ? j.goal : -1;
+  const p = pose ?? { x: 0, z: -200, speed: 0, yaw: 0 },
+    at = nearest(p),
+    bus = route(seconds);
+  let arrival = 0;
+  if (foot && at >= 0 && at < 4 && !riding) {
+    while (arrival < 96) {
+      const b = route(seconds + arrival);
+      if (b.open && b.at === at && (b.side > 0 || at === 3)) break;
+      arrival++;
+    }
+  }
+  const byCar = distance(park, p) < 8,
+    canBus = bus.open && distance(bus, p) < (bus.at === 3 ? 19 : 12);
+  function save(next: Profile) {
+    set(next);
+    try {
+      localStorage.setItem("post1." + city, JSON.stringify(next));
+    } catch {}
+  }
+  function toast(message: string) {
+    say(message);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => say(""), 3200);
+  }
+  function menu(name: string) {
+    release();
+    panel(name);
+  }
+  function toggle(returnTrip = false) {
+    if (riding) return;
+    if (foot) {
+      if (byCar || returnTrip) {
+        walk(null);
+        view(false);
+      } else
+        toast(
+          "Return to your parked car · " + Math.round(distance(park, p)) + " m",
+        );
+      return;
+    }
+    if (Math.abs(p.speed) > 2) {
+      toast("Stop the car first");
+      return;
+    }
+    setPark({ x: p.x, z: p.z });
+    const offset = Math.abs(p.x) < 1 && p.z < -150 && p.z > -920 ? 7.7 : 3.6;
+    const x = p.x + Math.cos(p.yaw) * offset,
+      z = p.z - Math.sin(p.yaw) * offset;
+    walk({ x, z, y: ground(x, z), yaw: p.yaw, speed: 0 });
+  }
+  function talk() {
+    if (!foot || at < 0 || riding) return;
+    if (at !== j.goal || j.finished) {
+      toast(
+        stops[at].person +
+          " · " +
+          (at <= profile.done
+            ? "We're open. Thanks for stopping by!"
+            : "Still waiting on the post."),
+      );
+      return;
+    }
+    menu("letter");
+  }
+  function accept() {
+    const next = deliver(profile, day);
+    save(next);
+    mark(-1);
+    track(true);
+    menu("");
+    toast(
+      profile.carrying
+        ? "+ " +
+            (next.credits - profile.credits) +
+            " stamps · " +
+            stops[at].name +
+            " opened"
+        : "In your bag · " + stops[j.to].name,
+    );
+  }
+  function board() {
+    if (!foot || (!canBus && !riding)) return;
+    say("");
+    if (!bus.open) {
+      toast("Doors open at the next stop");
+      return;
+    }
+    if (riding) {
+      Object.assign(foot, { x: 9 * bus.side, z: bus.z + 2, y: 0 });
+      ride(false);
+    } else ride(true);
+  }
+  useEffect(() => {
+    if (!enabled && !page) return;
+    const down = (e: KeyboardEvent) => {
+      if(page&&e.code==="Escape"){menu("");return}
+      if (e.repeat || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.code === "Escape" || e.code === "KeyP") {
+        menu(page ? "" : "pause");
+        return;
+      }
+      if(e.code==="KeyR"&&(!page||page==="radio")){menu(page?"":"radio");return}
+      if (e.code === "Tab"||e.code==="KeyM") {
+        e.preventDefault();
+        menu(page === "map" ? "" : "map");
+        return;
+      }
+      if (page) {
+        if (page === "letter" && e.code === "KeyE") accept();
+        return;
+      }
+      if (ship) return;
+      if (e.code === "KeyT") toggle();
+      if (e.code === "KeyE") talk();
+      if (e.code === "KeyB") board();
+      if (e.code === "KeyV" && foot) view((v) => !v);
+    };
+    const blur = () => {
+      if (!page) menu("pause");
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("blur", blur);
+    };
+  });
+  return {
+    foot,
+    first,
+    riding,
+    p,
+    profile,
+    save,
+    menu,
+    page,
+    j,
+    at,
+    accept,
+    notice,
+    target,
+    time,
+    setSeconds,
+    park,
+    byCar,
+    arrival,
+    canBus,
+    bus,
+    toggle,
+    talk,
+    board,
+    choose: (i: number) => {
+      mark(i);
+      track(i !== -2);
+      menu("");
+    },
+  };
+}
+export type Life = ReturnType<typeof usePost>;
+export function PostHUD({
+  l,
+  navigating,
+  ship,
+}: {
+  l: Life;
+  navigating:boolean;
+  ship: boolean;
+}) {
+  const { p, j, page, profile, bus } = l,
+    s = stops[l.target],
+    here = stops[l.at],
+    to = stops[j.to];
+  if(page==="map"||page==="radio")return null
+  return (
+    <div className="post">
+      {!ship && !page && (
+        <>
+          {!navigating&&<button className="post-card" onClick={() => l.menu("map")}>
+            <small>NORTHSTAR POST　 /　 {profile.done}　 ·　 M MAP　 R FM</small>
+            <strong>
+              {s ? s.name : "Free roam"}{" "}
+              {s && (
+                <span
+                  style={{
+                    display: "inline-block",
+                    transform:
+                      "rotate(" +
+                      (Math.atan2(s.x - p.x, p.z - s.z) + p.yaw) +
+                      "rad)",
+                  }}
+                >
+                  ↑
+                </span>
+              )}
+            </strong>
+            {s
+              ? Math.round(distance(p, s)) +
+                " m　" +
+                (l.target === j.goal
+                  ? (profile.carrying ? "Deliver to " : "Meet ") + s.person
+                  : "Waypoint")
+              : "Open city map"}
+          </button>}
+          <div className="post-help">
+            {l.notice ||
+              (l.riding ? (
+                "Line 01　·　" +
+                (bus.open
+                  ? stops[bus.at].name + "　 B to exit"
+                  : "Next " + stops[bus.next].name + " · " + bus.seconds + " s")
+              ) : l.foot ? (
+                <>
+                  {here && (
+                    <button onClick={l.talk}>E　Talk to {here.person}</button>
+                  )}
+                  {l.arrival > 0 && !l.canBus && (
+                    <span style={{ color: "#8df2d6", padding: "0 10px" }}>
+                      01 · {l.arrival}s
+                    </span>
+                  )}
+                  {l.canBus && <button onClick={l.board}>B　Board 01</button>}
+                  {l.byCar && (
+                    <button onClick={() => l.toggle()}>T　Drive</button>
+                  )}
+                  {!here &&
+                    !l.canBus &&
+                    !l.byCar &&
+                    "Shift run　 V view　 Tab map"}
+                </>
+              ) : (
+                <button onClick={() => l.toggle()}>
+                  T　Walk　 ·　 P　Pause
+                </button>
+              ))}
+          </div>
+        </>
+      )}
+      {page && (
+        <div className="post-cover">
+          {page === "letter" && here ? (
+            <article>
+              <small>
+                LETTER {profile.done + 1}　 /　 {here.name}
+              </small>
+              <h1>{here.person}</h1>
+              <p>
+                {profile.carrying
+                  ? j.daily
+                    ? "Just in time for today's collection. Thank you!"
+                    : [
+                        "You brought me a ticket! All nine shutters are up. Tomorrow we start the daily round.",
+                        "That little brass key! I kept the oven ready. Stay for a loaf before you head on.",
+                        "I know this handwriting. My sister always draws a little sun by the baking time.",
+                        "The negatives survived! Come back after I hang the prints.",
+                        "Look at that face. We used to take the flower boat across every Friday.",
+                        "Violets from the river. I know the perfect song for this.",
+                        "I can hear the old ferry bell underneath her voice. This goes in the film.",
+                        "I can make that frame. Take a poster while the ink is still wet.",
+                        "I'll put these along the pier. Everyone on the evening ferry will see them.",
+                      ][l.at]
+                  : j.daily
+                    ? "The morning mail goes to " +
+                      to.name +
+                      ". Will you take it?"
+                    : here.note}
+              </p>
+              <button onClick={l.accept}>
+                E　
+                {profile.carrying
+                  ? "Hand over the letter"
+                  : "Carry to " + to.name}
+              </button>
+              <button onClick={() => l.menu("")}>Later</button>
+            </article>
+          ) : (
+            <>
+              <article><small>NORTHSTAR　 /　 {profile.credits} STAMPS</small><h1>Off duty</h1>
+                    <p>
+                      {profile.done}{" "}
+                      {profile.done === 1 ? "delivery" : "deliveries"} ·{" "}
+                      {j.finished
+                        ? "New mail tomorrow"
+                        : profile.carrying
+                          ? "In transit to " + to.name
+                          : "Collect at " + stops[j.from].name}
+                    </p>
+                    {l.foot && !l.riding && !l.byCar && (
+                      <button
+                        disabled={profile.credits < 25}
+                        onClick={() => {
+                          l.save({ ...profile, credits: profile.credits - 25 });
+                          l.toggle(true);
+                          l.menu("");
+                        }}
+                      >
+                        Return to car · 25 stamps
+                      </button>
+                    )}
+                    <small style={{ display: "block", marginTop: 12 }}>
+                      COURIER JACKET · DELIVERIES TO UNLOCK
+                    </small>
+                    <div>
+                      {coats.map((color, i) => (
+                        <button
+                          key={i}
+                          disabled={profile.done < unlock[i]}
+                          style={{ background: color }}
+                          onClick={() => l.save({ ...profile, coat: i })}
+                        >
+                          {profile.coat === i
+                            ? "✓"
+                            : profile.done >= unlock[i]
+                              ? "○"
+                              : unlock[i]}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      onClick={() =>
+                        l.save({ ...profile, skin: (profile.skin + 1) % 3 })
+                      }
+                    >
+                      Skin tone
+                    </button>
+                    <button
+                      onClick={() => l.save({ ...profile, hat: !profile.hat })}
+                    >
+                      Cap {profile.hat ? "on" : "off"}
+                    </button>
+                    <p>
+                      T walk / drive · E talk · B shuttle · H helicopter from
+                      car · F kite · V view · M map · R radio
+                    </p>
+                    <button onClick={() => l.menu("map")}>World map</button>
+                <button onClick={() => l.menu("")}>Resume</button>
+              </article>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

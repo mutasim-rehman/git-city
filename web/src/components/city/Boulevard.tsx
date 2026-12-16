@@ -79,7 +79,7 @@ function design() {
         );
         light.push(
           [s.x + sign * 10, 7.5, z + sign * 15, 0.6, 0.55, 1, "#4f3028"],
-          [s.x + sign * 10, 6.1, z + sign * 15, 0.6, 0.55, 1, "#66d4a4"],
+          [s.x + sign * 10, 6.1, z + sign * 15, 0.6, 0.55, 1, s.x===0&&z<=-315&&z>=-840?"#233c3c":"#66d4a4"],
         );
       }
     }
@@ -104,6 +104,18 @@ function design() {
         cream,
       ]);
     }
+  }
+  // Raised perennial beds facing the post office and a long reading bench.
+  for(let j=0;j<6;j++){
+    const z=-185-18*j;
+    stone.push([-13,.51,z,4,1.03,12,cream],[-13,1,z,3.65,.22,11.5,"#654534"]);
+    for(let k=0;k<23;k++){
+      const x=-13+Math.sin(k*14)*1.28,t=z-5+k*.45;
+      stone.push([x,1.34,t,1,.75+Math.sin(k)*.4,1.2,k%2?"#337054":"#699541",Math.sin(k)*.37]);
+      light.push([x,1.87+.19*Math.sin(k),t,.41,.35,.41,["#ffa035","#e35246","#ffeaba"][k%3]]);
+    }
+    for(const dz of [-2,2])stone.push([-10,.5,z+dz,1.1,1,.23,iron]);
+    for(let n=0;n<3;n++)stone.push([-10.45+n*.39,1,z,.35,.18,5,"#b26539"]);
   }
   // The north clock gate and the fluted Meridian tower.
   for (const side of [-1, 1]) {

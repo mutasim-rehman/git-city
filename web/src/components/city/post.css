@@ -1,0 +1,222 @@
+.post {
+  color: #fff8ea;
+  font: 14px system-ui;
+}
+.post button {
+  cursor: pointer;
+}
+.post-card,
+.post-help,
+.post-cover article {
+  position: absolute;
+  z-index: 42;
+  background: #10222df2;
+  border: 1px solid #ffffff29;
+  border-radius: 16px;
+  padding: 14px 19px;
+  box-shadow: 0 10px 30px #12233526;
+}
+.post-card {
+  top: 16px;
+  left: 16px;
+  text-align: left;
+  font-size: 12px;
+}
+.post small {
+  color: #ffce82;
+  letter-spacing: 1.4px;
+  font: bold 10px monospace;
+}
+.post strong {
+  display: block;
+  font-size: 21px;
+  margin: 5px 0;
+}
+.post-help {
+  bottom: 19px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.post-help button + button {
+  margin-left: 14px;
+  color: #ffcf77;
+}
+.post-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background: #091825de;
+  backdrop-filter: blur(9px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3vw;
+}
+.post-cover article {
+  position: relative;
+  width: min(390px, 90vw);
+  max-height: 94%;
+  overflow: auto;
+  padding: 26px;
+}
+.post-cover h1 {
+  font-size: 32px;
+  font-weight: 700;
+}
+.post-cover p {
+  margin: 16px 0;
+  line-height: 1.6;
+}
+.post-cover button {
+  background: #294758;
+  padding: 9px 12px;
+  margin: 4px 3px;
+  border-radius: 8px;
+}
+.post-cover button:hover {
+  background: #af482b;
+}
+.post-cover .row {
+  width: 100%;
+  text-align: left;
+  margin: 1px;
+  padding: 6px;
+}
+.post-cover span {
+  float: right;
+  color: #ffd88c;
+}
+.post-cover .pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  font: bold 11px monospace;
+  background: #f66a40;
+}
+.post-cover button:disabled {
+  opacity: 0.55;
+}
+.post-cover article > button:last-child {
+  background: #ffc17c;
+  color: #152939;
+}
+
+.post-card {
+  top: 57px;
+  left: 16px;
+  padding: 10px 14px;
+}
+.shore .dispatch {
+  top: 156px !important;
+  padding: 8px 12px !important;
+}
+
+.shore .dispatch:hover strong,
+.shore .dispatch:hover div {
+  display: block;
+}
+button.launch {
+  transform: scale(0.77);
+  transform-origin: right bottom;
+}
+.post-cover .pin:hover {
+  z-index: 2;
+  outline: 2px solid white;
+}
+
+.in-town .shore .dispatch:not(:hover) strong,
+.in-town .shore .dispatch:not(:hover) div {
+  display: none !important;
+}
+.in-town button.launch:not(:hover) {
+  background: #10222df0;
+  padding: 9px 15px;
+  display: block;
+  width: auto;
+  height: auto;
+}
+.in-town .launch:not(:hover) svg,
+.in-town .launch:not(:hover) small {
+  display: none;
+}
+.post-help button {
+  padding: 3px 6px;
+}
+
+.atlas {
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  background: #397787;
+  border: 5px solid #e8ddbb;
+  border-radius: 18px;
+  cursor: grab;
+  touch-action: none;
+}
+.atlas:active {
+  cursor: grabbing;
+}
+.post-cover:has(.atlas) {
+  background: #142e35f5;
+}
+.post-cover:has(.atlas) article {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.post-cover h1 {
+  font: italic bold 40px Georgia;
+  margin: 10px 0;
+  color: #ffdfa1;
+}
+.post-cover button.row {
+  background: none;
+  border-radius: 0;
+  border-bottom: 1px solid #ffffff30;
+  padding: 9px 0;
+}
+.post-cover button.row:hover {
+  color: #ffda8e;
+}
+.post-cover .pin {
+  border: 2px solid #fff1c4;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+}
+.tools-toggle,
+.in-town .post-help,
+.in-town button.launch:not(:hover) {
+  border-radius: 32px;
+  padding: 10px 17px;
+  background: #102930e8;
+  font: 600 13px system-ui;
+  color: #fff4d0;
+}
+.in-town .post-card {
+  background: linear-gradient(105deg, #112b32f7, #123342c9);
+  border: none;
+  border-left: 4px solid #ffbd64;
+  border-radius: 3px 22px 22px 3px;
+}
+.in-town .post-card strong {
+  font: italic bold 24px Georgia;
+  color: #fff0ce;
+}
+.in-town .shore .dispatch {
+  border: 0;
+  background: #112b32d9;
+  border-radius: 24px;
+}
+.in-town [aria-label="Minimap"] {
+  clip-path: inset(1% round 24%);
+}
+.in-town div:has(> [aria-label="Minimap"]) {
+  border-radius: 24%;
+  padding: 0;
+  background: #fff1cb;
+}

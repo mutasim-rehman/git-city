@@ -21,6 +21,8 @@ function grove(): Grove {
 }
 function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
   const ref = useRef<T.InstancedMesh>(null);
+  const wind=useMemo(()=>({value:0}),[]);
+  useFrame(({clock})=>{Object.assign(wind,{value:clock.elapsedTime})});
   useLayoutEffect(() => {
     const m = ref.current!,
       o = new T.Object3D(),
@@ -47,11 +49,21 @@ function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
       {kind === "wood" ? (
         <boxGeometry />
       ) : kind === "pine" || kind === "roof" ? (
-        <coneGeometry args={[0.5, 1, kind === "roof" ? 4 : 7]} />
+        <coneGeometry args={[0.5, 1, kind === "roof" ? 4 : 9,kind==="roof"?1:3]} onUpdate={g=>{
+ if(kind==="roof"||g.userData.cut)return;g.userData.cut=true;
+ const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(x,z),y=p.getY(i),scale=.92+.16*Math.sin(a*4+3*y);
+ p.setXYZ(i,x*scale+.07*y,y+Math.sin(a*3+y)*.11*Math.hypot(x,z)*2,z*scale)}
+ p.needsUpdate=true;g.computeVertexNormals()
+ }}/>
       ) : (
         <icosahedronGeometry args={[0.5, 0]} />
       )}
-      <meshStandardMaterial flatShading roughness={0.94} />
+      <meshStandardMaterial flatShading roughness={0.94} customProgramCacheKey={()=>kind==="pine"||kind==="crown"?"wind":"fixed"} onBeforeCompile={shader=>{
+       if(kind!=="pine"&&kind!=="crown")return;
+       shader.uniforms.breeze=wind;
+       shader.vertexShader="uniform float breeze;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n transformed.x+=.018*pow(position.y+.5,2.)*sin(breeze*1.44+instanceMatrix[3].x*.12+instanceMatrix[3].z*.06);")
+      }}/>
     </instancedMesh>
   );
 }
@@ -310,7 +322,7 @@ void main(){
  float chop=sin(q.x*.39+sin(q.y*.18)+t*1.55)+.55*cos(q.y*.61+t*1.72+sin(q.x*.29));
  float wave=.45*sin(q.x*.082+q.y*.155+t)+.31*sin(q.y*.23+sin(q.x*.1)-t)+chop*(1.-smoothstep(80.,600.,dist))*.43;
  float depth=d+wave*.57;
- vec3 base=mix(vec3(.37,.87,.69),vec3(.025,.53,.56),smoothstep(0.,9.,depth));
+ vec3 base=mix(vec3(.39,.83,.62),vec3(.025,.42,.46),smoothstep(0.,9.,depth));
  base=mix(base,world.y>0.?vec3(.016,.22,.33):vec3(.009,.115,.255),smoothstep(8.,58.,depth));
  float fresnel=pow(1.-abs(V.y),3.);
  vec3 reflected=mix(vec3(.25,.55,.85),vec3(1.,.56,.29),fresnel);
@@ -389,18 +401,60 @@ function highway() {
         [...point(i, sign * 10.4, 0.61), 0.35, 1.64, 0.35, "#eee0c6"],
         [...point(i, sign * 10.4, 1.24), 0.41, 0.37, 0.41, "#e2582d"],
       );
-      if (i % 4 === 0 && pass[i].y < 40) {
-        const [x, , z] = point(i, sign * 39, 0),
+      if(!bridge&&pass[i].y<185){
+        const [x,,z]=point(i,sign*15,0),[X,,Z]=point(i+1,sign*15,0);
+        const angle=Math.atan2(X-x,Z-z);
+        if(hash(i,sign)>.49&&pass[i].y<65){
+         const len=Math.hypot(X-x,Z-z);
+         for(const u of [.15,.85]){
+          const a=x+(X-x)*u,b=z+(Z-z)*u;
+          g.wood.push([a,land(a,b)+.92,b,.35,2.7,.35,"#634238"]);
+         }
+         for(const h of [.76,1.62])g.wood.push([(x+X)/2,(land(x,z)+land(X,Z))/2+h,(z+Z)/2,.24,.28,len*.97,"#956741",angle]);
+        }
+        for(let j=0;j<12;j++){
+          const u=hash(i,j),f=hash(j+9,i);
+          const a=x+u*(X-x)+sign*f*4,b=z+u*(Z-z)+f*2;
+          const y=land(a,b);
+          if(y<0)continue;
+          g.crown.push([a,y+.2,b,1+f*2,.65+f,1.8,j%2?"#83a344":"#597932"]);
+          if(j%3===0)g.crown.push([a,y+.63+f*.5,b,.63,.7,.68,j%2?"#ffc257":"#fff3dc"]);
+        }
+      }
+      if ((i+(sign>0?2:0)) % 4 === 0 && pass[i].y < 40) {
+        const [x, , z] = point(i, sign * (36+hash(i,sign)*15), 0),
           y = land(x, z);
         if (y < 0 || abs(y - pass[i].y) > 7) continue;
         g.wood.push(
           [x, y + 2, z, 22, 14, 16, i % 3 ? "#ac6243" : "#ffdda3"],
           [x + 6, y + 12, z, 2, 9, 2, "#75443c"],
         );
-        g.roof.push([x, y + 14, z, 35, 10, 26, "#394650", Math.PI / 4]);
+        for(const side of [-1,1]){
+          g.wood.push([x+side*10.6,y+4,z,1,10,16.45,"#593e39"],[x+side*11.4,y+1.25,z,.9,3.4,16.1,"#825137"],
+           [x+side*11.6,y+2.96,z,.8,.36,16.8,"#efce91"],[x,y+1,z+side*8.12,22.4,2.4,.45,"#67544d"]);
+          for(const j of [-1,1]){
+           g.wood.push([x+j*6,y+1.98,z+side*8.64,5,.5,1.12,"#633f30"],
+           [x+j*6,y+6.1,z+side*8.54,5.4,.38,1,"#f9d69c"],
+           [x+j*11.57,y+5,z+side*4,.22,.25,4.7,"#563632"],[x+j*11.57,y+5,z+side*4,.22,3.8,.24,"#563632"],[x+j*11.45,y+6.95,z+side*4,.83,.27,5.3,"#f0d59e"]);
+           for(const k of [-1,1])g.wood.push([x+j*6+k*2.33,y+4,z+side*8.58,.68,3.9,.4,"#29534b"]);
+          }
+          for(let j=-3;j<=3;j++)g.crown.push([x+j*3.5,y+.78,z+side*12,3,2+hash(i,j)*2,3,j%2?"#597d39":"#42633e"]);
+        }
+        g.wood.push([x+6,y+16.6,z,2.6,.77,2.6,"#423b3c"]);
+        g.roof.push([x, y + 14, z, 35, 9+(i%3)*2, 27, i%3?"#374758":"#8b4937", Math.PI / 4]);
+        for(const side of [-1,1]){
+          g.wood.push([x,y+8.9,z+side*8.4,24,.65,.65,"#ffe6bf"],[x+side*11.4,y+8.9,z,.65,.65,17,"#ffe6bf"],
+            [x,y+3,z+side*8.1,3.4,6.6,.48,"#254a49"],[x,y+.38,z+side*9,6,.75,2.8,"#817567"],
+            [x,y+6.5,z+side*9.1,7,.55,3.3,"#405357"]);
+          for(const k of [-1,1]){
+            g.wood.push([x+k*6,y+4,z+side*8.14,4,3.8,.33,"#ffcf80"],
+             [x+k*6,y+4,z+side*8.4,.25,4,.23,"#72462f"],[x+k*6,y+4,z+side*8.4,4,.23,.23,"#72462f"],
+             [x+k*2.75,y+3,z+side*10,.34,6.1,.34,"#efd2a9"]);
+          }
+        }
         for (const j of [-1, 1])
           for (const k of [-1, 1])
-            g.wood.push([x + j * 11, y + 5, z + k * 4, 0.3, 3, 4, "#ffd47b"]);
+            g.wood.push([x + j * 11.34, y + 5, z + k * 4, 0.38, 3.5, 4, "#ffd47b"]);
       }
     }
   }
@@ -499,8 +553,8 @@ function Falls({ night }: { night: boolean }) {
           side={T.DoubleSide}
           vertexShader={`varying vec2 tex;void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
           fragmentShader={`varying vec2 tex;uniform float t,moon;void main(){
- float x=tex.x+.013*sin(tex.y*6.+t);if(x>.59&&x<.72||x<.03||x>.97)discard;
- float streak=sin(132.*x+sin(tex.y*11.+t*6.))*.2+.3*tex.y;
+ float x=(tex.x-.5)*(.71+.34*tex.y)+.5+.019*sin(tex.y*16.+t*2.)+.007*sin(66.*tex.y+t*6.);if(x>.59&&x<.72||x<.03||x>.97)discard;
+ float streak=sin(132.*x+sin(tex.y*11.+t*6.))*.16+.26*tex.y+.11*sin(48.*tex.y+t*12.+sin(x*63.)*4.);
  gl_FragColor=vec4(mix(vec3(.3,.76,.79),vec3(.96,1.,1.),.83-streak)*mix(vec3(1.),vec3(.22,.33,.51),moon),1.);
  #include <colorspace_fragment>
  }`}

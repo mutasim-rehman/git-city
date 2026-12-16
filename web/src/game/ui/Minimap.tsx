@@ -67,6 +67,7 @@ export function Minimap({
   size = 180,
 }: Props) {
   const bounds = React.useMemo(()=>air?{minX:-4350,maxX:4350,minZ:-4350,maxZ:4350}:graph.bounds,[air,graph]);
+  const follow=!!playerXZ&&!air&&mask!==undefined
   const terrain=React.useMemo(()=>{
     if(!graph.segments.some(r=>r.id.startsWith("calder")))return null;
     const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
@@ -74,7 +75,7 @@ export function Minimap({
     for(let z=bounds.minZ;z<bounds.maxZ;z+=air?80:32)for(let x=bounds.minX;x<bounds.maxX;x+=air?80:32){
       const p=project(bounds,x,z,size),h=land(x,z);
       ctx.fillStyle=h<surface(x,z)?"#1f7897":h>290?"#8f9987":h>110?"#396756":"#234d45";
-      ctx.fillRect(p.x,p.y,2,2)
+      const cell=Math.ceil((air?80:32)*size/Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ))+1;ctx.fillRect(p.x,p.y,cell,cell)
     }
     return canvas.toDataURL()
   },[bounds,graph,size,air]);
@@ -100,6 +101,8 @@ export function Minimap({
     }));
   }, [bounds, otherPlayers, size]);
 
+  const zoom=follow?7:1
+  const frame= size/zoom
   const playerArrow = React.useMemo(() => {
     if (!playerP || playerYaw == null) return "";
     const heading = playerYaw - Math.PI;
@@ -121,8 +124,8 @@ export function Minimap({
       <svg
         width={size}
         height={size}
-        viewBox={`0 0 ${size} ${size}`}
-        className="overflow-visible"
+        viewBox={follow&&playerP?`${playerP.x-frame/2} ${playerP.y-frame/2} ${frame} ${frame}`:`0 0 ${size} ${size}`}
+        className="overflow-hidden"
       >
         <rect
           x={2}
@@ -150,7 +153,7 @@ export function Minimap({
             {...rectToSvg(bounds, park, size)}
             fill="rgba(34,197,94,0.35)"
             stroke="rgba(22,163,74,0.6)"
-            strokeWidth={1.5}
+            strokeWidth={1.5/zoom}
           />
         )}
 
@@ -165,7 +168,7 @@ export function Minimap({
               height={r.h}
               fill={mask===undefined?"none":mask&(1<<s.id)?"#267b73":"#30425c"}
               stroke="rgba(148,163,184,0.2)"
-              strokeWidth={0.8}
+              strokeWidth={0.8/zoom}
             />
           );
         })}
@@ -173,10 +176,10 @@ export function Minimap({
         {graph.segments.map((seg) => {
           const p1 = project(bounds, seg.x1, seg.z1, size);
           const p2 = project(bounds, seg.x2, seg.z2, size);
-          const stroke =seg.id.startsWith("calder")?"#fbda8a":seg.id.startsWith("span")?"#ffd282":
+          const stroke =follow?"#90afa7":seg.id.startsWith("calder")?"#fbda8a":seg.id.startsWith("span")?"#ffd282":
             seg.kind === "arterial"
               ? "rgba(251,191,36,0.45)"
-              : "rgba(148,163,184,0.22)";
+              : size>250?"rgba(205,226,227,0.65)":"rgba(148,163,184,0.22)";
           const sw = seg.kind === "arterial" ? 2.5 : 1;
           return (
             <line
@@ -186,7 +189,7 @@ export function Minimap({
               x2={p2.x}
               y2={p2.y}
               stroke={stroke}
-              strokeWidth={sw}
+              strokeWidth={follow?seg.width/34:sw}
               strokeLinecap="round"
             />
           );
@@ -197,7 +200,7 @@ export function Minimap({
             points={routePoints}
             fill="none"
             stroke="#ffcb65"
-            strokeWidth={2.5}
+            strokeWidth={2.5/zoom}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -205,14 +208,14 @@ export function Minimap({
 
         {air&&playerP&&destP&&<line x1={playerP.x} y1={playerP.y} x2={destP.x} y2={destP.y} stroke="#7bffdf" strokeDasharray="3 2"/>}
         {destP && (
-          <>
+          <g transform={`translate(${destP.x} ${destP.y}) scale(${1/zoom}) translate(${-destP.x} ${-destP.y})`}>
             <circle cx={destP.x} cy={destP.y} r={18} fill="rgba(125,211,252,0.08)" />
             <circle cx={destP.x} cy={destP.y} r={6} fill="rgba(125,211,252,0.95)" />
-          </>
+          </g>
         )}
 
         {playerP && (
-          <>
+          <g transform={`translate(${playerP.x} ${playerP.y}) scale(${1/zoom}) translate(${-playerP.x} ${-playerP.y})`}>
             {playerArrow && (
               <polygon
                 points={playerArrow}
@@ -224,12 +227,12 @@ export function Minimap({
             )}
             <circle cx={playerP.x} cy={playerP.y} r={5.5} fill={playerColor} />
             <circle cx={playerP.x} cy={playerP.y} r={11} fill="rgba(236,72,153,0.2)" />
-          </>
+          </g>
         )}
 
         {remotePoints.map((p) => (
           <g key={`other-${p.id}`}>
-            <circle cx={p.pt.x} cy={p.pt.y} r={4.5} fill={p.color} />
+            <circle cx={p.pt.x} cy={p.pt.y} r={4.5/zoom} fill={p.color} />
           </g>
         ))}
       </svg>

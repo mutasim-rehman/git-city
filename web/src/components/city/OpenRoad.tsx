@@ -1,0 +1,305 @@
+import { useRef, useState, useMemo, useEffect } from "react";
+import type { PositionedBuilding as Building } from "@/lib/types";
+import { distance, type Pad } from "@/game/airspace";
+import { type RoadGraph } from "@/game/world/RoadGraph";
+import { stops } from "@/game/post";
+import { Atlas } from "./Atlas";
+import type { Life } from "./Post";
+import "./road.css";
+import { address, type Place } from "@/game/directions";
+const norm = (s: string) => s.toLowerCase().replace(/[\s@_.-]/g, "");
+export function RoadMap({
+  graph,
+  l,
+  addresses,
+  buildings,
+  pads,
+  target,
+  route,
+  air,
+  airGoal,
+  go,
+  warp,
+  inspect,
+  fly,
+}: {
+  graph: RoadGraph;
+  l: Life;
+  addresses: Building[];
+  buildings: Building[];
+  pads: Pad[];
+  target: Place | null;
+  route: string[];
+  air: boolean;
+  airGoal: Pad;
+  go: (p: Place | null) => void;
+  warp: (p: Place) => void;
+  inspect: (b: Building) => void;
+  fly: (b: Building) => void;
+}) {
+  const [q, query] = useState(""),
+    [filter, show] = useState("All"),
+    [pick, select] = useState<Place | null>(target),
+    [repos, results] = useState<[string, string][]>([]),
+    [error, fail] = useState(false);
+  const [names, setNames] = useState<Place[]>([]),
+    [message, report] = useState("");
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), [q]);
+  async function searchNames() {
+    const ac = (active.current = new AbortController());
+    report("Searching GitHub…");
+    try {
+      const res = await fetch(
+        "https://api.github.com/search/users?per_page=100&q=" +
+          encodeURIComponent(q.trim() + " in:fullname type:user"),
+        { signal: ac.signal },
+      );
+      if (!res.ok) throw Error();
+      const data: { items: { login: string }[] } = await res.json();
+      const found = data.items.flatMap(({ login }) => {
+        const b = lookup.get(login.toLowerCase());
+        return b ? [address(b)] : [];
+      });
+      setNames(found);
+      report(
+        found.length
+          ? "GitHub name matches"
+          : "No local addresses in the first 100 results",
+      );
+    } catch {
+      if (!ac.signal.aborted)
+        report("GitHub unavailable · Try a local username");
+    }
+  }
+  const city = addresses[0]?.city;
+  const lookup = useMemo(
+    () => new Map(addresses.map((b) => [b.username.toLowerCase(), b])),
+    [addresses],
+  );
+  const places = useMemo(
+    () => [
+      ...stops.map((s) => ({ ...s, name: s.name + " · " + s.sign })),
+      ...pads.map((p) => ({ ...p, pad: p })),
+    ],
+    [pads],
+  );
+  const needle = norm(q);
+  useEffect(() => {
+    results([]);
+    fail(false);
+    if (!city || q.trim().length < 2 || !["All", "Repos"].includes(filter))
+      return;
+    const ac = new AbortController(),
+      t = setTimeout(
+        () =>
+          fetch(
+            "/api/road-search?city=" + city + "&q=" + encodeURIComponent(q),
+            { signal: ac.signal },
+          )
+            .then((r) => r.json())
+            .then(results)
+            .catch(() => {
+              if (!ac.signal.aborted) fail(true);
+            }),
+        300,
+      );
+    return () => {
+      clearTimeout(t);
+      ac.abort();
+    };
+  }, [q, city, filter]);
+  const hits = useMemo(() => {
+    const rows: Place[] = [];
+    if (filter === "All" || filter === "Places")
+      rows.push(...places.filter((s) => norm(s.name).includes(needle)));
+    if (filter === "People" || (filter === "All" && needle))
+      rows.push(
+        ...addresses
+          .filter(
+            (b) =>
+              norm(b.username).includes(needle) ||
+              norm(b.communityName || "").includes(needle),
+          )
+          .sort(
+            (a, b) =>
+              Number(norm(b.username) === needle) -
+              Number(norm(a.username) === needle),
+          )
+          .slice(0, 20)
+          .map(address),
+      );
+    for (const [user, title] of repos) {
+      const b = lookup.get(user);
+      if (b) rows.push({ ...address(b), name: title + " / @" + b.username });
+    }
+    return rows;
+  }, [filter, needle, addresses, lookup, places, repos]);
+  const b = pick?.building,
+    close = () => l.menu("");
+  return (
+    <div className="roadmap">
+      <Atlas
+        {...{
+          graph,
+          l,
+          buildings,
+          pick,
+          select,
+          target: air ? airGoal : target,
+          route,
+          air,
+        }}
+        places={filter === "All" || filter === "Places" ? places : []}
+      />
+      <aside>
+        <small>NORTHSTAR　/　{city?.toUpperCase()}</small>
+        <h1>Open Road</h1>
+        <input
+          placeholder="Username, building or repository"
+          value={q}
+          onChange={(e) => {
+            query(e.target.value);
+            report("");
+            setNames([]);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && hits[0]) {
+              select(hits[0]);
+              e.currentTarget.blur();
+            }
+          }}
+        />
+        <nav>
+          {["All", "Places", "People", "Repos"].map((f) => (
+            <button key={f} aria-pressed={filter === f} onClick={() => show(f)}>
+              {f}
+            </button>
+          ))}
+        </nav>
+        <section key={filter + q}>
+          {filter === "People" && needle.length >= 2 && (
+            <>
+              <button disabled={message.includes("…")} onClick={searchNames}>
+                Search full name on GitHub ↗
+              </button>
+              <small>{message}</small>
+              {names.map((p) => (
+                <button key={p.name} onClick={() => select(p)}>
+                  {p.name}
+                </button>
+              ))}
+            </>
+          )}
+          {hits.map((p, i) => (
+            <button key={i} onClick={() => select(p)}>
+              {p.name}
+              <small>{Math.round(distance(l.p, p))} m</small>
+            </button>
+          ))}
+          {!hits.length && !message && (
+            <p>
+              {error
+                ? "Project index unavailable"
+                : filter === "Repos" && needle.length < 2
+                  ? "Enter at least two characters"
+                  : "No matches"}
+            </p>
+          )}
+        </section>
+        {pick && (
+          <article>
+            <small>
+              {b?.communityName ||
+                b?.sectorLabel ||
+                (pick.pad ? "HELIPAD" : "WAYPOINT")}
+            </small>
+            <h2>{pick.name}</h2>
+            {b && (
+              <div>
+                {(b.communityMembers ?? [b]).map((m) => (
+                  <button
+                    key={m.username}
+                    onClick={() =>
+                      select(address(lookup.get(m.username.toLowerCase())!))
+                    }
+                  >
+                    @{m.username}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              className="primary"
+              onClick={() => {
+                go(pick);
+                close();
+              }}
+            >
+              Navigate
+            </button>
+            {!l.foot && !air && (
+              <button
+                onClick={() => {
+                  warp(pick);
+                  close();
+                }}
+              >
+                Fast travel
+              </button>
+            )}
+            {b && (
+              <button
+                onClick={() => {
+                  close();
+                  inspect(b);
+                }}
+              >
+                Inspect
+              </button>
+            )}
+            {b && !air && !l.foot && (
+              <button
+                onClick={() => {
+                  close();
+                  fly(b);
+                }}
+              >
+                Kite
+              </button>
+            )}
+          </article>
+        )}
+        {target && (
+          <button
+            onClick={() => {
+              go(null);
+              select(null);
+            }}
+          >
+            Clear route · {target.name}
+          </button>
+        )}
+        <nav>
+          <button
+            onClick={() => {
+              go(null);
+              l.choose(-1);
+            }}
+          >
+            Follow mail
+          </button>
+          <button
+            onClick={() => {
+              go(null);
+              l.choose(-2);
+            }}
+          >
+            Free roam
+          </button>
+          <button onClick={close}>Close</button>
+        </nav>
+      </aside>
+    </div>
+  );
+}

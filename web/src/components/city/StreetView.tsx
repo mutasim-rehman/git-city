@@ -104,7 +104,7 @@ function RemoteStreetCar({ player }: { player: NetPlayerState }) {
 }
 
 export function StreetView({
-  onExit,space,airborne,
+  onExit,space,airborne,time,paused,walking,
   inspecting = false,warp,coastal=false,headlights=false,
   focusBuilding,
   carVariant,
@@ -118,7 +118,7 @@ export function StreetView({
   localPlayerColor,
   defaultSpawn,
 }: {
-  onExit: () => void;space:Space;airborne:boolean;
+  onExit: () => void;space:Space;airborne:boolean;time:{current:number};paused:boolean;walking:boolean;
   inspecting?:boolean;headlights?:boolean;coastal?:boolean;warp?:{x:number;z:number;yaw:number}|null;
   focusBuilding: PositionedBuilding | null;
   carVariant: CarVariant;
@@ -262,7 +262,7 @@ export function StreetView({
       camVel.current.setScalar(0);camPos.current.set(warp.x+18*Math.sin(warp.yaw),car.position.y+7,warp.z+18*Math.cos(warp.yaw));
     }
     const snapshot = game.update(delta, (fixedDt) => {
-      npcTraffic.step(fixedDt, car);
+      if(!paused)npcTraffic.step(fixedDt, airborne?null:car,time.current);
       if(coastal&&!inspecting){
         // Resolve against the union of road corridors, allowing drivers to cut corners at junctions.
         let nearest=Infinity,px=0,pz=0;
@@ -302,7 +302,7 @@ export function StreetView({
     space.traffic.length=0;
     for(const npc of npcTraffic.getCars())space.traffic.push(npc.vehicle.position);
     space.traffic.push(...remotePlayers);
-    if(!airborne)onVehiclePose({ x: v.position.x, z: v.position.z, yaw: v.yaw, speed: v.speed });
+    if(!airborne&&!walking)onVehiclePose({ x: v.position.x, z: v.position.z, yaw: v.yaw, speed: v.speed });
 
     if(lamps.current){
       lamps.current.position.copy(v.position);lamps.current.rotation.y=v.yaw;
@@ -312,7 +312,7 @@ export function StreetView({
       const sideZ = -Math.sin(v.yaw) * cfg.sideOffset;
       carRef.current.position.set(v.position.x + sideX, v.position.y-1.4, v.position.z + sideZ);
       const front=coastal?pavement(v.position.x-3*Math.sin(v.yaw),v.position.z-3*Math.cos(v.yaw)):0;
-      carRef.current.rotation.set(Math.atan2(front-v.position.y+1.5,3), v.yaw, 0,"YXZ");
+      carRef.current.rotation.set(Math.atan2(front-v.position.y+1.5,3), v.yaw, THREE.MathUtils.clamp(-v.steerAngle*v.speed*.003,-.047,.047),"YXZ");
     }
     if (localLabelRef.current) {
       localLabelRef.current.position.set(v.position.x, v.position.y + 9.2, v.position.z);
@@ -374,7 +374,7 @@ export function StreetView({
   return (
     <group>
       {!airborne&&headlights&&<group ref={lamps}>
-        <pointLight color="#ffdfa5" distance={31} intensity={190} position={[0,3,-9]} />
+        <pointLight color="#ffdfa5" distance={31} intensity={128} position={[0,1.65,-12]} />
         <pointLight color="#ff3937" distance={9} intensity={27} position={[0,1,5]} />
       </group>}
       <group visible={!airborne} ref={carRef}><Motor id={carVariant} brake={braking}/></group>
