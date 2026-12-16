@@ -99,11 +99,11 @@ export function usePost(
     }
     setPark({ x: p.x, z: p.z });
     // Exit toward the counter regardless of the vehicle's heading.
-    const stop = stops.find(s => Math.abs(s.z - p.z) <= 6 && Math.abs(s.x - p.x) <= 15);
+    const stop = stops.find(s => Math.abs(s.z - p.z) <= 5 && Math.abs(s.x - p.x) <= 15);
     if (stop) {
       const x = stop.x - 2.9;
-      const z = stop.z + 1.8;
-      if (distance(p, {x,z}) > 2.3) {
+      const z = stop.z + (p.z < stop.z ? -1.8 : 1.8);
+      if (distance(p, {x,z}) > 2.3 && distance(p, {x,z}) < 8.6) {
         walk({x, z, y: ground(x,z), yaw: Math.atan2(x-stop.x,z-stop.z), speed: 0});
         return;
       }

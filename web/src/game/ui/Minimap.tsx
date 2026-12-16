@@ -103,6 +103,11 @@ export function Minimap({
 
   const zoom=follow?7:1
   const frame= size/zoom
+  // At street scale nearby stops fall underneath the player glyph.
+  // Keep a bearing cue in view for both near and off-screen targets.
+  const bearing = follow && playerP && destP
+    ? Math.atan2(destP.y-playerP.y,destP.x-playerP.x) : null;
+  const range = playerP && destP ? Math.hypot(destP.y-playerP.y,destP.x-playerP.x)*zoom : 0;
   const playerArrow = React.useMemo(() => {
     if (!playerP || playerYaw == null) return "";
     const heading = playerYaw - Math.PI;
@@ -207,7 +212,7 @@ export function Minimap({
         )}
 
         {air&&playerP&&destP&&<line x1={playerP.x} y1={playerP.y} x2={destP.x} y2={destP.y} stroke="#7bffdf" strokeDasharray="3 2"/>}
-        {destP && (
+        {destP && (!follow || (range >= 20 && range < size/2-10)) && (
           <g transform={`translate(${destP.x} ${destP.y}) scale(${1/zoom}) translate(${-destP.x} ${-destP.y})`}>
             <circle cx={destP.x} cy={destP.y} r={18} fill="rgba(125,211,252,0.08)" />
             <circle cx={destP.x} cy={destP.y} r={6} fill="rgba(125,211,252,0.95)" />
@@ -230,6 +235,12 @@ export function Minimap({
           </g>
         )}
 
+        {bearing !== null && playerP && (range < 20 || range >= size/2-10) && (
+          <g transform={`translate(${playerP.x} ${playerP.y}) rotate(${bearing*180/Math.PI}) scale(${1/zoom})`}>
+            <path transform={`translate(${range<20 ? 21 : size/2-13} 0)`}
+              d="M 8 0 L -6 -7 L -3 0 L -6 7 Z" fill="#ffcf69" stroke="#102930" strokeWidth={1.6}/>
+          </g>
+        )}
         {remotePoints.map((p) => (
           <g key={`other-${p.id}`}>
             <circle cx={p.pt.x} cy={p.pt.y} r={4.5/zoom} fill={p.color} />
