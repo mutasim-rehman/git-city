@@ -1,3 +1,4 @@
+import {inputCode,actions,bindings,bind,label} from "@/game/input/bindings";
 import { useState, useRef, useEffect } from "react";
 import {
   coats,
@@ -32,7 +33,7 @@ export function usePost(
     [riding, ride] = useState(false),
     [pin, mark] = useState(-1),
     [notice, say] = useState(""),
-    [tracked, track] = useState(true);
+    [tracked, track] = useState(!sandbox);
   function switchMode(free:boolean) {
     setSandbox(free);
     mark(-1);
@@ -115,7 +116,7 @@ export function usePost(
   }
   function talk() {
     if (riding) return;
-    if (!foot) return toast("Stop and press T to talk on foot");
+    if (!foot) return toast("Stop and press F to talk on foot");
     if (at < 0) return toast(target >= 0 ? "Walk to the gold ring · " + stops[target].person : "Find a post counter on M");
     if (sandbox) return toast(stops[at].person + " · Switch to Stories in P for mail");
     if (at !== j.goal || j.finished) {
@@ -143,11 +144,11 @@ export function usePost(
             " stamps · " +
             stops[at].name +
             " opened · E for next story"
-        : "T drive · M map · To " + stops[j.to].name,
+        : "F drive · M map · To " + stops[j.to].name,
     );
   }
   function board() {
-    if (!foot) return toast("Press T to walk to a shuttle stop");
+    if (!foot) return toast("Press F to walk to a shuttle stop");
     if (!canBus && !riding) return toast("Wait beside a Line 01 stop · Crown to Meridian");
     say("");
     if (!bus.open) {
@@ -162,28 +163,31 @@ export function usePost(
   useEffect(() => {
     if (!enabled && !page) return;
     const down = (e: KeyboardEvent) => {
-      if(page&&e.code==="Escape"){menu("");return}
+      if(page&&inputCode(e)==="Escape"){menu("");return}
       if (e.repeat || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.code === "Escape" || e.code === "KeyP") {
+      if (inputCode(e) === "Escape" || inputCode(e) === "KeyP") {
         menu(page ? "" : "pause");
         return;
       }
-      if(e.code==="KeyR"&&(!page||page==="radio")){menu(page?"":"radio");return}
-      if (e.code === "Tab"||e.code==="KeyM") {
+      if((inputCode(e)==="KeyR"||(!ship&&inputCode(e)==="KeyQ"))&&(!page||page==="radio")){menu(page?"":"radio");return}
+      if (inputCode(e) === "Tab"||inputCode(e)==="KeyM") {
         e.preventDefault();
         menu(page === "map" ? "" : "map");
         return;
       }
       if (page) {
-        if (page === "letter" && e.code === "KeyE") accept();
+        if (page === "letter" && inputCode(e) === "KeyE") accept();
         return;
       }
       if (ship) return;
-      if (foot && ["KeyH","KeyF"].includes(e.code)) toast("Return to the car first · P for free return");
-      if (e.code === "KeyT") toggle();
-      if (e.code === "KeyE") talk();
-      if (e.code === "KeyB") board();
-      if (e.code === "KeyV" && foot) view((v) => !v);
+      if (foot && ["KeyH","KeyK"].includes(inputCode(e))) toast("Return to the car first · P for free return");
+      if (inputCode(e) === "KeyF") toggle();
+      if (inputCode(e) === "KeyE") {
+        if(foot)talk();
+        else window.dispatchEvent(new Event("northstar-horn"));
+      }
+      if (inputCode(e) === "KeyB") board();
+      if (inputCode(e) === "KeyV" && foot) view((v) => !v);
     };
     const blur = () => {
       if (!page) menu("pause");
@@ -237,6 +241,7 @@ export function PostHUD({
   navigating:boolean;
   ship: boolean;
 }) {
+  const [,refresh]=useState(0);
   const { p, j, page, profile, bus } = l,
     s = stops[l.target],
     here = stops[l.at],
@@ -283,7 +288,7 @@ export function PostHUD({
                 <>
                   {!here && s && <span>WASD · Reach {s.person}’s gold ring　</span>}
                   {here && (
-                    <button onClick={l.talk}>E　Talk to {here.person}</button>
+                    <button onClick={l.talk}>{label('KeyE')}　Talk to {here.person}</button>
                   )}
                   {l.arrival > 0 && !l.canBus && (
                     <span style={{ color: "#8df2d6", padding: "0 10px" }}>
@@ -292,7 +297,7 @@ export function PostHUD({
                   )}
                   {l.canBus && <button onClick={l.board}>B　Board 01</button>}
                   {l.byCar && (
-                    <button onClick={() => l.toggle()}>T　Drive</button>
+                    <button onClick={() => l.toggle()}>{label('KeyF')}　Drive</button>
                   )}
                   {!here &&
                     !l.canBus &&
@@ -301,9 +306,9 @@ export function PostHUD({
                 </>
               ) : (
                 <button onClick={() => l.toggle()}>
-                  {Math.abs(p.speed) > 2 ? "Space brake · A/D steer · M map" :
-                    s && distance(p,s) < 16 ? "T step out · E talk to " + s.person :
-                    "W drive · A/D steer · Space brake · T walk · P pause"}
+                  {Math.abs(p.speed) > 2 ? `${label("Space")} brake · ${label("KeyA")}/${label("KeyD")} steer · ${label("KeyM")} map` :
+                    s && distance(p,s) < 16 ? label('KeyF')+" step out · "+label('KeyE')+" talk to " + s.person :
+                    label('KeyW')+" drive · "+label('KeyA')+"/"+label('KeyD')+" steer · "+label('Space')+" brake · "+label('KeyF')+" walk · P pause"}
                 </button>
               ))}
           </div>
@@ -401,9 +406,14 @@ export function PostHUD({
                       Cap {profile.hat ? "on" : "off"}
                     </button>
                     <p>
-                      T walk / drive · E talk · B shuttle · H helicopter from
-                      car · F kite · V view · M map · R radio
+                      {label('KeyF')} walk / drive · {label('KeyE')} horn or talk · C rear view · J lights · B shuttle · H helicopter from
+                      car · K kite · {label('KeyV')} view · {label('KeyM')} map · Q radio
                     </p>
+                    <details><summary>Controls · swap keys</summary>
+                      {actions.map((action,i)=><label key={action} style={{display:"block"}}>{action} <select value={bindings[i]} onChange={e=>{bind(i,e.target.value);refresh(v=>v+1)}}>
+                        {bindings.map(c=><option key={c} value={c}>{c.replace("Key","")}</option>)}
+                      </select></label>)}
+                    </details>
                     <button onClick={() => l.menu("map")}>World map</button>
                 <button onClick={() => l.menu("")}>Resume</button>
               </article>

@@ -310,14 +310,26 @@ const finish = new T.MeshStandardMaterial({
 export function Motor({
   id,
   color,
-  brake,
+  brake, damage=0,
 }: {
+  damage?:number;
   id: CarVariant;
   color?: string;
   brake?: React.RefObject<boolean>;
 }) {
   const paint = color ?? paintOf(id),
-    body = useMemo(() => coach(id, paint), [id, paint]);
+    body = useMemo(() => {
+      const geometry=coach(id,paint);
+      if(damage>0){
+        const vertices=geometry.getAttribute("position"),length=profiles[id][1];
+        for(let i=0;i<vertices.count;i++){
+          const z=vertices.getZ(i);
+          if(z < -length*.74) vertices.setZ(i,z+(-z-length*.74)*damage*.004);
+        }
+        geometry.computeVertexNormals();
+      }
+      return geometry;
+    }, [id,paint,damage]);
   const [w, l, h, H, f, a, b, r] = profiles[id],
     tail = useRef<T.MeshBasicMaterial>(null);
   useFrame(() => {
@@ -339,7 +351,7 @@ export function Motor({
         <meshStandardMaterial
           color="#28475b"
           transparent
-          opacity={0.68}
+          depthWrite={false} opacity={0.68}
           roughness={0.19}
         />
       </mesh>
@@ -365,7 +377,7 @@ export function Motor({
         <group key={s}>
           <mesh position={[s * w * 0.635, h - 0.47, -l - 0.12]}>
             <boxGeometry args={[w * 0.32, 0.19, 0.07]} />
-            <meshBasicMaterial color="#fff5cc" toneMapped={false} />
+            <meshBasicMaterial color={damage>65?"#524546":"#fff5cc"} toneMapped={false} />
           </mesh>
           <mesh position={[s * 0.77, h + (H - h) * 0.27, (a + b) / 2]}>
             <boxGeometry args={[0.83, (H - h) * 0.64, 0.36]} />

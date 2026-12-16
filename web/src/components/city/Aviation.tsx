@@ -1,4 +1,5 @@
 "use client";
+import {inputCode} from "@/game/input/bindings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -144,9 +145,9 @@ export function Helicopter({
     const down = (e: KeyboardEvent) => {
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === "Space") e.preventDefault();
-      held.add(e.code);
+      held.add(inputCode(e));
     };
-    const up = (e: KeyboardEvent) => held.delete(e.code);
+    const up = (e: KeyboardEvent) => held.delete(inputCode(e));
     const clear = () => {
       held.clear();
       s.assist = false;
@@ -379,7 +380,7 @@ export function useAviationKeys(
     if (!enabled) return;
     const key = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || typing(e)) return;
-      handle(e.code);
+      handle(inputCode(e));
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -517,7 +518,7 @@ export function Panel({
           </button>
         </div>
         <div className="rounded-lg bg-slate-950/90 px-3 py-2 leading-5">
-          <b className="text-amber-200">Space ↑　Shift ↓</b>　WASD move　Q E
+          <b className="text-amber-200">W ↑　S ↓</b>　Arrows / Num 8 5 4 6 bank　A D
           turn
           <br />X hover　G site　C hide HUD　Esc cursor
         </div>

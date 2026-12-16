@@ -78,8 +78,10 @@ function scenery(layout: CityLayoutResult, mask: number) {
     leaf: Part[] = [],
     roofs: Part[] = [],
     lamps: Part[] = [];
+  const trunks: [number,number,number][]=[];
   const tree = (x: number, z: number, i: number, k: number) => {
     const h = 6.5 + ((((k * 17) % 7) + 7) % 7);
+    trunks.push([x,z,h]);
     stone.push([x, h * 0.35, z, 1, h * 0.7, 1, "#704034"]);
     const col =
       i === 2 ? "#ec8273" : i === 6 ? "#c76833" : k % 3 ? "#2b7050" : "#659541";
@@ -351,16 +353,18 @@ function scenery(layout: CityLayoutResult, mask: number) {
       }
     }
   }
-  return { stone, leaf, roofs, lamps };
+  return { stone, leaf, roofs, lamps, trunks };
 }
 
 export function Archipelago({
+  space,
   stages,
   layout,
   mask,
   night,
   target,
 }: {
+  space: import("@/game/airspace").Space;
   stages: number[];
   layout: CityLayoutResult;
   mask: number;
@@ -368,6 +372,10 @@ export function Archipelago({
   target: number;
 }) {
   const g = useMemo(() => scenery(layout, mask), [layout, mask]);
+  useLayoutEffect(()=>{
+    const clean=g.trunks.map(([x,z,h])=>space.add(x,z,.5,.5,h*.7));
+    return ()=>clean.forEach(dispose=>dispose());
+  },[space,g]);
   const rings = useRef<T.Group>(null);
   useFrame(({ clock }) => {
     rings.current?.children.forEach((m, i) => {
@@ -379,7 +387,7 @@ export function Archipelago({
     <>
       <Calder night={night} plots={layout.buildings} />
       <PortLife mask={mask} />
-      <Boulevard />
+      <Boulevard space={space}/>
       <Stations stages={stages} mask={mask} />
       <Batch items={g.stone} />
       <Batch items={g.leaf} shape="leaf" />
@@ -556,7 +564,7 @@ export function SignalPath({
           </mesh>
           <mesh position={[0, 70, 0]}>
             <cylinderGeometry args={[1, 4, 140, 10]} />
-            <meshBasicMaterial color="#ffce76" transparent opacity={0.55} />
+            <meshBasicMaterial color="#ffce76" transparent depthWrite={false} opacity={0.55} />
           </mesh>
         </group>
       )}

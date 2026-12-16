@@ -10,7 +10,7 @@ import {
   CAR_CONFIGS,
   CAR_VARIANTS,
   DEFAULT_CAR_VARIANT,
-  getCarStats,
+  getCarStats, streetTuning,
 } from "@/game/content/cars";
 import {
   CarModelTuner,
@@ -56,7 +56,7 @@ function Turntable({
 const GARAGE_PRESET = {
   scale: 2.15,
   position: [0, -0.2, 0] as [number, number, number],
-  target: [-0.45, 2.05, -1.55] as [number, number, number],
+  target: [2.45, 1.8, -1.9] as [number, number, number],
 };
 
 const CAR_SHOWROOM_PRESETS: Record<
@@ -114,7 +114,34 @@ function GarageDebugViz({
   );
 }
 
+function Pavilion(){
+  const sky=React.useMemo(()=>{
+    const c=document.createElement("canvas");c.width=2048;c.height=512;
+    const g=c.getContext("2d")!, grad=g.createLinearGradient(0,0,0,512);
+    grad.addColorStop(0,"#30435d");grad.addColorStop(.66,"#f6ae7d");grad.addColorStop(1,"#64536a");
+    g.fillStyle=grad;g.fillRect(0,0,2048,512);
+    for(let i=0;i<68;i++){
+      const x=i*31,y=240+Math.sin(i*17)*65+i%6*20;
+      g.fillStyle=i%2?"#23344b":"#3d4961";g.fillRect(x,y,30,512);
+      g.fillStyle="#ffda95";
+      for(let j=0;j<14;j++)if((j+i)%3)g.fillRect(x+5,y+9+12*j,17,3);
+    }
+    g.fillStyle="#142333";g.fillRect(656,58,736,118);
+    g.fillStyle="#ffd68d";g.font="bold 56px sans-serif";g.textAlign="center";g.fillText("N O R T H S T A R",1024,137);
+    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+  },[]);
+  React.useEffect(()=>()=>sky.dispose(),[sky]);
+  return <>{[0,1,2,3].map(side=><group key={side} rotation-y={side*Math.PI/2}>
+    <mesh position={[0,4.9,-19]}><planeGeometry args={[38,11]}/><meshBasicMaterial map={sky}/></mesh>
+    {Array.from({length:11},(_,i)=><mesh key={i} position={[(i-5)*3.75,4.9,-18.8]}><boxGeometry args={[.15,11,.3]}/><meshStandardMaterial color="#192735"/></mesh>)}
+    <mesh position={[0,1,-18.7]}><boxGeometry args={[37, .1,.3]}/><meshBasicMaterial color="#ffc481"/></mesh>
+  </group>)}
+  <mesh position={[0,10.5,0]}><boxGeometry args={[39,.3,39]}/><meshStandardMaterial color="#192735"/></mesh>
+  {[-8,-4,0,4,8].map(z=><mesh key={z} position={[0,10.25,z]}><boxGeometry args={[29,.12,.33]}/><meshBasicMaterial color="#fff1ce"/></mesh>)}</>
+}
+
 function ShowroomScene({
+  lamps,
   paint,
   variant,
   garage,
@@ -125,6 +152,7 @@ function ShowroomScene({
   debug,
 }: {
   variant: CarVariant;
+  lamps:boolean;
   paint: string;
   garage: {
     scale: number;
@@ -277,14 +305,9 @@ function ShowroomScene({
         ))}
         <mesh position={[0, -0.58, 0]}>
           <cylinderGeometry args={[40, 40, 0.12, 64]} />
-          <meshStandardMaterial color="#23263a" />
+          <meshStandardMaterial metalness={.33} roughness={.24} color="#253448" />
         </mesh>
-        {Array.from({ length: 21 }, (_, i) => (
-          <mesh key={i} position={[(i - 10) * 1.8, 3, -10]}>
-            <boxGeometry args={[0.14, 12, 0.14]} />
-            <meshBasicMaterial color={i % 4 ? "#34425d" : "#85dfdb"} />
-          </mesh>
-        ))}
+        <Pavilion/>
       </group>
       <group
         position={[
@@ -307,6 +330,7 @@ function ShowroomScene({
               rotation-x={modelTuning?.modelTilt ?? 0}
               rotation-y={modelTuning?.modelYaw ?? 0}
             >
+              {lamps && [-1,1].map(x=><pointLight key={x} position={[x,1,-5]} intensity={54} distance={9} color="#ffe6b2"/>)}
               <Motor id={variant} color={paint} />
             </group>
           </group>
@@ -324,12 +348,12 @@ function ShowroomScene({
       <OrbitControls
         ref={controlsRef}
         enablePan={false}
-        enableZoom={false}
+        enableZoom minDistance={8} maxDistance={17} enableDamping
         enableRotate
         autoRotate={false}
         target={camera.target}
         onChange={onControlsChange}
-        minPolarAngle={Math.PI / 2.5}
+        minPolarAngle={Math.PI / 3.7}
         maxPolarAngle={Math.PI / 2.05}
       />
     </>
@@ -375,6 +399,8 @@ export function CarShowroom({
   );
   const variant = CAR_VARIANTS[idx] ?? DEFAULT_CAR_VARIANT;
   const cfg = CAR_CONFIGS[variant];
+  const [lamps,setLamps]=React.useState(false);
+  const spec=streetTuning(variant);
   const stats = React.useMemo(() => getCarStats(variant), [variant]);
 
   const [colors, setColors] = React.useState<
@@ -411,7 +437,7 @@ export function CarShowroom({
     center: THREE.Vector3;
   } | null>(null);
   const [cameraPos, setCameraPos] = React.useState<[number, number, number]>([
-    15, 8.15, 16,
+    15, 7.5, 12,
   ]);
   const [cameraFov, setCameraFov] = React.useState(40);
   const [cameraTarget, setCameraTarget] = React.useState<
@@ -425,7 +451,7 @@ export function CarShowroom({
     () => ({
       x: [-16.95, 16.89] as [number, number],
       y: [2.98, 9.52] as [number, number],
-      z: [13.53, 16.08] as [number, number],
+      z: [-17.8, 16.08] as [number, number],
     }),
     [],
   );
@@ -471,7 +497,7 @@ export function CarShowroom({
             </Html>
           }
         >
-          <ShowroomScene
+          <ShowroomScene lamps={lamps}
             paint={paint}
             variant={variant}
             garage={{
@@ -520,6 +546,13 @@ export function CarShowroom({
           </div>
 
           <div className="mt-4 space-y-2">
+            <div className="text-xs text-amber-100">{Math.round(spec.maxSpeed*3.6)} km/h　{spec.mass} kg　{spec.accel.toFixed(1)} m/s²</div>
+            <button className="text-xs text-white" aria-pressed={lamps} onClick={()=>setLamps(!lamps)}>Lights {lamps?"on":"off"}</button>
+            <button className="ml-5 text-xs text-white" onClick={()=>{
+              const audio=new AudioContext(),o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+              o.type="triangle";o.frequency.setValueAtTime(46,t);o.frequency.exponentialRampToValueAtTime(90+spec.accel*8,t+.65);o.frequency.exponentialRampToValueAtTime(44,t+1.6);
+              g.gain.value=.18;g.gain.exponentialRampToValueAtTime(.001,t+1.85);o.connect(g).connect(audio.destination);o.onended=()=>void audio.close();o.start();o.stop(t+1.9);
+            }}>Rev engine</button>
             <StatBar label="Speed" value={stats.speed} />
             <StatBar label="Accel" value={stats.accel} />
             <StatBar label="Handle" value={stats.handling} />

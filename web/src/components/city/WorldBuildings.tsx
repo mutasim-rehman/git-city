@@ -166,10 +166,11 @@ export default function WorldBuildings({
   buildings: PositionedBuilding[];
   night: boolean;
   street: boolean;
-  detailAt: { x: number; z: number } | null;
+  detailAt: { x: number; z: number; speed?:number; yaw?:number } | null;
 }) {
-  const detailX = detailAt ? Math.round(detailAt.x / 90) * 90 : null;
-  const detailZ = detailAt ? Math.round(detailAt.z / 90) * 90 : null;
+  const lead = Math.max(-65,Math.min(65,(detailAt?.speed??0)*3));
+  const detailX = detailAt ? Math.round((detailAt.x-Math.sin(detailAt.yaw??0)*lead) / 90) * 90 : null;
+  const detailZ = detailAt ? Math.round((detailAt.z-Math.cos(detailAt.yaw??0)*lead) / 90) * 90 : null;
   const details = useMemo(() => {
     if (detailX === null || detailZ === null) return [];
     return buildings

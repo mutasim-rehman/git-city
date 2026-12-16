@@ -1,3 +1,4 @@
+import {inputCode} from "@/game/input/bindings";
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -127,6 +128,7 @@ export function WalkerRig({
   const state = useRef(initial);
   const avatar = useRef<T.Group>(null),
     keys = useRef(new Set<string>()),
+    bounce = useRef({height:0,velocity:0}),
     stride = useRef(0),
     look = useLook(active);
   const target = useMemo(() => new T.Vector3(), []),
@@ -134,10 +136,11 @@ export function WalkerRig({
   useEffect(() => {
     const held = keys.current;
     function down(e: KeyboardEvent) {
-      if (active && !typing(e)) held.add(e.code);
+      if(active&&!typing(e)&&!e.repeat&&inputCode(e)==="Space"&&!bounce.current.height)bounce.current.velocity=5.4;
+      if (active && !typing(e)) held.add(inputCode(e));
     }
     function up(e: KeyboardEvent) {
-      held.delete(e.code);
+      held.delete(inputCode(e));
     }
     const reset = () => held.clear();
     window.addEventListener("keydown", down);
@@ -187,7 +190,7 @@ export function WalkerRig({
             Math.abs(x) < 4190 &&
             Math.abs(z) < 4190 &&
             h >= surface(x, z) &&
-            Math.abs(h - w.y) < 1.25 &&
+            Math.abs(h - (w.y-bounce.current.height)) < 1.25 &&
             space.block(x, z, 0.4) < h + 0.4 &&
             !(
               Math.abs(x - bus.x) < 1.85 &&
@@ -211,6 +214,11 @@ export function WalkerRig({
       }
       w.y = ground(w.x, w.z);
     }
+    const jump=bounce.current;
+    jump.velocity-=dt*15;
+    jump.height=Math.max(0,jump.height+jump.velocity*dt);
+    if(!jump.height)jump.velocity=0;
+    w.y+=jump.height;
     stride.current += dt * w.speed * 1.85;
     const swing = Math.sin(stride.current) * Math.min(0.79, w.speed * 0.12);
     model.position.set(w.x, w.y + 0.14 + Math.abs(swing) * 0.12, w.z);
@@ -516,14 +524,17 @@ function Destination() {
   );
 }
 export function PostScene({
+  space,
   l,
   night,
   pose,
 }: {
+  space:Space;
   l: Life;
   night: boolean;
   pose: Point | null;
 }) {
+  const paths=useRef(new Map<number,{x:number;z:number;dir:number;pause:number}>());
   const bus = useRef<T.Group>(null),
     signal = useRef<T.Group>(null),
     people = useRef<T.InstancedMesh>(null),
@@ -572,12 +583,28 @@ export function PostScene({
         j < (range > 165 ? 4 : night ? (i === 5 ? 18 : 5) : 12);
         j++
       ) {
-        const phase = t * (0.038 + j * 0.001) + j * 13.4 + i,
-          z = s.z + 8 + Math.sin(phase) * 24,
-          // Curve behind the stalls, leaving the counter and boarding lane clear.
-          bend = Math.max(0, 1 - Math.abs(z - s.z) / 14),
-          x = s.x + (j % 2 ? 2.25 + 5 * bend : i<2?-28:-24) + (j % 3) * 0.65;
-        const step = Math.sin(phase * 145) * 0.5 * Math.cos(phase);
+        const id=i*32+j;
+        const lane=(z:number)=>s.x+(j%2 ? 2.25+5*Math.max(0,1-Math.abs(z-s.z)/14):i<2?-28:-24)+(j%3)*.65;
+        let walker=paths.current.get(id);
+        if(!walker){
+          const z=s.z+8+Math.sin(j*13.4+i)*24;
+          if(space.block(lane(z),z,.4)>.3)continue;
+          walker={x:lane(z),z,dir:j%3?1:-1,pause:0};
+          paths.current.set(id,walker);
+        }
+        const tick=l.page?0:Math.min(.08,dt);
+        walker.pause=Math.max(0,walker.pause-tick);
+        const nextZ=walker.z+walker.dir*tick*(1+j*.04),nextX=lane(nextZ);
+        const traffic=space.traffic.some(p=>Math.hypot(p.x-nextX,p.z-nextZ)<4.6) ||
+          (!l.foot&&pose&&Math.hypot(pose.x-nextX,pose.z-nextZ)<5.5);
+        if(!walker.pause && !traffic){
+          if(Math.abs(nextZ-s.z-8)>24||space.block(nextX,nextZ,.46)>.3){
+            walker.dir*=-1;
+            walker.pause=.65+j*.08;
+          }else{walker.x=nextX;walker.z=nextZ}
+        }
+        const {x,z}=walker;
+        const step=traffic||walker.pause?0:Math.sin(t*6+j)*.45*walker.dir;
         put(x, 1.14, z, 0.54, 0.8, 0.42, coats[(j + i) % 6]);
         put(x, 1.77, z, 0.44, 0.49, 0.43, j % 2 ? "#ba7553" : "#eeaf83");
         put(x, 2, z, 0.48, 0.18, 0.47, ink);

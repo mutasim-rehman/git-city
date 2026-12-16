@@ -65,12 +65,15 @@ export function airspace(buildings: PositionedBuilding[]) {
   const bins = new Map<number, Solid[]>();
   const add = (x: number, z: number, w: number, d: number, y: number) => {
     const s = { x, z, w, d, y };
+    const lists:Solid[][]=[];
     for (let i = floor((x - w - 7) / 64); i <= floor((x + w + 7) / 64); i++)
       for (let j = floor((z - d - 7) / 64); j <= floor((z + d + 7) / 64); j++) {
         const k = i * 10000 + j;
         if (!bins.has(k)) bins.set(k, []);
-        bins.get(k)!.push(s);
+        const list=bins.get(k)!;
+        list.push(s);lists.push(list);
       }
+    return ()=>{for(const list of lists){const i=list.indexOf(s);if(i>=0)list.splice(i,1)}};
   };
   for (const b of buildings) {
     add(b.x, b.z, b.width / 2 + 0.6, b.depth / 2 + 0.6, b.height + 3);
@@ -108,7 +111,8 @@ export function airspace(buildings: PositionedBuilding[]) {
     }
   }
   const traffic: Point[] = [];
-  return { pads, block, clip, traffic };
+  const poles=new Map<string,{x:number;z:number;fall:()=>void}>();
+  return { pads, block, clip, traffic, add, poles };
 }
 function padsAt(space: Space, p: Point) {
   return space.pads.some((b) => distance(b, p) < 11);
@@ -146,10 +150,10 @@ export function tick(
   const damp = (a: number, b: number, r: number) =>
     a + (b - a) * (1 - Math.exp(-dt * r));
   const limit = (v: number, m: number) => max(-m, min(m, v));
-  const turn = key("KeyQ") - key("KeyE"),
-    lift = key("Space") - max(key("ShiftLeft"), key("ShiftRight"));
-  const f = key("KeyW") - key("KeyS"),
-    r = key("KeyD") - key("KeyA");
+  const turn = key("KeyA") - key("KeyD"),
+    lift = key("KeyW") - key("KeyS");
+  const f = max(key("Numpad8"),key("ArrowUp")) - max(key("Numpad5"),key("ArrowDown")),
+    r = max(key("Numpad6"),key("ArrowRight")) - max(key("Numpad4"),key("ArrowLeft"));
   const brake = key("KeyX");
   if (f || r || lift || turn || brake || !goal) s.assist = false;
   s.rpm = damp(s.rpm, s.landed && lift <= 0 ? 0.42 : 1, 2.8);

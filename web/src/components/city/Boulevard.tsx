@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useLayoutEffect, useRef, useEffect } from "react";
+import { useState, useMemo, useLayoutEffect, useRef, useEffect } from "react";
 import * as T from "three";
 import { shores } from "@/lib/city/sound";
 type Box = [number, number, number, number, number, number, string, number?];
@@ -36,7 +36,8 @@ function DistrictKit({ parts, lit = false }: { parts: Box[]; lit?: boolean }) {
     </instancedMesh>
   );
 }
-function design() {
+function design(fallen:Set<string>) {
+  const poles:{id:string;x:number;z:number}[]=[];
   const stone: Box[] = [],
     light: Box[] = [];
   const cream = "#d4c3a4",
@@ -52,6 +53,12 @@ function design() {
         for (let i = 0; i < 3; i++) {
           const x = s.x + sign * 10.18,
             Z = z + 24 + i * 29;
+          const id=x+","+Z;
+          if(fallen.has(id)){
+            stone.push([x+sign*4.4,.34,Z,8.8,.26,.26,iron],[x+sign*8.8,.44,Z,1,.65,.7,cream]);
+            continue;
+          }
+          poles.push({x,z:Z,id});
           stone.push(
             [x, 4.6, Z, 0.26, 9.2, 0.26, iron],
             [x, 1, Z, 0.63, 2, 0.63, iron],
@@ -62,7 +69,7 @@ function design() {
             stone.push([x + sign * 0.89, 6.5, Z, 1.65, 3, 0.16, s.color]);
         }
         if (s.x === 0 && Math.abs(z) < 300 && z !== 0) continue;
-        for (let i = -4; i <= 4; i++)
+        if(shores.indexOf(s)>2)for (let i = -4; i <= 4; i++)
           stone.push([
             s.x + 2.1 * i,
             0.14,
@@ -260,7 +267,7 @@ function design() {
         for (let t = -3; t <= 3; t++)
           stone.push([u + edge * 37, 11, 840 + v + t * 10, 2, 22, 2, iron]);
     }
-  return { stone, light };
+  return { stone, light, poles };
 }
 function Poster({
   i,
@@ -320,8 +327,20 @@ function Poster({
     </mesh>
   );
 }
-export function Boulevard() {
-  const { stone, light } = useMemo(() => design(), []);
+export function Boulevard({space}:{space:import("@/game/airspace").Space}) {
+  const [fallen,setFallen]=useState(()=>new Set<string>());
+  const { stone, light, poles } = useMemo(() => design(fallen), [fallen]);
+  useLayoutEffect(()=>{
+    const clear=poles.map(({id,x,z})=>{
+      const remove=space.add(x,z,.32,.32,9);
+      space.poles.set(id,{x,z,fall:()=>setFallen(old=>new Set(old).add(id))});
+      return ()=>{remove();space.poles.delete(id)};
+    });
+    for(let j=0;j<6;j++){
+      clear.push(space.add(-13,-185-18*j,2,6,1.1),space.add(-10,-185-18*j,.6,2.5,1.1));
+    }
+    return ()=>clear.forEach(fn=>fn());
+  },[space,poles]);
   return (
     <>
       <DistrictKit parts={stone} />

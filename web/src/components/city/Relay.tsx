@@ -243,14 +243,9 @@ export function RelayHUD({
                 s.name +
                 "."}
         </p>
-        <button onClick={() => start(false)}>{resume || "Take the wheel"}　→</button>
+        <button onClick={() => start(false)}>{resume || "Choose your car"}　→</button>
         <button className="garage" onClick={() => start(true)}>Git City · Sandbox</button>
-        <button
-          className="garage"
-          onClick={() => location.assign("/?garage=1")}
-        >
-          Choose car & city
-        </button>
+        {resume && <button className="garage" onClick={()=>location.assign("/?garage=1")}>Change car & city</button>}
       </div>
     );
   return (

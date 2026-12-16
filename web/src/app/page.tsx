@@ -71,7 +71,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [carVariant, setCarVariant] = useState<CarVariant>(DEFAULT_CAR_VARIANT);
   const [selectedBiome, setSelectedBiome] = useState<"alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk">("alpine");
-  const [playerName, setPlayerName] = useState("");
+  const [playerName, setPlayerName] = useState("River");
   const [bootMessage, setBootMessage] = useState("Loading city data…");
   const [bootProgress, setBootProgress] = useState(0);
   const [stats, setStats] = useState<{ devs: number; buildings: number; commits: number } | null>(null);
@@ -118,6 +118,7 @@ export default function Home() {
 
   useEffect(() => {
     let canceled = false;
+    let worker:Worker|undefined;
 
     async function boot() {
       try {
@@ -136,12 +137,20 @@ export default function Home() {
 
         const garage=/[?&](garage=1|version=2)/.test(location.search);
         const legacy = new URLSearchParams(location.search).get("version") === "2";
-        const csvPromise = loadWorld(selectedCity,legacy).then((lots) => {
+        const csvPromise = loadWorld(selectedCity,legacy).then(async (lots) => {
           if (canceled) return null;
           setBootMessage("Connecting the seven districts…");
           setBootProgress((prev) => Math.max(prev, 30));
 
-          const layout = computeCityLayout(lots);
+          const layout = await new Promise<CityLayoutResult>((resolve,reject)=>{
+            const fallback=()=>{try{resolve(computeCityLayout(lots))}catch(error){reject(error)}};
+            try{
+              worker=new Worker(new URL("../lib/city/layout.worker.ts",import.meta.url));
+              worker.onmessage=({data})=>{worker?.terminate();resolve(data)};
+              worker.onerror=()=>{worker?.terminate();fallback()};
+              worker.postMessage(lots);
+            }catch{worker?.terminate();fallback()}
+          });
           if (!canceled) {
             setBuildings(layout.buildings);
             setLayoutResult(layout);
@@ -174,6 +183,7 @@ export default function Home() {
     if (phase === "boot") boot();
     return () => {
       canceled = true;
+      worker?.terminate();
     };
   }, [phase, selectedCity]);
 
@@ -220,11 +230,6 @@ export default function Home() {
               } catch {
                 // ignore
               }
-              window.setTimeout(() => {
-                setPhase("play");
-                setFade("in");
-                window.setTimeout(() => setFade("none"), 650);
-              }, 650);
             }}
           />
 
@@ -271,12 +276,17 @@ export default function Home() {
 
 
       {/* Warm WebGL during transition so city mount overlaps the fade */}
-      {(phase === "transition" || phase === "play") && layoutResult && buildings.length > 0 && (
+      {(phase === "carSelect" || phase === "transition" || phase === "play") && layoutResult && buildings.length > 0 && (
         <div
-          className={`fixed inset-0 z-10 flex flex-col bg-black ${phase === "transition" ? "invisible" : ""}`}
-          aria-hidden={phase === "transition"}
+          className={`fixed inset-0 z-10 flex flex-col bg-black ${phase !== "play" ? "invisible pointer-events-none" : ""}`}
+          aria-hidden={phase !== "play"}
         >
           <CityCanvas
+            key={selectedCity+"-"+selectedBiome}
+            openShowroom={sandbox=>{
+              history.replaceState(null,"","/?garage=1"+(sandbox?"&sandbox=1":""));
+              setPhase("carSelect");
+            }}
             city={selectedCity}
             buildings={buildings}
             layoutResult={layoutResult}
@@ -286,6 +296,12 @@ export default function Home() {
             startInStreetMode
             fullHeight
             destinationUsername={selectedCity === "islamabad" ? destination : null}
+            onPrepared={phase === "transition" ? () => {
+              if (location.search.includes("garage=1")) history.replaceState(null,"","/");
+              setPhase("play");
+              setFade("in");
+              window.setTimeout(() => setFade("none"), 650);
+            } : undefined}
             cityActive={phase === "play"}
           />
         </div>
