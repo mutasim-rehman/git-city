@@ -90,13 +90,25 @@ export function usePost(
       return;
     }
     setPark({ x: p.x, z: p.z });
-    const offset = Math.abs(p.x) < 1 && p.z < -150 && p.z > -920 ? 7.7 : 3.6;
+    // Exit toward the counter regardless of the vehicle's heading.
+    const stop = stops.find(s => Math.abs(s.z - p.z) <= 6 && Math.abs(s.x - p.x) <= 15);
+    if (stop) {
+      const x = stop.x - 3.2;
+      const z = stop.z + 2.6;
+      if (distance(p, {x,z}) > 2.3) {
+        walk({x, z, y: ground(x,z), yaw: Math.atan2(x-stop.x,z-stop.z), speed: 0});
+        return;
+      }
+    }
+    const offset = 3.6;
     const x = p.x + Math.cos(p.yaw) * offset,
       z = p.z - Math.sin(p.yaw) * offset;
     walk({ x, z, y: ground(x, z), yaw: p.yaw, speed: 0 });
   }
   function talk() {
-    if (!foot || at < 0 || riding) return;
+    if (riding) return;
+    if (!foot) return toast("Stop and press T to talk on foot");
+    if (at < 0) return toast(target >= 0 ? "Walk to the gold ring · " + stops[target].person : "Find a post counter on M");
     if (at !== j.goal || j.finished) {
       toast(
         stops[at].person +
@@ -121,12 +133,13 @@ export function usePost(
             (next.credits - profile.credits) +
             " stamps · " +
             stops[at].name +
-            " opened"
-        : "In your bag · " + stops[j.to].name,
+            " opened · E for next story"
+        : "T drive · M map · To " + stops[j.to].name,
     );
   }
   function board() {
-    if (!foot || (!canBus && !riding)) return;
+    if (!foot) return toast("Press T to walk to a shuttle stop");
+    if (!canBus && !riding) return toast("Wait beside a Line 01 stop · Crown to Meridian");
     say("");
     if (!bus.open) {
       toast("Doors open at the next stop");
@@ -157,6 +170,7 @@ export function usePost(
         return;
       }
       if (ship) return;
+      if (foot && ["KeyH","KeyF"].includes(e.code)) toast("Return to the car first · P for free return");
       if (e.code === "KeyT") toggle();
       if (e.code === "KeyE") talk();
       if (e.code === "KeyB") board();
@@ -257,6 +271,7 @@ export function PostHUD({
                   : "Next " + stops[bus.next].name + " · " + bus.seconds + " s")
               ) : l.foot ? (
                 <>
+                  {!here && s && <span>WASD · Reach {s.person}’s gold ring　</span>}
                   {here && (
                     <button onClick={l.talk}>E　Talk to {here.person}</button>
                   )}
@@ -276,7 +291,9 @@ export function PostHUD({
                 </>
               ) : (
                 <button onClick={() => l.toggle()}>
-                  T　Walk　 ·　 P　Pause
+                  {Math.abs(p.speed) > 2 ? "Space brake · A/D steer · M map" :
+                    s && distance(p,s) < 16 ? "T step out · E talk to " + s.person :
+                    "W drive · A/D steer · Space brake · T walk · P pause"}
                 </button>
               ))}
           </div>
@@ -314,7 +331,7 @@ export function PostHUD({
               <button onClick={l.accept}>
                 E　
                 {profile.carrying
-                  ? "Hand over the letter"
+                  ? profile.done === 0 ? "Give Sana the bakery key" : "Hand over the letter"
                   : "Carry to " + to.name}
               </button>
               <button onClick={() => l.menu("")}>Later</button>
@@ -333,14 +350,12 @@ export function PostHUD({
                     </p>
                     {l.foot && !l.riding && !l.byCar && (
                       <button
-                        disabled={profile.credits < 25}
                         onClick={() => {
-                          l.save({ ...profile, credits: profile.credits - 25 });
                           l.toggle(true);
                           l.menu("");
                         }}
                       >
-                        Return to car · 25 stamps
+                        Return to car · Free
                       </button>
                     )}
                     <small style={{ display: "block", marginTop: 12 }}>

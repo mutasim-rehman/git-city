@@ -500,7 +500,7 @@ export function CarShowroom({
       </Canvas>
 
       {/* Left panel */}
-      <div className="absolute left-6 top-6 z-20 w-[320px]">
+      <div className="absolute left-3 top-3 z-20 w-[min(320px,94vw)] max-h-[calc(100dvh-7rem)] overflow-y-auto">
         <div className="rounded-2xl border border-emerald-900 bg-black/70 p-4 backdrop-blur-md shadow-[0_0_28px_rgba(6,78,59,0.28)]">
           <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-emerald-300/80">
             Select your car

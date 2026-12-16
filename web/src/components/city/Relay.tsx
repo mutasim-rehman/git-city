@@ -57,7 +57,7 @@ export function useRelay(city: string, pose: Pose | null, active: boolean) {
   } | null>(null);
   const [chart, toggle] = useState(false);
   const [intro, begin] = useState(
-    () => !new URLSearchParams(location.search).has("destination"),
+    () => !/[?&](destination=|garage=1)/.test(location.search),
   );
   const lit = (i: number) => !!(mask & (1 << i));
   const frontier = shores

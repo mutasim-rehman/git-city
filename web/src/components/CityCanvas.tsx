@@ -1160,6 +1160,14 @@ export function CityCanvas({
     setNavRoute(curb?aStar(roadGraph,nearestRoadNode(roadGraph,p.x,p.z),nearestRoadNode(roadGraph,curb.x,curb.z)):[])
   }
   function travel(place:Place){
+    const stop = stops.find(s => s.x === place.x && s.z === place.z);
+    if (stop) {
+      // All nine counters sit eleven metres east of their avenue centreline.
+      relay.setWarp({x:stop.x-11,z:stop.z,yaw:0});
+      navigate(null);
+      life.choose(stops.indexOf(stop));
+      return;
+    }
     const lane=snapToDrivingLane(roadGraph,place.x,place.z)
     relay.setWarp({x:lane.x,z:lane.z,yaw:Math.atan2(-lane.headingX,-lane.headingZ)})
     navigate(null)

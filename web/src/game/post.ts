@@ -104,10 +104,16 @@ export const empty = {
 export type Profile = typeof empty;
 export function readPost(city: string): Profile {
   try {
-    return {
-      ...empty,
-      ...JSON.parse(localStorage.getItem("post1." + city) || "{}"),
-    };
+    const raw = JSON.parse(localStorage.getItem("post1." + city) || "{}");
+    const p = { ...empty };
+    for (const key of ["done", "credits", "daily", "posted", "coat", "skin"] as const) {
+      if (Number.isSafeInteger(raw[key]) && raw[key] >= 0) p[key] = raw[key];
+    }
+    if (p.coat >= coats.length || unlock[p.coat] > p.done) p.coat = 0;
+    if (p.skin > 2) p.skin = 0;
+    p.hat = raw.hat !== false;
+    p.carrying = raw.carrying === true;
+    return p;
   } catch {
     return { ...empty };
   }

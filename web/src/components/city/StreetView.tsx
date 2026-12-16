@@ -170,7 +170,11 @@ export function StreetView({
   const carRef = useRef<THREE.Group | null>(null);
 
   const cfg = getGameCarConfig(carVariant);
-  const driveTuning = useMemo(() => vehicleTuningFromModel(cfg), [cfg]);
+  const driveTuning = useMemo(() => {
+    const tuning = vehicleTuningFromModel(cfg);
+    if (!coastal) return tuning;
+    return { ...tuning, accel: 6 + tuning.accel * 0.1, maxSpeed: 12 + tuning.maxSpeed * 0.16 };
+  }, [cfg, coastal]);
 
   const game = useMemo(() => {
     return new Game({
