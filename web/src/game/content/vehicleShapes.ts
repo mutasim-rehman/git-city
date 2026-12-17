@@ -9,3 +9,9 @@ export const profiles: Record<CarVariant, number[]> = {
   cm7: [2.01, 5.11, 1.74, 3.14, -2.12, -1.26, 1.49, 2.52, 0.88, 4],
 };
 export const fleet: CarVariant[] = ["cm4", "cm5", "cm6", "cm7", "cm3", "cm1"];
+
+// Permanent apron spaces outside the ten-metre promenade half width.
+export const parked = [
+  {x:14.35,z:-253.5,id:"cm5"},
+  {x:14.35,z:-296,id:"cm7"},
+] as const;

@@ -1,4 +1,4 @@
-import {wet} from "./Climate"
+import {wet} from "./Surfaces"
 import { useEffect, useRef, useState } from "react";
 import type { Life } from "./Post";
 import { distance } from "@/game/airspace";

@@ -1,8 +1,10 @@
+import {parked} from "../../game/content/vehicleShapes";
 import {shores} from "./sound";
 type Box = [number, number, number, number, number, number, string, number?];
 export function design(fallen:Set<string>) {
   const poles:{id:string;x:number;z:number}[]=[];
-  const stone: Box[] = [],
+  const petals:Box[]=[],
+    stone: Box[] = [],
     light: Box[] = [];
   const cream = "#d4c3a4",
     iron = "#32414a",
@@ -76,14 +78,22 @@ export function design(fallen:Set<string>) {
       ]);
     }
   }
+  for(const {x,z} of parked){
+    stone.push([x,.071,z,8.6,.078,11.9,"#4d5156"]);
+    for(const side of [-1,1])stone.push([x,.119,z+side*5.65,7.92,.012,.114,cream]);
+  }
   // Raised perennial beds facing the post office and a long reading bench.
   for(let j=0;j<6;j++){
     const z=-185-18*j;
     stone.push([-13,.51,z,4,1.03,12,cream],[-13,1,z,3.65,.22,11.5,"#654534"]);
     for(let k=0;k<23;k++){
       const x=-13+Math.sin(k*14)*1.28,t=z-5+k*.45;
-      stone.push([x,1.34,t,1,.75+Math.sin(k)*.4,1.2,k%2?"#337054":"#699541",Math.sin(k)*.37]);
-      light.push([x,1.87+.19*Math.sin(k),t,.41,.35,.41,["#ffa035","#e35246","#ffeaba"][k%3]]);
+      petals.push([x,1.34,t,1.32,.83+Math.sin(k)*.4,1.34,k%2?"#337054":"#699541",Math.sin(k)*.37]);
+      for(let i=0;i<4;i++){
+        const a=i*2.4+k;
+        petals.push([x+.33*Math.cos(a),1.78+.19*Math.sin(k)+.09*Math.sin(a*3),t+.32*Math.sin(a),
+          .32,.29,.31,["#ffad39","#e55348","#fff3ca","#e77764"][k%4],a]);
+      }
     }
     for(const dz of [-2,2])stone.push([-10,.5,z+dz,1.1,1,.23,iron]);
     for(let n=0;n<3;n++)stone.push([-10.45+n*.39,1,z,.35,.18,5,"#b26539"]);
@@ -143,6 +153,19 @@ export function design(fallen:Set<string>) {
         [a, 49, b, 50, 98, 66, "#403b46"],
         [a, 106, b, 41, 18, 52, iron],
       );
+      // Recessed ticket hall behind a brass marquee, with rhythmic bays
+      // along both theatre walls. All ground trim stays inside the plinth.
+      for(let k=-5;k<=5;k++){
+        const x=a-sign*24.96,z=b+5.87*k;
+        stone.push([x,3.21,z,.17,5.82,5.66,"#193746"],
+          [x-sign*.09,2.2,z,.12,3.88,4.83,"#305160"],
+          [x-sign*.18,2.23,z,.082,4,.105,bronze],
+          [x-sign*.18,3.94,z,.084,.21,5.17,bronze],
+          [x-sign*.16,3.13,z-2.77,.28,6.26,.32,cream],
+          [x-sign*.58,5.8,z,1.45,.34,5.88,iron]);
+        light.push([x-sign*1.16,5.62,z,.21,.075,5.58,"#ffc16f"]);
+        for(let j=-1;j<=1;j++)light.push([x-sign*.16,4.73,z+j*1.59,.067,.73,1.32,j?"#c6844e":"#ffc670"]);
+      }
       for (let k = 0; k < 17; k++)
         stone.push([a, 8 + k * 5.2, b, 51, 0.8, 67, "#988472"]);
       for (let k = -3; k <= 3; k++)
@@ -235,5 +258,5 @@ export function design(fallen:Set<string>) {
   // suspended lights, footpaths, and the lamp assemblies registered separately.
   const structures=stone.filter(([,y,,w,h,d,,tilt])=>
     !tilt && y-h/2<=.51 && h>=3 && ((w>=1&&d>=1)||(h===8&&w===.36)));
-  return { stone, light, poles, structures };
+  return { stone, light, poles, structures,petals };
 }

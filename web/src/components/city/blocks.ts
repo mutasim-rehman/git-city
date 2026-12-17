@@ -49,7 +49,7 @@ type Piece = [
   number,
   number,
 ];
-export type Shape = "stone" | "bulb" | "ball" | "pole" | "canopy" | "shade" | "pool";
+export type Shape = "stone" | "bulb" | "ball" | "pole" | "canopy" | "shade" | "pool" | "glass";
 type Module = {
   x: number;
   y: number;
@@ -100,6 +100,35 @@ function streetDetails(b: PositionedBuilding): Module[] {
   for (let i = 0; i <= bays; i++) {
     const x = (i / bays - 0.5) * w;
     add(x, 2, front + 0.16, 0.23, 4, 0.42, stone);
+  }
+  // Match the rectangular lower storeys in Fabric. Each opening sits
+  // behind a projected reveal. Sloped curtain walls use their own shader.
+  const kind=b.architecture;
+  if(kind!=="prism"&&kind!=="slab"){
+    const street=shores[b.sectorId];
+    const sign=Math.sign(Math.round((b.z-street.z)/street.d)*street.d+street.z-b.z);
+    const facade=sign*b.depth*.425;
+    const n=Math.max(1,Math.round(b.width/(kind==="mill"?4:3.25)));
+    const bay=b.width/n;
+    const ornate=kind==="gothic"||kind==="deco";
+    const lintel=kind==="row"?"#edc5a0":kind==="mill"?metal:stone;
+    const count=Math.min(4,Math.floor((b.height-5)/3.5),ornate?Math.floor((b.floors??(b.height-5)/3.5)*.36):6);
+    for(let level=0;level<count;level++){
+      const y=6.75+level*3.5;
+      for(let i=0;i<n;i++){
+        const x=(i+.5)*bay-b.width/2;
+        const radius=bay*(kind==="mill"?.422:.318);
+        add(x,y-1.18,facade+.153*sign,radius*2+.38,.165,.54,lintel);
+        add(x,y+1.28,facade+.14*sign,radius*2+.39,ornate?.27:.14,.42,lintel);
+        for(const side of [-1,1])
+          add(x+side*(radius+.075),y,facade+.071*sign,.138,2.31,.23,lintel);
+      }
+    }
+    if(ornate)for(const side of [-1,1]){
+      const x=side*(b.width/2-.28);
+      add(x,5+count*1.75,facade+.19*sign,.5,count*3.5,.55,stone);
+      add(x,5.19+count*3.5,facade+.24*sign,.83,.28,.75,stone);
+    }
   }
   const floors = Math.min(b.floors, 9);
   for (let f = 1; f <= floors && [0, 2, 4, 6].includes(b.sectorId); f++) {
@@ -155,11 +184,11 @@ function streetDetails(b: PositionedBuilding): Module[] {
 export const cell=(x:number,z:number)=>Math.floor(x/144)+","+Math.floor(z/144);
 export function shops(){
   const sites:{x:number;z:number;angle:number;venue:number;seed:number}[]=[];
-  function shop(x:number,z:number,angle:number,venue:number,seed:number,_park:boolean){sites.push({x,z,angle,venue,seed})}
+  function shop(x:number,z:number,angle:number,venue:number,seed:number){sites.push({x,z,angle,venue,seed})}
    {
-    shop(18, -238, -Math.PI / 2, 1, 1, true);
-    shop(18, -269, -Math.PI / 2, 3, 2, true);
-    shop(-18, -294, Math.PI / 2, 2, 3, true);
+    shop(18, -238, -Math.PI / 2, 1, 1);
+    shop(18, -269, -Math.PI / 2, 3, 2);
+    shop(-18, -294, Math.PI / 2, 2, 3);
   }
   // Free-standing shops in the civic blocks, facing the primary boulevard.
   for(const id of [1,2,3,4,5,6]){
@@ -168,8 +197,8 @@ export function shops(){
     for(const side of [-1,1])for(const row of [-1,1]){
       const Z=h.z+row*36, X=h.x+side*18
       const v=palette+(side>0?1:0)+(row>0?2:0)
-      shop(X,Z,-side*Math.PI/2,v,v+1,true)
-      if(id===3||id===2)shop(X,h.z+row*80,-side*Math.PI/2,palette+(v+2)%4,v+2,true)
+      shop(X,Z,-side*Math.PI/2,v,v+1)
+      if(id===3||id===2)shop(X,h.z+row*80,-side*Math.PI/2,palette+(v+2)%4,v+2)
     }
   }
 
@@ -190,6 +219,7 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
     canopy: [],
     shade: [],
     pool: [],
+    glass: [],
   };
   const xyz: number[] = [],
     uv: number[] = [],
@@ -393,8 +423,8 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
             0.11,
             3.37,
             1.1,
-            "#ca8350",
-            "bulb",
+            night?"#e09c59":"#3c5b66",
+            night?"bulb":"stone",
           );
           put(9.68 * edge, 3.71, -3 + j * 1.25, 0.12, 0.1, 1.22, iron);
         }
@@ -422,10 +452,16 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
           }
         }
         for(let j=-2;j<=2;j++){
-          const u=j*3.55, warm=night&&(j+level)%3!==1
+          const u=j*3.55, warm=night&&Math.abs(j*3+level*5+seed)%7<4
           put(u,y,.06,2.35,3.28,.25,milk)
           put(u,y,.21,1.96,2.95,.12,iron)
-          put(u,y,.3,1.68,2.65,.08,warm?"#ffae59":"#295064",warm?"bulb":"stone")
+          put(u,y,.3,1.68,2.65,.08,warm?(j%2?"#ffab57":"#ffce82"):"#234157",warm?"bulb":"stone")
+          for(const edge of [-1,1]){
+            put(u+edge*.94,y,.42,.16,2.99,.47,milk)
+            put(u+edge*.69,y,.36,.23,2.59,.035,warm?"#d68047":"#446176")
+          }
+          put(u,y+1.31,.46,1.86,.12,.49,iron)
+          put(u,y-1.39,.45,2.12,.13,.62,milk)
           put(u,y+.56,.36,1.86,.11,.1,gold)
           put(u,y,.36,.09,2.82,.1,iron)
           put(u,y+1.67,.28,2.6,.18,.62,milk)
@@ -475,7 +511,15 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
       label(-9.78,5.13,-3,5.18,1.52,-Math.PI/2,1)
     }
     // Stone plinth, deep door surround and lit display bays.
-    put(0, 0.1, 2.94, 23, 0.21, 6.7, "#c6ac91");
+    put(0, 0.1, 2.94, 23, 0.21, 6.7, "#b9a38b");
+    if(kiosk){
+      // Continuous apron from building to parking lane.
+      put(0,.072,7,23,.23,1.89,"#a39182");
+      for(let j=-5;j<=5;j++){
+        put(2*j,.16,7.85,1.972,.2,.34,"#cab79c");
+        put(2*j,.192,6.96,.028,.009,1.46,"#746662");
+      }
+    }
     for (let i = -5; i <= 5; i++)
       put(i * 2, 0.211, 2.95, 0.032, 0.009, 6.6, "#938476");
     for(let j=0;j<5;j++) put(0,.214,j*1.28,22.9,.009,.038,"#897665")
@@ -484,6 +528,12 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
     put(0, 2.49, 0.16, 18.8, 4.8, 0.42, base);
     put(0, 1.99, 0.41, 2.66, 3.58, 0.09, "#172331");
     put(0, 1.98, 0.49, 0.095, 3.53, 0.08, gold);
+    for(const edge of [-1,1]){
+      put(edge*.66,2.44,.482,1.08,2.27,.033,"#32515c");
+      put(edge*.66,3.35,.525,1.17,.055,.061,gold);
+      put(edge*.19,1.86,.61,.075,.66,.085,gold,"pole");
+      put(edge*.66,1.08,.5,1.06,.23,.08,wood);
+    }
     for (let i = 0; i < 3; i++)
       put(
         0,
@@ -496,30 +546,41 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
       );
     for (const side of [-1, 1]) {
       put(1.67 * side, 2.1, 0.86, 0.36, 4, 1.51, milk);
-      put(5.27 * side, 2.1, 0.78, 6.7, 3.36, 0.8, "#203041");
-      put(
-        5.27 * side,
-        2.21,
-        1.21,
-        6.44,
-        2.84,
-        0.12,
-        night ? "#e58f53" : "#a36441",
-        "bulb",
-      );
-      for (let j = 0; j < 4; j++) {
-        const u = (2.86 + j * 1.59) * side;
-        put(u, 2.1, 1.36, 0.108, 3.35, 0.19, base);
-        put(
-          u + 0.44 * side,
-          1.44,
-          1.36,
-          0.59,
-          0.86,
-          0.18,
-          j % 2 ? accent : milk,
-        );
-        put(u + 0.52 * side, 3.31, 1.39, 0.63, 0.19, 0.23, milk, "bulb");
+      // Projecting display cabinets around a recessed entrance. The dark
+      // backing isolates merchandise from the permanent building shell.
+      const centre=5.27*side;
+      put(centre,2.1,.395,6.7,3.36,.045,iron);
+      put(centre,2.2,.436,6.44,2.87,.034,night?"#c28051":"#693e30","bulb");
+      put(centre,2.27,1.325,6.45,2.84,.024,"#92cfe1","glass");
+      for(const end of [-1,1]){
+        put(centre+end*3.24,2.14,.93,.16,3.3,1.03,base);
+        put(centre+end*2,3.41,.94,.09,.56,.09,iron,"pole");
+        put(centre+end*2,3.1,.94,.57,.26,.57,gold,"canopy");
+        put(centre+end*2,2.96,.94,.33,.13,.33,milk,"bulb");
+      }
+      for(let j=-1;j<=1;j++)put(centre+j*1.61,2.1,1.4,.092,3.3,.16,base);
+      const bakery=[1,2,8,11,12,15].includes(venue);
+      const stacks=[9,13,24,27].includes(venue);
+      for(let row=0;row<(stacks?3:2);row++){
+        const y=1.24+row*(stacks?.54:.74);
+        put(centre,y,.92,6.34,.085,.83,wood);
+        put(centre,y,.99,6.32,.046,.76,gold);
+        for(let i=0;i<(stacks?18:10);i++){
+          const u=centre+(i-(stacks?8.5:4.5))*(stacks?.337:.6);
+          const hue=[accent,milk,base,gold,"#a34f34","#577d64"][(i*5+row+seed)%6];
+          if(stacks){
+            const h=.32+.12*Math.sin(i*3+row);
+            put(u,y+.05+h/2,.9,.29,h,.43,hue);
+          }else if(bakery){
+            put(u,y+.105,1,.51,.12,.51,milk,"pole");
+            put(u,y+.26,1,.47,.24,.47,(row+i)%2?"#e99b4b":"#ffce91","ball");
+            if(i%2)put(u,y+.4,1,.14,.15,.14,"#dc4141","ball");
+          }else{
+            put(u,y+.24,.92,.3,.41,.3,hue,"pole");
+            put(u,y+.51,.92,.14,.15,.14,gold,"pole");
+            put(u,y+.24,.92,.31,.13,.31,milk,"pole");
+          }
+        }
       }
       put(5.27 * side, 1, 1.35, 6.7, 0.61, 0.28, base);
       put(5.27 * side, 2.85, 1.36, 6.7, 0.14, 0.18, iron);
@@ -527,9 +588,11 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
       put(9 * side, 4.46, 0.9, 1.05, 0.39, 1.84, gold);
       for (let j = 0; j < 9; j++) {
         const u = side * (2.12 + j * 0.8),
-          color = j % 2 && (seed % 3 || park) ? milk : base;
+          color = j % 2 && ![3,5,9,13,14,17,21,24].includes(venue) ? milk : base;
         put(u, 3.95, 2.27, 0.81, 0.16, 2.43, color, "stone", 0.31);
         put(u, 3.43, 3.4, 0.8, 0.4, 0.14, color);
+        if([1,2,8,11,12].includes(venue))put(u,3.25,3.4,.8,.29,.15,color,"ball");
+        else put(u,3.26,3.4,.8,.055,.18,accent);
       }
       planter(side * 8.3, 2.54);
     }
@@ -591,13 +654,17 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
           put(-3 * side, y - 0.19, 1.89, 6, 0.13, 0.12, iron);
           for (let m = -5; m <= 5; m++)
             put(-3 * side + m * 0.56, y - 0.83, 1.89, 0.067, 1.23, 0.08, iron);
+          for(let tread=0;tread<11;tread++){
+            const run=(tread-5)*.377*(j%2?1:-1);
+            put(-3*side+run,y-1.27+tread*.318,1.13,.413,.083,1.18,iron);
+          }
           put(
             -3 * side,
             y + 0.35,
             1.1,
             5.45,
             0.18,
-            1.21,
+            .095,
             iron,
             "stone",
             0,

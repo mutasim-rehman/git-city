@@ -1,6 +1,7 @@
 import {useLayoutEffect,useMemo,useRef,useEffect} from "react";
 import {useFrame} from "@react-three/fiber";
 import * as T from "three";
+import {masonry} from "./Surfaces";
 import {venues,type Block} from "./blocks";
 export function lettering() {
   const canvas = document.createElement("canvas");
@@ -26,7 +27,7 @@ export function lettering() {
   });
   const t = new T.CanvasTexture(canvas);
   t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 
@@ -59,7 +60,7 @@ function Parts({batch}:{batch:Block["batches"][number]}){
     <instancedMesh
       ref={mesh}
       args={[undefined, undefined, color.length/3]}
-      castShadow={false}
+      castShadow={kind==="stone"||kind==="canopy"}
       receiveShadow={kind==="stone"}
     >
       {flat ? (
@@ -84,10 +85,13 @@ function Parts({batch}:{batch:Block["batches"][number]}){
  #include <colorspace_fragment>
  }`}
         />
+      ) : kind === "glass" ? (
+        <meshStandardMaterial onBeforeCompile={fade} transparent depthWrite={false} opacity={.21}
+          roughness={.09} metalness={.65} envMapIntensity={1.85} />
       ) : kind === "bulb" ? (
-        <meshBasicMaterial onBeforeCompile={fade} toneMapped={false} />
+        <meshBasicMaterial onBeforeCompile={fade} color={new T.Color(1.78,1.49,1.23)} toneMapped={false} />
       ) : (
-        <meshStandardMaterial onBeforeCompile={fade} roughness={0.8} flatShading />
+        <meshStandardMaterial onBeforeCompile={(s,r)=>{fade(s,r);masonry(s)}} roughness={0.8} />
       )}
     </instancedMesh>
   );
@@ -110,5 +114,5 @@ export function HighStreet({block,atlas}:{block:Block;atlas:T.Texture}){
   },[block]);
   useEffect(()=>()=>signs.dispose(),[signs]);
   return <group ref={group}>{block.batches.map(batch=><Parts key={batch.kind} batch={batch}/>)}
-    <mesh geometry={signs}><meshBasicMaterial onBeforeCompile={fade} map={atlas} toneMapped={false}/></mesh></group>;
+    <mesh geometry={signs}><meshBasicMaterial onBeforeCompile={fade} color={new T.Color().setScalar(block.night?1.95:.88)} map={atlas} toneMapped={false}/></mesh></group>;
 }

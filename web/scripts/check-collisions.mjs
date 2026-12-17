@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {registerHooks} from "node:module";
 import {box,GroundIndex,contact,moveBody} from "../src/game/physics/Footprints.ts";
-import {profiles} from "../src/game/content/vehicleShapes.ts";
+import {profiles,parked} from "../src/game/content/vehicleShapes.ts";
 registerHooks({resolve(id,ctx,next){
   if(id.startsWith(".")&&!id.endsWith(".ts")&&!id.endsWith(".js"))return next(id+".ts",ctx);
   return next(id,ctx);
@@ -22,6 +22,11 @@ for(const {x,z,h} of shops().map(shell))clear.push(space.add(x,z,3,9.5,h,"buildi
 for(const [x,z,h] of trunks)clear.push(space.add(x,z,.5,.5,h*.7,"trunk"));
 for(const [x,z,w,d,h] of rails)clear.push(space.add(x,z,w,d,h,"rail"));
 const district=design(new Set());
+for(const {x,z,id} of parked){
+  const [w,d,,h]=profiles[id];
+  assert.ok(x-w>10);
+  clear.push(space.add(x,z,w,d,h,"npc","parked "+id));
+}
 for(const [x,,z,w,h,d] of district.structures)clear.push(space.add(x,z,w/2,d/2,h,w<1?"pole":"building"));
 for(const {x,z,id} of district.poles)clear.push(space.add(x,z,.315,.315,9,"pole",id));
 for(const [i,s] of stops.entries()){

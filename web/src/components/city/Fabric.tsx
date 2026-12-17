@@ -2,6 +2,7 @@
 import { useMemo } from "react";
 import * as T from "three";
 import type { PositionedBuilding } from "@/lib/types";
+import {daylight,grain} from "./Surfaces";
 import { parcels } from "@/lib/city/sound";
 
 type Point = [number, number];
@@ -288,6 +289,7 @@ class Fabric {
 
 function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
   return (shader) => {
+    Object.assign(shader.uniforms,{daylight,grain});
     shader.vertexShader =
       "attribute float era; varying vec3 bay; varying vec3 site;\n" +
       shader.vertexShader.replace(
@@ -296,13 +298,20 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  bay=vec3(uv,era);site=position;`,
       );
     shader.fragmentShader =
-      "varying vec3 bay; varying vec3 site;\n" +
+      "uniform float daylight;uniform sampler2D grain; varying vec3 bay; varying vec3 site;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
  float k=floor(bay.z+.5);
- float glow=0.;
+ float glow=0.,glazed=0.;
+ vec2 wall=vec2(site.x+site.z,site.y);
+ vec4 patina=texture2D(grain,wall*.096)-.5;
+ diffuseColor.rgb*=1.+patina.a*.27+patina.b*.104;
+ if(k<0.){
+   vec2 tile=abs(fract(site.xz*vec2(.61,1.2))-.5);
+   diffuseColor.rgb*=1.-.139*step(.46,max(tile.x,tile.y))*(1.-smoothstep(34.,132.,distance(cameraPosition,site)));
+ }
  if(k>=0.){
  bool sheet=k==3.,shop=bay.y<4.69;
  vec2 grid=vec2(bay.x,(bay.y-5.)/3.5);
@@ -317,7 +326,15 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  float refl=clamp(.4-V.y*.55+.08*sin(site.y*.07+site.z*.12),.04,1.);
  vec3 glass=mix(vec3(.012,.032,.058),vec3(.36,.56,.72),refl*refl)*(sheet?1.32:.69);
  glass+=vec3(.43,.24,.12)*pow(refl,5.)+shade*.03;
- float lit=step(shop?.36:.78,shade)*${power ? "1." : "0."};
+ float lit=step(shop?.36:.78,shade)*(1.-daylight)*${power ? "1." : ".26"};
+ // Parallax behind glass with a deep lintel, half-drawn blinds and a warm ceiling.
+ vec2 room=p-.13*vec2(V.x+V.z,V.y);
+ float blind=step(.935-.34*shade,room.y);
+ float reveal=smoothstep(.0,.069,min(min(span-edge,p.y-sill),lintel-p.y));
+ glass=mix(glass*vec3(.52,.76,.91),glass*vec3(1.08,1.2,1.33),reveal);
+ glass=mix(glass,vec3(.35,.32,.25)*(.61+.39*shade),blind*.51);
+ glass+=vec3(.15,.067,.027)*step(.89,room.y)*lit;
+
  float frame=sheet?step(.915,p.y):max(1.-step(.016,edge),1.-step(.018,abs(p.y-.58)));
  if(k==5.)frame=max(frame,1.-step(.05,fract(p.x*5.)));
  if(shop){
@@ -327,19 +344,36 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  }
  glass=mix(glass,vec3(1.,.58,.21),lit*.68)*(1.-frame*.77);
  glow=lit*pane*(1.-frame)*(1.-smoothstep(170.,680.,distance(cameraPosition,site))*.85);
- float brick=max(step(.93,fract(site.y*4.3)),step(.962,fract(bay.x*5.+.5*mod(floor(site.y*4.3),2.))));
+ vec2 course=wall*vec2(1.83,4.7);
+ course.x+=.5*mod(floor(course.y),2.);
+ vec2 mortar=abs(fract(course)-.5);
+ float brick=max(smoothstep(.445,.477,mortar.y),smoothstep(.468,.5,mortar.x));
+ float laid=1.-smoothstep(.08,.63,fwidth(course.y));
+ if(k==2.||k==5.||k==4.){
+   float tint=texture2D(grain,(floor(course)+.5)/256.).b;
+   diffuseColor.rgb*=1.+laid*((tint-.5)*.26+.22*brick);
+ }
  float ao=1.-.45*(1.-smoothstep(0.,.19,abs(p.y-.91)))*step(edge,.39);
  glass*=.62+.38*smoothstep(0.,.1,min(span-edge,lintel-p.y));
  diffuseColor.rgb*=mix(ao,1.,smoothstep(32.,100.,length(cameraPosition-site)));
- diffuseColor.rgb*=.88+.12*shade-(k==2.||k==5.?brick*.15:0.);
+ diffuseColor.rgb*=.88+.12*shade;
  diffuseColor.rgb*=1.-.27*step(span,edge)*step(edge,span+.04);
  if(k==0.||k==1.)diffuseColor.rgb*=.78+.36*step(.38,edge);
  if(k==2.||k==4.)diffuseColor.rgb+=.12*step(sill-.055,p.y)*step(p.y,sill)*step(edge,.37);
  float lod=smoothstep(.22,.85,max(fwidth(grid.x),fwidth(grid.y)));
+ glazed=mix(pane*(1.-frame),sheet?.8:.29,lod);
  diffuseColor.rgb=mix(diffuseColor.rgb,glass,mix(pane,sheet?.89:.38,lod));
  }
- diffuseColor.rgb*=.67+.33*smoothstep(0.,36.,site.y);
+ diffuseColor.rgb*=(.74+.26*smoothstep(0.,36.,site.y))*(.54+.46*smoothstep(.04,1.6,site.y));
  `,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "#include <roughnessmap_fragment>\n roughnessFactor=mix(.86,.16,glazed);",
+        )
+        .replace(
+          "#include <metalnessmap_fragment>",
+          "#include <metalnessmap_fragment>\n metalnessFactor=.39*glazed;",
         )
         .replace(
           "#include <emissivemap_fragment>",

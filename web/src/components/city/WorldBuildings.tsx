@@ -24,7 +24,7 @@ function ShopShells(){
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     mesh.computeBoundingSphere();
   },[]);
-  return <instancedMesh ref={ref} args={[undefined,undefined,stores.length]}>
+  return <instancedMesh castShadow receiveShadow ref={ref} args={[undefined,undefined,stores.length]}>
     <boxGeometry/><meshStandardMaterial/>
   </instancedMesh>
 }

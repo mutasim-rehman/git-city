@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import {DuskReflections} from "./city/Festival";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Html, useProgress } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -47,7 +48,8 @@ function Turntable({
   const { invalidate } = useThree();
   useFrame((_, dt) => {
     if (!ref.current) return;
-    ref.current.rotation.y += dt * speed;
+    if(process.env.NEXT_PUBLIC_RENDER_TEST==="1") ref.current.rotation.y=0.53;
+    else ref.current.rotation.y += dt * speed;
     invalidate();
   });
   return <group ref={ref}>{children}</group>;
@@ -247,11 +249,12 @@ function ShowroomScene({
 
   return (
     <>
+      <DuskReflections studio/>
       <color attach="background" args={["#02040b"]} />
       <fog attach="fog" args={["#02040b", 25, 110]} />
 
       <group ref={camRig}>
-        <ambientLight intensity={2.25} />
+        <ambientLight intensity={.36} />
         <rectAreaLight
           args={["#ec4899", 18, 12, 5]}
           position={[10, 8, 8]}
@@ -289,13 +292,13 @@ function ShowroomScene({
       >
         <directionalLight
           position={[5, 12, 9]}
-          intensity={2.9}
+          intensity={2.45}
           color="#ffe8cc"
           castShadow
         />
         <mesh position={[0, -0.15, 0]} receiveShadow>
           <cylinderGeometry args={[7, 7, 0.65, 80]} />
-          <meshStandardMaterial color="#374657" />
+          <meshStandardMaterial color="#303c49" envMapIntensity={.19} metalness={.37} roughness={.52} />
         </mesh>
         {[5.9, 6.75].map((r) => (
           <mesh key={r} rotation-x={-Math.PI / 2} position={[0, 0.19, 0]}>
@@ -305,7 +308,7 @@ function ShowroomScene({
         ))}
         <mesh position={[0, -0.58, 0]}>
           <cylinderGeometry args={[40, 40, 0.12, 64]} />
-          <meshStandardMaterial metalness={.33} roughness={.24} color="#253448" />
+          <meshStandardMaterial metalness={.31} roughness={.43} envMapIntensity={.115} color="#253448" />
         </mesh>
         <Pavilion/>
       </group>

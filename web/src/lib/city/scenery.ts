@@ -23,7 +23,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
   const tree = (x: number, z: number, i: number, k: number) => {
     const h = 6.5 + ((((k * 17) % 7) + 7) % 7);
     trunks.push([x,z,h]);
-    stone.push([x, h * 0.35, z, 1, h * 0.7, 1, "#704034"]);
+
     const col =
       i === 2 ? "#ec8273" : i === 6 ? "#c76833" : k % 3 ? "#2b7050" : "#659541";
     if(i===0||i===3)for(let n=0;n<5;n++){
@@ -158,6 +158,8 @@ export function scenery(layout: CityLayoutResult, mask: number) {
         const a = Math.sin(j * 38.1) * 132,
           b = Math.sin(j * 7.79) * 304;
         if (
+          // Clear foliage and trunk collisions from the three playable interiors.
+          [[69,-44],[-76,-56],[56,62]].some(([x,z])=>Math.abs(a-x)<20&&Math.abs(b-z)<17) ||
           (Math.abs(a) < 29 && b < -220) ||
           Math.abs(a) < 21 ||
           Math.abs(b) < 22 ||

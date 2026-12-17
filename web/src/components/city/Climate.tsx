@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from "react"
 import {useFrame} from "@react-three/fiber"
 import * as T from "three"
-export const wet={value:0}
+import {wet,seconds,daylight,sunVector} from "./Surfaces"
 export function useClimate(run:boolean){
  const [hour,set]=useState(17.35),[auto,play]=useState(true),[sky,change]=useState(0)
  useEffect(()=>{if(!auto||!run)return;const timer=setInterval(()=>set(h=>(h+.003)%24),500);return()=>clearInterval(timer)},[auto,run])
@@ -24,40 +24,25 @@ export function Air({a,street}:{a:Climate,street:boolean}){
  const fog=useMemo(()=>new T.Color(),[])
  useFrame(({scene,camera,clock},dt)=>{
  const m=rain.current!
+ seconds.value=clock.elapsedTime
+ daylight.value=a.day
+ sunVector.value.set(570*Math.sin((a.hour-12)*Math.PI/12),245+445*a.high,-280).normalize()
+ scene.environmentIntensity=.18+a.day*(a.sky?.51:.41)
  wet.value=T.MathUtils.damp(wet.value,a.sky===3?1:0,1.4,dt)
  m.visible=wet.value>.015
  m.material.opacity=wet.value*.33
- m.position.copy(camera.position);m.position.y-=26+clock.elapsedTime*28%26
+ m.position.copy(camera.position);m.position.y-=26
  if(m.visible){
  const pos=m.geometry.attributes.position
- for(let i=0;i<pos.count;i+=2){const y=(points[3*i+1]+52-clock.elapsedTime*28%52+clock.elapsedTime*28%26)%52;pos.setY(i,y);pos.setY(i+1,y-.84)}
+ for(let i=0;i<pos.count;i+=2){const y=(points[3*i+1]+52-clock.elapsedTime*28%52)%52;pos.setY(i,y);pos.setY(i+1,y-.84)}
  pos.needsUpdate=true
  }
  if(scene.fog instanceof T.Fog&&street){
  fog.set(a.sky?"#99acbc":"#f9be95").lerp(new T.Color("#a8cbde"),a.high*(a.sky?.17:1)).lerp(new T.Color("#222e53"),1-a.day)
  scene.fog.color.lerp(fog,Math.min(1,dt*3))
  scene.fog.near=T.MathUtils.damp(scene.fog.near,a.sky===2?14:55,3,dt)
- scene.fog.far=T.MathUtils.damp(scene.fog.far,[2200,1480,415,920][a.sky]+Math.max(0,camera.position.y)*2,2,dt)
+ scene.fog.far=T.MathUtils.damp(scene.fog.far,[1940,1420,440,810][a.sky]+Math.max(0,camera.position.y)*(a.sky?2:5.2),2,dt)
  }
  })
  return <lineSegments ref={rain} frustumCulled={false}><bufferGeometry><bufferAttribute attach="attributes-position" args={[points,3]}/></bufferGeometry><lineBasicMaterial transparent depthWrite={false} color="#cfedff"/></lineSegments>
-}
-export function asphalt(shader:T.WebGLProgramParametersWithUniforms){
- shader.uniforms.rain=wet
- shader.vertexShader="varying vec3 roadPos;varying float pavementMask;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
- roadPos=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
- pavementMask=step(.99,normal.y)*step(0.,roadPos.y)*step(roadPos.y,.085)*step(12.,max(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz)));`)
- shader.fragmentShader="uniform float rain;varying vec3 roadPos;varying float pavementMask;\n"+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
- if(pavementMask>.5 && diffuseColor.b>diffuseColor.r){
- vec2 p=roadPos.xz;
- float grit=fract(52.982*fract(dot(floor(p*13.),vec2(.06711,.00583))))-.5;
- float wave=sin(p.y*.57+sin(p.x*.87))*sin(p.x*1.3+p.y*.23);
- float puddle=smoothstep(-.58,.35,wave+.14*grit);
- diffuseColor.rgb*=1.+.22*grit+.068*wave-rain*(.27+.48*puddle);
- vec3 eye=normalize(cameraPosition-roadPos);
- float rim=pow(1.-abs(eye.y),3.);
- float lamps=pow(max(0.,cos(p.x*.64+wave*.14)),20.);
- diffuseColor.rgb+=rain*rim*puddle*(vec3(.08,.14,.21)+vec3(.46,.21,.08)*lamps);
- }`).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
- roughnessFactor=mix(roughnessFactor,.24,rain*pavementMask);`)
 }

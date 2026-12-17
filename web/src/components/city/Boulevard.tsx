@@ -1,10 +1,14 @@
 "use client";
+import {useFrame} from "@react-three/fiber";
+import {daylight,wet,groundFinish,grain,seconds} from "./Surfaces";
+import {parked,profiles} from "@/game/content/vehicleShapes";
+import {Motor} from "@/game/content/Coachwork";
 import {design} from "@/lib/city/design";
 import { useState, useMemo, useLayoutEffect, useRef, useEffect } from "react";
 import * as T from "three";
 
 type Box = [number, number, number, number, number, number, string, number?];
-function DistrictKit({ parts, lit = false }: { parts: Box[]; lit?: boolean }) {
+function DistrictKit({ parts, lit = false, flowers=false }: { parts: Box[]; lit?: boolean; flowers?:boolean }) {
   const ref = useRef<T.InstancedMesh>(null);
   useLayoutEffect(() => {
     const m = ref.current!,
@@ -26,16 +30,29 @@ function DistrictKit({ parts, lit = false }: { parts: Box[]; lit?: boolean }) {
     <instancedMesh
       ref={ref}
       args={[undefined, undefined, parts.length]}
+      castShadow={!lit}
       receiveShadow
     >
-      <boxGeometry />
-      {lit ? (
-        <meshBasicMaterial toneMapped={false} />
+      {flowers?<icosahedronGeometry args={[.5,0]}/>:<boxGeometry />}
+      {flowers?<meshStandardMaterial roughness={.84}/>:lit ? (
+        <meshBasicMaterial color={new T.Color(1.65,1.28,1.03)} toneMapped={false} />
       ) : (
-        <meshStandardMaterial roughness={0.79} />
+        <meshStandardMaterial roughness={0.79} onBeforeCompile={groundFinish} />
       )}
     </instancedMesh>
   );
+}
+function pond(s:T.WebGLProgramParametersWithUniforms){
+  Object.assign(s.uniforms,{grain,seconds,wet});
+  s.vertexShader="varying vec2 shore;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n shore=position.xz;");
+  s.fragmentShader="uniform sampler2D grain;uniform float seconds,wet;varying vec2 shore;\n"+s.fragmentShader
+    .replace("#include <color_fragment>",`#include <color_fragment>
+      vec2 p=shore*vec2(2.4,7.8);
+      vec2 wave=texture2D(grain,p+vec2(.0,.017*seconds)).rg-.5;
+      wave+=texture2D(grain,p*.51+vec2(.015*seconds,0.)).gr-.5;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.47,.34),smoothstep(.81,1.,length(shore)+wave.r*.018));`)
+    .replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+      normal=normalize(normal+mat3(viewMatrix)*vec3(wave.x,0.,wave.y)*(.12+.134*wet));`);
 }
 function Poster({
   i,
@@ -95,15 +112,68 @@ function Poster({
     </mesh>
   );
 }
+// A bounded pair of lights handles nearby vertical surfaces. Instanced,
+// additive falloff disks carry illumination down the rest of the avenue.
+function Lamps({lights}:{lights:Box[]}){
+  const pools=useRef<T.InstancedMesh>(null);
+  const nearby=useRef<T.Group>(null);
+  const sources=useMemo(()=>lights.filter(b=>b[1]===8.83),[lights]);
+  useLayoutEffect(()=>{
+    const o=new T.Object3D(), mesh=pools.current!;
+    sources.forEach(([x,,z],i)=>{
+      o.position.set(x,.185,z);o.rotation.x=-Math.PI/2;o.updateMatrix();
+      mesh.setMatrixAt(i,o.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+  },[sources]);
+  useFrame(({camera})=>{
+    const power=1-daylight.value;
+    pools.current!.visible=power>.012;
+    if(!nearby.current||!sources.length)return;
+    nearby.current.visible=power>.01;
+    if(power<=.01)return;
+    let a=Infinity,b=Infinity,i=0,j=0;
+    sources.forEach(([x,,z],k)=>{
+      const d=(camera.position.x-x)**2+(camera.position.z-z)**2;
+      if(d<a){b=a;j=i;a=d;i=k}else if(d<b){b=d;j=k}
+    });
+    nearby.current.children.forEach((child,k)=>{
+      const [x,y,z]=sources[k?j:i];
+      child.position.set(x,y-.25,z);
+      (child as T.PointLight).intensity=power*136*(1-T.MathUtils.smoothstep(k?b:a,144,740));
+    });
+  });
+  return <>
+    <group ref={nearby}>{[0,1].map(k=><pointLight key={k} color="#ffbc75" distance={19} intensity={0}/>)}</group>
+    <instancedMesh ref={pools} args={[undefined,undefined,sources.length]}>
+      <planeGeometry args={[20,24]}/>
+      <shaderMaterial transparent depthWrite={false} blending={T.AdditiveBlending}
+        uniforms={{daylight,wet}}
+        vertexShader={`varying vec2 v; void main(){
+          v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+        }`}
+        fragmentShader={`varying vec2 v; uniform float daylight,wet;void main(){
+          float f=max(0.,1.-dot(v,v));
+          float spread=f*f*f+.9*wet*exp(-27.*v.x*v.x)*f;
+          gl_FragColor=vec4(.138,.072,.029,spread*(1.-daylight));
+          #include <colorspace_fragment>
+        }`}/>
+    </instancedMesh>
+  </>;
+}
 export function Boulevard({space}:{space:import("@/game/airspace").Space}) {
   const [fallen,setFallen]=useState(()=>new Set<string>());
-  const { stone, light, poles, structures } = useMemo(() => design(fallen), [fallen]);
+  const { stone, light, poles, structures,petals } = useMemo(() => design(fallen), [fallen]);
   useLayoutEffect(()=>{
     const clear=poles.map(({id,x,z})=>{
       const remove=space.add(x,z,.315,.315,9,"pole",id);
       space.poles.set(id,{x,z,fall:()=>setFallen(old=>new Set(old).add(id))});
       return ()=>{remove();space.poles.delete(id)};
     });
+    for(const {x,z,id} of parked){
+      const [w,d,,h]=profiles[id];
+      clear.push(space.add(x,z,w,d,h,"npc","parked "+id));
+    }
     for(const [x,,z,w,h,d] of structures)clear.push(space.add(x,z,w/2,d/2,h,w<1?"pole":"building"));
     for(let j=0;j<6;j++){
       clear.push(space.add(-13,-185-18*j,2,6,1.1,"planter"),space.add(-10.06,-185-18*j,.565,2.5,1.09,"bench"));
@@ -113,13 +183,19 @@ export function Boulevard({space}:{space:import("@/game/airspace").Space}) {
   return (
     <>
       <DistrictKit parts={stone} />
+      <DistrictKit parts={petals} flowers/>
       <DistrictKit parts={light} lit />
+      <Lamps lights={light}/>
+      {parked.map(({x,z,id})=><group key={id} position={[x,.11,z]} rotation-y={Math.PI}>
+        <Motor id={id}/>
+      </group>)}
       <mesh position={[-76, 0.5, -180]} scale={[51, 1, 95]}>
         <cylinderGeometry args={[1, 1, 0.13, 48]} />
         <meshStandardMaterial
-          color="#3b8591"
-          roughness={0.18}
-          metalness={0.45}
+          color="#28787b"
+          roughness={.225}
+          metalness={.31}
+          onBeforeCompile={pond}
         />
       </mesh>
       {[-1, 1].flatMap((s, i) => [

@@ -12,7 +12,7 @@ import {wearAfterImpact} from "@/game/physics/Impact";
 import {inputCode} from "@/game/input/bindings";
 import {ground} from "@/game/airspace";
 
-import {wet} from "./Climate";
+import {wet} from "./Surfaces";
 import {pavement, surface, urban} from "@/lib/city/relief";
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -314,6 +314,7 @@ export function StreetView({
     return ()=>{rear.current=false;window.removeEventListener("keydown",down);window.removeEventListener("keyup",up)};
   },[inspecting,headlights,game]);
   const lamps=useRef<THREE.Group>(null);
+  const beamTarget=React.useMemo(()=>new THREE.Object3D(),[]);
   const warped=useRef<typeof warp>(null);
 
 
@@ -487,7 +488,8 @@ export function StreetView({
   return (
     <group>
       {!airborne&&(lights??headlights)&&damage<80&&<group ref={lamps}>
-        <pointLight color="#ffdfa5" distance={31} intensity={128} position={[0,1.65,-12]} />
+        <primitive object={beamTarget} position={[0,-1.4,-25]}/>
+        <spotLight color="#ffe0ae" target={beamTarget} distance={59} angle={.44} penumbra={.76} intensity={1750} position={[0,.1,-5]} />
         <pointLight color="#ff3937" distance={9} intensity={27} position={[0,1,5]} />
       </group>}
       <group visible={!airborne} ref={carRef}><Motor id={carVariant} damage={damage} brake={braking}/>{damage>0&&!inspecting&&!airborne&&!walking&&<Html position={[0,4,0]} center style={{whiteSpace:'nowrap',pointerEvents:'none',color:'#ffd475',background:'#132332',padding:5}}>Damage {damage}% · Stop + Y repair</Html>}</group>

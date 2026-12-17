@@ -1,6 +1,7 @@
 "use client";
-import {wet} from "./Climate"
-import {ridgeSites} from "@/game/airspace";
+import {wet,groundFinish,grain,sunVector,daylight,terrainFinish} from "./Surfaces"
+import {Planting,type Plant} from "./Planting"
+import {ground as surfaceHeight,ridgeSites} from "@/game/airspace";
 import { useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -15,15 +16,13 @@ import {
   urban,
 } from "@/lib/city/relief";
 const { abs, sin, cos, min, max, hypot } = Math;
-type Plant = [number, number, number, number, number, number, string, number?];
-type Grove = Record<"pine" | "crown" | "stone" | "wood" | "roof", Plant[]>;
+type Grove = Record<"trunk" | "grass" | "pine" | "crown" | "stone" | "wood" | "roof", Plant[]>;
 function grove(): Grove {
-  return { pine: [], crown: [], stone: [], wood: [], roof: [] };
+  return { trunk:[],grass:[],pine: [], crown: [], stone: [], wood: [], roof: [] };
 }
 function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
   const ref = useRef<T.InstancedMesh>(null);
-  const wind=useMemo(()=>({value:0}),[]);
-  useFrame(({clock})=>{Object.assign(wind,{value:clock.elapsedTime})});
+
   useLayoutEffect(() => {
     const m = ref.current!,
       o = new T.Object3D(),
@@ -49,22 +48,12 @@ function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
     >
       {kind === "wood" ? (
         <boxGeometry />
-      ) : kind === "pine" || kind === "roof" ? (
-        <coneGeometry args={[0.5, 1, kind === "roof" ? 4 : 7,kind==="roof"?1:2]} onUpdate={g=>{
- if(kind==="roof"||g.userData.cut)return;g.userData.cut=true;
- const p=g.attributes.position;
- for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(x,z),y=p.getY(i),scale=.92+.16*Math.sin(a*4+3*y);
- p.setXYZ(i,x*scale+.07*y,y+Math.sin(a*3+y)*.11*Math.hypot(x,z)*2,z*scale)}
- p.needsUpdate=true;g.computeVertexNormals()
- }}/>
-      ) : (
-        <icosahedronGeometry args={[0.5, 0]} />
+      ) : kind==="roof"?(
+        <coneGeometry args={[.5,1,4]}/>
+      ):(
+        <dodecahedronGeometry args={[.5,0]}/>
       )}
-      <meshStandardMaterial flatShading roughness={0.94} customProgramCacheKey={()=>kind==="pine"||kind==="crown"?"wind":"fixed"} onBeforeCompile={shader=>{
-       if(kind!=="pine"&&kind!=="crown")return;
-       shader.uniforms.breeze=wind;
-       shader.vertexShader="uniform float breeze;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n transformed.x+=.018*pow(position.y+.5,2.)*sin(breeze*1.44+instanceMatrix[3].x*.12+instanceMatrix[3].z*.06);")
-      }}/>
+      <meshStandardMaterial roughness={.88} flatShading={kind!=="stone"}/>
     </instancedMesh>
   );
 }
@@ -72,7 +61,8 @@ function Forest({ g }: { g: Grove }) {
   return (
     <>
       {(Object.keys(g) as (keyof Grove)[]).map((k) =>
-        g[k].length ? <Nursery key={k} items={g[k]} kind={k} /> : null,
+        !g[k].length?null:k==="pine"||k==="crown"||k==="trunk"||k==="grass"?
+          <Planting key={k} rows={g[k]} kind={k}/>:<Nursery key={k} items={g[k]} kind={k}/>,
       )}
     </>
   );
@@ -163,7 +153,9 @@ function patch(X: number, Z: number) {
         jz = (hash(x, z + 17) - 0.5) * dz * 0.88;
       x += jx;
       z += jz;
-      y -= sx * jx + sz * jz;
+      // Use the same two triangles as vehicle ground contact. Linear
+      // extrapolation left tufts and rocks suspended on steep slopes.
+      y = surfaceHeight(x,z);
       if (y < surface(x, z) + 0.4 || ridgeSites.some(([a,b])=>Math.hypot(a-x,b-z)<24)) continue;
       const road = nearestPass(x, z);
       if (
@@ -227,10 +219,15 @@ function patch(X: number, Z: number) {
           (u < 12 ? 0.12 : 0)
       ) {
         if (near) {
+          for(let j=0;j<5;j++){
+            const a=j*2.4+r*13;
+            const gx=x+j*.48*cos(a),gz=z+j*.45*sin(a);
+            g.grass.push([gx,surfaceHeight(gx,gz)-.18,gz,1.8,1.12+s,1.67,j%2?"#b9b65e":"#6e9641"]);
+          }
           for (let b = 0; b < 5; b++)
             g.crown.push([
               x + b * 0.35,
-              y + 0.39,
+              surfaceHeight(x+b*.35,z+.7*sin(b))+.26,
               z + 0.7 * sin(b),
               0.64,
               0.9 + s,
@@ -242,14 +239,14 @@ function patch(X: number, Z: number) {
       }
       const H = 8 + s * 17 + (near ? 0 : 6),
         pine = y > 80 || s < 0.52;
-      g.wood.push([x, y + H * 0.19 - 1, z, 1.3, H * 0.47 + 3, 1.3, "#563e36"]);
+      g.trunk.push([x,y+H*.218-1,z,1.38,H*.54+3,1.38,"#563e36"]);
       if (pine) {
         g.pine.push([
           x,
           y + H * 0.46,
           z,
           H * 0.51,
-          H * 0.66,
+          H * .69,
           H * 0.5,
           s > 0.62 ? "#17473d" : "#225843",
           s * 6,
@@ -282,7 +279,7 @@ function patch(X: number, Z: number) {
             x,
             y + H * 0.54,
             z,
-            H * 0.66,
+            H * .69,
             H * 0.73,
             H * 0.69,
             s > 0.91 ? "#db873d" : "#488346",
@@ -316,7 +313,7 @@ function patch(X: number, Z: number) {
 }
 const vertex = `attribute float depthM;varying float d;varying vec3 world;uniform float t;
 void main(){world=position;d=depthM;world.y+=smoothstep(.0,5.,d)*(.21*sin(position.x*.08+t)+.12*sin(position.z*.17-t*1.6));gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`;
-const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights;
+const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights,grain; uniform vec3 sunVector; uniform float wet;uniform vec3 veil;uniform vec2 visibility;
 void main(){
  vec3 V=normalize(cameraPosition-world);float dist=distance(cameraPosition,world);
  vec2 q=world.xz;
@@ -325,28 +322,34 @@ void main(){
  float depth=d+wave*.57;
  vec3 base=mix(vec3(.39,.83,.62),vec3(.025,.42,.46),smoothstep(0.,9.,depth));
  base=mix(base,world.y>0.?vec3(.016,.22,.33):vec3(.009,.115,.255),smoothstep(8.,58.,depth));
- float fresnel=pow(1.-abs(V.y),3.);
- vec3 reflected=mix(vec3(.25,.55,.85),vec3(1.,.56,.29),fresnel);
  // March the reflected ray against a coarse elevation and rooftop atlas.
- vec3 ray=reflect(-V,normalize(vec3(.036*wave,1.,.017*chop)));
+ vec2 ripple=texture2D(grain,q*.037+vec2(t*.008,.0)).rg-.5;
+ ripple+=texture2D(grain,q*.021+vec2(.0,t*.005)).gr-.5;
+ vec3 N=normalize(vec3(.036*wave,1.,.017*chop)+vec3(ripple.x,0.,ripple.y)*(.037+.095*wet));
+ float fresnel=pow(1.-clamp(dot(V,N),0.,1.),4.);
+ vec3 ray=reflect(-V,N);
+ vec3 reflected=mix(vec3(.43,.64,.81),vec3(.095,.28,.5),smoothstep(0.,.62,ray.y));
+ reflected=mix(reflected,vec3(.39,.46,.52),wet*.76);
  for(int i=1;i<=12;i++){
  float f=float(i);vec3 p=world+ray*(12.+f*f*9.);
  float h=texture2D(heights,p.xz/8192.+.5).r*1024.-128.;
  if(h>p.y+2.){reflected=mix(vec3(.028,.108,.125),vec3(.29,.34,.44),smoothstep(50.,440.,h));break;}
  }
  vec3 col=mix(base,reflected,.14+fresnel*.69)+wave*.017;
- float glint=pow(max(0.,dot(ray,normalize(vec3(-.27,.135,-1.)))),160.);
+ float glint=pow(max(0.,dot(ray,sunVector)),160.);
  col+=vec3(1.,.61,.24)*glint*(.42+smoothstep(.27,.8,wave));
- float edge=1.-smoothstep(.1,1.34,depth);
+ float edge=1.-smoothstep(.06,1.24,depth+1.3*ripple.x);
+ col+=vec3(.73,.91,1.)*wet*.16*abs(ripple.x);
  float lace=1.-smoothstep(.08,.39,abs(depth-2.1+.55*sin(q.y*.3+t)));
  col=mix(col,vec3(.9,1.,.94),clamp(edge+.69*lace,0.,1.));
  col=mix(col,col*vec3(.1,.17,.32)+vec3(.09,.17,.31)*glint,dark);
- col=mix(col,mix(vec3(1.,.56,.34),vec3(.014,.024,.064),dark),smoothstep(4250.,10000.,dist));
- gl_FragColor=vec4(col,mix(.52,1.,smoothstep(.0,6.,d))+.45*edge);
+ col=mix(col,veil,smoothstep(visibility.x,visibility.y,1./gl_FragCoord.w));
+ gl_FragColor=vec4(col,min(1.,mix(.52,1.,smoothstep(.0,6.,d))+.45*edge));
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
 function highway() {
-  const p: number[] = [],
+  const p: number[] = [], uv:number[]=[],
     rgb: number[] = [],
     idx: number[] = [],
     g = grove();
@@ -366,7 +369,7 @@ function highway() {
       c = new T.Color(color);
     for (const j of [i, i + 1])
       for (const u of [l, r]) {
-        p.push(...point(j, u, h));
+        p.push(...point(j, u, h));uv.push(u,j);
         rgb.push(c.r, c.g, c.b);
       }
     idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
@@ -473,6 +476,7 @@ function highway() {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(p, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+  geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   // Basalt shelves around the twin falls and a fire lookout on the summit.
@@ -634,7 +638,9 @@ export function Calder({
     () =>
       new T.ShaderMaterial({
         uniforms: {
-          heights: { value: atlas(plots) },
+          heights: { value: atlas(plots) },grain,wet,sunVector,
+          veil: { value: new T.Color() },
+          visibility: { value: new T.Vector2(4250,10000) },
           t: { value: 0 },
           dark: { value: 0 },
         },
@@ -652,16 +658,20 @@ export function Calder({
     },
     [water],
   );
-  useFrame(({ clock }) => {
+  useFrame(({ clock, scene }) => {
+    if (scene.fog instanceof T.Fog) {
+      water.uniforms.veil.value.copy(scene.fog.color);
+      water.uniforms.visibility.value.set(scene.fog.near, scene.fog.far);
+    }
     Object.assign(water.uniforms.t,{value:clock.elapsedTime});
-    Object.assign(water.uniforms.dark,{value:night?1:wet.value*.46});
+    Object.assign(water.uniforms.dark,{value:1-daylight.value*(1-wet.value*.46)});
   });
   return (
     <>
       {tiles.map(({ soil, sea, g }, i) => (
         <group key={i}>
           <mesh geometry={soil} receiveShadow>
-            <meshStandardMaterial vertexColors roughness={1} flatShading />
+            <meshStandardMaterial vertexColors roughness={1} onBeforeCompile={terrainFinish} />
           </mesh>
           {sea && <mesh geometry={sea} material={water} />}
           <Forest g={g} />
@@ -669,7 +679,7 @@ export function Calder({
       ))}
       <Falls night={night} />
       <mesh geometry={route.geo} receiveShadow>
-        <meshStandardMaterial side={T.DoubleSide} vertexColors />
+        <meshStandardMaterial side={T.DoubleSide} vertexColors onBeforeCompile={groundFinish} />
       </mesh>
       <Forest g={route.g} />
     </>

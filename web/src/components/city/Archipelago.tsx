@@ -1,6 +1,7 @@
 "use client";
 import {scenery} from "@/lib/city/scenery";
-import {asphalt} from "./Climate"
+import {groundFinish} from "./Surfaces"
+import {Planting,type Plant} from "./Planting";
 import { Calder } from "./Calder";
 import { pavement } from "@/lib/city/relief";
 import { Boulevard } from "./Boulevard";
@@ -30,7 +31,7 @@ function Batch({
   light = false,
 }: {
   items: Part[];
-  shape?: "box" | "leaf" | "roof";
+  shape?: "box" | "roof";
   light?: boolean;
 }) {
   const ref = useRef<T.InstancedMesh>(null);
@@ -55,20 +56,18 @@ function Batch({
     <instancedMesh
       ref={ref}
       args={[undefined, undefined, Math.max(1, items.length)]}
-      castShadow={shape === "leaf"}
+      castShadow={shape === "roof"}
       receiveShadow
     >
       {shape === "box" ? (
         <boxGeometry />
-      ) : shape === "leaf" ? (
-        <icosahedronGeometry args={[0.5, 0]} />
       ) : (
         <cylinderGeometry args={[0.15, 0.5, 1, 8]} />
       )}
       {light ? (
         <meshBasicMaterial toneMapped={false} />
       ) : (
-        <meshStandardMaterial flatShading roughness={0.86} onBeforeCompile={shape==="box"?asphalt:undefined} />
+        <meshStandardMaterial flatShading roughness={0.86} onBeforeCompile={shape==="box"?groundFinish:undefined} />
       )}
     </instancedMesh>
   );
@@ -95,6 +94,19 @@ export function Archipelago({
     for(const [x,z,w,d,h] of g.rails)clean.push(space.add(x,z,w,d,h,"rail"));
     return ()=>clean.forEach(dispose=>dispose());
   },[space,g]);
+  const trees=useMemo(()=>{
+    const crowns:Plant[]=g.leaf.map(([x,y,z,w,h,d,col])=>[x,y,z,w,h,d,col]);
+    const stems:Plant[]=g.trunks.map(([x,z,h])=>[x,h*.35,z,1,h*.7,1,"#714536"]);
+    const grass:Plant[]=[];
+    g.trunks.forEach(([x,z],i)=>{
+      if(Math.abs(x)>130||Math.abs(z)>302||Math.abs(x)<25)return;
+      for(let j=0;j<6;j++){
+        const a=i*2.7+j*2.4,r=1+j*.55;
+        grass.push([x+r*Math.cos(a),.052,z+r*Math.sin(a),1.8,.54+.27*Math.sin(a),1.7,j%2?"#89a64b":"#688646"]);
+      }
+    });
+    return {crowns,stems,grass};
+  },[g]);
   const rings = useRef<T.Group>(null);
   useFrame(({ clock }) => {
     rings.current?.children.forEach((m, i) => {
@@ -109,7 +121,9 @@ export function Archipelago({
       <Boulevard space={space}/>
       <Stations stages={stages} mask={mask} />
       <Batch items={g.stone} />
-      <Batch items={g.leaf} shape="leaf" />
+      <Planting rows={trees.crowns} kind="crown"/>
+      <Planting rows={trees.stems} kind="trunk"/>
+      <Planting rows={trees.grass} kind="grass"/>
       <Batch items={g.roofs} shape="roof" />
       <Batch items={g.lamps} light />
       <group ref={rings}>

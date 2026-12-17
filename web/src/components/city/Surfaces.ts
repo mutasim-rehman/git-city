@@ -1,0 +1,200 @@
+import * as T from "three";
+
+// Linear data, common to the road, masonry, terrain, water and wind shaders.
+// RG = independent slopes, B = aggregate, A = periodic multi-scale wear.
+function surfaceAtlas() {
+  const n = 256,
+    pixels = new Uint8Array(n * n * 4);
+  let state = 271828;
+  const random = () =>
+    (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const field = Float32Array.from({ length: n * n }, random);
+  function noise(x: number, y: number, period: number) {
+    const u = Math.floor(x),
+      v = Math.floor(y);
+    const at = (i: number, j: number) => field[(i % period) + n * (j % period)];
+    const a = T.MathUtils.smoothstep(x - u, 0, 1),
+      b = T.MathUtils.smoothstep(y - v, 0, 1);
+    return T.MathUtils.lerp(
+      T.MathUtils.lerp(at(u, v), at(u + 1, v), a),
+      T.MathUtils.lerp(at(u, v + 1), at(u + 1, v + 1), a),
+      b,
+    );
+  }
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = x + y * n;
+      const f = (s: number) => noise(x / s, y / s, n / s);
+      pixels.set(
+        [
+          255 * random(),
+          255 * random(),
+          255 * field[i],
+          255 * (0.5 * f(32) + 0.27 * f(16) + 0.15 * f(8) + 0.08 * f(4)),
+        ],
+        i * 4,
+      );
+    }
+  const map = new T.DataTexture(pixels, n, n);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.magFilter = T.LinearFilter;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return map;
+}
+export const grain = { value: surfaceAtlas() };
+export const wet = { value: 0 },
+  seconds = { value: 0 },
+  daylight = { value: 1 };
+export const sunVector = { value: new T.Vector3(1, 1, -1).normalize() };
+
+type Shader = T.WebGLProgramParametersWithUniforms;
+export function groundFinish(shader: Shader) {
+  Object.assign(shader.uniforms, { grain, wet, seconds });
+  shader.vertexShader =
+    `varying vec3 site; varying vec3 stripInfo;
+` +
+    shader.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+ #ifdef USE_INSTANCING
+   site=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+   vec2 dims=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
+   float side=dims.x<dims.y?position.x:position.z;
+   float width=min(dims.x,dims.y);
+   stripInfo=vec3(side*width,width,step(.99,normal.y)*step(14.,width)*step(site.y,.08)*step(.01,site.y));
+ #else
+   site=position;
+   stripInfo=vec3(uv.x,20.,1.);
+ #endif`,
+    );
+  shader.fragmentShader =
+    `uniform sampler2D grain;
+ uniform float wet,seconds;
+ varying vec3 site; varying vec3 stripInfo;
+` +
+    shader.fragmentShader
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+ vec2 p=site.xz;
+ vec4 fleck=texture2D(grain,p*.24)-.5;
+ vec4 patchy=texture2D(grain,p*.027)-.5;
+ float wear=texture2D(grain,p*.008).a-.5;
+ float coat=0.;
+ vec2 slope=vec2(0.);
+ if(stripInfo.z>.5 && diffuseColor.b>diffuseColor.r){
+   float lane=abs(stripInfo.x);
+   float gutter=stripInfo.y*.5-lane;
+   float track=abs(abs(lane-stripInfo.y*.25+.13*sin(.071*(p.x+p.y)))-1.38);
+   float tire=1.-smoothstep(.12,.68,track);
+   float edge=1.-smoothstep(.08,1.02,gutter+patchy.a*.34);
+   float repairs=smoothstep(.09,.13,wear+.29*patchy.a);
+   float puddle=smoothstep(.015,.14,patchy.a+.55*wear+.13*fleck.a+.105*edge-.045*tire);
+   coat=wet*(.21+.78*puddle);
+   diffuseColor.rgb=mix(vec3(.067,.077,.094),vec3(.138,.13,.117),edge);
+   diffuseColor.rgb*=1.+fleck.b*.52+fleck.a*.25+patchy.a*.48+wear*.28
+                      -tire*(.135+.14*patchy.a)-repairs*.106-.29*edge;
+   diffuseColor.rgb*=1.-.36*wet-.29*coat;
+   slope=(fleck.rg*.155+.032*patchy.rg)*(1.-.92*coat);
+   if(wet>.02){
+     vec2 cell=fract(p*1.42)-.5;
+     float phase=fract(seconds*1.9+texture2D(grain,(floor(p*1.42)+.5)/256.).b);
+     float ring=length(cell)-.43*phase;
+     slope+=coat*cell*.36*(1.-phase)*exp(-850.*ring*ring);
+   }
+ }else if(site.y<.32){
+   bool turf=diffuseColor.g>diffuseColor.r*1.18;
+   diffuseColor.rgb*=1.+.26*fleck.b+.34*fleck.a+.34*patchy.a;
+   if(turf)diffuseColor.rgb*=vec3(.75,.96,1.08)+vec3(.62,.36,.18)*wear;
+   else if(diffuseColor.r<.7) {
+     vec2 joint=abs(fract(p*.5+.5)-.5);
+     float line=min(joint.x,joint.y);
+     float seam=(1.-smoothstep(.003,.011,line))*(1.-smoothstep(.01,.062,fwidth(line)));
+     diffuseColor.rgb*=1.-.23*seam-.18*wet;
+   }
+   else diffuseColor.rgb*=.86-.21*wet+.16*fleck.b;
+   slope=vec2(.07)*fleck.rg;
+ }`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+ roughnessFactor=mix(roughnessFactor,.095,coat);`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+ normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));`,
+      );
+}
+
+export function masonry(shader: Shader) {
+  shader.uniforms.grain = grain;
+  shader.vertexShader =
+    "varying vec3 courses;\n" +
+    shader.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+    courses=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;`,
+    );
+  shader.fragmentShader =
+    "uniform sampler2D grain; varying vec3 courses;\n" +
+    shader.fragmentShader
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+    vec2 st=vec2(courses.x+courses.z,courses.y+.34*courses.x);
+    vec4 finish=texture2D(grain,st*.18)-.5;
+    diffuseColor.rgb*=1.+.115*finish.b+.19*finish.a;
+    // Variegated oak for café furniture and display rails.
+    if(distance(diffuseColor.rgb,vec3(.287,.082,.040))<.009){
+      float fibre=texture2D(grain,st*vec2(.09,2.5)).a;
+      diffuseColor.rgb*=.75+.46*fibre;
+    }
+    diffuseColor.rgb*=.72+.28*smoothstep(.12,1.26,courses.y);
+    float trim=step(diffuseColor.g*1.1,diffuseColor.b)*step(diffuseColor.r,.085);`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+    roughnessFactor=mix(.81,.34,trim);`,
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+    metalnessFactor=trim*.36;`,
+      );
+}
+
+export function terrainFinish(shader: Shader) {
+  Object.assign(shader.uniforms, { grain, wet });
+  shader.vertexShader =
+    "varying vec3 groundPoint;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\n groundPoint=position;",
+    );
+  shader.fragmentShader =
+    "uniform sampler2D grain;uniform float wet; varying vec3 groundPoint;\n" +
+    shader.fragmentShader
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+    vec2 st=groundPoint.xz+groundPoint.y*vec2(.26,.53);
+    vec4 fine=texture2D(grain,st*.19)-.5;
+    float clumps=texture2D(grain,st*.024).a-.5;
+    float field=texture2D(grain,st*.0049).a-.5;
+    float grass=smoothstep(.015,.088,diffuseColor.g-diffuseColor.r);
+    float earth=grass*smoothstep(.085,.34,clumps+.46*field);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.182,.093),earth*.74);
+    diffuseColor.rgb*=1.+.48*field+.41*clumps+.35*fine.a+.23*fine.b-.24*wet;`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+    normal=normalize(normal+mat3(viewMatrix)*vec3(fine.x,0.,fine.y)*.115);`,
+      );
+}

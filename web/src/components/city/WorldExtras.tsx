@@ -109,7 +109,9 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
  const y=kind===2?-10:kind===1?2.3:14;
  const labels=["Project communities","Developer floors","Repository windows"];
  const descriptions=["Shared addresses require direct project evidence between occupants. Similarity is an inference, not proof of collaboration.","Each resident receives one to three floors. Search a username in the navigation panel to reach their address.","Select a lit pane on a developer floor to reveal a project studio, its public metadata and the repository link."];
- const slab=(key:string,p:[number,number,number],size:[number,number,number],color:string)=><mesh key={key} position={p}><boxGeometry args={size}/><meshStandardMaterial color={color}/></mesh>;
+ const slab=(key:string,p:[number,number,number],size:[number,number,number],color:string)=><mesh key={key} position={p} receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color}
+   roughness={key==="rug"?.98:key==="frame"?.3:.66} metalness={key==="frame"?.65:.04}
+   emissive={key==="light"||key.startsWith("text")?color:"#000000"} emissiveIntensity={1.7}/></mesh>;
  return <group position={[local[0],y,local[1]]}>
   {slab("floor",[0,-.2,kind===0?15:0],[24,.4,kind===0?12:18],"#85796c")}
   {kind!==0&&<>
@@ -117,7 +119,14 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
    {slab("entry-wall",[0,2,8],[24,4,.4],"#4b555b")}
    {slab("back",[0,2,-8],[24,4,.4],"#354550")}
    {[-1,1].map(side=>slab("wall"+side,[side*11.5,2,0],[.4,4,16],"#62676a"))}
-   <pointLight position={[0,3,0]} intensity={80} distance={28} color="#ffe4ba"/>
+   <pointLight position={[0,3.4,2]} intensity={24} distance={17} color="#ffddb5"/>
+   <pointLight position={[0,3.34,-5.8]} intensity={21} distance={12} color="#ffbc80"/>
+   {[-1,1].map(s=><group key={s}>
+     {slab("wainscot",[0,.48,7.67*s],[22.6,.88,.22],"#63392d")}
+     {slab("rail",[0,.98,7.58*s],[22.6,.08,.19],"#c69957")}
+     {slab("cornice",[0,3.62,7.6*s],[22.6,.28,.34],"#916144")}
+   </group>)}
+   {Array.from({length:11},(_,i)=>slab("batten"+i,[(i-5)*2,3.8,0],[.14,.26,15.4],"#754732"))}
    {kind===1&&<>
     {slab("rug",[0,.24,0],[17,.045,11],"#285854")}
     {[-1,1].map(side=><group key={side}>
@@ -127,6 +136,8 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
      {slab("seat",[side*7,.9,1],[1.82,.24,5.1],"#edb266")}
     </group>)}
     {[-1,0,1].map(i=><group key={i} position={[i*6,0,-4.6]}>
+     {slab("foot",[0,.345,0],[2.36,.19,1.47],"#281c21")}
+     {slab("ledge",[0,1.18,0],[2.34,.11,1.42],"#edd6a6")}
      {slab("plinth",[0,.7,0],[2.2,1,1.32],"#bf8558")}
      {slab("case",[0,1.71,0],[1.47,1.12,1],"#dbc79f")}
      {slab("screen",[0,1.73,.51],[1.17,.77,.04],"#143237")}
@@ -136,6 +147,8 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
    </>}
    {labels.map((label,i)=><group key={label} position={[(i-1)*6,1.9,-7.7]}>
     {slab("frame",[0,0,0],[4.7,2.7,.18],"#b08c55")}
+    {slab("panel",[0,0,.105],[4.48,2.5,.062],"#183331")}
+    {slab("light",[0,1.46,.23],[2.7,.059,.18],"#ffd48d")}
     <Html center position={[0,0,.2]} zIndexRange={[18,4]}><button onClick={()=>setExhibit(i)} className="w-32 rounded bg-slate-950 p-3 text-sm text-amber-100">{label}</button></Html>
    </group>)}
    {kind===2&&[-1,1].map(side=>slab("archive"+side,[side*9,1,1],[2,2,8],"#785e48"))}
