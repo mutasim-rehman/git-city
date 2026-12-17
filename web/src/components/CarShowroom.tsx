@@ -385,14 +385,14 @@ function StatBar({ label, value }: { label: string; value: number }) {
 export function CarShowroom({
   initialCar = DEFAULT_CAR_VARIANT,
   onStart,
-  cityLabel,
+  cityLabel, progress=100,
 }: {
   initialCar?: CarVariant;
   onStart: (
     car: CarVariant,
     biome: "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk",
   ) => void;
-  cityLabel?: string;
+  cityLabel?: string; progress?:number;
 }) {
   const [idx, setIdx] = React.useState(() =>
     Math.max(0, CAR_VARIANTS.indexOf(initialCar)),
@@ -470,16 +470,16 @@ export function CarShowroom({
       if (e.code === "ArrowLeft")
         setIdx((i) => (i - 1 + CAR_VARIANTS.length) % CAR_VARIANTS.length);
       if (e.code === "Enter" && !(e.target instanceof HTMLButtonElement))
-        onStart(variant, selectedBiome);
+        if(progress===100)onStart(variant, selectedBiome);
       if (e.key === "F4") setDebugEnabled((v) => !v);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [onStart, variant, selectedBiome]);
+  }, [onStart, variant, selectedBiome,progress]);
 
-  const { active, progress } = useProgress();
+  const { active, progress:assetProgress } = useProgress();
 
   return (
     <div className="relative h-[100dvh] w-[100dvw] overflow-hidden bg-black">
@@ -613,9 +613,9 @@ export function CarShowroom({
             <button
               type="button"
               className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-emerald-700 bg-black px-4 text-[11px] font-semibold uppercase tracking-[0.3em] text-emerald-100 shadow-[0_0_18px_rgba(6,78,59,0.35)] transition hover:border-emerald-500 hover:text-white"
-              onClick={() => onStart(variant, selectedBiome)}
+              disabled={progress<100} onClick={() => onStart(variant, selectedBiome)}
             >
-              Drive
+              {progress===100?"Drive":"Preparing streets "+progress+"%"}
             </button>
             {[-1, 1].map((step) => (
               <button
@@ -945,7 +945,7 @@ export function CarShowroom({
 
           {active && (
             <div className="mt-3 text-[10px] font-mono uppercase tracking-[0.25em] text-emerald-300/70">
-              Streaming assets… {Math.round(progress)}%
+              Streaming assets… {Math.round(assetProgress)}%
             </div>
           )}
         </div>

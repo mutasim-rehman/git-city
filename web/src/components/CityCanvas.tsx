@@ -305,6 +305,7 @@ interface CityCanvasProps {
   /** When true, the player is in the live city (not transition overlay). */
   cityActive?: boolean;
   onPrepared?: () => void;
+  onStream?:(value:number)=>void;
   openShowroom?: (free:boolean)=>void;
 }
 
@@ -436,7 +437,7 @@ export function CityCanvas({
   startInStreetMode = false,
   fullHeight = false,
   initialBiome = "alpine",
-  cityActive = false, onPrepared, openShowroom,
+  cityActive = false, onPrepared, onStream, openShowroom,
 }: CityCanvasProps) {
   const [geoGenSettings, setGeoGenSettings] = useState({
     theme: initialBiome,
@@ -1191,7 +1192,13 @@ export function CityCanvas({
     const p=playerPoseRef.current,curb=place&&snapToDrivingLane(roadGraph,place.x,place.z)
     setNavRoute(curb?aStar(roadGraph,nearestRoadNode(roadGraph,p.x,p.z),nearestRoadNode(roadGraph,curb.x,curb.z)):[])
   }
+  const [travelTarget,setTravelTarget]=useState<Place|null>(null);
+  const [prepared,setPrepared]=useState(false);
   function travel(place:Place){
+    if(!legacy){setTravelTarget(place);return}
+    completeTravel(place)
+  }
+  function completeTravel(place:Place){
     const stop = stops.find(s => s.x === place.x && s.z === place.z);
     if (stop) {
       // All nine counters sit eleven metres east of their avenue centreline.
@@ -1215,7 +1222,7 @@ export function CityCanvas({
         dpr={quality==="low"?1:[1,1.5]} gl={{antialias:quality!=="low"}} shadows={quality!=="low"}
         camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight || intro ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4,qualityConfig.cameraFar) }}
       >
-        <SpawnBarrier ready={onPrepared}/>
+        <SpawnBarrier ready={legacy||prepared?onPrepared:undefined}/>
         {onStreet&&!photo&&!inspection&&!exploring&&quality!=="low"&&<Print high={quality==="high"} night={night}/>}
         <color attach="background" args={[night?"#060c20":"#6e9ebe"]} />
         <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:weather===3?"#bad4df":weather===2?"#adc4d0":weather===1?"#eacdb6":"#e5b8a7", streetMode?(legacy?theme.fogNear:intro?1200:115):extent*.91, streetMode?(legacy?theme.fogFar:weather===2?1750:intro?7100:flight?5400:2880):extent*2.86]} />
@@ -1283,7 +1290,10 @@ export function CityCanvas({
           onSelect={b=>{if(!streetMode && b.workspaces && !inspection)inspect(b)}}
           meshRef={instancedRef}
         />}
-        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} street={streetMode&&!inspection&&!intro} powered={relay.mask} detailAt={inspection??(streetMode?uiPose:null)}/>}
+        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship??inspection??uiPose} air={!!ship}
+          route={(goal?navRoute:relayRoute).slice(0,10).map(id=>roadGraph.nodes.get(id)! ).filter(Boolean)}
+          target={travelTarget} arrive={()=>{if(travelTarget){completeTravel(travelTarget);setTravelTarget(null)}}}
+          progress={value=>{if(value===100)setPrepared(true);if(!cityActive)onStream?.(value)}}/>}
         {!ship&&!intro&&!flight&&!legacy&&!relay.chart&&!paused&&(life.sandbox||life.profile.done>0)&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
         <PulseTargetBuilding building={inspection?null:pulseBuilding} />
         <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />

@@ -4,7 +4,7 @@ import {registerHooks} from "node:module";
 import {box,GroundIndex,contact,moveBody} from "../src/game/physics/Footprints.ts";
 import {profiles} from "../src/game/content/vehicleShapes.ts";
 registerHooks({resolve(id,ctx,next){
-  if(id.startsWith(".")&&!id.endsWith(".ts"))return next(id+".ts",ctx);
+  if(id.startsWith(".")&&!id.endsWith(".ts")&&!id.endsWith(".js"))return next(id+".ts",ctx);
   return next(id,ctx);
 }});
 const {airspace,ground}=await import("../src/game/airspace.ts");
@@ -17,6 +17,8 @@ const layout=soundLayout(parcels().map((_,i)=>({id:i,height:45})));
 const space=airspace(layout.buildings);
 const {trunks,rails}=scenery(layout,1);
 const clear=[];
+const {shops,shell}=await import("../src/components/city/blocks.ts");
+for(const {x,z,h} of shops().map(shell))clear.push(space.add(x,z,3,9.5,h,"building","shop "+x+","+z));
 for(const [x,z,h] of trunks)clear.push(space.add(x,z,.5,.5,h*.7,"trunk"));
 for(const [x,z,w,d,h] of rails)clear.push(space.add(x,z,w,d,h,"rail"));
 const district=design(new Set());

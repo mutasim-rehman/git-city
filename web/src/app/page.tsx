@@ -75,6 +75,7 @@ export default function Home() {
   const [bootMessage, setBootMessage] = useState("Loading city data…");
   const [bootProgress, setBootProgress] = useState(0);
   const [stats, setStats] = useState<{ devs: number; buildings: number; commits: number } | null>(null);
+  const [stream,setStream]=useState(0);
   const [fade, setFade] = useState<"none" | "out" | "in">("none");
   const [musicStarted, setMusicStarted] = useState(false);
   const showroomMusicRef = useRef<HTMLAudioElement | null>(null);
@@ -152,6 +153,7 @@ export default function Home() {
             }catch{worker?.terminate();fallback()}
           });
           if (!canceled) {
+            setStream(legacy?100:0);
             setBuildings(layout.buildings);
             setLayoutResult(layout);
             const totalDevs = lots.reduce((count,b)=>count+(b.workspaces?.length??1),0);
@@ -207,7 +209,7 @@ export default function Home() {
       {/* Phase: car selection */}
       {phase === "carSelect" && layoutResult && buildings.length > 0 && (
         <div className="fixed inset-0 z-10 bg-black">
-          <CarShowroom
+          <CarShowroom progress={stream}
             initialCar={carVariant}
             cityLabel={selectedCity.toUpperCase()}
             onStart={(car, biome) => {
@@ -281,7 +283,7 @@ export default function Home() {
           className={`fixed inset-0 z-10 flex flex-col bg-black ${phase !== "play" ? "invisible pointer-events-none" : ""}`}
           aria-hidden={phase !== "play"}
         >
-          <CityCanvas
+          <CityCanvas onStream={setStream}
             key={selectedCity+"-"+selectedBiome}
             openShowroom={sandbox=>{
               history.replaceState(null,"","/?garage=1"+(sandbox?"&sandbox=1":""));
