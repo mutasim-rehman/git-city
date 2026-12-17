@@ -121,8 +121,13 @@ export const harbors=[{name:"Saffron Marina",x:1548,z:-840,sign:1},{name:"Freigh
  return {...h,path}
 })
 export function onPier(x:number,z:number){
- if(abs(x)<1540)return false
- return harbors.some(h=>abs(z-h.z)<328&&h.sign*(x-h.x)>-9&&abs(hypot((x-h.x)/216,(z-h.z)/315)-1)<.039)
+ // The visible deck is a chain of 21m wide rectangular segments.
+ if(abs(x)<1535)return false
+ return harbors.some(({path})=>path.slice(1).some((b,i)=>{
+   const a=path[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+   const along=((x-a.x)*dx+(z-a.z)*dz)/length;
+   return along>=-1.05&&along<=length+1.05&&Math.abs((x-a.x)*dz-(z-a.z)*dx)<=10.5*length;
+ }))
 }
 export function urban(x: number, z: number) {
   return min(

@@ -136,7 +136,8 @@ export class NpcTraffic {
       const next=this.graph.nodes.get(car.route[car.routeIdx+1])??wp;
       const len=Math.hypot(wp.x-prev.x,wp.z-prev.z)||1;
       const out=Math.hypot(next.x-wp.x,next.z-wp.z)||1;
-      const lane=Math.min(2.65,len*.45,out===1?2.65:out*.45);
+      // Keep the physical lane centre continuous across short graph fragments.
+      const lane=4.9;
       const normalX=(prev.z-wp.z)/len, normalZ=(wp.x-prev.x)/len;
       const bend=(wp.x-prev.x)*(next.x-wp.x)+(wp.z-prev.z)*(next.z-wp.z);
       const tx=wp.x+lane*(normalX+(bend===0?(wp.z-next.z)/out:0));

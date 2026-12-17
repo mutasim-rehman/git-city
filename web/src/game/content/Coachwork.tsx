@@ -1,5 +1,5 @@
 "use client";
-import {pavement} from "@/lib/city/relief";
+import {profiles,fleet} from "./vehicleShapes";
 import * as T from "three";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -16,15 +16,6 @@ export const paints = [
   "#29283a",
   "#a74983",
 ];
-// half-width, half-length, belt, roof, windshield foot & header, rear header & sill, tyre, paint
-const profiles: Record<CarVariant, number[]> = {
-  cm1: [2.06, 4.85, 1.64, 2.91, -2.55, -1.13, 1.02, 2.96, 0.85, 0],
-  cm3: [2.09, 4.51, 1.37, 2.42, -2.93, -0.98, 0.76, 2.79, 0.79, 3],
-  cm4: [1.94, 4.96, 1.74, 3.02, -2.46, -1.18, 1.57, 3.06, 0.78, 1],
-  cm5: [1.83, 3.79, 1.65, 3.15, -2.58, -1.21, 2.6, 3.38, 0.74, 2],
-  cm6: [2.11, 4.99, 2.04, 3.88, -2.82, -1.56, 3.83, 4.42, 0.96, 5],
-  cm7: [2.01, 5.11, 1.74, 3.14, -2.12, -1.26, 1.49, 2.52, 0.88, 4],
-};
 export function paintOf(id: CarVariant) {
   try {
     return (
@@ -396,7 +387,7 @@ export function Motor({
     </group>
   );
 }
-const fleet: CarVariant[] = ["cm4", "cm5", "cm6", "cm7", "cm3", "cm1"];
+
 export function Fleet({
   traffic,
   radius,
@@ -404,47 +395,19 @@ export function Fleet({
   traffic: NpcTraffic;
   radius: number;
 }) {
-  const batches = useRef<(T.InstancedMesh | null)[]>([]);
-  const models = useMemo(
-    () =>
-      [...fleet, ...fleet].map((id, i) =>
-        coach(id, paints[profiles[id][9]], i < fleet.length ? 1 : 2),
-      ),
-    [],
-  );
-  const o = useMemo(() => new T.Object3D(), []);
-  useFrame(({ camera }) => {
-    const all = batches.current;
-    for (const m of all) if (m) m.count = 0;
-    for (const { vehicle: v, id } of traffic.getCars()) {
-      const d = v.position.distanceToSquared(camera.position);
-      if (d > radius * radius) continue;
-      const m = all[(id % fleet.length) + (d > 115 ** 2 ? fleet.length : 0)];
-      if (!m) continue;
-      o.position.set(
-        v.position.x + Math.cos(v.yaw) * 3.4,
-        .1+pavement(v.position.x,v.position.z),
-        v.position.z - Math.sin(v.yaw) * 3.4,
-      );
-      o.rotation.set(0, v.yaw, 0);
-      o.updateMatrix();
-      m.setMatrixAt(m.count++, o.matrix);
-    }
-    for (const m of all) if (m && m.count) m.instanceMatrix.needsUpdate = true;
+  const models = useMemo(() => fleet.map(id=>coach(id,paints[profiles[id][9]],1)),[]);
+  // A fixed fleet of at most 20 cars shares six geometries. The same pose is
+  // used by the narrow phase, avoidance, camera clipping and presentation.
+  const group=useRef<T.Group>(null);
+  useFrame(({camera})=>{
+    traffic.getCars().forEach(({vehicle:v},i)=>{
+      const mesh=group.current!.children[i];
+      mesh.position.set(v.position.x,v.position.y-1.4,v.position.z);
+      mesh.rotation.y=v.yaw;
+      mesh.visible=v.position.distanceToSquared(camera.position)<=radius*radius;
+    });
   });
-  return (
-    <>
-      {models.map((g, i) => (
-        <instancedMesh
-          key={i}
-          ref={(m) => {
-            batches.current[i] = m;
-          }}
-          args={[g, finish, Math.max(1, traffic.getCars().length)]}
-          frustumCulled={false}
-          castShadow
-        />
-      ))}
-    </>
-  );
+  return <group ref={group}>{traffic.getCars().map(({id})=>
+    <mesh key={id} geometry={models[id%fleet.length]} material={finish} castShadow receiveShadow/>
+  )}</group>;
 }

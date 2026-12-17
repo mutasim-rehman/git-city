@@ -534,6 +534,14 @@ export function PostScene({
   night: boolean;
   pose: Point | null;
 }) {
+  useEffect(()=>{
+    const clear=stops.flatMap((s,i)=>[
+      space.add(s.x+3,s.z,1.45,2.45,2.92,"counter",s.name),
+      space.add(s.x+1.22,s.z,.43,2.475,1.09,"counter",s.name+" shelf"),
+      ...(i<4?[space.add(s.x-2.35,s.z+4.85,.055,.055,3.2,"pole",s.name+" bus sign")]:[])
+    ]);
+    return ()=>clear.forEach(remove=>remove());
+  },[space]);
   const paths=useRef(new Map<number,{x:number;z:number;dir:number;pause:number}>());
   const bus = useRef<T.Group>(null),
     signal = useRef<T.Group>(null),

@@ -1,3 +1,4 @@
+import {box,GroundIndex,type Kind} from "./physics/Footprints";
 import { onPier,land, nearestPass, urban, surface } from "../lib/city/relief";
 import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
@@ -62,8 +63,10 @@ export function airspace(buildings: PositionedBuilding[]) {
       site(name, b.x, b.z, b.height + 15, b.height - 2);
   }
   type Solid = { x: number; z: number; w: number; d: number; y: number };
+  const physical=new GroundIndex();
   const bins = new Map<number, Solid[]>();
-  const add = (x: number, z: number, w: number, d: number, y: number) => {
+  const add = (x: number, z: number, w: number, d: number, y: number,kind?:Kind,id=kind+':'+x+','+z) => {
+    const unregister=kind?physical.add(box(kind,id,x,z,w,d,y)):undefined;
     const s = { x, z, w, d, y };
     const lists:Solid[][]=[];
     for (let i = floor((x - w - 7) / 64); i <= floor((x + w + 7) / 64); i++)
@@ -73,9 +76,10 @@ export function airspace(buildings: PositionedBuilding[]) {
         const list=bins.get(k)!;
         list.push(s);lists.push(list);
       }
-    return ()=>{for(const list of lists){const i=list.indexOf(s);if(i>=0)list.splice(i,1)}};
+    return ()=>{unregister?.();for(const list of lists){const i=list.indexOf(s);if(i>=0)list.splice(i,1)}};
   };
   for (const b of buildings) {
+    physical.add(box("building",String(b.id),b.x,b.z,b.width/2,b.depth*.425,5));
     add(b.x, b.z, b.width / 2 + 0.6, b.depth / 2 + 0.6, b.height + 3);
     add(b.x, b.z, b.width * 0.29, b.depth * 0.29, b.height + 13);
     if (b.height > 135) add(b.x, b.z, 2, 2, b.height + 43);
@@ -112,7 +116,7 @@ export function airspace(buildings: PositionedBuilding[]) {
   }
   const traffic: Point[] = [];
   const poles=new Map<string,{x:number;z:number;fall:()=>void}>();
-  return { pads, block, clip, traffic, add, poles };
+  return { pads, block, clip, traffic, add, poles, physical };
 }
 function padsAt(space: Space, p: Point) {
   return space.pads.some((b) => distance(b, p) < 11);
