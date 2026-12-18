@@ -2,6 +2,7 @@
 import {useFrame} from "@react-three/fiber";
 import {daylight,wet,groundFinish,grain,seconds} from "./Surfaces";
 import {parked,profiles} from "@/game/content/vehicleShapes";
+import {shops,venues} from "./blocks";
 import {Motor} from "@/game/content/Coachwork";
 import {design} from "@/lib/city/design";
 import { useState, useMemo, useLayoutEffect, useRef, useEffect } from "react";
@@ -88,12 +89,15 @@ function Poster({
     ctx.lineWidth = 5;
     for (let j = 0; j < 13; j++) {
       ctx.beginPath();
-      ctx.ellipse(192, 290, 25 + 10 * j, 160, (i + j) * 0.15, 0, Math.PI * 2);
+      for(let n=0;n<=16;n++){
+        const a=n*Math.PI/8+j*.031, r=(n%2?.61:1)*(32+j*10);
+        ctx.lineTo(192+Math.cos(a)*r,290+Math.sin(a)*r);
+      }
       ctx.stroke();
     }
     ctx.font = "900 88px Arial";
     ctx.fillText(
-      ["JAZZ", "METRO", "NOVA", "RIVER", "NEON", "LUNA"][i % 6],
+      ["SITAR", "METRO", "MEHFIL", "RAVI", "RANG", "CHAND"][i % 6],
       192,
       548,
       354,
@@ -118,6 +122,16 @@ function Lamps({lights}:{lights:Box[]}){
   const pools=useRef<T.InstancedMesh>(null);
   const nearby=useRef<T.Group>(null);
   const sources=useMemo(()=>lights.filter(b=>b[1]===8.83),[lights]);
+  // Share the same light budget as the lamps. Place virtual emitters
+  // just outside display glass and below the downtown billboard edges.
+  const bounce=useMemo(()=>[
+    ...shops().map(({x,z,angle,venue})=>({
+      x:x+Math.sin(angle)*3.65,z:z+Math.cos(angle)*3.65,
+      y:3.05,tint:new T.Color(venues[venue][3]).lerp(new T.Color("#ffcca3"),.47),power:53
+    })),
+    ...[-1,1].map(side=>({x:side*22,z:-785,y:9,tint:new T.Color(side>0?"#32e5cf":"#ff9744"),power:490})),
+    ...[-1,1].map(side=>({x:side*46,z:-852,y:9,tint:new T.Color(side>0?"#f98e59":"#fb578f"),power:410}))
+  ],[]);
   useLayoutEffect(()=>{
     const o=new T.Object3D(), mesh=pools.current!;
     sources.forEach(([x,,z],i)=>{
@@ -137,14 +151,28 @@ function Lamps({lights}:{lights:Box[]}){
       const d=(camera.position.x-x)**2+(camera.position.z-z)**2;
       if(d<a){b=a;j=i;a=d;i=k}else if(d<b){b=d;j=k}
     });
+    let closest=Infinity;
+    let index=0;
+    bounce.forEach(({x,z},id)=>{
+      const d=(camera.position.x-x)**2+(camera.position.z-z)**2;
+      if(d<closest){closest=d;index=id;}
+    });
     nearby.current.children.forEach((child,k)=>{
+      if(k===2){
+        const light=child as T.PointLight;
+        const origin=bounce[index];
+        light.position.set(origin.x,origin.y,origin.z);
+        light.color.copy(origin.tint);
+        light.intensity=power*origin.power*(1-T.MathUtils.smoothstep(closest,169,1156));
+        return;
+      }
       const [x,y,z]=sources[k?j:i];
       child.position.set(x,y-.25,z);
       (child as T.PointLight).intensity=power*136*(1-T.MathUtils.smoothstep(k?b:a,144,740));
     });
   });
   return <>
-    <group ref={nearby}>{[0,1].map(k=><pointLight key={k} color="#ffbc75" distance={19} intensity={0}/>)}</group>
+    <group ref={nearby}>{[0,1].map(k=><pointLight key={k} color="#ffbc75" distance={19} intensity={0}/>)}<pointLight distance={25} intensity={0}/></group>
     <instancedMesh ref={pools} args={[undefined,undefined,sources.length]}>
       <planeGeometry args={[20,24]}/>
       <shaderMaterial transparent depthWrite={false} blending={T.AdditiveBlending}

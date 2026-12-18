@@ -116,7 +116,7 @@ export function Archipelago({
   });
   return (
     <>
-      <Calder night={night} plots={layout.buildings} />
+      <Calder space={space} night={night} plots={layout.buildings} />
       <PortLife mask={mask} />
       <Boulevard space={space}/>
       <Stations stages={stages} mask={mask} />

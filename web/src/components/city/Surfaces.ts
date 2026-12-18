@@ -105,7 +105,17 @@ export function groundFinish(shader: Shader) {
      float ring=length(cell)-.43*phase;
      slope+=coat*cell*.36*(1.-phase)*exp(-850.*ring*ring);
    }
- }else if(site.y<.32){
+ }
+ #ifndef USE_INSTANCING
+ else if(abs(stripInfo.x)>9.99){
+    float verge=smoothstep(10.1,12.2,abs(stripInfo.x)+patchy.a+.45*fleck.a);
+    vec3 gravel=mix(vec3(.24,.186,.138),vec3(.42,.356,.245),.53+wear+patchy.a);
+    diffuseColor.rgb=mix(gravel,vec3(.142,.167,.071),verge*.85);
+    diffuseColor.rgb*=1.+.72*fleck.b+.66*fleck.a+.39*patchy.a-.28*wet;
+    slope=.14*fleck.rg;
+ }
+ #endif
+ else if(site.y<.32){
    bool turf=diffuseColor.g>diffuseColor.r*1.18;
    diffuseColor.rgb*=1.+.26*fleck.b+.34*fleck.a+.34*patchy.a;
    if(turf)diffuseColor.rgb*=vec3(.75,.96,1.08)+vec3(.62,.36,.18)*wear;
@@ -117,6 +127,9 @@ export function groundFinish(shader: Shader) {
    }
    else diffuseColor.rgb*=.86-.21*wet+.16*fleck.b;
    slope=vec2(.07)*fleck.rg;
+ }else if(site.y<15.){
+   diffuseColor.rgb*=1.+.14*patchy.a+.16*fleck.b-.13*wet;
+   diffuseColor.rgb*=.74+.26*smoothstep(.15,1.1,site.y);
  }`,
       )
       .replace(
@@ -148,7 +161,14 @@ export function masonry(shader: Shader) {
         `#include <color_fragment>
     vec2 st=vec2(courses.x+courses.z,courses.y+.34*courses.x);
     vec4 finish=texture2D(grain,st*.18)-.5;
-    diffuseColor.rgb*=1.+.115*finish.b+.19*finish.a;
+    float burnt=step(diffuseColor.g*1.55,diffuseColor.r)*step(.09,diffuseColor.g);
+    vec2 coursesUV=vec2((courses.x+courses.z)*2.1,courses.y*5.4);
+    coursesUV.x+=.5*mod(floor(coursesUV.y),2.);
+    vec2 joint=abs(fract(coursesUV)-.5);
+    float mortar=smoothstep(.415,.48,max(joint.y,joint.x));
+    float brick=texture2D(grain,(floor(coursesUV)+.5)/256.).b-.5;
+    float detail=1.-smoothstep(.075,.58,max(fwidth(coursesUV.x),fwidth(coursesUV.y)));
+    diffuseColor.rgb*=1.+.115*finish.b+.23*finish.a+burnt*detail*(.26*brick-.21*mortar);
     // Variegated oak for café furniture and display rails.
     if(distance(diffuseColor.rgb,vec3(.287,.082,.040))<.009){
       float fibre=texture2D(grain,st*vec2(.09,2.5)).a;
@@ -172,13 +192,13 @@ export function masonry(shader: Shader) {
 export function terrainFinish(shader: Shader) {
   Object.assign(shader.uniforms, { grain, wet });
   shader.vertexShader =
-    "varying vec3 groundPoint;\n" +
+    "varying vec3 groundPoint; varying float steepness;\n" +
     shader.vertexShader.replace(
       "#include <begin_vertex>",
-      "#include <begin_vertex>\n groundPoint=position;",
+      "#include <begin_vertex>\n groundPoint=position; steepness=1.-abs(normal.y);",
     );
   shader.fragmentShader =
-    "uniform sampler2D grain;uniform float wet; varying vec3 groundPoint;\n" +
+    "uniform sampler2D grain;uniform float wet; varying vec3 groundPoint; varying float steepness;\n" +
     shader.fragmentShader
       .replace(
         "#include <color_fragment>",
@@ -187,6 +207,14 @@ export function terrainFinish(shader: Shader) {
     vec4 fine=texture2D(grain,st*.19)-.5;
     float clumps=texture2D(grain,st*.024).a-.5;
     float field=texture2D(grain,st*.0049).a-.5;
+    float cliff=smoothstep(.115,.52,steepness+.32*field+.21*clumps+.07*fine.a);
+    float snow=smoothstep(425.,556.,groundPoint.y+field*141.+clumps*75.-steepness*158.);
+    float bed=groundPoint.y*.32+groundPoint.x*.051+groundPoint.z*.093+field*2.8+clumps*.51;
+    float seam=(1.-smoothstep(.01,.16,abs(fract(bed)-.5)))*(1.-smoothstep(.07,.36,fwidth(bed)));
+    float talus=texture2D(grain,vec2(st.x-st.y,bed)*vec2(.009,.033)).a;
+    vec3 strata=mix(vec3(.049,.056,.07),vec3(.31,.253,.196),talus+.35*field);
+    diffuseColor.rgb=mix(diffuseColor.rgb,strata*(1.-seam*.31),cliff*.92);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.91),snow*.91);
     float grass=smoothstep(.015,.088,diffuseColor.g-diffuseColor.r);
     float earth=grass*smoothstep(.085,.34,clumps+.46*field);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.182,.093),earth*.74);

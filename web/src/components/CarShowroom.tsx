@@ -136,6 +136,10 @@ function Pavilion(){
   return <>{[0,1,2,3].map(side=><group key={side} rotation-y={side*Math.PI/2}>
     <mesh position={[0,4.9,-19]}><planeGeometry args={[38,11]}/><meshBasicMaterial map={sky}/></mesh>
     {Array.from({length:11},(_,i)=><mesh key={i} position={[(i-5)*3.75,4.9,-18.8]}><boxGeometry args={[.15,11,.3]}/><meshStandardMaterial color="#192735"/></mesh>)}
+    {[-1,1].map(s=><group key={s} position={[s*11,4.9,-17.5]} rotation-z={s*.39}>
+      <mesh><boxGeometry args={[1.31,13,.94]}/><meshStandardMaterial color="#24323b" metalness={.6} roughness={.26}/></mesh>
+      <mesh position={[0,0,.49]}><boxGeometry args={[.22,12,.06]}/><meshBasicMaterial color="#ffe1ad"/></mesh>
+    </group>)}
     <mesh position={[0,1,-18.7]}><boxGeometry args={[37, .1,.3]}/><meshBasicMaterial color="#ffc481"/></mesh>
   </group>)}
   <mesh position={[0,10.5,0]}><boxGeometry args={[39,.3,39]}/><meshStandardMaterial color="#192735"/></mesh>
@@ -256,7 +260,7 @@ function ShowroomScene({
       <group ref={camRig}>
         <ambientLight intensity={.36} />
         <rectAreaLight
-          args={["#ec4899", 18, 12, 5]}
+          args={["#ffdfbd", 14, 12, 5]}
           position={[10, 8, 8]}
           rotation={[0, -0.8, 0]}
         />
@@ -270,7 +274,7 @@ function ShowroomScene({
           angle={0.35}
           penumbra={0.6}
           intensity={65}
-          color="#f9a8d4"
+          color="#fff2d9"
           castShadow
         />
         <pointLight
@@ -298,7 +302,14 @@ function ShowroomScene({
         />
         <mesh position={[0, -0.15, 0]} receiveShadow>
           <cylinderGeometry args={[7, 7, 0.65, 80]} />
-          <meshStandardMaterial color="#303c49" envMapIntensity={.19} metalness={.37} roughness={.52} />
+          <meshStandardMaterial color="#263440" envMapIntensity={.23} metalness={.48} roughness={.31} onBeforeCompile={shader=>{
+           shader.vertexShader="varying vec3 floorPoint;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n floorPoint=position;");
+           shader.fragmentShader="varying vec3 floorPoint;\n"+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+             vec2 joint=abs(fract(floorPoint.xz*.52+.5)-.5);
+             float seam=1.-smoothstep(.002,.009,min(joint.x,joint.y));
+             float contact=smoothstep(.24,1.05,length(floorPoint.xz*vec2(.3,.32)));
+             diffuseColor.rgb*=mix(.19,1.,contact)*(1.-seam*.63);`);
+          }}/>
         </mesh>
         {[5.9, 6.75].map((r) => (
           <mesh key={r} rotation-x={-Math.PI / 2} position={[0, 0.19, 0]}>

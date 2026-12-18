@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { boughs, foliageMask } from "./Boughs";
 import { grain, seconds } from "./Surfaces";
 
 export type Plant = [
@@ -15,30 +16,25 @@ export type Plant = [
   number?,
 ];
 type Kind = "pine" | "crown" | "trunk" | "grass";
-type Cell = { x: number; z: number; ceiling: number; rows: Plant[] };
+type Cell = {
+  x: number;
+  z: number;
+  ceiling: number;
+  small: boolean;
+  rows: Plant[];
+};
 
 // Leaf clusters have a common centre of mass but offset lobes, so the
 // outline, not just the shading, breaks up against the sky.
 function broadleaf() {
-  const lobes: T.BufferGeometry[] = [new T.IcosahedronGeometry(0.46, 0)];
-  for (let j = 0; j < 7; j++) {
+  const lobes: T.BufferGeometry[] = [new T.IcosahedronGeometry(0.416, 0)];
+  for (let j = 0; j < 4; j++) {
     const a = 2.4 * j,
       r = 0.27 + 0.068 * Math.sin(j * 9);
     lobes.push(
-      new T.IcosahedronGeometry(0.242 + 0.04 * Math.cos(j * 6.7), 0)
+      new T.IcosahedronGeometry(0.186 + 0.04 * Math.cos(j * 6.7), 0)
         .scale(1, 0.74, 0.99)
         .translate(r * Math.cos(a), 0.21 * Math.sin(a * 1.35), r * Math.sin(a)),
-    );
-  }
-  // Overlap the inner crown even at the outermost wind excursion.
-  for (let j = 0; j < 4; j++) {
-    const a = 2.4 * j + 0.7,
-      y = 0.26 * Math.cos(a * 1.7);
-    const r = Math.sqrt(0.37 * 0.37 - y * y);
-    lobes.push(
-      new T.IcosahedronGeometry(0.177, 0)
-        .scale(1, 0.83, 1.12)
-        .translate(r * Math.cos(a), y, r * Math.sin(a)),
     );
   }
   // Bend normals toward each cluster's radial direction for a softer rim.
@@ -59,11 +55,13 @@ function broadleaf() {
     }
   }
   const geometry = mergeGeometries(lobes)!;
-  // A spare UV component identifies the solid core and its peripheral clumps.
-  const uv = geometry.attributes.uv;
-  for (let i = 0; i < uv.count; i++)
-    uv.setX(i, i < lobes[0].attributes.position.count ? 0 : 1);
-  return geometry;
+  geometry.attributes.uv.array.fill(0);
+  return mergeGeometries([geometry, boughs(false)])!;
+}
+function cedar() {
+  const heart = pine(3, 7).scale(0.49, 1, 0.49).toNonIndexed();
+  heart.attributes.uv.array.fill(0);
+  return mergeGeometries([heart, boughs(true)])!;
 }
 function pine(tiers: number, sides: number) {
   const fans = [];
@@ -137,14 +135,16 @@ const shapes: Record<Kind, T.BufferGeometry[]> = {
   trunk: [branches(), trunk, trunk],
   grass: [grass, grass, grass],
   crown: [broadleaf(), mediumCrown, farCrown],
-  pine: [pine(4, 12), pine(2, 7), pine(1, 5)],
+  pine: [cedar(), pine(2, 7), pine(1, 5)],
 };
-function material(kind: Kind) {
+function material(kind: Kind, cutout = false) {
   const m = new T.MeshStandardMaterial({
     roughness: 0.94,
-    side: kind === "grass" ? T.DoubleSide : T.FrontSide,
+    alphaMap: cutout ? foliageMask(kind === "pine") : null,
+    alphaTest: cutout ? 0.385 : 0,
+    side: cutout || kind === "grass" ? T.DoubleSide : T.FrontSide,
   });
-  m.customProgramCacheKey = () => "plant-" + kind;
+  m.customProgramCacheKey = () => "plant-" + kind + Number(cutout);
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { grain, seconds });
     shader.vertexShader =
@@ -166,11 +166,11 @@ function material(kind: Kind) {
         `
         }
         ${
-          kind === "crown"
+          cutout
             ? `
           float lod=smoothstep(87.,158.,distance(cameraPosition,origin));
-          if(uv.x>.5)transformed*=1.-lod;
-          else if(length(position)<.49)transformed*=1.+.13*lod;`
+          if(uv.y>.001) transformed.xz*=1.-.43*lod;
+          else transformed.xz*=1.+${kind === "pine" ? ".81" : ".28"}*lod;`
             : ""
         }
         canopy=(instanceMatrix*vec4(transformed,1.)).xyz;
@@ -191,7 +191,7 @@ function material(kind: Kind) {
         diffuseColor.rgb*=.82+.43*texture2D(grain,vec2(canopy.x+canopy.z,canopy.y*.07)).a;
       `
           : `
-        diffuseColor.rgb*=mix(vec3(.36,.49,.53),vec3(1.43,1.26,.89),topLight);
+        diffuseColor.rgb*=mix(vec3(.38,.54,.53),vec3(1.62,1.42,.89),topLight);
         float leaves=texture2D(grain,p*.091).b;
         float dapples=smoothstep(.49,.72,leaves+.3*facets);
         diffuseColor.rgb*=.94+.86*n.a+.14*n.b+.58*facets+.33*dapples;
@@ -202,6 +202,10 @@ function material(kind: Kind) {
   };
   return m;
 }
+const detailed = {
+  pine: material("pine", true),
+  crown: material("crown", true),
+};
 const finishes = {
   trunk: material("trunk"),
   crown: material("crown"),
@@ -237,9 +241,22 @@ function Stand({ cell, kind }: { cell: Cell; kind: Kind }) {
       Math.max(0, p.y - cell.ceiling),
     );
     const far = scene.fog instanceof T.Fog ? scene.fog.far : 6500;
-    m.visible = d < (kind === "grass" ? 150 : far + 100);
-    m.castShadow = d < 185 && kind !== "grass";
-    m.geometry = shapes[kind][d < 165 ? 0 : d < 680 ? 1 : 2];
+    m.visible =
+      d <
+      (kind === "grass"
+        ? 150
+        : cell.small
+          ? Math.min(410, far + 100)
+          : far + 100);
+    m.castShadow = d < 122 && kind !== "grass";
+    m.material =
+      !cell.small && d < 165 && (kind === "pine" || kind === "crown")
+        ? detailed[kind]
+        : finishes[kind];
+    m.geometry =
+      shapes[kind][
+        cell.small ? (d < 95 ? 1 : 2) : d < 165 ? 0 : d < 540 ? 1 : 2
+      ];
   });
   return (
     <instancedMesh
@@ -256,19 +273,24 @@ export function Planting({ rows, kind }: { rows: Plant[]; kind: Kind }) {
     for (const row of rows) {
       const x = Math.floor(row[0] / 512) * 512 + 256,
         z = Math.floor(row[2] / 512) * 512 + 256,
-        key = x + "," + z;
+        small = kind === "crown" && row[4] < 2.2 && row[3] < 3.3,
+        key = x + "," + z + "," + small;
       if (!groups.has(key))
-        groups.set(key, { x, z, ceiling: -Infinity, rows: [] });
+        groups.set(key, { x, z, small, ceiling: -Infinity, rows: [] });
       const cell = groups.get(key)!;
       cell.ceiling = Math.max(cell.ceiling, row[1] + row[4]);
       cell.rows.push(row);
     }
     return [...groups.values()];
-  }, [rows]);
+  }, [rows, kind]);
   return (
     <>
       {cells.map((cell) => (
-        <Stand key={cell.x + "," + cell.z} kind={kind} cell={cell} />
+        <Stand
+          key={cell.x + "," + cell.z + "," + cell.small}
+          kind={kind}
+          cell={cell}
+        />
       ))}
     </>
   );

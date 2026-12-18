@@ -81,11 +81,17 @@ export function house(city: CityId, groups: Building[][]) {
     const lot = makeLot(city, tenants[0].username.toLowerCase(), tenants);
     lot.communityName =
       shores[p.id].name + " · " + names[city][hash(lot.id) % 4] + " " + (i + 1);
-    lot.floors = p.floors;
-    lot.height = 5 + p.floors * 3.5;
+    // The allocation above remains stable. Remove unoccupied storeys at
+    // the garden edge and along the old city without evicting any suite.
+    const scale = p.id===1 ? 1 : p.id===3 ? .46 : p.id===0 ?
+      (city==="lahore"?.39:city==="islamabad"?.54:.76) :
+      city==="karachi"&&p.id===4?1:city==="lahore"&&p.id===2?.76:.86;
+    const floors=Math.max(Math.min(tenants.length,p.floors),Math.round(p.floors*scale));
+    lot.floors = floors;
+    lot.height = 5 + floors * 3.5;
     lot.workspaces?.forEach((suite, j) => {
       suite.start = suite.end =
-        1 + Math.floor((j * p.floors) / Math.max(tenants.length, p.floors));
+        1 + Math.floor((j * floors) / Math.max(tenants.length, floors));
     });
     lots.push(lot);
   }

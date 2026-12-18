@@ -40,12 +40,12 @@ function manifest(buildings:PositionedBuilding[]){
   return [...tiles.values()];
 }
 function bytes(b:Block){return buffers(b).reduce((n,a)=>n+a.byteLength,0)}
-type Props={buildings:PositionedBuilding[];night:boolean;powered:number;space:Space;
+type Props={city:import("@/lib/types").CityId;buildings:PositionedBuilding[];night:boolean;powered:number;space:Space;
   detailAt:Pose|null;air:boolean;route:Point[];target:Point|null;
   progress?:(percent:number)=>void;arrive:()=>void};
-export default function WorldBuildings({buildings,night,powered,space,detailAt,air,route,target,progress,arrive}:Props){
+export default function WorldBuildings({city,buildings,night,powered,space,detailAt,air,route,target,progress,arrive}:Props){
   const tiles=useMemo(()=>manifest(buildings),[buildings]);
-  const atlas=useMemo(lettering,[]);
+  const atlas=useMemo(()=>lettering(city),[city]);
   const [visible,show]=useState<Block[]>([]);
   const stream=useMemo(()=>({
     cache:new Map<string,Block>(),worker:null as Worker|null,busy:false,ms:0,bytes:0,
@@ -119,8 +119,8 @@ export default function WorldBuildings({buildings,night,powered,space,detailAt,a
     const pending=wanted.filter(t=>s.cache.get(t.key)?.night!==night);
     const job=pending[0];
     if(job&&!s.busy){
-      if(s.worker){s.busy=true;s.worker.postMessage({key:job.key,lots:job.lots,night})}
-      else s.cache.set(job.key,prepare(job.lots,job.key,night));
+      if(s.worker){s.busy=true;s.worker.postMessage({key:job.key,lots:job.lots,night,city})}
+      else s.cache.set(job.key,prepare(job.lots,job.key,night,city));
     }
     const load=wanted.find(t=>{
       const b=s.cache.get(t.key);

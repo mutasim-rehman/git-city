@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Northstar · World comparison</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101b23;color:#f8eedc;font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:3vh 4vw;max-width:1540px}
+h1{font-size:clamp(22px,3vw,40px);letter-spacing:-.04em;margin:0}
+header,nav,footer{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:1em}
+a{color:#95dfcf}select,button{font:inherit;color:inherit;border:1px solid #607781;background:#1d303a;border-radius:6px;min-height:44px;padding:0 .8em;max-width:100%;cursor:pointer}
+button:hover,select:hover{background:#314752}
+figure{margin:0;aspect-ratio:16/9;position:relative;overflow:hidden;--split:50%}
+img,input,figure div{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure div{width:2px;left:var(--split);background:#fff;box-shadow:0 0 4px #123}
+div:after{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);padding:4px 10px;border-radius:24px;background:white;color:#123;font-weight:bold}
+figure a{position:absolute;bottom:1rem;z-index:2;padding:5px 10px;border-radius:6px;background:#071418db;color:white;text-decoration:none}
+#left{left:1rem}#right{right:1rem}
+input{opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #95dfcf}
+footer{color:#bfd0d4;margin-top:1em;justify-content:space-between}
+</style>
+<header><h1>Northstar <span style="color:#95dfcf">/</span> World studies</h1>
+<nav><a href="gallery.html">15 highlights</a><button id="prev" aria-label="Previous view">←</button><select aria-label="View"></select><button id="next" aria-label="Next view">→</button></nav></header>
+<figure><img id="fresh" alt="Updated renderer"><img id="old" alt="Baseline">
+<div></div><input type="range" min="0" max="100" value="50" aria-label="Percentage showing the original renderer">
+<a id="left">Before ↗</a><a id="right">After ↗</a></figure>
+<nav style="margin-top:1em;gap:1.25em"><strong>On the road</strong><a href="drive/valley.jpg">Valley drive</a><a href="drive/bazaar.jpg">Rain after dark</a><a href="drive/parkWalk.jpg">Park walk</a><a href="production.jpg">Production build</a><a href="drive.webm">Gameplay video</a></nav><footer><span id="note" aria-live="polite"></span><a href="README.md">Audit and measurements ↗</a></footer>
+<script>
+const shots={storefront:'Shopfront',park:'Crown Park · day',sunset:'Crown Park · sunset',rain:'Crown Park · rain',night:'Crown Park · night',interior:'Display window',downtown:'Downtown',midnight:'Downtown · night',residential:'Residential street',showroom:'Showroom',car:'Comet GT',cockpit:'Cabin inspection',museum:'Museum',waterfront:'Waterfront',forest:'Forest',countryside:'Countryside',mountain:'Mountain pass',aerial:'Aerial',gameplay:'Spawn with HUD',drive:'Driving with HUD'};
+Object.assign(shots,{cloud:'Waterfront · overcast',fog:'Forest · fog'});
+for(const city of ['Lahore','Karachi'])for(const [id,view] of Object.entries({storefront:'shopfront',monsoon:'night rain',gameplay:'spawn with HUD'})){
+  shots[city+'-'+id]=city+' · '+view;
+}
+const el=id=>document.getElementById(id),sel=document.querySelector('select'),slider=document.querySelector('input');
+for(const [id,label] of Object.entries(shots))sel.add(new Option(label,id));
+function show(){
+ const [city,id]=sel.value.includes('-')?sel.value.split('-'):['',sel.value];
+ const compare=city!=='';
+ el('fresh').src=el('right').href=(city||'Islamabad').toLowerCase()+'/'+id+'.jpg';
+ el('old').src=el('left').href=(compare?'islamabad/':['fog','cloud'].includes(id)?'../render/weather/':'../render/after/')+id+'.jpg';
+ el('left').textContent=(compare?'Islamabad':'Before')+' ↗';
+ el('right').textContent=(city||'After')+' ↗';
+ el('fresh').alt=el('right').textContent+' '+shots[sel.value];
+ el('old').alt=el('left').textContent+' '+(shots[id]||'night rain');
+ slider.setAttribute('aria-label','Percentage showing '+(compare?'Islamabad':'the earlier build'));
+ const kind=['drive','gameplay','museum'].includes(id)?'Live camera · framing may vary':id==='showroom'?'Fixed turntable angle':'Fixed camera · moving traffic';
+ el('note').textContent=(sel.selectedIndex+1)+' / '+sel.length+'　'+kind+'　·　Drag to compare';
+ history.replaceState(null,'','#'+sel.value);
+}
+function advance(n){sel.selectedIndex=(sel.selectedIndex+sel.length+n)%sel.length;show()}
+el('prev').onclick=()=>advance(-1);el('next').onclick=()=>advance(1);
+slider.oninput=()=>slider.parentElement.style.setProperty('--split',slider.value+'%');
+sel.onchange=show;
+if(Object.hasOwn(shots,location.hash.slice(1)))sel.value=location.hash.slice(1);
+show();
+</script>
+</html>

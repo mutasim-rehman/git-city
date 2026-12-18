@@ -3,13 +3,44 @@ import {useFrame} from "@react-three/fiber";
 import * as T from "three";
 import {masonry} from "./Surfaces";
 import {venues,type Block} from "./blocks";
-export function lettering() {
+import {shopPaint,markets,trades} from "./Frontage";
+import type {CityId} from "@/lib/types";
+
+// Local unit spandrel with a cusped two-centre opening.
+function spandrel(){
+ const path=new T.Shape();
+ path.moveTo(-.5,.5);path.lineTo(.5,.5);path.lineTo(.5,-.5);
+ for(const s of [1,-1]){
+   for(let j=0;j<4;j++){
+     const a=(s===1?j:4-j)*Math.PI/8;
+     const b=a+s*Math.PI/8, mid=(a+b)/2;
+     path.quadraticCurveTo(s*.485*Math.cos(mid),-.5+.968*Math.sin(mid),s*.45*Math.cos(b),-.5+.866*Math.sin(b));
+   }
+ }
+ path.lineTo(-.5,-.5);path.closePath();
+ return new T.ExtrudeGeometry(path,{depth:.91,bevelThickness:.045,bevelSize:.008,bevelSegments:1,curveSegments:3}).translate(0,0,-.455);
+}
+const arch=spandrel();
+function lattice(){
+ // Repeated diamond holes cut through the balustrade, including in shadow.
+ const shape=new T.Shape();
+ shape.moveTo(-.5,-.5);shape.lineTo(.5,-.5);shape.lineTo(.5,.5);shape.lineTo(-.5,.5);shape.closePath();
+ for(let i=0;i<7;i++)for(const y of [-.21,.21]){
+   const x=(i-3)*.136, h=new T.Path();
+   h.moveTo(x-.059,y);h.lineTo(x,y+.177);h.lineTo(x+.059,y);h.lineTo(x,y-.177);h.closePath();shape.holes.push(h);
+ }
+ return new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false}).translate(0,0,-.5);
+}
+const screen=lattice();
+export function lettering(city:CityId) {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
   canvas.height = 2048;
   const ctx = canvas.getContext("2d")!;
   ctx.textAlign = "center";
-  venues.forEach(([name, type, base, accent], i) => {
+  venues.forEach(([, , brand, accent], i) => {
+    const base = shopPaint(city, i, brand);
+    const name=markets[city][(i+Math.floor(i/4))%4],type=trades[i];
     const x = (i % 4) * 512,
       y = Math.floor(i / 4) * 288;
     ctx.fillStyle = base;
@@ -60,10 +91,10 @@ function Parts({batch}:{batch:Block["batches"][number]}){
     <instancedMesh
       ref={mesh}
       args={[undefined, undefined, color.length/3]}
-      castShadow={kind==="stone"||kind==="canopy"}
-      receiveShadow={kind==="stone"}
+      castShadow={kind==="stone"||kind==="canopy"||kind==="arch"||kind==="screen"}
+      receiveShadow={!flat&&kind!=="bulb"}
     >
-      {flat ? (
+      {kind==="arch"||kind==="screen"?<primitive object={kind==="arch"?arch:screen} attach="geometry"/>:flat ? (
         <planeGeometry />
       ) : kind === "ball" ? (
         <icosahedronGeometry args={[0.5, 0]} />
@@ -75,13 +106,14 @@ function Parts({batch}:{batch:Block["batches"][number]}){
       {flat ? (
         <shaderMaterial
           transparent
+          blending={kind==="pool"?T.AdditiveBlending:T.NormalBlending}
           depthWrite={false}
           vertexShader={`varying vec2 p;varying vec3 tone;void main(){p=uv*2.-1.;tone=vec3(0.);
  #ifdef USE_INSTANCING_COLOR
  tone=instanceColor;
  #endif
  gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`}
-          fragmentShader={`varying vec2 p;varying vec3 tone;void main(){gl_FragColor=vec4(tone,(1.-smoothstep(.22,1.,length(p)))*${kind === "pool" ? 0.38 : 0.56});
+          fragmentShader={`varying vec2 p;varying vec3 tone;void main(){gl_FragColor=vec4(tone,(1.-smoothstep(.22,1.,length(p)))*${kind === "pool" ? 0.23 : 0.49});
  #include <colorspace_fragment>
  }`}
         />

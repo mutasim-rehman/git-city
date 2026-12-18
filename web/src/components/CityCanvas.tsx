@@ -1327,7 +1327,7 @@ export function CityCanvas({
           onSelect={b=>{if(!streetMode && b.workspaces && !inspection)inspect(b)}}
           meshRef={instancedRef}
         />}
-        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship??inspection??uiPose} air={!!ship}
+        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings key={city} city={city} buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship??inspection??uiPose} air={!!ship}
           route={(goal?navRoute:relayRoute).slice(0,10).map(id=>roadGraph.nodes.get(id)! ).filter(Boolean)}
           target={travelTarget} arrive={()=>{if(travelTarget){completeTravel(travelTarget);setTravelTarget(null)}}}
           progress={value=>{if(value===100)setPrepared(true);if(!cityActive)onStream?.(value)}}/>}

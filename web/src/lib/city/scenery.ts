@@ -281,11 +281,27 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       const approach=layout.roads.filter(s=>s.x1===s.x2&&(s.x1===r.x1||s.x1===r.x2));
       const guard=length-Math.max(0,...approach.map(s=>s.width));
       rails.push([(r.x1+r.x2)/2,r.z1+sign*13,guard/2,.375,2]);
-      add(0, sign * 13, 1, 0.75, 2, guard, "#e2b880");
+      add(0,sign*13,.45,.75,.96,guard,"#b7ab95");
+      add(0,sign*13,1.52,.19,.13,guard,"#52616a");
+      add(0,sign*12.87,-1.13,1.02,1.88,guard,"#655045");
+      add(0,sign*13.34,-.43,.21,.32,guard,"#e3bd85");
+      const panels=Math.ceil(guard/2.8);
+      for(let q=0;q<panels;q++){
+        const t=guard*((q+.5)/panels-.5);
+        add(t,sign*13,1.49,.275,1.23,.22,"#46505a");
+        if(q%5===0){
+          add(t,sign*13,-1.15,1.46,2.8,.72,"#a75138");
+          add(t,sign*13,2.51,.56,.82,.56,"#fff2d4",true);
+        }
+      }
       add(0, sign * 13, 2.1, 0.8, 0.32, guard, on ? "#62ffde" : color, true);
       for (const end of [-1, 1]) {
         const t = end * length * 0.23;
-        add(t, sign * 14, 33, 4, 90, 5, "#ad4936");
+        add(t, sign * 14, 33, 4, 90, 5, "#a04c3f");
+        add(t, sign * 15, -5, 10, 14, 14, "#776b64");
+        add(t,sign*14,5,5.85,7.4,7.86,"#b9a791");
+        for(const level of [9,54,62,74])add(t,sign*14,level,5.36,1.12,6.19,"#e4c098");
+        for(const edge of [-1,1]) add(t+edge*2,sign*16,36,.47,70,.73,"#d8885a");
         add(t, sign * 14, 77, 5, 3, 6, color, true);
         if (sign === 1) add(t, 0, 59, 31, 4, 5, "#99352b");
         for (let j = -7; j <= 7; j++) {

@@ -8,13 +8,10 @@ const [
   out = "../qa/render/capture",
   tier = "medium",
   filter = "",
+  city = "Islamabad",
 ] = process.argv.slice(2);
 const street = [1, 4.5, -214, 6, 4, -255];
 const shots = {
-  ...(filter ? {
-    cloud: [[495, 9, 141, 450, 8, -60], 12, 1],
-    fog: [[-1530, 78, -1830, -1535, 96, -2070], 8, 2],
-  } : {}),
   park: [street, 14],
   sunset: [street, 17.25],
   rain: [street, 16, 3],
@@ -31,6 +28,9 @@ const shots = {
   forest: [[-1530, 78, -1830, -1535, 96, -2070], 16],
   cockpit: [[3.28, 2.57, -229.55, 3.28, 0, -244], 14, 0, [4, -229]],
   car: [[10, 2.45, -218, 4, 1.4, -229], 15, 0, [4, -229]],
+  cloud: [[495, 9, 141, 450, 8, -60], 12, 1],
+  fog: [[-1530, 78, -1830, -1535, 96, -2070], 8, 2],
+  monsoon: [street, 20, 3],
 };
 (async () => {
   const b = await chromium.launch({
@@ -49,6 +49,12 @@ const shots = {
       )
         console.log(m.text().slice(0, 1200));
     });
+    await p.route("**/*", (r) =>
+      new URL(r.request().url()).hostname === "localhost"
+        ? r.continue()
+        : r.abort(),
+    );
+    await p.routeWebSocket("**/*", () => {});
     await p.route("**/api/city/**", (r) =>
       r.fulfill({ status: 503, body: "{}" }),
     );
@@ -56,17 +62,23 @@ const shots = {
       await p.screenshot({ path: out + "/" + id + ".jpg", quality: 93 });
       console.log(id);
     };
+    const start = Date.now();
     await p.goto("http://localhost:" + port + "/?garage=1&sandbox=1", {
       waitUntil: "domcontentloaded",
     });
     await p.getByPlaceholder("Your name").fill("River");
+    if (city !== "Islamabad") {
+      await p.getByRole("button", { name: city, exact: true }).click();
+      await p.waitForTimeout(1800);
+    }
     const drive = p.getByRole("button", { name: /^Drive$/i });
     await p.waitForFunction(() => !!window.northstarSet);
+    console.log("Canvas ready in ms", Date.now() - start);
     await p.waitForTimeout(2200);
     if (!filter) await snap("showroom");
     await drive.click();
     await p.waitForTimeout(2400);
-    if (!filter) await snap("gameplay");
+    if (!filter || filter.includes("gameplay")) await snap("gameplay");
     await p.evaluate(() => {
       const r = window.northstarRenderer,
         gl = r.getContext();
@@ -173,6 +185,28 @@ const shots = {
       console.log(metrics[name]);
       fs.writeFileSync(out + "/timing.json", JSON.stringify(metrics, null, 2));
     }
+    if (filter === "road") {
+      for (const [label, x, z, h, rain] of [
+        ["valley", 0, -1380, 15, 0],
+        ["bazaar", 3, -710, 20, 3],
+        ["parkWalk", 4, -212, 16, 0],
+      ]) {
+        await p.evaluate(
+          ([x, z, h, rain, t]) => window.northstarSet(x, z, h, rain, t),
+          [x, z, h, rain, tier],
+        );
+        await p.waitForTimeout(2400);
+        if (label === "parkWalk") {
+          await p.keyboard.press("f");
+          await p.waitForTimeout(750);
+        }
+        await p.keyboard.down("w");
+        await measure(label);
+        await snap(label);
+        await p.keyboard.up("w");
+      }
+      return;
+    }
     if (filter === "tiers") {
       await p.evaluate((t) => window.northstarSet(4, -190, 14, 0, t), tier);
       await p.waitForTimeout(2000);
@@ -207,7 +241,7 @@ const shots = {
         .getByRole("button", { name: "Park guide" })
         .evaluate((el) => el.click());
       await p
-        .getByRole("button", { name: /Explore Saidpur/ })
+        .getByRole("button", { name: /Explore .*Computing Museum/i })
         .evaluate((el) => el.click());
       await p.waitForTimeout(1400);
       await snap("museum");
@@ -228,7 +262,8 @@ const shots = {
         [view, h, rain, at, tier],
       );
       await p.waitForTimeout(rain ? 3200 : 1800);
-      if (["park", "night", "rain"].includes(name)) await measure(name);
+      if (["park", "night", "rain", "forest", "mountain"].includes(name))
+        await measure(name);
       await snap(name);
     }
   } finally {

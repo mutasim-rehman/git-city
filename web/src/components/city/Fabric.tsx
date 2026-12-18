@@ -74,8 +74,11 @@ class Fabric {
   build(b: PositionedBuilding, l: Lot) {
     const { x, z, width: w, depth: d, height: h } = b,
       { seed, kind } = l;
-    const k = styles.indexOf(kind),
-      col = materials[k][seed % 4],
+    const k = styles.indexOf(kind);
+    const local=b.id.startsWith("lahore-")?["#b46045","#c07d54","#ae543c","#cc9767"]:
+      b.id.startsWith("karachi-")?["#dabe86","#c29c73","#d9cab0","#b39870"]:
+      ["#d3cbb1","#a1b5ac","#dbd4bb","#c7ac84"];
+    const col = k===3||k===5||b.sectorId===1?materials[k][seed%4]:local[seed%4],
       stone = "#c6b59c",
       metal = "#364554";
     const ring = (a: number, c: number, cut = 0, dx = 0, dz = 0): Point[] => {
@@ -136,6 +139,12 @@ class Fabric {
       box(y, 0.65, W + 0.85, D + 0.85, stone);
       box(y + 0.65, 0.6, W, D, metal);
     };
+    if((k===2||k===4||k===6)&&seed%3!==1){
+      // Stair tower and shaded roof access, offset from the lift core.
+      const x0=(seed%2?1:-1)*w*.27;
+      box(h+1,2.9,w*.22,d*.27,col,-1,x0,-d*.16);
+      box(h+3.9,.25,w*.25,d*.31,stone,-1,x0,-d*.16);
+    }
     box(0, 5, w, d * 0.85, k === 3 ? metal : col, k);
     box(4.7, 0.52, w + 0.4, d * 0.88, k === 3 ? metal : stone);
     if (k !== 1 && k !== 0 && k !== 3 && k !== 5) {
@@ -313,6 +322,9 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
    diffuseColor.rgb*=1.-.139*step(.46,max(tile.x,tile.y))*(1.-smoothstep(34.,132.,distance(cameraPosition,site)));
  }
  if(k>=0.){
+ // Rain streaks below the ledge and a band of occlusion under the reveal.
+ float wash=texture2D(grain,wall*vec2(.071,.004)).a;
+ diffuseColor.rgb*=1.-.23*(1.-smoothstep(.0,.28,fract((bay.y-5.)/3.5)))*wash;
  bool sheet=k==3.,shop=bay.y<4.69;
  vec2 grid=vec2(bay.x,(bay.y-5.)/3.5);
  if(shop)grid.y=bay.y/4.8;

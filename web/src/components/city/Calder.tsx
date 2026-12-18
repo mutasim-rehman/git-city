@@ -1,4 +1,5 @@
 "use client";
+import {passEdges,passPoint} from "@/lib/city/passEdges";
 import {wet,groundFinish,grain,sunVector,daylight,terrainFinish} from "./Surfaces"
 import {Planting,type Plant} from "./Planting"
 import {ground as surfaceHeight,ridgeSites} from "@/game/airspace";
@@ -20,6 +21,20 @@ type Grove = Record<"trunk" | "grass" | "pine" | "crown" | "stone" | "wood" | "r
 function grove(): Grove {
   return { trunk:[],grass:[],pine: [], crown: [], stone: [], wood: [], roof: [] };
 }
+// Fracture a shared outcrop along bedding planes. The broad foot is
+// embedded below grade so adjacent fragments meet the same slope.
+function outcrop(detail:number){
+ const g=new T.IcosahedronGeometry(.55,detail);
+ const pos=g.attributes.position;
+ for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   const scar=.89+.16*Math.sin(x*17+z*7+y*11);
+   const shelf=Math.min(y,.28+x*.24-z*.21, .38-x*.26);
+   pos.setXYZ(i,x*scar+y*.27,shelf*1.24,z*(1-y*.47)*scar);
+ }
+ g.computeVertexNormals();return g;
+}
+const ledge=outcrop(1),distantLedge=outcrop(0);
 function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
   const ref = useRef<T.InstancedMesh>(null);
 
@@ -39,6 +54,14 @@ function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
   }, [items]);
+  useFrame(({camera})=>{
+    if(kind!=="stone")return;
+    const mesh=ref.current!,bounds=mesh.boundingSphere;
+    if(!bounds)return;
+    const distance=bounds.distanceToPoint(camera.position);
+    mesh.geometry=distance<180?ledge:distantLedge;
+    mesh.castShadow=distance<170;
+  });
   return (
     <instancedMesh
       ref={ref}
@@ -51,7 +74,7 @@ function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
       ) : kind==="roof"?(
         <coneGeometry args={[.5,1,4]}/>
       ):(
-        <dodecahedronGeometry args={[.5,0]}/>
+        <primitive object={ledge} attach="geometry"/>
       )}
       <meshStandardMaterial roughness={.88} flatShading={kind!=="stone"}/>
     </instancedMesh>
@@ -119,7 +142,8 @@ function patch(X: number, Z: number) {
         sin(x * 0.019 + sin(z * 0.025)) +
         cos(z * 0.013 - x * 0.007) +
         sin((x + z) * 0.044) * 0.52;
-      const rock = slope > 0.64 || y > 315 + moisture * 50;
+      const exposure=slope+.14*Math.max(0,-sx)+.06*Math.sin(.03*x+.016*z);
+      const rock = exposure > .68 || y > 312+moisture*44;
       color.set(
         y > 515 + moisture * 51 && slope < 1.9
           ? "#f3f3ed"
@@ -137,7 +161,8 @@ function patch(X: number, Z: number) {
                     ? "#9cb95c"
                     : "#719e50",
       );
-      color.multiplyScalar((0.83 + 0.26 * r) * (0.88 + 0.14 * min(1, sx - sz)));
+      // Horizon occlusion from the two adjacent slopes.
+      color.multiplyScalar((.78+.24*r)*max(.44,.86-.16*max(0,sx)-.14*max(0,sz)));
       color.toArray(colors, 3 * k);
       if (
         !i ||
@@ -165,17 +190,36 @@ function patch(X: number, Z: number) {
       )
         continue;
       if (rock || u < 4) {
-        if (s > 0.66)
+        if(u<4 && slope<.58 && r>.36){
+          for(let n=0;n<7;n++){
+            const a=x+Math.cos(n*2.4)*n*.47,b=z+Math.sin(n*2.4)*n*.47;
+            const h=surfaceHeight(a,b);
+            if(h>surface(a,b)-.12)g.grass.push([a,h-.08,b,1.85,1.5+s*2,1.88,n%2?"#84834c":"#637847"]);
+          }
+        }
+        // Concentrate talus below exposed beds. A thin coast band uses
+        // smaller stones than the aligned masses along the mountainside.
+        const bed=Math.sin(x*.035+z*.016+moisture*.72+y*.047);
+        const outcrop=u<4?s>.54:bed>.49&&s>.52&&slope>.32;
+        // Keep the widest part of the outcrop clear of the shoulder.
+        const scale=min(u<4?.7:1.08+.48*r, (road.distance-13)/12);
+        if (outcrop)
           g.stone.push([
             x,
-            y,
+            y-scale*min(2,slope*1.8),
             z,
-            4 + 12 * r,
-            5 + 7 * s,
-            7 + 7 * r,
+            (5+12*r)*scale,
+            (4+6*s)*scale,
+            (7+5*r)*scale,
             u < 4 ? "#948177" : "#717179",
-            r * 6,
+            .7+.64*moisture,
           ]);
+        if(outcrop&&(road.distance<105||u<4))for(let n=1;n<5;n++){
+          const a=x+Math.sin(n*9)*n*2,b=z+Math.cos(n*9)*n*2;
+          if(nearestPass(a,b).distance<15)continue;
+          const h=surfaceHeight(a,b);
+          g.stone.push([a,h-.34/n,b,6/n,4/n,7/n,n%2?"#877969":"#605951",.7+r]);
+        }
         continue;
       }
       const near = road.distance < 90;
@@ -213,8 +257,8 @@ function patch(X: number, Z: number) {
 
       if (
         r >
-        0.36 +
-          moisture * 0.24 +
+        .42 - .36*exposure + .16*Math.cos(x*.015+sin(z*.013)*3) +
+          moisture * .23 +
           0.21 * sin(x * 0.007 + z * 0.006) +
           (u < 12 ? 0.12 : 0)
       ) {
@@ -237,8 +281,17 @@ function patch(X: number, Z: number) {
         }
         continue;
       }
-      const H = 8 + s * 17 + (near ? 0 : 6),
-        pine = y > 80 || s < 0.52;
+      const H = (10+s*17+(near?0:4))*(1-.34*min(1,slope)),
+        pine = y > 107+29*moisture || s < .44+exposure*.41;
+      if(near||lake(x,z)<500){
+        for(let n=1;n<6;n++){
+          const a=x+n*1.18*cos(n*2.4+s*5),b=z+n*1.18*sin(n*2.4+s*5);
+          const h=surfaceHeight(a,b);
+          if(h<surface(a,b)||nearestPass(a,b).distance<14)continue;
+          if(n%2)g.grass.push([a,h-.12,b,2.6,1.34,2.4,"#7c962f"]);
+          else g.crown.push([a,h+.44,b,2.1,1.31,1.84,n===2?"#496d38":"#829a43"]);
+        }
+      }
       g.trunk.push([x,y+H*.218-1,z,1.38,H*.54+3,1.38,"#563e36"]);
       if (pine) {
         g.pine.push([
@@ -349,21 +402,13 @@ void main(){
  #include <colorspace_fragment>
 }`;
 function highway() {
+  const {barriers,pieces}=passEdges();
   const p: number[] = [], uv:number[]=[],
     rgb: number[] = [],
     idx: number[] = [],
     g = grove();
-  const point = (i: number, u: number, h: number) => {
-    const a = pass[max(0, i - 1)],
-      b = pass[min(i + 1, pass.length - 1)],
-      l = hypot(b.x - a.x, b.z - a.z),
-      m = pass[i];
-    return [
-      m.x + (u * (a.z - b.z)) / l,
-      m.y + h,
-      m.z + (u * (b.x - a.x)) / l,
-    ] as const;
-  };
+  const point=passPoint;
+  g.wood.push(...pieces);
   function strip(i: number, l: number, r: number, h: number, color: string) {
     const n = p.length / 3,
       c = new T.Color(color);
@@ -416,7 +461,7 @@ function highway() {
           }
         }
       }
-      if(!bridge&&pass[i].y<185){
+      if(!bridge&&pass[i].y<210){
         const [x,,z]=point(i,sign*15,0),[X,,Z]=point(i+1,sign*15,0);
         const angle=Math.atan2(X-x,Z-z);
         if(hash(i,sign)>.49&&pass[i].y<65){
@@ -427,18 +472,24 @@ function highway() {
          }
          for(const h of [.76,1.62])g.wood.push([(x+X)/2,(land(x,z)+land(X,Z))/2+h,(z+Z)/2,.24,.28,len*.97,"#956741",angle]);
         }
-        for(let j=0;j<12;j++){
-          const u=hash(i,j),f=hash(j+9,i);
-          const a=x+u*(X-x)+sign*f*4,b=z+u*(Z-z)+f*2;
-          const y=land(a,b);
-          if(y<0)continue;
-          g.crown.push([a,y+.2,b,1+f*2,.65+f,1.8,j%2?"#83a344":"#597932"]);
-          if(j%3===0)g.crown.push([a,y+.63+f*.5,b,.63,.7,.68,j%2?"#ffc257":"#fff3dc"]);
+        // Mixed banks of wild grass, low juniper and flowering patches.
+        const lush=hash(i+121,sign), centre=hash(i,sign+8);
+        const alpine=pass[i].y>122;
+        for(let j=0;j<5+lush*13;j++){
+          const u=centre+(hash(i,j)-.5)*.82, f=hash(j+9,i);
+          const drift=sign*(f*7-1.9);
+          const a=x+u*(X-x)+cos(angle)*drift,b=z+u*(Z-z)-sin(angle)*drift;
+          const y=surfaceHeight(a,b);
+          if(y<surface(a,b)||nearestPass(a,b).distance<12.8)continue;
+          g.grass.push([a,y-.1,b,1.8+f,.92+lush,2.1,alpine?"#a19b54":j%2?"#b5ad55":"#658038"]);
+          if(lush<.31||j%3===1)continue;
+          g.crown.push([a,y+.15,b,1+f*2,.58+f,1.8,alpine?"#596339":j%2?"#83a344":"#597932"]);
+          if(lush>.6&&j%3===0&&!alpine)g.crown.push([a,y+.51+f*.5,b,.54,.46,.53,j%2?"#ffc257":"#fff3dc"]);
         }
       }
       if ((i+(sign>0?2:0)) % 4 === 0 && pass[i].y < 40) {
         const [x, , z] = point(i, sign * (36+hash(i,sign)*15), 0),
-          y = land(x, z);
+          y = surfaceHeight(x, z);
         if (y < 0 || abs(y - pass[i].y) > 7) continue;
         g.wood.push(
           [x, y + 2, z, 22, 14, 16, i % 3 ? "#ac6243" : "#ffdda3"],
@@ -456,7 +507,20 @@ function highway() {
           for(let j=-3;j<=3;j++)g.crown.push([x+j*3.5,y+.78,z+side*12,3,2+hash(i,j)*2,3,j%2?"#597d39":"#42633e"]);
         }
         g.wood.push([x+6,y+16.6,z,2.6,.77,2.6,"#423b3c"]);
-        g.roof.push([x, y + 14, z, 35, 9+(i%3)*2, 27, i%3?"#374758":"#8b4937", Math.PI / 4]);
+        const height=7+5*hash(i+51,sign);
+        const tile=i%3?"#374758":"#8b4937";
+        g.wood.push([x,y+9.23,z,25,.54,19.5,tile]);
+        g.roof.push([x, y + 9.4+height*.5, z, 35, height, 27, tile, Math.PI / 4]);
+        // Bracketed gallery and shuttered windows on the road side.
+        const face=Math.sign(x-pass[i].x)||1;
+        const front=x-face*11.85;
+        g.wood.push([front,y+7.64,z,3,.36,17.5,tile],[front,y+7.29,z,.42,.44,17.5,"#633f30"]);
+        for(const j of [-1,1]){
+          for(const k of [-1,1])g.wood.push([front,y+4.9,z+4*j+2.42*k,.44,3.72,.96,"#33655b"]);
+          for(const u of [1.52,6.6]){
+            g.wood.push([front-face,y+3.59,z+j*u,.38,7.5,.38,"#62423a"],[front-face,y+6.73,z+j*u,.68,.59,.68,"#e5b874"]);
+          }
+        }
         for(const side of [-1,1]){
           g.wood.push([x,y+8.9,z+side*8.4,24,.65,.65,"#ffe6bf"],[x+side*11.4,y+8.9,z,.65,.65,17,"#ffe6bf"],
             [x,y+3,z+side*8.1,3.4,6.6,.48,"#254a49"],[x,y+.38,z+side*9,6,.75,2.8,"#817567"],
@@ -536,8 +600,18 @@ function highway() {
     [x, y + 34, z, 18, 10, 18, "#d16a35"],
     [x, y + 35, z, 18.3, 5, 18.3, "#ffe290"],
   );
+  // Mullions in the lantern, gallery railing and underfloor cross-beams.
+  for (const side of [-1,1]) {
+    for (const h of [9,19,26])
+      g.wood.push([x+6*side,y+h,z,1,1.4,13,"#543831"], [x,y+h,z+6*side,13,1.4,1,"#543831"]);
+    g.wood.push([x+11.6*side,y+31,z,.46,.5,23.4,"#653933"], [x,y+31,z+11.6*side,23.4,.5,.46,"#653933"]);
+    for(let k=-3;k<=3;k++) {
+      g.wood.push([x+9.2*side,y+35,z+k*3,.43,5.4,.54,"#543831"], [x+k*3,y+35,z+9.2*side,.54,5.4,.43,"#543831"],
+        [x+11.6*side,y+30,z+k*3.8,.34,2,.34,"#804738"],[x+k*3.8,y+30,z+11.6*side,.34,2,.34,"#804738"]);
+    }
+  }
   g.roof.push([x, y + 44, z, 34, 11, 34, "#30475b", Math.PI / 4]);
-  return { geo, g };
+  return { geo, g, barriers };
 }
 function atlas(
   plots: {
@@ -605,10 +679,11 @@ function Falls({ night }: { night: boolean }) {
   );
 }
 export function Calder({
-  night,
+  space,night,
   plots,
 }: {
   night: boolean;
+  space: import("@/game/airspace").Space;
   plots: Parameters<typeof atlas>[0];
 }) {
   const tiles = useMemo(
@@ -634,6 +709,10 @@ export function Calder({
     [],
   );
   const route = useMemo(() => highway(), []);
+  useLayoutEffect(()=>{
+    const release=route.barriers.map(b=>space.physical.add(b));
+    return ()=>release.forEach(fn=>fn());
+  },[space,route]);
   const water = useMemo(
     () =>
       new T.ShaderMaterial({

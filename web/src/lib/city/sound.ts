@@ -179,9 +179,11 @@ export function parcels() {
             slots.push({
               id,
               x: px,
-              z: pz,
+              // Set back garden rows and vary the enclosing street wall
+              // within the existing lot. Leave through alleys at the rear.
+              z: pz + (1 - row * 2) * (id===3 ? 2+4*r : id===2 ? 1.8*t : 3.3*r),
               width: width - (kind === "row" ? 0.3 : 1.6),
-              depth: 27 + t * 4,
+              depth: id===3?22+t*4:26 + t * 5,
               kind,
               floors,
               seed: Math.floor(r * 10000),

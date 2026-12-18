@@ -1,3 +1,5 @@
+import {shopPaint,streetHouse,storefrontShade} from "./Frontage";
+import type {CityId} from "../../lib/types";
 import * as T from "three";
 import { shores } from "../../lib/city/sound";
 import type {PositionedBuilding} from "../../lib/types";
@@ -49,7 +51,7 @@ type Piece = [
   number,
   number,
 ];
-export type Shape = "stone" | "bulb" | "ball" | "pole" | "canopy" | "shade" | "pool" | "glass";
+export type Shape = "screen" | "arch" | "stone" | "bulb" | "ball" | "pole" | "canopy" | "shade" | "pool" | "glass";
 type Module = {
   x: number;
   y: number;
@@ -209,10 +211,10 @@ export function shell({x,z,angle,venue,seed}:ReturnType<typeof shops>[number]){
   const levels=area===1?6+seed%3:area===6?1:area===5?4:2+seed%3;
   return {x:x-3*Math.sin(angle),z,h:6.5+levels*4.4,color:venues[venue][2]};
 }
-export function prepare(buildings:PositionedBuilding[],key:string,night:boolean){
+export function prepare(buildings:PositionedBuilding[],key:string,night:boolean,city:CityId="islamabad"){
   const start=performance.now();
   const parts: Record<Shape, Piece[]> = {
-    stone: [],
+    arch: [],screen: [],stone: [],
     ball: [],
     pole: [],
     bulb: [],
@@ -233,7 +235,8 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
     park = false,
     kiosk = park,
   ) {
-    const [, , base, accent] = venues[venue],
+    const [, , brand, accent] = venues[venue],
+      base = shopPaint(city, venue, brand),
       c = Math.cos(angle),
       s = Math.sin(angle);
     const pos = (u: number, v: number) => [
@@ -434,6 +437,9 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
       const area=Math.floor(venue/4)
       const levels=area===1?6+seed%3:area===6?1:area===5?4:2+seed%3,top=6.5+levels*4.4
       const wall=area===1?"#ad8963":area===5?"#d9e5df":area===2?"#513757":area===6?"#9e5434":["#c69068","#e3ae72","#ad684e","#77a39c"][seed%4],tile=seed%2?"#364459":"#435e61"
+      if(area===0||area===3||area===4||area===2&&city!=="karachi"){
+        streetHouse(city,seed,levels,night,put)
+      }else{
       put(0,(top+6.5)/2,-3,19,top-6.5,6,wall)
       for(let level=0;level<levels;level++){
         const y=8.65+level*4.4
@@ -506,6 +512,7 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
       }
       put(6,top+3.55,-4,1.3,2.5,1.25,wall)
       put(6,top+4.9,-4,1.6,.27,1.55,milk)
+      }
       }
       label(9.78,5.13,-3,5.18,1.52,Math.PI/2,1)
       label(-9.78,5.13,-3,5.18,1.52,-Math.PI/2,1)
@@ -586,7 +593,8 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
       put(5.27 * side, 2.85, 1.36, 6.7, 0.14, 0.18, iron);
       put(9 * side, 2.43, 0.83, 0.67, 4.7, 1.7, milk);
       put(9 * side, 4.46, 0.9, 1.05, 0.39, 1.84, gold);
-      for (let j = 0; j < 9; j++) {
+      if(kiosk)storefrontShade(city,put,side,base);
+      if(!kiosk||city==="lahore")for (let j = 0; j < 9; j++) {
         const u = side * (2.12 + j * 0.8),
           color = j % 2 && ![3,5,9,13,14,17,21,24].includes(venue) ? milk : base;
         put(u, 3.95, 2.27, 0.81, 0.16, 2.43, color, "stone", 0.31);
@@ -601,7 +609,8 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean)
     put(0, 4.44, 0.76, 19.7, 0.12, 1.6, gold, "bulb");
     label(-3.9, 5.22, 1.4, 7.62, 1.48, 0, 0);
     label(4, 5.22, 1.4, 7.62, 1.48, 0, 1);
-    if (night) put(0, 0.238, 4, 21, 11, 1, accent, "pool", -Math.PI / 2);
+    if (night) for(const edge of [-1,1])
+      put(edge*5.2,.238,2.7,11,8.8,1,accent,"pool",-Math.PI/2);
     // Blade signs read from both directions. Keep a clear path below them.
     const side = seed % 2 ? 1 : -1,
       U = side * 6.7;
