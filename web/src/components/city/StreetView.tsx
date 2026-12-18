@@ -4,7 +4,16 @@ import React, { useEffect, useMemo, useRef } from "react";
 import {sample,useLook} from "@/game/input/FreeLook";
 import type {Space} from "@/game/airspace";
 import {Motor,Fleet} from "@/game/content/Coachwork";
-import { nearestPass, pavement, pass } from "@/lib/city/relief";
+import {profiles,fleet} from "@/game/content/vehicleShapes";
+import {box,moveBody,type Moving,type Contact} from "@/game/physics/Footprints";
+import {route as shuttleRoute} from "@/game/post";
+import {CollisionView,type Probe} from "./CollisionView";
+import {wearAfterImpact} from "@/game/physics/Impact";
+import {inputCode} from "@/game/input/bindings";
+import {ground} from "@/game/airspace";
+
+import {wet} from "./Surfaces";
+import {pavement, surface, urban} from "@/lib/city/relief";
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 
@@ -14,7 +23,7 @@ import { Game } from "@/game/Game";
 import { snapToDrivingLane, type RoadGraph } from "@/game/world/RoadGraph";
 import { NpcTraffic } from "@/game/ai/NpcTraffic";
 import {
-  getGameCarConfig,
+  streetTuning, getGameCarConfig,
   vehicleTuningFromModel,
   type CarVariant,
 } from "@/game/content/cars";
@@ -170,7 +179,11 @@ export function StreetView({
   const carRef = useRef<THREE.Group | null>(null);
 
   const cfg = getGameCarConfig(carVariant);
-  const driveTuning = useMemo(() => vehicleTuningFromModel(cfg), [cfg]);
+  const driveTuning = useMemo(() => {
+    const tuning = vehicleTuningFromModel(cfg);
+    if (!coastal) return tuning;
+    return streetTuning(carVariant);
+  }, [cfg, coastal, carVariant]);
 
   const game = useMemo(() => {
     return new Game({
@@ -217,7 +230,7 @@ export function StreetView({
     let camState = 0;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "v" && e.key !== "V") return;
+      if (inputCode(e)!=="KeyV") return;
       if (e.repeat) return;
 
       const t = e.target as HTMLElement | null;
@@ -249,63 +262,153 @@ export function StreetView({
   const tmpDesired = useRef(new THREE.Vector3());
   const tmpToTarget = useRef(new THREE.Vector3());
 
+  const [halfW,halfL,,roof]=profiles[carVariant];
+  const mass=streetTuning(carVariant).mass;
+  const probe=useRef<Probe>({hits:0,statics:0,others:[]});
+  const checkpoint=useRef(-1);
+  const previous=useRef(new THREE.Vector3());
+  const lastYaw=useRef(0);
+  const rear=useRef(false);
+  const [lights, toggleLights]=React.useState<boolean|null>(null);
+  const [damage, setDamage]=React.useState(()=>{
+    try {return Math.min(100,Math.max(0,Number(localStorage.getItem("wear."+carVariant))||0))} catch{return 0}
+  });
+  const suspension=useRef({roll:0,pitch:0,speed:0});
+  useEffect(()=>{
+    try{localStorage.setItem("wear."+carVariant,String(damage))}catch{}
+  },[damage,carVariant]);
+  useEffect(()=>{
+    if(inspecting)return;
+    const down=(e:KeyboardEvent)=>{
+      if(e.repeat||e.ctrlKey||e.altKey)return;
+      if(process.env.NODE_ENV==="development" && e.code==="F9" && probe.current.enabled){
+        e.preventDefault();
+        // Diagnostic starting poses only. No steering or velocity assistance.
+        const runs=[
+          [395,0,-Math.PI/2], // Crown to Prospect bridge
+          [0,-1375,0],       // Calder bend
+          [6.3,200,0],      // curbside clearance
+          [0,-240,Math.PI/2], // planter
+          [0,-162,Math.PI/2], // park
+          [0,-262,-Math.PI/2], // street lamp
+          [180,-210,0], // building
+        ];
+        checkpoint.current=(checkpoint.current+1)%runs.length;
+        const [x,z,yaw]=runs[checkpoint.current];
+        const v=game.state.player.vehicle;
+        v.position.set(x,1.5+ground(x,z),z);
+        v.yaw=yaw;v.speed=v.steerAngle=game.vehicle.yawVelocity=0;
+        v.velocity.setScalar(0);
+        targetPosSmoothed.current.copy(v.position);
+        targetYawSmoothed.current=yaw;
+        camVel.current.setScalar(0);
+        camPos.current.set(x+18*Math.sin(yaw),v.position.y+7,z+18*Math.cos(yaw));
+        Object.assign(probe.current,{hits:0,statics:0,hit:undefined});
+      }
+      if(e.code==="KeyC")rear.current=true;
+      if(e.code==="KeyJ")toggleLights(v=>!(v??headlights));
+      if(e.code==="KeyY"&&Math.abs(game.state.player.vehicle.speed)<.5)setDamage(0);
+    };
+    const up=(e:KeyboardEvent)=>{if(e.code==="KeyC")rear.current=false};
+    window.addEventListener("keydown",down);window.addEventListener("keyup",up);
+    return ()=>{rear.current=false;window.removeEventListener("keydown",down);window.removeEventListener("keyup",up)};
+  },[inspecting,headlights,game]);
   const lamps=useRef<THREE.Group>(null);
+  const beamTarget=React.useMemo(()=>new THREE.Object3D(),[]);
   const warped=useRef<typeof warp>(null);
 
 
   useFrame((_, delta) => {
     const car=game.state.player.vehicle;
     if(warp&&warped.current!==warp){
+      game.vehicle.yawVelocity=0;
       warped.current=warp;
       car.position.set(warp.x,1.5,warp.z);car.velocity.setScalar(0);car.speed=0;car.yaw=warp.yaw;car.steerAngle=0;
       car.position.y+=pavement(warp.x,warp.z);targetPosSmoothed.current.copy(car.position);targetYawSmoothed.current=car.yaw;
       camVel.current.setScalar(0);camPos.current.set(warp.x+18*Math.sin(warp.yaw),car.position.y+7,warp.z+18*Math.cos(warp.yaw));
     }
+    previous.current.copy(car.position);
+    lastYaw.current=car.yaw;
+    game.vehicle.condition=1-damage*.005;
+    // Clearance for route planning is deliberately separate from contact.
+    const solid=(x:number,z:number)=>space.block(x,z,1.9)>ground(x,z)+.5;
     const snapshot = game.update(delta, (fixedDt) => {
-      if(!paused)npcTraffic.step(fixedDt, airborne?null:car,time.current);
+      if(!paused)npcTraffic.step(fixedDt, airborne?null:car,time.current,solid);
       if(coastal&&!inspecting){
-        // Resolve against the union of road corridors, allowing drivers to cut corners at junctions.
-        let nearest=Infinity,px=0,pz=0;
-        const {x,z}=car.position;
-        for(const road of roadGraph.segments){
-          if(road.id.startsWith("calder"))continue;
-          const pad=road.width/2-1;
-          if(road.id.startsWith("pier")){
-            const u=road.x2-road.x1,v=road.z2-road.z1
-            const t=THREE.MathUtils.clamp(((x-road.x1)*u+(z-road.z1)*v)/(u*u+v*v),0,1)
-            const a=road.x1+t*u-x,b=road.z1+t*v-z,r=Math.hypot(a,b),gap=Math.max(0,r-pad)
-            if(gap*gap<nearest){nearest=gap*gap;px=a*gap/Math.max(.001,r);pz=b*gap/Math.max(.001,r)}
-            continue
+        const before=previous.current;
+        const p=car.position;
+        const base=ground(before.x,before.z);
+        const body=box("player",carVariant,before.x,before.z,halfW,halfL,roof,base,lastYaw.current);
+        const others:Moving[]=[];
+        for(const {vehicle:v,id} of npcTraffic.getCars()){
+          const {x,z}=v.position;
+          v.position.y=1.5+pavement(x,z);
+          if(Math.abs(x-p.x)>95||Math.abs(z-p.z)>95)continue;
+          const model=fleet[id%fleet.length], [w,d,,h]=profiles[model];
+          others.push({body:box("npc",model+" #"+id,x,z,w,d,h,v.position.y-1.5,v.yaw),
+            vx:v.velocity.x,vz:v.velocity.z,mass:streetTuning(model).mass,
+            slow:dv=>{v.speed=Math.max(0,v.speed-dv);v.velocity.setLength(v.speed)}});
+        }
+        // Timetabled shuttle follows the same clock and orientation as PostScene.
+        const t=time.current,bus=shuttleRoute(t);
+        if(Math.abs(bus.x-p.x)<25&&Math.abs(bus.z-p.z)<25){
+          const next=shuttleRoute(t+fixedDt);
+          others.push({body:box("npc","Crown shuttle",bus.x,bus.z,1.535,5.045,3.865,0,
+            (bus.side>0?0:Math.PI)+bus.angle),mass:Infinity,
+            vx:(next.x-bus.x)/fixedDt,vz:(next.z-bus.z)/fixedDt,slow:()=>{}});
+        }
+        const report=(hit:Contact)=>{
+          if(hit.body.kind==="pole"&&hit.impulse>mass*7)space.poles.get(hit.body.id)?.fall();
+          if(process.env.NODE_ENV==="development"){
+            const state=probe.current;
+            if(hit.impulse>0 && (hit.body.id!==state.hit?.body.id || performance.now()-(state.when??0)>300)){
+              state.hits++;
+              if(hit.body.kind!=="npc")state.statics++;
+            }
+            const now=performance.now();
+            const fresh=state.hit?.body.id!==hit.body.id || now-(state.when??0)>300;
+            if(fresh || !state.hit || hit.impulse>state.hit.impulse)state.hit=hit;
+            state.when=now;
           }
-          const dx=THREE.MathUtils.clamp(x,Math.min(road.x1,road.x2)-pad,Math.max(road.x1,road.x2)+pad)-x;
-          const dz=THREE.MathUtils.clamp(z,Math.min(road.z1,road.z2)-pad,Math.max(road.z1,road.z2)+pad)-z;
-          const dist=dx*dx+dz*dz;
-          if(dist<nearest){nearest=dist;px=dx;pz=dz}
-          if(!dist)break;
+        };
+        const targetY=ground(p.x,p.z);
+        // Do not damage the car at terrain seams or the water boundary.
+        if(targetY<surface(p.x,p.z)||Math.abs(targetY-base)>.85){
+          const speed=car.velocity.length();
+          report({body:box("terrain","shore / slope",p.x,p.z,.15,.15,.1,targetY),
+            x:p.x,z:p.z,nx:-car.velocity.x/(speed||1),nz:-car.velocity.z/(speed||1),
+            impulse:mass*speed,speed,depth:0});
+          p.x=before.x;p.z=before.z;car.velocity.setScalar(0);car.speed=0;
         }
-        const hit=nearestPass(x,z);
-        if(hit.index>=0 && nearest>0){
-          const a=pass[hit.index],b=pass[hit.index+1],dx=b.x-a.x,dz=b.z-a.z;
-          const t=THREE.MathUtils.clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);
-          const excess=Math.max(0,hit.distance-8);
-          if(excess*excess<nearest){
-            const f=excess/Math.max(.001,hit.distance);
-            px=(a.x+t*dx-x)*f;pz=(a.z+t*dz-z)*f;nearest=excess*excess;
+        const impact=moveBody(body,{x:p.x,z:p.z,yaw:car.yaw},car.velocity,mass,space.physical,others,report);
+        if(Math.abs(Math.sin(body.yaw-car.yaw))>1e-6)game.vehicle.yawVelocity=0;
+        car.yaw=lastYaw.current=body.yaw;
+        p.x=body.x;p.z=body.z;
+        if(process.env.NODE_ENV==="development"){
+          probe.current.player=body;
+          probe.current.others=others;
+        }
+        if(impact>0){
+          car.speed=-car.velocity.x*Math.sin(car.yaw)-car.velocity.z*Math.cos(car.yaw);
+          if(impact>4){
+            setDamage(old=>wearAfterImpact(old,impact,streetTuning(carVariant).mass));
+            window.dispatchEvent(new CustomEvent("northstar-impact",{detail:impact}));
+            camVel.current.y+=Math.min(4,impact*.2);
           }
         }
-        if(nearest>0){
-          if(Math.abs(car.speed)>2)car.yaw+=car.steerAngle*Math.sign(car.speed)*fixedDt*1.35;
-          car.position.x+=px;car.position.z+=pz;
-          if(px)car.velocity.x=0;
-          if(pz)car.velocity.z=0;
-          car.speed*=.985;
-        }
+        const road=roadGraph.segments.some(s=>{
+          const dx=s.x2-s.x1,dz=s.z2-s.z1;
+          const t=THREE.MathUtils.clamp(((p.x-s.x1)*dx+(p.z-s.z1)*dz)/(dx*dx+dz*dz||1),0,1);
+          return (s.x1+dx*t-p.x)**2+(s.z1+dz*t-p.z)**2<(s.width*.5)**2;
+        });
+        game.vehicle.traction=road?1-wet.value*.28:urban(p.x,p.z)<0?.65:base>80?.52:.42;
+        before.copy(p);
       }
     }, inspecting);
     if (!inspecting && snapshot.exit) onExit();
 
     const v = game.state.player.vehicle;
-    if(coastal)v.position.y=1.5+pavement(v.position.x,v.position.z);
+    if(coastal)v.position.y=1.5+ground(v.position.x,v.position.z);
     space.traffic.length=0;
     for(const npc of npcTraffic.getCars())space.traffic.push(npc.vehicle.position);
     space.traffic.push(...remotePlayers);
@@ -318,8 +421,12 @@ export function StreetView({
       const sideX = Math.cos(v.yaw) * cfg.sideOffset;
       const sideZ = -Math.sin(v.yaw) * cfg.sideOffset;
       carRef.current.position.set(v.position.x + sideX, v.position.y-1.4, v.position.z + sideZ);
-      const front=coastal?pavement(v.position.x-3*Math.sin(v.yaw),v.position.z-3*Math.cos(v.yaw)):0;
-      carRef.current.rotation.set(Math.atan2(front-v.position.y+1.5,3), v.yaw, THREE.MathUtils.clamp(-v.steerAngle*v.speed*.003,-.047,.047),"YXZ");
+      const front=coastal?ground(v.position.x-3*Math.sin(v.yaw),v.position.z-3*Math.cos(v.yaw)):0;
+      const spring=suspension.current;
+      spring.roll=THREE.MathUtils.damp(spring.roll,THREE.MathUtils.clamp(-game.vehicle.yawVelocity*v.speed*.006,-.095,.095),7,delta);
+      spring.pitch=THREE.MathUtils.damp(spring.pitch,THREE.MathUtils.clamp((v.speed-spring.speed)/Math.max(.01,delta)*.003,-.055,.055),6,delta);
+      spring.speed=v.speed;
+      carRef.current.rotation.set(Math.atan2(front-v.position.y+1.5,3)+spring.pitch,v.yaw,spring.roll,"YXZ");
     }
     if (localLabelRef.current) {
       localLabelRef.current.position.set(v.position.x, v.position.y + 9.2, v.position.z);
@@ -333,7 +440,7 @@ export function StreetView({
     const a=sample(look.current,delta,!inspecting&&Math.abs(v.speed)>1.5);
     zoom.current+=(a.zoom-zoom.current)*(1-Math.exp(-delta*18));
     const distance = Math.max(18, cfg.forwardOffset * 0.7) * zoom.current;
-    const orbitYaw = targetYawSmoothed.current + a.yaw;
+    const orbitYaw = targetYawSmoothed.current + a.yaw + (rear.current ? Math.PI : 0);
     const orbitPitch = THREE.MathUtils.clamp(baseOrbitPitch + a.pitch, minOrbitPitch, maxOrbitPitch);
     const horizontalDistance = Math.cos(orbitPitch) * distance;
     const focusY = targetPosSmoothed.current.y + cfg.eyeOffset * 0.42 + (coastal?1.57:2.4);
@@ -380,17 +487,19 @@ export function StreetView({
 
   return (
     <group>
-      {!airborne&&headlights&&<group ref={lamps}>
-        <pointLight color="#ffdfa5" distance={31} intensity={128} position={[0,1.65,-12]} />
+      {!airborne&&(lights??headlights)&&damage<80&&<group ref={lamps}>
+        <primitive object={beamTarget} position={[0,-1.4,-25]}/>
+        <spotLight color="#ffe0ae" target={beamTarget} distance={59} angle={.44} penumbra={.76} intensity={1750} position={[0,.1,-5]} />
         <pointLight color="#ff3937" distance={9} intensity={27} position={[0,1,5]} />
       </group>}
-      <group visible={!airborne} ref={carRef}><Motor id={carVariant} brake={braking}/></group>
+      <group visible={!airborne} ref={carRef}><Motor id={carVariant} damage={damage} brake={braking}/>{damage>0&&!inspecting&&!airborne&&!walking&&<Html position={[0,4,0]} center style={{whiteSpace:'nowrap',pointerEvents:'none',color:'#ffd475',background:'#132332',padding:5}}>Damage {damage}% · Stop + Y repair</Html>}</group>
       {localPlayerName&&<group ref={localLabelRef} position={[spawnConfig.pos.x, 10.5, spawnConfig.pos.z]}>
         <VehicleLabel name={localPlayerName} color={localPlayerColor} />
       </group>}
       {remotePlayers.map((p) => (
         <RemoteStreetCar key={p.id} player={p} />
       ))}
+      {process.env.NODE_ENV==="development"&&<CollisionView probe={probe} space={space} graph={roadGraph}/>}
       <Fleet traffic={npcTraffic} radius={viewRadius}/>
     </group>
   );

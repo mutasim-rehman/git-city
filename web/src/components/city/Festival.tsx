@@ -18,15 +18,18 @@ void main(){
  vec3 col=mix(vec3(1.,.56,.34),vec3(.32,.41,.73),smoothstep(.0,.32,h));
  col=mix(col,vec3(.025,.095,.29),smoothstep(.22,.85,h));
  if(weather==1.)col=mix(vec3(1.,.69,.51),vec3(.12,.46,.77),smoothstep(.0,.38,h));
- vec3 sun=normalize(vec3(570.*sin((hour-12.)*.261799),270.+420.*high,-280.));
+ vec3 sun=normalize(vec3(570.*sin((hour-12.)*.261799),245.+445.*high,-280.));
  float r=length(d-sun);
  col+=vec3(1.,.43,.12)*exp(-r*6.)+vec3(1.,.92,.56)*(1.-smoothstep(.065,.067,r));
- vec2 uv=d.xz/(h+.055)*vec2(1.1,3.)+vec2(t*.012,0.);
+ vec2 uv=d.xz/(h+.055)*vec2(1.65,2.3)+vec2(t*.012,0.);
  float n=.54*noise(uv)+.29*noise(uv*2.3)+.12*noise(uv*5.5)+.05*noise(uv*13.);
- float mask=smoothstep(.51,.62,n)*smoothstep(.015,.14,h);
+ float mask=smoothstep(.535,.66,n)*smoothstep(.015,.14,h);
  col=mix(col,mix(vec3(1.,.76,.53),vec3(.66,.53,.69),smoothstep(.54,.75,n)),mask*.68);
- col=mix(col,mix(vec3(.69,.83,.93),vec3(.055,.27,.59),smoothstep(.0,.62,h))+.18*n,high);
- col=mix(col,mix(vec3(.43,.51,.61),vec3(.12,.19,.31),smoothstep(.04,.65,h))+.17*n,cloud);
+ vec3 noon=mix(vec3(.68,.86,1.04),vec3(.026,.21,.56),smoothstep(.0,.67,h));
+ noon=mix(noon,mix(vec3(.8,.92,1.),vec3(1.62,1.49,1.25),smoothstep(.48,.69,n)),mask*.88);
+ col=mix(col,noon,high);
+ col+=vec3(1.,.78,.52)*(exp(-r*5.)*.68+4.*(1.-smoothstep(.042,.045,r)));
+ col=mix(col,mix(vec3(.43,.51,.61),vec3(.12,.19,.31),smoothstep(.04,.65,h))+.24*n+.31*mask,cloud);
  col=mix(mix(vec3(.039,.057,.125),vec3(.003,.006,.024),smoothstep(.0,.55,h))+.013*n,col,day);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -47,7 +50,7 @@ export function FestivalSky({ radius,weather=0,climate }: {climate:import("./Cli
         uniforms={uniforms}
         depthWrite={false}
         side={T.BackSide}
-        vertexShader={`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+        vertexShader={`varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`}
         fragmentShader={sky}
       />
     </mesh>
@@ -195,32 +198,42 @@ function Boulevard() {
 }
 
 // A tiny studio panorama gives the metal and glass a horizon to reflect.
-export function DuskReflections({night}:{night:boolean}) {
-  const env = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 128;
-    const ctx = canvas.getContext("2d")!;
-    const g = ctx.createLinearGradient(0, 0, 0, 128);
-    for (const [i, color] of [
-      night?"#19305c":"#6272ba",
-      night?"#758abc":"#fff3dc",
-      night?"#c38276":"#ffbc97",
-      "#242136",
-      "#090921",
-    ].entries())
-      g.addColorStop([0, 0.4, 0.49, 0.52, 1][i], color);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 128);
-    for (let i = 0; i < 36; i++) {
-      ctx.fillStyle = i % 5 === 0 ? "#fff6d9" : "#3e3044";
-      ctx.fillRect(i * 7, 58 + 5 * Math.sin(i), 4, 15);
+// The fixed horizon holds dark building silhouettes and bright strip sources.
+// Three prefilters the linear radiance texture once per lighting regime.
+export function DuskReflections({night=false,studio=false,storm=false}:{night?:boolean;studio?:boolean;storm?:boolean}) {
+  const env=useMemo(()=>{
+    const w=512,h=256,data=new Uint16Array(w*h*4);
+    const zenith=new T.Color(studio?"#192338":night?"#162652":storm?"#78879e":"#5596de");
+    const horizon=new T.Color(studio?"#536176":night?"#687aab":storm?"#cee0ea":"#ffe5cb");
+    const street=new T.Color(studio?"#162033":night?"#13152b":"#504541");
+    const c=new T.Color();
+    for(let x=0;x<w;x++){
+      const tower=Math.floor(x/13),roof=.075+.21*Math.abs(Math.sin(tower*72.16));
+      for(let y=0;y<h;y++){
+        const a=(y/h-.5)*Math.PI;
+        c.copy(horizon).lerp(zenith,Math.min(1,a*1.28)**2);
+        if(a<0)c.copy(street).multiplyScalar(.55+.35*Math.cos(a));
+        if(!studio&&a>=0&&a<roof&&tower%4!==1){
+          c.copy(zenith).multiplyScalar(.25+.25*Math.sin(32*tower));
+          if(x%4<2&&y%4===1&&(x+y*7)%13<5)c.setRGB(1.35,.71,.31);
+        }
+        if(studio){
+          if((Math.abs(a-.46)<.068&&x%128<86)||(x%113<6&&a>-.11&&a<.86))c.setRGB(4.8,5.4,6.1);
+          if(Math.abs(a-.9)<.16&&x%180<80)c.setRGB(5.6,4.88,3.75);
+        }else if(!night&&!storm&&Math.abs(x-386)<9&&Math.abs(a-.52)<.047)c.setRGB(4,3.65,3);
+        const i=(y*w+x)*4;
+        data[i]=T.DataUtils.toHalfFloat(c.r);
+        data[i+1]=T.DataUtils.toHalfFloat(c.g);
+        data[i+2]=T.DataUtils.toHalfFloat(c.b);
+        data[i+3]=T.DataUtils.toHalfFloat(1);
+      }
     }
-    const tex = new T.CanvasTexture(canvas);
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.mapping = T.EquirectangularReflectionMapping;
+    const tex=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType);
+    tex.mapping=T.EquirectangularReflectionMapping;
+    tex.magFilter=tex.minFilter=T.LinearFilter;
+    tex.needsUpdate=true;
     return tex;
-  }, [night]);
-  useEffect(() => () => env.dispose(), [env]);
-  return <primitive object={env} attach="environment" />;
+  },[night,studio,storm]);
+  useEffect(()=>()=>env.dispose(),[env]);
+  return <primitive object={env} attach="environment"/>;
 }

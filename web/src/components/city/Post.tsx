@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from "react";
+import {inputCode,actions,bindings,bind,label} from "@/game/input/bindings";
+import { useState, useRef, useEffect, useEffectEvent } from "react";
 import {
   coats,
   unlock,
@@ -22,6 +23,8 @@ export function usePost(
   pose: Pose | null,
   enabled: boolean,
   ship: boolean,
+  sandbox: boolean,
+  setSandbox: (free:boolean) => void,
 ) {
   const [profile, set] = useState(() => readPost(city)),
     [page, panel] = useState(""),
@@ -30,7 +33,13 @@ export function usePost(
     [riding, ride] = useState(false),
     [pin, mark] = useState(-1),
     [notice, say] = useState(""),
-    [tracked, track] = useState(true);
+    [tracked, track] = useState(!sandbox);
+  function switchMode(free:boolean) {
+    setSandbox(free);
+    mark(-1);
+    track(!free);
+    menu("");
+  }
   const [park, setPark] = useState({ x: 0, z: 0 });
   const [seconds, setSeconds] = useState(0);
   const time = useRef(0),
@@ -56,7 +65,7 @@ export function usePost(
       arrival++;
     }
   }
-  const byCar = distance(park, p) < 8,
+  const byCar = distance(park, p) < 8.6,
     canBus = bus.open && distance(bus, p) < (bus.at === 3 ? 19 : 12);
   function save(next: Profile) {
     set(next);
@@ -90,13 +99,26 @@ export function usePost(
       return;
     }
     setPark({ x: p.x, z: p.z });
-    const offset = Math.abs(p.x) < 1 && p.z < -150 && p.z > -920 ? 7.7 : 3.6;
+    // Exit toward the counter regardless of the vehicle's heading.
+    const stop = stops.find(s => Math.abs(s.z - p.z) <= 5 && Math.abs(s.x - p.x) <= 15);
+    if (stop) {
+      const x = stop.x - 2.9;
+      const z = stop.z + (p.z < stop.z ? -1.8 : 1.8);
+      if (distance(p, {x,z}) > 2.3 && distance(p, {x,z}) < 8.6) {
+        walk({x, z, y: ground(x,z), yaw: Math.atan2(x-stop.x,z-stop.z), speed: 0});
+        return;
+      }
+    }
+    const offset = 3.6;
     const x = p.x + Math.cos(p.yaw) * offset,
       z = p.z - Math.sin(p.yaw) * offset;
     walk({ x, z, y: ground(x, z), yaw: p.yaw, speed: 0 });
   }
   function talk() {
-    if (!foot || at < 0 || riding) return;
+    if (riding) return;
+    if (!foot) return toast("Stop and press F to talk on foot");
+    if (at < 0) return toast(target >= 0 ? "Walk to the gold ring · " + stops[target].person : "Find a post counter on M");
+    if (sandbox) return toast(stops[at].person + " · Switch to Stories in P for mail");
     if (at !== j.goal || j.finished) {
       toast(
         stops[at].person +
@@ -121,12 +143,13 @@ export function usePost(
             (next.credits - profile.credits) +
             " stamps · " +
             stops[at].name +
-            " opened"
-        : "In your bag · " + stops[j.to].name,
+            " opened · E for next story"
+        : "F drive · M map · To " + stops[j.to].name,
     );
   }
   function board() {
-    if (!foot || (!canBus && !riding)) return;
+    if (!foot) return toast("Press F to walk to a shuttle stop");
+    if (!canBus && !riding) return toast("Wait beside a Line 01 stop · Crown to Meridian");
     say("");
     if (!bus.open) {
       toast("Doors open at the next stop");
@@ -137,42 +160,47 @@ export function usePost(
       ride(false);
     } else ride(true);
   }
-  useEffect(() => {
-    if (!enabled && !page) return;
-    const down = (e: KeyboardEvent) => {
-      if(page&&e.code==="Escape"){menu("");return}
+  const handleKey = useEffectEvent((e:KeyboardEvent)=>{
+      if(!enabled&&!page)return;
+      if(page&&inputCode(e)==="Escape"){menu("");return}
       if (e.repeat || typing(e) || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.code === "Escape" || e.code === "KeyP") {
+      if (inputCode(e) === "Escape" || inputCode(e) === "KeyP") {
         menu(page ? "" : "pause");
         return;
       }
-      if(e.code==="KeyR"&&(!page||page==="radio")){menu(page?"":"radio");return}
-      if (e.code === "Tab"||e.code==="KeyM") {
+      if((inputCode(e)==="KeyR"||(!ship&&inputCode(e)==="KeyQ"))&&(!page||page==="radio")){menu(page?"":"radio");return}
+      if (inputCode(e) === "Tab"||inputCode(e)==="KeyM") {
         e.preventDefault();
         menu(page === "map" ? "" : "map");
         return;
       }
       if (page) {
-        if (page === "letter" && e.code === "KeyE") accept();
+        if (page === "letter" && inputCode(e) === "KeyE") accept();
         return;
       }
       if (ship) return;
-      if (e.code === "KeyT") toggle();
-      if (e.code === "KeyE") talk();
-      if (e.code === "KeyB") board();
-      if (e.code === "KeyV" && foot) view((v) => !v);
-    };
-    const blur = () => {
-      if (!page) menu("pause");
-    };
+      if (foot && ["KeyH","KeyK"].includes(inputCode(e))) toast("Return to the car first · P for free return");
+      if (inputCode(e) === "KeyF") toggle();
+      if (inputCode(e) === "KeyE") {
+        if(foot)talk();
+        else window.dispatchEvent(new Event("northstar-horn"));
+      }
+      if (inputCode(e) === "KeyB") board();
+      if (inputCode(e) === "KeyV" && foot) view((v) => !v);
+  });
+  const pauseOnBlur=useEffectEvent(()=>{if(enabled&&!page)menu("pause")});
+  useEffect(()=>{
+    const down=(e:KeyboardEvent)=>handleKey(e);
+    const blur=()=>pauseOnBlur();
     window.addEventListener("keydown", down);
     window.addEventListener("blur", blur);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("blur", blur);
     };
-  });
+  },[]);
   return {
+    sandbox, switchMode,
     foot,
     first,
     riding,
@@ -213,6 +241,7 @@ export function PostHUD({
   navigating:boolean;
   ship: boolean;
 }) {
+  const [,refresh]=useState(0);
   const { p, j, page, profile, bus } = l,
     s = stops[l.target],
     here = stops[l.at],
@@ -223,7 +252,7 @@ export function PostHUD({
       {!ship && !page && (
         <>
           {!navigating&&<button className="post-card" onClick={() => l.menu("map")}>
-            <small>NORTHSTAR POST　 /　 {profile.done}　 ·　 M MAP　 R FM</small>
+            <small>{l.sandbox ? 'GIT CITY · SANDBOX' : 'NORTHSTAR POST · ' + profile.done}　 ·　 M MAP　 R FM</small>
             <strong>
               {s ? s.name : "Free roam"}{" "}
               {s && (
@@ -243,7 +272,7 @@ export function PostHUD({
             {s
               ? Math.round(distance(p, s)) +
                 " m　" +
-                (l.target === j.goal
+                (!l.sandbox && l.target === j.goal
                   ? (profile.carrying ? "Deliver to " : "Meet ") + s.person
                   : "Waypoint")
               : "Open city map"}
@@ -257,26 +286,29 @@ export function PostHUD({
                   : "Next " + stops[bus.next].name + " · " + bus.seconds + " s")
               ) : l.foot ? (
                 <>
+                  {!here && s && <span>WASD · Reach {s.person}’s gold ring　</span>}
                   {here && (
-                    <button onClick={l.talk}>E　Talk to {here.person}</button>
+                    <button onClick={l.talk}>{label('KeyE')}　Talk to {here.person}</button>
                   )}
                   {l.arrival > 0 && !l.canBus && (
                     <span style={{ color: "#8df2d6", padding: "0 10px" }}>
-                      01 · {l.arrival}s
+                      Bus · {l.arrival}s
                     </span>
                   )}
                   {l.canBus && <button onClick={l.board}>B　Board 01</button>}
                   {l.byCar && (
-                    <button onClick={() => l.toggle()}>T　Drive</button>
+                    <button onClick={() => l.toggle()}>{label('KeyF')}　Drive</button>
                   )}
                   {!here &&
                     !l.canBus &&
                     !l.byCar &&
-                    "Shift run　 V view　 Tab map"}
+                    label('ShiftLeft')+' run · '+label('Space')+' jump · '+label('KeyV')+' view'}
                 </>
               ) : (
                 <button onClick={() => l.toggle()}>
-                  T　Walk　 ·　 P　Pause
+                  {Math.abs(p.speed) > 2 ? `${label("Space")} brake · ${label("KeyA")}/${label("KeyD")} steer · ${label("KeyM")} map` :
+                    s && distance(p,s) < 16 ? label('KeyF')+" step out · "+label('KeyE')+" talk to " + s.person :
+                    label('KeyW')+" drive · "+label('KeyA')+"/"+label('KeyD')+" steer · "+label('Space')+" brake · "+label('KeyF')+" walk · P pause"}
                 </button>
               ))}
           </div>
@@ -312,9 +344,9 @@ export function PostHUD({
                     : here.note}
               </p>
               <button onClick={l.accept}>
-                E　
+                {label('KeyE')}　
                 {profile.carrying
-                  ? "Hand over the letter"
+                  ? profile.done === 0 ? "Give Sana the bakery key" : "Hand over the letter"
                   : "Carry to " + to.name}
               </button>
               <button onClick={() => l.menu("")}>Later</button>
@@ -322,6 +354,7 @@ export function PostHUD({
           ) : (
             <>
               <article><small>NORTHSTAR　 /　 {profile.credits} STAMPS</small><h1>Off duty</h1>
+                    <button onClick={() => l.switchMode(!l.sandbox)}>{l.sandbox ? "Return to Stories" : "Explore Sandbox"}</button>
                     <p>
                       {profile.done}{" "}
                       {profile.done === 1 ? "delivery" : "deliveries"} ·{" "}
@@ -333,14 +366,12 @@ export function PostHUD({
                     </p>
                     {l.foot && !l.riding && !l.byCar && (
                       <button
-                        disabled={profile.credits < 25}
                         onClick={() => {
-                          l.save({ ...profile, credits: profile.credits - 25 });
                           l.toggle(true);
                           l.menu("");
                         }}
                       >
-                        Return to car · 25 stamps
+                        Return to car · Free
                       </button>
                     )}
                     <small style={{ display: "block", marginTop: 12 }}>
@@ -375,9 +406,14 @@ export function PostHUD({
                       Cap {profile.hat ? "on" : "off"}
                     </button>
                     <p>
-                      T walk / drive · E talk · B shuttle · H helicopter from
-                      car · F kite · V view · M map · R radio
+                      {label('KeyF')} walk / drive · {label('KeyE')} horn or talk · C rear view · J lights · B shuttle · H helicopter from
+                      car · K kite · {label('KeyV')} view · {label('KeyM')} map · Q radio
                     </p>
+                    <details><summary>Controls · swap keys</summary>
+                      {actions.map((action,i)=><label key={action} style={{display:"block"}}>{action} <select value={bindings[i]} onChange={e=>{bind(i,e.target.value);refresh(v=>v+1)}}>
+                        {bindings.map(c=><option key={c} value={c}>{c.replace("Key","")}</option>)}
+                      </select></label>)}
+                    </details>
                     <button onClick={() => l.menu("map")}>World map</button>
                 <button onClick={() => l.menu("")}>Resume</button>
               </article>

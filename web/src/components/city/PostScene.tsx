@@ -1,3 +1,4 @@
+import {inputCode} from "@/game/input/bindings";
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -127,6 +128,7 @@ export function WalkerRig({
   const state = useRef(initial);
   const avatar = useRef<T.Group>(null),
     keys = useRef(new Set<string>()),
+    bounce = useRef({height:0,velocity:0}),
     stride = useRef(0),
     look = useLook(active);
   const target = useMemo(() => new T.Vector3(), []),
@@ -134,10 +136,11 @@ export function WalkerRig({
   useEffect(() => {
     const held = keys.current;
     function down(e: KeyboardEvent) {
-      if (active && !typing(e)) held.add(e.code);
+      if(active&&!typing(e)&&!e.repeat&&inputCode(e)==="Space"&&!bounce.current.height)bounce.current.velocity=5.4;
+      if (active && !typing(e)) held.add(inputCode(e));
     }
     function up(e: KeyboardEvent) {
-      held.delete(e.code);
+      held.delete(inputCode(e));
     }
     const reset = () => held.clear();
     window.addEventListener("keydown", down);
@@ -187,7 +190,7 @@ export function WalkerRig({
             Math.abs(x) < 4190 &&
             Math.abs(z) < 4190 &&
             h >= surface(x, z) &&
-            Math.abs(h - w.y) < 1.25 &&
+            Math.abs(h - (w.y-bounce.current.height)) < 1.25 &&
             space.block(x, z, 0.4) < h + 0.4 &&
             !(
               Math.abs(x - bus.x) < 1.85 &&
@@ -197,7 +200,9 @@ export function WalkerRig({
             ) &&
             distance({ x, z }, park) > 2.15 &&
             !stops.some(
-              (s) => Math.abs(x - s.x - 3) < 1.65 && Math.abs(z - s.z) < 2.65,
+              (s,i) => (Math.abs(x - s.x - 3) < 2.5 && Math.abs(z - s.z) < 2.85) ||
+                (i < 4 && Math.hypot(x-s.x+2.35,z-s.z-4.85) < .55) ||
+                Math.hypot(x-s.x,z-s.z) < .72,
             ) &&
             !space.traffic.some((p) => Math.hypot(x - p.x, z - p.z) < 2.2)
           );
@@ -209,6 +214,11 @@ export function WalkerRig({
       }
       w.y = ground(w.x, w.z);
     }
+    const jump=bounce.current;
+    jump.velocity-=dt*15;
+    jump.height=Math.max(0,jump.height+jump.velocity*dt);
+    if(!jump.height)jump.velocity=0;
+    w.y+=jump.height;
     stride.current += dt * w.speed * 1.85;
     const swing = Math.sin(stride.current) * Math.min(0.79, w.speed * 0.12);
     model.position.set(w.x, w.y + 0.14 + Math.abs(swing) * 0.12, w.z);
@@ -234,7 +244,7 @@ export function WalkerRig({
         if (
           (Math.abs(bus.x - x) < 1.93 && Math.abs(bus.z - z) < 5.5) ||
           stops.some(
-            (q) => Math.abs(q.x + 3 - x) < 1.95 && Math.abs(q.z - z) < 2.9,
+            (q) => Math.abs(q.x + 3 - x) < 2.55 && Math.abs(q.z - z) < 2.9,
           )
         ) {
           eye.lerp(target, 1 - (step - 1) / steps);
@@ -355,6 +365,30 @@ function Board({ i }: { i: number }) {
     </mesh>
   );
 }
+function ResidentName({name}:{name:string}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 384;
+    canvas.height = 112;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.roundRect(0,0,384,112,56);
+    ctx.fill();
+    ctx.fillStyle = "#ffdc83";
+    ctx.font = "bold 70px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(name,192,81);
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    return map;
+  },[name]);
+  useEffect(()=>()=>texture.dispose(),[texture]);
+  return <sprite position={[-.32,2.53,0]} scale={[1.84,.54,1]} renderOrder={20}>
+    <spriteMaterial map={texture} depthWrite={false} depthTest={false} transparent />
+  </sprite>;
+}
+
 function Market({
   i,
   open,
@@ -368,7 +402,7 @@ function Market({
     g = useMemo(() => kiosk(i, open), [i, open]);
   const local = useMemo(
     () => ({
-      coat: i % 6,
+      coat: (i + 1) % 6,
       skin: i % 3,
       hat: i % 2 === 0,
       carrying: false,
@@ -385,6 +419,12 @@ function Market({
         <meshStandardMaterial vertexColors />
       </mesh>
       <Board i={i} />
+      {open && <group position={[.85,2.92,0]}>
+        {[-2,-1,0,1,2].map(n => <mesh key={n} position={[0,.045*n*n,n]}>
+          <sphereGeometry args={[.13,8,6]} />
+          <meshBasicMaterial color="#ffe092" />
+        </mesh>)}
+      </group>}
       <group rotation-y={Math.PI / 2}>
         <Figure profile={local} />
       </group>
@@ -394,7 +434,8 @@ function Market({
             <ringGeometry args={[2.4, 2.54, 40]} />
             <meshBasicMaterial color="#ffdb65" />
           </mesh>
-          <mesh position={[0, 2.65, 0]}>
+          <ResidentName name={s.person}/>
+          <mesh position={[0, 3.5, 0]}>
             <octahedronGeometry args={[0.36]} />
             <meshBasicMaterial color="#ffdf73" />
           </mesh>
@@ -483,14 +524,25 @@ function Destination() {
   );
 }
 export function PostScene({
+  space,
   l,
   night,
   pose,
 }: {
+  space:Space;
   l: Life;
   night: boolean;
   pose: Point | null;
 }) {
+  useEffect(()=>{
+    const clear=stops.flatMap((s,i)=>[
+      space.add(s.x+3,s.z,1.45,2.45,2.92,"counter",s.name),
+      space.add(s.x+1.22,s.z,.43,2.475,1.09,"counter",s.name+" shelf"),
+      ...(i<4?[space.add(s.x-2.35,s.z+4.85,.055,.055,3.2,"pole",s.name+" bus sign")]:[])
+    ]);
+    return ()=>clear.forEach(remove=>remove());
+  },[space]);
+  const paths=useRef(new Map<number,{x:number;z:number;dir:number;pause:number}>());
   const bus = useRef<T.Group>(null),
     signal = useRef<T.Group>(null),
     people = useRef<T.InstancedMesh>(null),
@@ -539,12 +591,28 @@ export function PostScene({
         j < (range > 165 ? 4 : night ? (i === 5 ? 18 : 5) : 12);
         j++
       ) {
-        const phase = t * (0.038 + j * 0.001) + j * 13.4 + i,
-          z = s.z + 8 + Math.sin(phase) * 24,
-          // Curve behind the stalls, leaving the counter and boarding lane clear.
-          bend = Math.max(0, 1 - Math.abs(z - s.z) / 14),
-          x = s.x + (j % 2 ? 2.25 + 5 * bend : i<2?-28:-24) + (j % 3) * 0.65;
-        const step = Math.sin(phase * 145) * 0.5 * Math.cos(phase);
+        const id=i*32+j;
+        const lane=(z:number)=>s.x+(j%2 ? 2.25+5*Math.max(0,1-Math.abs(z-s.z)/14):i<2?-28:-24)+(j%3)*.65;
+        let walker=paths.current.get(id);
+        if(!walker){
+          const z=s.z+8+Math.sin(j*13.4+i)*24;
+          if(space.block(lane(z),z,.4)>.3)continue;
+          walker={x:lane(z),z,dir:j%3?1:-1,pause:0};
+          paths.current.set(id,walker);
+        }
+        const tick=l.page?0:Math.min(.08,dt);
+        walker.pause=Math.max(0,walker.pause-tick);
+        const nextZ=walker.z+walker.dir*tick*(1+j*.04),nextX=lane(nextZ);
+        const traffic=space.traffic.some(p=>Math.hypot(p.x-nextX,p.z-nextZ)<4.6) ||
+          (!l.foot&&pose&&Math.hypot(pose.x-nextX,pose.z-nextZ)<5.5);
+        if(!walker.pause && !traffic){
+          if(Math.abs(nextZ-s.z-8)>24||space.block(nextX,nextZ,.46)>.3){
+            walker.dir*=-1;
+            walker.pause=.65+j*.08;
+          }else{walker.x=nextX;walker.z=nextZ}
+        }
+        const {x,z}=walker;
+        const step=traffic||walker.pause?0:Math.sin(t*6+j)*.45*walker.dir;
         put(x, 1.14, z, 0.54, 0.8, 0.42, coats[(j + i) % 6]);
         put(x, 1.77, z, 0.44, 0.49, 0.43, j % 2 ? "#ba7553" : "#eeaf83");
         put(x, 2, z, 0.48, 0.18, 0.47, ink);

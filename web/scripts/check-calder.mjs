@@ -1,6 +1,17 @@
 // node --experimental-strip-types scripts/check-calder.mjs
 import assert from "node:assert/strict";
 import { pass, land, surface, nearestPass } from "../src/lib/city/relief.ts";
+import { registerHooks } from "node:module";
+registerHooks({
+  resolve(id, ctx, next) {
+    return next(
+      id.startsWith(".") && !/\.[jt]s$/.test(id) ? id + ".ts" : id,
+      ctx,
+    );
+  },
+});
+const { passPoint } = await import("../src/lib/city/passEdges.ts");
+let clearance = Infinity;
 let length = 0,
   grade = 0;
 assert.deepEqual(pass[0], { x: 0, z: -1260, y: 0 });
@@ -22,6 +33,27 @@ for (let i = 1; i < pass.length; i++) {
   const a = pass[i - 1],
     b = pass[i],
     d = Math.hypot(b.x - a.x, b.z - a.z);
+  // Use the two actual asphalt triangles, including the outer edges.
+  // ground() snaps to the pass centreline and would hide protrusions.
+  const l = passPoint(i - 1, -10, 0.08),
+    r = passPoint(i - 1, 10, 0.08);
+  const L = passPoint(i, -10, 0.08),
+    R = passPoint(i, 10, 0.08);
+  for (let j = 0; j < 16; j++)
+    for (let k = 0; k <= 20; k++) {
+      const u = j / 16,
+        v = k / 20;
+      const [x, y, z] = l.map(
+        (d, n) =>
+          d * Math.max(0, 1 - u - v) +
+          R[n] * Math.max(0, u + v - 1) +
+          L[n] * Math.min(u, 1 - v) +
+          r[n] * Math.min(v, 1 - u),
+      );
+      const gap = y - mesh(x, z);
+      assert.ok(gap > 0, "Terrain crossed the asphalt at " + [x, z]);
+      clearance = Math.min(clearance, gap);
+    }
   assert.ok(d > 0);
   length += d;
   grade = Math.max(grade, Math.abs(b.y - a.y) / d);
@@ -37,4 +69,10 @@ for (let i = 1; i < pass.length; i++) {
 }
 assert.ok(grade < 0.18);
 assert.ok(land(-905, -2220) < surface(-905, -2220));
-console.log({ length, grade, peak: Math.max(...pass.map((p) => p.y)) });
+console.log({
+  length,
+  grade,
+  clearance,
+  samples: (pass.length - 1) * 16 * 21,
+  peak: Math.max(...pass.map((p) => p.y)),
+});

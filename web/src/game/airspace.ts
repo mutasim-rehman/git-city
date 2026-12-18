@@ -1,3 +1,4 @@
+import {box,GroundIndex,type Kind} from "./physics/Footprints";
 import { onPier,land, nearestPass, urban, surface } from "../lib/city/relief";
 import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
@@ -62,17 +63,23 @@ export function airspace(buildings: PositionedBuilding[]) {
       site(name, b.x, b.z, b.height + 15, b.height - 2);
   }
   type Solid = { x: number; z: number; w: number; d: number; y: number };
+  const physical=new GroundIndex();
   const bins = new Map<number, Solid[]>();
-  const add = (x: number, z: number, w: number, d: number, y: number) => {
+  const add = (x: number, z: number, w: number, d: number, y: number,kind?:Kind,id=kind+':'+x+','+z) => {
+    const unregister=kind?physical.add(box(kind,id,x,z,w,d,y)):undefined;
     const s = { x, z, w, d, y };
+    const lists:Solid[][]=[];
     for (let i = floor((x - w - 7) / 64); i <= floor((x + w + 7) / 64); i++)
       for (let j = floor((z - d - 7) / 64); j <= floor((z + d + 7) / 64); j++) {
         const k = i * 10000 + j;
         if (!bins.has(k)) bins.set(k, []);
-        bins.get(k)!.push(s);
+        const list=bins.get(k)!;
+        list.push(s);lists.push(list);
       }
+    return ()=>{unregister?.();for(const list of lists){const i=list.indexOf(s);if(i>=0)list.splice(i,1)}};
   };
   for (const b of buildings) {
+    physical.add(box("building",String(b.id),b.x,b.z,b.width/2,b.depth*.425,5));
     add(b.x, b.z, b.width / 2 + 0.6, b.depth / 2 + 0.6, b.height + 3);
     add(b.x, b.z, b.width * 0.29, b.depth * 0.29, b.height + 13);
     if (b.height > 135) add(b.x, b.z, 2, 2, b.height + 43);
@@ -108,7 +115,8 @@ export function airspace(buildings: PositionedBuilding[]) {
     }
   }
   const traffic: Point[] = [];
-  return { pads, block, clip, traffic };
+  const poles=new Map<string,{x:number;z:number;fall:()=>void}>();
+  return { pads, block, clip, traffic, add, poles, physical };
 }
 function padsAt(space: Space, p: Point) {
   return space.pads.some((b) => distance(b, p) < 11);
@@ -146,10 +154,10 @@ export function tick(
   const damp = (a: number, b: number, r: number) =>
     a + (b - a) * (1 - Math.exp(-dt * r));
   const limit = (v: number, m: number) => max(-m, min(m, v));
-  const turn = key("KeyQ") - key("KeyE"),
-    lift = key("Space") - max(key("ShiftLeft"), key("ShiftRight"));
-  const f = key("KeyW") - key("KeyS"),
-    r = key("KeyD") - key("KeyA");
+  const turn = key("KeyA") - key("KeyD"),
+    lift = key("KeyW") - key("KeyS");
+  const f = max(key("Numpad8"),key("ArrowUp")) - max(key("Numpad5"),key("ArrowDown")),
+    r = max(key("Numpad6"),key("ArrowRight")) - max(key("Numpad4"),key("ArrowLeft"));
   const brake = key("KeyX");
   if (f || r || lift || turn || brake || !goal) s.assist = false;
   s.rpm = damp(s.rpm, s.landed && lift <= 0 ? 0.42 : 1, 2.8);

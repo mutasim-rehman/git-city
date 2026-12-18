@@ -31,6 +31,9 @@ function wrapAngleRadians(a: number) {
  * This is not a rigid-body solver; it's tuned for stable arcade-sim feel in a city.
  */
 export class VehicleController {
+  yawVelocity = 0;
+  traction = 1;
+  condition = 1;
   readonly tuning: VehicleTuning;
 
   constructor(tuning: VehicleTuning) {
@@ -55,7 +58,7 @@ export class VehicleController {
       if (signedSpeed < -0.5) {
         signedSpeed = Math.min(0, signedSpeed + brake * t.brakeDecel * safeDt + throttle * t.brakeDecel * 0.8 * safeDt);
       }
-      signedSpeed += throttle * t.accel * safeDt;
+      signedSpeed += throttle * t.accel * this.condition * this.traction * safeDt;
     }
 
     if (brake > 0) {
@@ -78,15 +81,15 @@ export class VehicleController {
       else if (signedSpeed < 0) signedSpeed = Math.min(0, signedSpeed + coast);
     }
 
-    state.speed = clamp(signedSpeed, -t.maxReverseSpeed, t.maxSpeed);
+    state.speed = clamp(signedSpeed, -t.maxReverseSpeed, t.maxSpeed*this.condition);
 
     // --- Heading update (speed-scaled yaw rate) ---
     // Reduce steer at low speed to avoid twitch, and at high speed to avoid instant spins
-    const speedAbs = Math.abs(state.speed);
     const speed01 = clamp(Math.abs(state.speed) / Math.max(1, t.maxSpeed), 0, 1);
-    const steerEffect = (0.25 + 0.75 * (1 - speed01 * 0.45)) * (0.35 + 0.65 * clamp(speedAbs / 25, 0, 1));
-    const yawRate = state.steerAngle * (state.speed / 18) * steerEffect;
-    state.yaw = wrapAngleRadians(state.yaw + yawRate * safeDt);
+    const yawRate = state.steerAngle * state.speed * .19 / (1 + speed01 * 1.6);
+    this.yawVelocity = approach(this.yawVelocity, yawRate * (input.handbrake ? 1.32 : 1),
+      1-Math.exp(-safeDt*8*this.traction));
+    state.yaw = wrapAngleRadians(state.yaw + this.yawVelocity * safeDt);
 
     // --- Velocity composition (forward + damped lateral slip) ---
     TMP_FORWARD.set(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)).normalize();
@@ -100,7 +103,7 @@ export class VehicleController {
     const targetVF = state.speed;
 
     // Lateral slip decays with grip; more slip on handbrake
-    const grip = clamp(t.grip * (input.handbrake ? 0.55 : 1), 0.05, 0.98);
+    const grip = clamp(t.grip * this.traction * (input.handbrake ? 0.18 : 1), 0.05, 0.98);
     const targetVR = vR * (1 - grip);
 
     const newVF = approach(vF, targetVF, clamp(safeDt * 8, 0, 1));
@@ -112,7 +115,7 @@ export class VehicleController {
     // Yaw stability dampens any residual sideways drift when not steering hard
     const stability = clamp(t.yawStability * (1 - Math.abs(input.steer) * 0.35), 0, 1);
     TMP_STABLE.copy(TMP_FORWARD).multiplyScalar(newVF);
-    TMP_V.lerp(TMP_STABLE, clamp(stability * safeDt * 4, 0, 1));
+    TMP_V.lerp(TMP_STABLE, clamp(stability * safeDt * this.traction * (input.handbrake ? .25 : 4), 0, 1));
 
     state.velocity.copy(TMP_V);
 

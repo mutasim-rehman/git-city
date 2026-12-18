@@ -11,6 +11,8 @@ type Props = {
   playerYaw?: number | null;
   playerColor?: string;
   otherPlayers?: Array<{ id: string; x: number; z: number; color: string; name: string }>;
+  speed?:number;
+  walking?:boolean;
   destinationXZ: { x: number; z: number } | null;
   route: RoadNodeId[];
   sectors?: Array<{ id: number; rect: LayoutRect }>;
@@ -59,7 +61,7 @@ export function Minimap({
   playerYaw = null,
   playerColor = "rgba(236,72,153,0.95)",
   otherPlayers = [],
-  destinationXZ,
+  destinationXZ, speed=0, walking=false,
   route,
   sectors = [],
   park = null,
@@ -67,7 +69,7 @@ export function Minimap({
   size = 180,
 }: Props) {
   const bounds = React.useMemo(()=>air?{minX:-4350,maxX:4350,minZ:-4350,maxZ:4350}:graph.bounds,[air,graph]);
-  const follow=!!playerXZ&&!air&&mask!==undefined
+  const follow=!!playerXZ&&mask!==undefined
   const terrain=React.useMemo(()=>{
     if(!graph.segments.some(r=>r.id.startsWith("calder")))return null;
     const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
@@ -101,8 +103,13 @@ export function Minimap({
     }));
   }, [bounds, otherPlayers, size]);
 
-  const zoom=follow?7:1
+  const zoom=follow?(air?3:walking?15:12-Math.min(6,Math.abs(speed)*.27)):1
   const frame= size/zoom
+  // At street scale nearby stops fall underneath the player glyph.
+  // Keep a bearing cue in view for both near and off-screen targets.
+  const bearing = follow && playerP && destP
+    ? Math.atan2(destP.y-playerP.y,destP.x-playerP.x) : null;
+  const range = playerP && destP ? Math.hypot(destP.y-playerP.y,destP.x-playerP.x)*zoom : 0;
   const playerArrow = React.useMemo(() => {
     if (!playerP || playerYaw == null) return "";
     const heading = playerYaw - Math.PI;
@@ -127,6 +134,7 @@ export function Minimap({
         viewBox={follow&&playerP?`${playerP.x-frame/2} ${playerP.y-frame/2} ${frame} ${frame}`:`0 0 ${size} ${size}`}
         className="overflow-hidden"
       >
+        <g transform={follow&&playerP ? `rotate(${(playerYaw??0)*180/Math.PI} ${playerP.x} ${playerP.y})` : undefined}>
         <rect
           x={2}
           y={2}
@@ -207,7 +215,7 @@ export function Minimap({
         )}
 
         {air&&playerP&&destP&&<line x1={playerP.x} y1={playerP.y} x2={destP.x} y2={destP.y} stroke="#7bffdf" strokeDasharray="3 2"/>}
-        {destP && (
+        {destP && (!follow || (range >= 20 && range < size/2-10)) && (
           <g transform={`translate(${destP.x} ${destP.y}) scale(${1/zoom}) translate(${-destP.x} ${-destP.y})`}>
             <circle cx={destP.x} cy={destP.y} r={18} fill="rgba(125,211,252,0.08)" />
             <circle cx={destP.x} cy={destP.y} r={6} fill="rgba(125,211,252,0.95)" />
@@ -230,11 +238,19 @@ export function Minimap({
           </g>
         )}
 
+        {bearing !== null && playerP && (range < 20 || range >= size/2-10) && (
+          <g transform={`translate(${playerP.x} ${playerP.y}) rotate(${bearing*180/Math.PI}) scale(${1/zoom})`}>
+            <path transform={`translate(${range<20 ? 21 : size/2-13} 0)`}
+              d="M 8 0 L -6 -7 L -3 0 L -6 7 Z" fill="#ffcf69" stroke="#102930" strokeWidth={1.6}/>
+          </g>
+        )}
         {remotePoints.map((p) => (
           <g key={`other-${p.id}`}>
             <circle cx={p.pt.x} cy={p.pt.y} r={4.5/zoom} fill={p.color} />
           </g>
         ))}
+        </g>
+        {follow&&playerP&&<text x={playerP.x+Math.sin(playerYaw??0)*(frame*.39)} y={playerP.y-Math.cos(playerYaw??0)*(frame*.39)} fontSize={12/zoom} textAnchor="middle" fill="white" stroke="#122631" paintOrder="stroke" strokeWidth={3/zoom}>N</text>}
       </svg>
     </div>
   );

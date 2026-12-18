@@ -121,8 +121,13 @@ export const harbors=[{name:"Saffron Marina",x:1548,z:-840,sign:1},{name:"Freigh
  return {...h,path}
 })
 export function onPier(x:number,z:number){
- if(abs(x)<1540)return false
- return harbors.some(h=>abs(z-h.z)<328&&h.sign*(x-h.x)>-9&&abs(hypot((x-h.x)/216,(z-h.z)/315)-1)<.039)
+ // The visible deck is a chain of 21m wide rectangular segments.
+ if(abs(x)<1535)return false
+ return harbors.some(({path})=>path.slice(1).some((b,i)=>{
+   const a=path[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+   const along=((x-a.x)*dx+(z-a.z)*dz)/length;
+   return along>=-1.05&&along<=length+1.05&&Math.abs((x-a.x)*dz-(z-a.z)*dx)<=10.5*length;
+ }))
 }
 export function urban(x: number, z: number) {
   return min(
@@ -176,8 +181,14 @@ export function land(x: number, z: number) {
     crag = max(crag, height * max(0, 1 - r * 0.76) ** 1.45);
   }
   const far = smooth(3150, 5600, hypot(x, z));
-  const folds =
-    1 - 0.19 * abs(sin(X * 0.019 + sin(Z * 0.014) + m * 4)) + 0.1 * fine;
+  // Folded ridges share a strike across adjoining peaks. Tributaries
+  // incise the flanks more deeply than either the crest or valley floor.
+  const strike=X*.81+Z*.51, along=Z*.81-X*.51;
+  const spine=abs(noise(strike*1.56,along*.57,187));
+  const ravine=abs(noise(along+95*n,strike*.55,92));
+  const flank=smooth(12,130,crag)*(1-smooth(380,880,crag));
+  const folds=1.14-.63*spine-.25*ravine+.145*fine;
+  h+=alpine*(21-58*spine)+flank*(26-65*(1-smooth(.008,.115,ravine)));
   h = max(
     h + crag * folds,
     crag * folds - 65,
@@ -193,7 +204,7 @@ export function land(x: number, z: number) {
   h = min(
     h,
     (bank - 83 - rough * 0.26 - smooth(1040, 1750, z) * 136) * 0.49 - 7 +
-      smooth(1290, 1820, z) * 200,
+      smooth(1290, 1820, z) * 200 + smooth(-1900, -2750, z) * crag * (0.52 + 0.41 * folds - 0.34 * spine),
   );
   const basin = lake(x, z) + rough * 0.43;
   if (basin < 620) {
@@ -208,11 +219,13 @@ export function land(x: number, z: number) {
   }
   // River terraces meet the existing quay at street level.
   const delta = smooth(0, 125, edge);
-  h = min(h, -0.64 + max(0, edge) * (0.04 + delta * 0.46));
+  h = min(h, -0.64 + max(0, edge) * (0.04 + delta * 0.46) + smooth(-2100, -3000, z) * crag * 0.6);
   if (edge < 16) h = max(h, -0.8 - max(0, edge) * 0.42);
   const road = nearestPass(x, z);
   if (road.distance < 94) {
-    const u = smooth(19, basin < 550 ? 40 : 94, road.distance);
+    // A short uphill cutting and longer downhill bench. Keep the graded
+    // strip wide enough for both triangles touching the outside shoulder.
+    const u = smooth(19, basin < 550 ? 40 : h>road.y+14 ? 76 : 94, road.distance);
     h = (road.y - 0.67 + max(0, road.distance - 11) * 0.033) * (1 - u) + h * u;
     if (lake(x, z) < 450)
       h = min(h, road.y - 0.87 - 34 * smooth(450, 384, lake(x, z)));

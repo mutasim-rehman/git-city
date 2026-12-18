@@ -1,3 +1,4 @@
+import {inputCode} from "./bindings";
 export type InputSnapshot = {
   throttle: number; // 0..1
   brake: number; // 0..1
@@ -44,11 +45,11 @@ export class InputManager {
       ) {
         return;
       }
-      this.keys[e.code] = true;
-      if (this.keymap.exit.includes(e.code)) this.exitRequested = true;
+      this.keys[inputCode(e)] = true;
+      if (this.keymap.exit.includes(inputCode(e))) this.exitRequested = true;
     };
     const onKeyUp = (e: KeyboardEvent) => {
-      this.keys[e.code] = false;
+      this.keys[inputCode(e)] = false;
     };
 
     const clear=()=>{this.keys={};this.exitRequested=false};

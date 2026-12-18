@@ -103,8 +103,8 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     forwardOffset: 10,
     downOffset: 1.5,
     sideOffset: 0,
-    speed: 60,
-    accel: 65,
+    speed: 50,
+    accel: 39,
     turnRadius: 24,
     eyeOffset: 2,
   },
@@ -117,8 +117,8 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     forwardOffset: 10,
     downOffset: 1.6,
     sideOffset: 0,
-    speed: 60,
-    accel: 65,
+    speed: 54,
+    accel: 59,
     turnRadius: 20,
     eyeOffset: 2,
   },
@@ -131,8 +131,8 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     forwardOffset: 10,
     downOffset: 1.5,
     sideOffset: 0,
-    speed: 60,
-    accel: 65,
+    speed: 57,
+    accel: 49,
     turnRadius: 19.5,
     eyeOffset: 2,
   },
@@ -146,7 +146,7 @@ export const CAR_GAME_CONFIGS: Record<CarVariant, CarConfig> = {
     downOffset: 1.5,
     sideOffset: 0,
     speed: 60,
-    accel: 65,
+    accel: 34,
     turnRadius: 19,
     eyeOffset: 2,
   },
@@ -180,6 +180,13 @@ export function getCarModelTuning(variant: CarVariant, override?: Partial<CarMod
     turnRadius: cfg.turnRadius,
     eyeOffset: cfg.eyeOffset,
   };
+}
+
+export function streetTuning(id:CarVariant) {
+  const cfg = getGameCarConfig(id);
+  const mass = { cm1:1280, cm3:1490, cm4:1650, cm5:980, cm6:2020, cm7:1790 }[id];
+  return {...vehicleTuningFromModel(cfg), mass, accel:(6+cfg.accel*.1)*Math.sqrt(1350/mass),
+    maxSpeed:12+cfg.speed*.16, brakeDecel:16, rollDecel:2.4, reverseAccel:5, maxReverseSpeed:8};
 }
 
 export function vehicleTuningFromModel(tuning: CarModelTuning): {
@@ -246,7 +253,7 @@ function statFromRange(value: number, min: number, max: number): number {
 export function getCarStats(v: CarVariant): CarStats {
   const configs = CAR_VARIANTS.map((id) => CAR_GAME_CONFIGS[id]);
   const speeds = configs.map((c) => c.speed);
-  const accels = configs.map((c) => c.accel);
+  const accels = CAR_VARIANTS.map((id) => streetTuning(id).accel);
   const turns = configs.map((c) => c.turnRadius);
 
   const speedMin = Math.min(...speeds);
@@ -259,7 +266,7 @@ export function getCarStats(v: CarVariant): CarStats {
   const cfg = CAR_GAME_CONFIGS[v];
   return {
     speed: statFromRange(cfg.speed, speedMin, speedMax),
-    accel: statFromRange(cfg.accel, accelMin, accelMax),
+    accel: statFromRange(streetTuning(v).accel, accelMin, accelMax),
     handling: statFromRange(turnMax - cfg.turnRadius + turnMin, turnMin, turnMax),
   };
 }

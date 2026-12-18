@@ -34,12 +34,12 @@ export function Atlas({
   const canvas = useRef<HTMLCanvasElement>(null),
     drag = useRef<number[]>([]);
   const [size, resize] = useState(() =>
-      Math.max(innerHeight, innerWidth - 320),
+      Math.max(innerHeight, innerWidth),
     ),
     [zoom, set] = useState(1),
     [pan, move] = useState([0, 0]);
   useEffect(() => {
-    const fit = () => resize(Math.max(innerHeight, innerWidth - 320));
+    const fit = () => resize(Math.max(innerHeight, innerWidth));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -323,6 +323,8 @@ export function Atlas({
             </button>
           );
         })}
+        {target && <strong className="dot" style={{...pos(target),background:'#ffcb65',color:'#172433',pointerEvents:'none'}}>◎</strong>}
+        {!target && l.target>=0 && places[l.target] && <strong className="dot" style={{...pos(places[l.target]),background:"#ffcb65",color:"#172433",pointerEvents:"none"}}>★</strong>}
         {pick && (
           <strong className="dot" style={pos(pick)}>
             ◎

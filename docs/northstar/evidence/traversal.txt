@@ -1,0 +1,171 @@
+title 30988 GIT CITY　 /　ISLAMABAD　 •　 03
+Northstar
+City
+
+Six districts went dark in the storm. Carry the signal across the bridges and bring their lights back, one shore at a time.
+
+Take the wheel　→
+Choose car & city
+drive 41234 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+11 m　Meet Noor
+T　Walk　 ·　 P　Pause
+NORTHSTAR　1 / 7　＋
+☰　Scene
+0 m/s
+h1797437468234 42525 KESTREL　 /　CHASE
+Parked
+0 m/s　0 m AGL　7 m ASL
+↑
+Azure Float · 2126 m　▾
+67 m ASL　G · Next pad
+V · Chase
+Light off · B
+Mute rotor
+Space ↑　Shift ↓　WASD move　Q E turn
+X hover　G site　C hide HUD　Esc cursor
+☰　Scene
+h1797437469523 43814 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+11 m　Meet Noor
+T　Walk　 ·　 P　Pause
+NORTHSTAR　1 / 7　＋
+☰　Scene
+0 m/s
+f1797437470787 45078 BASANT   /   ISLAMABAD
+1.02 S
+0 / 16 GATES
+Esc · Car
+79 m
+Aim the dot through each ring　·　Center hits give more speed
+A D Bank　W S Rise / dive　Space Pause　R Retry
+54 m/s
+f1797437472027 46318 BASANT   /   ISLAMABAD
+2.25 S
+0 / 16 GATES
+Esc · Car
+12 m
+Aim the dot through each ring　·　Center hits give more speed
+A D Bank　W S Rise / dive　Space Pause　R Retry
+54 m/s
+b1797437473259 47550 BASANT   /   ISLAMABAD
+3.48 S
+1 / 16 GATES
+Esc · Car
+→ 56 m
+Aim the dot through each ring　·　Center hits give more speed
+A D Bank　W S Rise / dive　Space Pause　R Retry
+70 m/s
+Escape1797437474571 48862 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+11 m　Meet Noor
+T　Walk　 ·　 P　Pause
+NORTHSTAR　1 / 7　＋
+☰　Scene
+0 m/s
+r1797437475794 50085 Park guide
+87.6 FM
+Afterglow
+91.3 FM
+Blue Hour
+96.1 FM
+Mehr
+101.8 FM
+Flux
+107.2 FM
+Cirrus
+Off
+NORTHSTAR FM
+Radio off
+
+
+MuteDone
+NORTHSTAR　1 / 7　＋
+0 m/s
+Escape1797437476988 51279 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+11 m　Meet Noor
+T　Walk　 ·　 P　Pause
+NORTHSTAR　1 / 7　＋
+☰　Scene
+0 m/s
+m1797437478718 53009 Park guide
+Crown Park
+Meridian
+Prospect Row
+Westbank
+Exchange Point
+Prism Quay
+Red Hook Works
+Lake Azure
+C A L D E R
+Juniper Rise
+Northstar Sound
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+◆
+H
+H
+H
+H
+H
+H
+H
+H
+▲
+−N ↑+Locate me　Click a building or pin a road
+NORTHSTAR　/　ISLAMABAD
+Open Road
+All
+Places
+People
+Repos
+Crown Post · POST
+11 m
+Orchard Steps · BREAD
+82 m
+Clock Arcade · COFFEE
+371 m
+Meridian Lab · FILM
+695 m
+Prism Gardens · BLOOM
+1345 m
+Prospect Radio · VINYL
+1179 m
+Westbank Pictures · CINEMA
+1167 m
+Red Hook Press 
+Escape1797437479960 54251 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+11 m　Meet Noor
+T　Walk　 ·　 P　Pause
+NORTHSTAR　1 / 7　＋
+☰　Scene
+0 m/s
+t1797437481141 55432 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+19 m　Meet Noor
+T　Drive
+☰　Scene
+0 m/s
+e1797437482328 56619 Park guide
+NORTHSTAR POST　 /　 0　 ·　 M MAP　 R FM
+Crown Post ↑
+19 m　Meet Noor
+T　Drive
+☰　Scene
+0 m/s

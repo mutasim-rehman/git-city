@@ -3,7 +3,7 @@
 import {useLook,sample} from "@/game/input/FreeLook";
 import {Html} from "@react-three/drei";
 import {useFrame,useThree} from "@react-three/fiber";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import * as T from "three";
 import type {CityId} from "@/lib/types";
 import type {CityLayoutResult} from "@/lib/city/layout";
@@ -60,7 +60,7 @@ export function CityDiscoveries({city,layout,pose,onExplore}:{city:CityId;layout
    try{localStorage.setItem("git-city-discoveries",JSON.stringify(next))}catch{}
  }
  return <group position={[x,0,z]}>
-   {visit===null&&<Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[46,45]}><div className="pointer-events-none absolute left-4 top-4"><button className="pointer-events-auto rounded bg-slate-950/95 px-3 py-2 text-xs text-amber-100" onClick={()=>setGuide(v=>!v)}>Park guide</button>{guide&&<section className="pointer-events-auto mt-2 w-64 rounded border border-slate-600 bg-slate-950/95 p-3 text-xs text-slate-100"><p className="mb-2 text-slate-300">Visit a landmark. Your vehicle stays parked.</p>{titles[city].map((title,i)=><button key={title} className="block w-full border-t border-slate-700 py-3 text-left" onClick={()=>{discover(i);setOpened(null);setVisit(i);setGuide(false);onExplore(true)}}>Explore {title}</button>)}</section>}</div></Html>}
+   {visit===null&&<Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[46,45]}><div className="pointer-events-none absolute left-4 top-32"><button className="pointer-events-auto rounded bg-slate-950/95 px-3 py-2 text-xs text-amber-100" onClick={()=>setGuide(v=>!v)}>Park guide</button>{guide&&<section className="pointer-events-auto mt-2 w-64 rounded border border-slate-600 bg-slate-950/95 p-3 text-xs text-slate-100"><p className="mb-2 text-slate-300">Visit a landmark. Your vehicle stays parked.</p>{titles[city].map((title,i)=><button key={title} className="block w-full border-t border-slate-700 py-3 text-left" onClick={()=>{discover(i);setOpened(null);setVisit(i);setGuide(false);onExplore(true)}}>Explore {title}</button>)}</section>}</div></Html>}
    {positions.map(([dx,dz],i)=>{
     const near=pose&&Math.hypot(pose.x-x-dx,pose.z-z-dz)<150;
     return <group key={i} position={[dx,0,dz]}>
@@ -109,7 +109,9 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
  const y=kind===2?-10:kind===1?2.3:14;
  const labels=["Project communities","Developer floors","Repository windows"];
  const descriptions=["Shared addresses require direct project evidence between occupants. Similarity is an inference, not proof of collaboration.","Each resident receives one to three floors. Search a username in the navigation panel to reach their address.","Select a lit pane on a developer floor to reveal a project studio, its public metadata and the repository link."];
- const slab=(key:string,p:[number,number,number],size:[number,number,number],color:string)=><mesh key={key} position={p}><boxGeometry args={size}/><meshStandardMaterial color={color}/></mesh>;
+ const slab=(key:string,p:[number,number,number],size:[number,number,number],color:string)=><mesh key={key} position={p} receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color}
+   roughness={key==="rug"?.98:key==="frame"?.3:.66} metalness={key==="frame"?.65:.04}
+   emissive={key==="light"||key.startsWith("text")?color:"#000000"} emissiveIntensity={1.7}/></mesh>;
  return <group position={[local[0],y,local[1]]}>
   {slab("floor",[0,-.2,kind===0?15:0],[24,.4,kind===0?12:18],"#85796c")}
   {kind!==0&&<>
@@ -117,8 +119,16 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
    {slab("entry-wall",[0,2,8],[24,4,.4],"#4b555b")}
    {slab("back",[0,2,-8],[24,4,.4],"#354550")}
    {[-1,1].map(side=>slab("wall"+side,[side*11.5,2,0],[.4,4,16],"#62676a"))}
-   <pointLight position={[0,3,0]} intensity={80} distance={28} color="#ffe4ba"/>
+   <pointLight position={[0,3.4,2]} intensity={24} distance={17} color="#ffddb5"/>
+   <pointLight position={[0,3.34,-5.8]} intensity={21} distance={12} color="#ffbc80"/>
+   {[-1,1].map(s=><group key={s}>
+     {slab("wainscot",[0,.48,7.67*s],[22.6,.88,.22],"#63392d")}
+     {slab("rail",[0,.98,7.58*s],[22.6,.08,.19],"#c69957")}
+     {slab("cornice",[0,3.62,7.6*s],[22.6,.28,.34],"#916144")}
+   </group>)}
+   {Array.from({length:11},(_,i)=>slab("batten"+i,[(i-5)*2,3.8,0],[.14,.26,15.4],"#754732"))}
    {kind===1&&<>
+    <GalleryDetails/>
     {slab("rug",[0,.24,0],[17,.045,11],"#285854")}
     {[-1,1].map(side=><group key={side}>
      {slab("trim",[0,.29,side*5.22],[16,.04,.09],"#f3bb62")}
@@ -127,6 +137,8 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
      {slab("seat",[side*7,.9,1],[1.82,.24,5.1],"#edb266")}
     </group>)}
     {[-1,0,1].map(i=><group key={i} position={[i*6,0,-4.6]}>
+     {slab("foot",[0,.345,0],[2.36,.19,1.47],"#281c21")}
+     {slab("ledge",[0,1.18,0],[2.34,.11,1.42],"#edd6a6")}
      {slab("plinth",[0,.7,0],[2.2,1,1.32],"#bf8558")}
      {slab("case",[0,1.71,0],[1.47,1.12,1],"#dbc79f")}
      {slab("screen",[0,1.73,.51],[1.17,.77,.04],"#143237")}
@@ -136,7 +148,9 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
    </>}
    {labels.map((label,i)=><group key={label} position={[(i-1)*6,1.9,-7.7]}>
     {slab("frame",[0,0,0],[4.7,2.7,.18],"#b08c55")}
-    <Html center position={[0,0,.2]} zIndexRange={[18,4]}><button onClick={()=>setExhibit(i)} className="w-32 rounded bg-slate-950 p-3 text-sm text-amber-100">{label}</button></Html>
+    {slab("panel",[0,0,.105],[4.48,2.5,.062],"#183331")}
+    {slab("light",[0,1.46,.23],[2.7,.059,.18],"#ffd48d")}
+    <Html center position={[0,.85,.2]} zIndexRange={[18,4]}><button onClick={()=>setExhibit(i)} className="w-32 rounded bg-slate-950 p-3 text-sm text-amber-100">{label}</button></Html>
    </group>)}
    {kind===2&&[-1,1].map(side=>slab("archive"+side,[side*9,1,1],[2,2,8],"#785e48"))}
   </>}
@@ -146,3 +160,42 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
 
 
 
+
+// One shared batch for the keycaps, port surrounds and gallery joinery.
+function galleryParts(){
+ const pieces:[number,number,number,number,number,number,string][]=[];
+ for(const i of [-1,0,1]){
+  const x=i*6;
+  for(let j=0;j<12;j++)for(let k=0;k<4;k++)
+    pieces.push([x-.55+j*.099,1.284,-4.03+k*.099,.084,.046,.077,j===0||j===11?"#aa6638":"#64554b"]);
+  for(let k=0;k<6;k++)pieces.push([x+.78,1.4+k*.09,-4.3,.23,.037,.45,"#433938"]);
+  for(const side of [-1,1]){
+    pieces.push([x+side*.92,.7,-3.925,.048,.87,.028,"#9c6c37"]);
+    pieces.push([x+side*1.85,2.05,-7.34,.091,2.3,.15,"#b19359"]);
+  }
+  pieces.push([x,.77,-3.91,1.27,.32,.064,"#34464a"]);
+  for(let j=0;j<5;j++)pieces.push([x-.39+j*.19,.77,-3.867,.115,.043,.025,"#d6b069"]);
+  for(let j=0;j<17;j++)pieces.push([x-2.66+j*.33,3.34,-7.59,.183,.49,.21,j%2?"#9f603d":"#d4a565"]);
+ }
+ for(let j=-19;j<=19;j++)for(const s of [-1,1]){
+  pieces.push([j*.419,.273,4.88*s,.21,.009,.21,j%2?"#b45735":"#dda465"]);
+  pieces.push([j*.419,.273,4.51*s,.29,.009,.081,"#e1bc75"]);
+ }
+ return pieces;
+}
+const pieces=galleryParts();
+function GalleryDetails(){
+ const geometry=useRef<T.InstancedMesh>(null);
+ useLayoutEffect(()=>{
+  const m=geometry.current!,mat=new T.Matrix4(),color=new T.Color();
+  pieces.forEach(([x,y,z,w,h,d,tint],i)=>{
+   m.setMatrixAt(i,mat.makeScale(w,h,d).setPosition(x,y,z));
+   m.setColorAt(i,color.set(tint));
+  });
+  m.instanceMatrix.needsUpdate=true;
+  if(m.instanceColor)m.instanceColor.needsUpdate=true;
+  m.computeBoundingSphere();
+ },[]);
+ return <instancedMesh ref={geometry} args={[undefined,undefined,pieces.length]} receiveShadow>
+ <boxGeometry/><meshStandardMaterial roughness={.65}/></instancedMesh>
+}

@@ -1,9 +1,15 @@
 "use client";
-import { useMemo, useLayoutEffect, useRef, useEffect } from "react";
+import {useFrame} from "@react-three/fiber";
+import {daylight,wet,groundFinish,grain,seconds} from "./Surfaces";
+import {parked,profiles} from "@/game/content/vehicleShapes";
+import {shops,venues} from "./blocks";
+import {Motor} from "@/game/content/Coachwork";
+import {design} from "@/lib/city/design";
+import { useState, useMemo, useLayoutEffect, useRef, useEffect } from "react";
 import * as T from "three";
-import { shores } from "@/lib/city/sound";
+
 type Box = [number, number, number, number, number, number, string, number?];
-function DistrictKit({ parts, lit = false }: { parts: Box[]; lit?: boolean }) {
+function DistrictKit({ parts, lit = false, flowers=false }: { parts: Box[]; lit?: boolean; flowers?:boolean }) {
   const ref = useRef<T.InstancedMesh>(null);
   useLayoutEffect(() => {
     const m = ref.current!,
@@ -25,242 +31,29 @@ function DistrictKit({ parts, lit = false }: { parts: Box[]; lit?: boolean }) {
     <instancedMesh
       ref={ref}
       args={[undefined, undefined, parts.length]}
+      castShadow={!lit}
       receiveShadow
     >
-      <boxGeometry />
-      {lit ? (
-        <meshBasicMaterial toneMapped={false} />
+      {flowers?<icosahedronGeometry args={[.5,0]}/>:<boxGeometry />}
+      {flowers?<meshStandardMaterial roughness={.84}/>:lit ? (
+        <meshBasicMaterial color={new T.Color(1.65,1.28,1.03)} toneMapped={false} />
       ) : (
-        <meshStandardMaterial roughness={0.79} />
+        <meshStandardMaterial roughness={0.79} onBeforeCompile={groundFinish} />
       )}
     </instancedMesh>
   );
 }
-function design() {
-  const stone: Box[] = [],
-    light: Box[] = [];
-  const cream = "#d4c3a4",
-    iron = "#32414a",
-    bronze = "#87603b",
-    gold = "#ffcf79",
-    green = "#377774";
-  // Street lamps with cantilever arms, crossing stripes and planted medians.
-  for (const s of shores) {
-    for (let j = -s.m; j < s.m; j++) {
-      const z = s.z + j * s.d;
-      for (const sign of [-1, 1]) {
-        for (let i = 0; i < 3; i++) {
-          const x = s.x + sign * 10.18,
-            Z = z + 24 + i * 29;
-          stone.push(
-            [x, 4.6, Z, 0.26, 9.2, 0.26, iron],
-            [x, 1, Z, 0.63, 2, 0.63, iron],
-            [x - sign * 1.45, 9, Z, 3.2, 0.25, 0.32, iron],
-          );
-          light.push([x - sign * 2.9, 8.83, Z, 1.45, 0.24, 0.7, "#fff4ca"]);
-          if (j % 2 && i === 1)
-            stone.push([x + sign * 0.89, 6.5, Z, 1.65, 3, 0.16, s.color]);
-        }
-        if (s.x === 0 && Math.abs(z) < 300 && z !== 0) continue;
-        for (let i = -4; i <= 4; i++)
-          stone.push([
-            s.x + 2.1 * i,
-            0.14,
-            z + sign * 16,
-            1.25,
-            0.05,
-            4.1,
-            "#dcd8c6",
-          ]);
-        stone.push(
-          [s.x + sign * 14, 4, z + sign * 15, 0.36, 8, 0.36, iron],
-          [s.x + sign * 12, 7.8, z + sign * 15, 5, 0.3, 0.3, iron],
-          [s.x + sign * 10, 6.8, z + sign * 15, 1.1, 2.65, 0.9, "#c99934"],
-        );
-        light.push(
-          [s.x + sign * 10, 7.5, z + sign * 15, 0.6, 0.55, 1, "#4f3028"],
-          [s.x + sign * 10, 6.1, z + sign * 15, 0.6, 0.55, 1, s.x===0&&z<=-315&&z>=-840?"#233c3c":"#66d4a4"],
-        );
-      }
-    }
-  }
-  // Crown Park, white stone paths around the reservoir.
-  for (const side of [-1, 1]) {
-    for (const z of [-314, -4])
-      stone.push([side * 77, 0.02, z + 157, 121, 0.06, 296, "#63844c"]);
-    stone.push(
-      [side * 136, 0.09, 0, 4, 0.08, 616, cream],
-      [side * 18, 0.12, 0, 4, 0.09, 616, cream],
-    );
-    for (let j = -15; j <= 15; j++) {
-      const a = (j * Math.PI) / 15;
-      stone.push([
-        -76 + Math.cos(a) * 54,
-        0.24,
-        -180 + Math.sin(a) * 98,
-        12,
-        0.38,
-        13,
-        cream,
-      ]);
-    }
-  }
-  // Raised perennial beds facing the post office and a long reading bench.
-  for(let j=0;j<6;j++){
-    const z=-185-18*j;
-    stone.push([-13,.51,z,4,1.03,12,cream],[-13,1,z,3.65,.22,11.5,"#654534"]);
-    for(let k=0;k<23;k++){
-      const x=-13+Math.sin(k*14)*1.28,t=z-5+k*.45;
-      stone.push([x,1.34,t,1,.75+Math.sin(k)*.4,1.2,k%2?"#337054":"#699541",Math.sin(k)*.37]);
-      light.push([x,1.87+.19*Math.sin(k),t,.41,.35,.41,["#ffa035","#e35246","#ffeaba"][k%3]]);
-    }
-    for(const dz of [-2,2])stone.push([-10,.5,z+dz,1.1,1,.23,iron]);
-    for(let n=0;n<3;n++)stone.push([-10.45+n*.39,1,z,.35,.18,5,"#b26539"]);
-  }
-  // The north clock gate and the fluted Meridian tower.
-  for (const side of [-1, 1]) {
-    stone.push(
-      [side * 24, 24, -692, 11, 48, 11, "#905640"],
-      [side * 24, 46, -692, 13, 3, 14, cream],
-      [side * 24, 50, -692, 8, 6, 8, green],
-    );
-    for (let i = -1; i <= 1; i++)
-      stone.push([side * 24 + i * 3, 22, -686, 1, 43, 1, cream]);
-    for (let i = 0; i < 12; i++) {
-      const a = ((i + 0.5) * Math.PI) / 24;
-      stone.push([
-        side * Math.cos(a) * 19,
-        18 + Math.sin(a) * 18,
-        -692,
-        3,
-        5,
-        10,
-        cream,
-        side * a + Math.PI / 2,
-      ]);
-    }
-  }
-  stone.push([0, 40, -694, 50, 9, 10, bronze], [0, 45, -694, 52, 2, 11, cream]);
-  const x = 65,
-    z = -895;
-  for (let i = 0; i < 7; i++) {
-    const y = [0, 40, 80, 207, 250, 273, 294, 310],
-      w = [78, 64, 49, 38, 29, 19, 10][i],
-      h = y[i + 1] - y[i];
-    stone.push([x, y[i] + h / 2, z, w, h, w, "#9c825d"]);
-    for (const sign of [-1, 1])
-      for (let j = -4; j <= 4; j++) {
-        const a = j * w * 0.105;
-        stone.push(
-          [x + a, y[i] + h / 2, z + sign * w * 0.5, w * 0.052, h, 1.6, iron],
-          [x + sign * w * 0.5, y[i] + h / 2, z + a, 1.6, h, w * 0.052, iron],
-        );
-      }
-    for (let k = 4; k < h; k += 4)
-      stone.push([x, y[i] + k, z, w + 2, 0.75, w + 2, cream]);
-    light.push([x, y[i + 1], z, w + 2, 1.5, w + 2, gold]);
-  }
-  stone.push([x, 330, z, 3.2, 45, 3.2, bronze]);
-  light.push([x, 359, z, 1, 19, 1, gold]);
-  // Theatre Canyon
-  for (const sign of [-1, 1])
-    for (let j = 0; j < 2; j++) {
-      const a = sign * (46 + j * 9),
-        b = -840 + (j ? 1 : -1) * 54;
-      if (sign > 0 && !j) continue;
-      stone.push(
-        [a, 49, b, 50, 98, 66, "#403b46"],
-        [a, 106, b, 41, 18, 52, iron],
-      );
-      for (let k = 0; k < 17; k++)
-        stone.push([a, 8 + k * 5.2, b, 51, 0.8, 67, "#988472"]);
-      for (let k = -3; k <= 3; k++)
-        stone.push([a + k * 7, 47, b, 1, 94, 67, "#c49d79"]);
-      light.push([a, 7, b, 55, 2, 71, sign === 1 ? "#fe6751" : "#ffd987"]);
-    }
-  // Four different civic centres.
-  for (const sign of [-1, 1])
-    for (const j of [-1, 1]) {
-      const u = sign * 64,
-        v = j * 48;
-      for (let n = 0; n < 8; n++) {
-        const a = 1120 + u + (n % 4) * 9,
-          b = v + (n < 4 ? -9 : 9);
-        stone.push(
-          [a, 4, b, 8, 8, 16, "#9d4836"],
-          [a, 8.2, b, 9, 0.7, 17, cream],
-          [a, 3.3, b - j * 9, 8, 1, 3, n % 2 ? green : "#d38746"],
-        );
-      }
-      for (let k = 0; k < 6; k++)
-        stone.push([
-          -1150 + u,
-          4 + k * 7,
-          v,
-          65 - 7 * k,
-          7,
-          62 - 7 * k,
-          k % 2 ? "#779555" : "#beb39b",
-        ]);
-      for (let k = 0; k < 12; k++) {
-        const ang = k * 0.28;
-        stone.push(
-          [
-            1140 + u + Math.sin(ang) * 8,
-            5 + k * 10,
-            -840 + v,
-            52 - k,
-            10,
-            49 - k,
-            "#466477",
-          ],
-          [
-            1140 + u + Math.sin(ang) * 8,
-            10 + k * 10,
-            -840 + v,
-            54 - k,
-            0.86,
-            51 - k,
-            "#ccddd8",
-          ],
-        );
-      }
-      for (let k = 0; k < 6; k++)
-        stone.push(
-          [-1150 + u, 13, 840 + v + k * 4, 43, 26, 3.6, "#88452e"],
-          [-1150 + u, 26, 840 + v + k * 4, 45, 1.2, 4, "#433839"],
-        );
-      stone.push([-1150 + u, 30, 840 + v, 6, 60, 6, "#7a4330"]);
-      // Exchange train shed, repeated vaulted steel ribs.
-      for (let k = -8; k <= 8; k++) {
-        const a = k * 0.16;
-        stone.push([
-          u + Math.sin(a) * 39,
-          10 + Math.cos(a) * 36,
-          840 + v,
-          6.6,
-          1.6,
-          64,
-          "#598393",
-          -a,
-        ]);
-        for (let t = -3; t <= 3; t++)
-          stone.push([
-            u + Math.sin(a) * 39,
-            11 + Math.cos(a) * 36,
-            840 + v + t * 10,
-            6.6,
-            2,
-            1.4,
-            cream,
-            -a,
-          ]);
-      }
-      for (const edge of [-1, 1])
-        for (let t = -3; t <= 3; t++)
-          stone.push([u + edge * 37, 11, 840 + v + t * 10, 2, 22, 2, iron]);
-    }
-  return { stone, light };
+function pond(s:T.WebGLProgramParametersWithUniforms){
+  Object.assign(s.uniforms,{grain,seconds,wet});
+  s.vertexShader="varying vec2 shore;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n shore=position.xz;");
+  s.fragmentShader="uniform sampler2D grain;uniform float seconds,wet;varying vec2 shore;\n"+s.fragmentShader
+    .replace("#include <color_fragment>",`#include <color_fragment>
+      vec2 p=shore*vec2(2.4,7.8);
+      vec2 wave=texture2D(grain,p+vec2(.0,.017*seconds)).rg-.5;
+      wave+=texture2D(grain,p*.51+vec2(.015*seconds,0.)).gr-.5;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.47,.34),smoothstep(.81,1.,length(shore)+wave.r*.018));`)
+    .replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+      normal=normalize(normal+mat3(viewMatrix)*vec3(wave.x,0.,wave.y)*(.12+.134*wet));`);
 }
 function Poster({
   i,
@@ -296,12 +89,15 @@ function Poster({
     ctx.lineWidth = 5;
     for (let j = 0; j < 13; j++) {
       ctx.beginPath();
-      ctx.ellipse(192, 290, 25 + 10 * j, 160, (i + j) * 0.15, 0, Math.PI * 2);
+      for(let n=0;n<=16;n++){
+        const a=n*Math.PI/8+j*.031, r=(n%2?.61:1)*(32+j*10);
+        ctx.lineTo(192+Math.cos(a)*r,290+Math.sin(a)*r);
+      }
       ctx.stroke();
     }
     ctx.font = "900 88px Arial";
     ctx.fillText(
-      ["JAZZ", "METRO", "NOVA", "RIVER", "NEON", "LUNA"][i % 6],
+      ["SITAR", "METRO", "MEHFIL", "RAVI", "RANG", "CHAND"][i % 6],
       192,
       548,
       354,
@@ -320,18 +116,114 @@ function Poster({
     </mesh>
   );
 }
-export function Boulevard() {
-  const { stone, light } = useMemo(() => design(), []);
+// A bounded pair of lights handles nearby vertical surfaces. Instanced,
+// additive falloff disks carry illumination down the rest of the avenue.
+function Lamps({lights}:{lights:Box[]}){
+  const pools=useRef<T.InstancedMesh>(null);
+  const nearby=useRef<T.Group>(null);
+  const sources=useMemo(()=>lights.filter(b=>b[1]===8.83),[lights]);
+  // Share the same light budget as the lamps. Place virtual emitters
+  // just outside display glass and below the downtown billboard edges.
+  const bounce=useMemo(()=>[
+    ...shops().map(({x,z,angle,venue})=>({
+      x:x+Math.sin(angle)*3.65,z:z+Math.cos(angle)*3.65,
+      y:3.05,tint:new T.Color(venues[venue][3]).lerp(new T.Color("#ffcca3"),.47),power:53
+    })),
+    ...[-1,1].map(side=>({x:side*22,z:-785,y:9,tint:new T.Color(side>0?"#32e5cf":"#ff9744"),power:490})),
+    ...[-1,1].map(side=>({x:side*46,z:-852,y:9,tint:new T.Color(side>0?"#f98e59":"#fb578f"),power:410}))
+  ],[]);
+  useLayoutEffect(()=>{
+    const o=new T.Object3D(), mesh=pools.current!;
+    sources.forEach(([x,,z],i)=>{
+      o.position.set(x,.185,z);o.rotation.x=-Math.PI/2;o.updateMatrix();
+      mesh.setMatrixAt(i,o.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+  },[sources]);
+  useFrame(({camera})=>{
+    const power=1-daylight.value;
+    pools.current!.visible=power>.012;
+    if(!nearby.current||!sources.length)return;
+    nearby.current.visible=power>.01;
+    if(power<=.01)return;
+    let a=Infinity,b=Infinity,i=0,j=0;
+    sources.forEach(([x,,z],k)=>{
+      const d=(camera.position.x-x)**2+(camera.position.z-z)**2;
+      if(d<a){b=a;j=i;a=d;i=k}else if(d<b){b=d;j=k}
+    });
+    let closest=Infinity;
+    let index=0;
+    bounce.forEach(({x,z},id)=>{
+      const d=(camera.position.x-x)**2+(camera.position.z-z)**2;
+      if(d<closest){closest=d;index=id;}
+    });
+    nearby.current.children.forEach((child,k)=>{
+      if(k===2){
+        const light=child as T.PointLight;
+        const origin=bounce[index];
+        light.position.set(origin.x,origin.y,origin.z);
+        light.color.copy(origin.tint);
+        light.intensity=power*origin.power*(1-T.MathUtils.smoothstep(closest,169,1156));
+        return;
+      }
+      const [x,y,z]=sources[k?j:i];
+      child.position.set(x,y-.25,z);
+      (child as T.PointLight).intensity=power*136*(1-T.MathUtils.smoothstep(k?b:a,144,740));
+    });
+  });
+  return <>
+    <group ref={nearby}>{[0,1].map(k=><pointLight key={k} color="#ffbc75" distance={19} intensity={0}/>)}<pointLight distance={25} intensity={0}/></group>
+    <instancedMesh ref={pools} args={[undefined,undefined,sources.length]}>
+      <planeGeometry args={[20,24]}/>
+      <shaderMaterial transparent depthWrite={false} blending={T.AdditiveBlending}
+        uniforms={{daylight,wet}}
+        vertexShader={`varying vec2 v; void main(){
+          v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+        }`}
+        fragmentShader={`varying vec2 v; uniform float daylight,wet;void main(){
+          float f=max(0.,1.-dot(v,v));
+          float spread=f*f*f+.9*wet*exp(-27.*v.x*v.x)*f;
+          gl_FragColor=vec4(.138,.072,.029,spread*(1.-daylight));
+          #include <colorspace_fragment>
+        }`}/>
+    </instancedMesh>
+  </>;
+}
+export function Boulevard({space}:{space:import("@/game/airspace").Space}) {
+  const [fallen,setFallen]=useState(()=>new Set<string>());
+  const { stone, light, poles, structures,petals } = useMemo(() => design(fallen), [fallen]);
+  useLayoutEffect(()=>{
+    const clear=poles.map(({id,x,z})=>{
+      const remove=space.add(x,z,.315,.315,9,"pole",id);
+      space.poles.set(id,{x,z,fall:()=>setFallen(old=>new Set(old).add(id))});
+      return ()=>{remove();space.poles.delete(id)};
+    });
+    for(const {x,z,id} of parked){
+      const [w,d,,h]=profiles[id];
+      clear.push(space.add(x,z,w,d,h,"npc","parked "+id));
+    }
+    for(const [x,,z,w,h,d] of structures)clear.push(space.add(x,z,w/2,d/2,h,w<1?"pole":"building"));
+    for(let j=0;j<6;j++){
+      clear.push(space.add(-13,-185-18*j,2,6,1.1,"planter"),space.add(-10.06,-185-18*j,.565,2.5,1.09,"bench"));
+    }
+    return ()=>clear.forEach(fn=>fn());
+  },[space,poles,structures]);
   return (
     <>
       <DistrictKit parts={stone} />
+      <DistrictKit parts={petals} flowers/>
       <DistrictKit parts={light} lit />
+      <Lamps lights={light}/>
+      {parked.map(({x,z,id})=><group key={id} position={[x,.11,z]} rotation-y={Math.PI}>
+        <Motor id={id}/>
+      </group>)}
       <mesh position={[-76, 0.5, -180]} scale={[51, 1, 95]}>
         <cylinderGeometry args={[1, 1, 0.13, 48]} />
         <meshStandardMaterial
-          color="#3b8591"
-          roughness={0.18}
-          metalness={0.45}
+          color="#28787b"
+          roughness={.225}
+          metalness={.31}
+          onBeforeCompile={pond}
         />
       </mesh>
       {[-1, 1].flatMap((s, i) => [

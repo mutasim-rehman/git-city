@@ -86,13 +86,13 @@ const { createGridRoadGraph } = load(path.resolve("src/game/world/RoadGraph"));
       for(let i=0;i<90*seconds;i++)tick(s,keys,region,1/90,pad);
     }
     const ship=craft({x:0,z:-200,yaw:0});
-    advance(ship,3,["Space"]);
+    advance(ship,3,["KeyW"]);
     assert.ok(!ship.landed&&ship.y>55);
-    advance(ship,1,["KeyD","KeyW"]);
+    advance(ship,1,["ArrowRight","ArrowUp"]);
     assert.ok(ship.x>0&&ship.z< -200&&ship.roll<0);
     advance(ship,2,["KeyX"]);
     assert.ok(ship.speed<.05);
-    advance(ship,12,["ShiftLeft"]);
+    advance(ship,12,["KeyS"]);
     assert.ok(ship.landed);
     for(const pad of region.pads){
       const inbound=craft({...pad,yaw:0,x:pad.x+18});
@@ -103,7 +103,7 @@ const { createGridRoadGraph } = load(path.resolve("src/game/world/RoadGraph"));
     const tower=region.pads[5];
     const low=craft({x:tower.x,z:tower.z+50,yaw:0});
     Object.assign(low,{y:10,landed:false,rpm:1});
-    advance(low,3,["KeyW"]);
+    advance(low,3,["ArrowUp"]);
     assert.ok(low.z>tower.z+10);
     const {Vector3}=dependency("three");
     const eye=new Vector3(tower.x,10,tower.z-20);
@@ -115,10 +115,10 @@ const { createGridRoadGraph } = load(path.resolve("src/game/world/RoadGraph"));
     const lake=region.pads[1];
     const drift=craft({x:lake.x+54,z:lake.z,yaw:0});
     Object.assign(drift,{rpm:1,landed:false,y:100});
-    advance(drift,10,["ShiftRight"]);
+    advance(drift,10,["KeyS"]);
     assert.ok(!drift.landed&&drift.y>=60);
     drift.assist=true;
-    advance(drift,.2,["KeyQ"],lake);
+    advance(drift,.2,["KeyA"],lake);
     assert.ok(!drift.assist&&drift.spin>0);
     const roster = csvParse(
       fs.readFileSync("public/world/" + city + "/roster.csv", "utf8"),

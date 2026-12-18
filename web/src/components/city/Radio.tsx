@@ -1,4 +1,4 @@
-import {wet} from "./Climate"
+import {wet} from "./Surfaces"
 import { useEffect, useRef, useState } from "react";
 import type { Life } from "./Post";
 import { distance } from "@/game/airspace";
@@ -26,7 +26,7 @@ const dial = [
     hook: [1, 3, 5, 4],
   },
   {
-    name: "Mehr",
+    name: "Mehr FM",
     fm: "96.1",
     genre: "Plucked folk",
     titles: ["Paper kites", "Indus morning"],
@@ -107,23 +107,35 @@ function broadcast(
         note(t, s.notes[s.hook[k + 4]]! + 12, 0.65, 0.14, "triangle");
         continue;
       }
-      const song = Math.floor(k / 128) % 2,
+      // Two 64-bar scores per station. Eight eighth notes per bar.
+      const song = Math.floor(k / 512) % 2,
+        measure = Math.floor(k/8)%64,
+        chorus = measure>=16&&measure<32 || measure>=44&&measure<60,
+        breakDown = measure>=32&&measure<40,
+        drums = measure>=4 && measure<60 && !breakDown,
         bar = Math.floor(k / 8),
         j = k % 8,
-        root = s.roots[(bar + song) % 4] - song * 3;
-      if (k % 128 === 0) track(song);
+        root = s.roots[(song ? [2,0,3,1][bar%4] : bar%4)] - song * 3 + (chorus?5:breakDown?-5:0);
+      if (k % 512 === 0) track(song);
+      if(measure===63){
+        if(!j)for(const interval of [0,7,12])note(t,interval-song*3,beat*7,.065,"triangle");
+        continue;
+      }
+      if(chorus && j%2===1) note(t,root+12+s.notes[(measure+j+i)%s.notes.length],beat*1.5,.044,"sine");
+      if(drums && (j===2||j===6) && i!==4)note(t,root+24,beat*.33,.04,"triangle");
+      if(song && j===6)note(t,root-5,beat*1.8,.11,"sine");
       if (j === 0 || j === (i === 1 ? 5 : 4)) {
         note(t, root - 12, beat * 5, 0.26);
         for (const n of s.notes.slice(1, 4))
           note(t, root + n, beat * (i === 4 ? 12 : 4), 0.065, "triangle");
       }
-      if (i !== 4 && j % (i === 3 ? 2 : 4) === 0)
+      if (drums && i !== 4 && j % (i === 3 ? 2 : 4) === 0)
         note(t, 0, 0.28, 0.3, "sine", true);
-      if (i === 3 && j % 2) note(t, 42, 0.06, 0.023, "square");
-      if ((i === 4 ? j === 2 : i === 2 || j % 3 !== 0) && bar % 8 !== 7) {
+      if (drums && i === 3 && j % 2) note(t, 42, 0.06, 0.023, "square");
+      if (measure>=4 && !breakDown && (i === 4 ? j === 2 : i === 2 || j % 3 !== 0) && bar % 8 !== 7) {
         const n =
           s.notes[
-            (s.hook[j % 4] + song + j + Math.floor(bar / 2)) % s.notes.length
+            (s.hook[song?3-j%4:j%4] + song + (song?7-j:j) + Math.floor(measure / 2)) % s.notes.length
           ];
         note(
           t + (i === 1 && j % 2 ? 0.09 : 0),
@@ -225,9 +237,32 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
       }
       if (ctx.current.state === "suspended") void ctx.current.resume();
     };
+    const horn=()=>{
+      unlock();
+      const a=ctx.current!;
+      for(const hz of [340,425]){
+        const osc=a.createOscillator(),env=a.createGain();
+        osc.type="triangle";osc.frequency.value=hz;env.gain.value=.095;
+        env.gain.setTargetAtTime(0,a.currentTime+.24,.04);
+        osc.connect(env).connect(a.destination);osc.start();osc.stop(a.currentTime+.55);
+      }
+    };
+    const crash=(e:Event)=>{
+      const a=ctx.current;
+      if(!a)return;
+      const o=a.createOscillator(),env=a.createGain(),t=a.currentTime;
+      o.type="sawtooth";o.frequency.value=140;o.frequency.exponentialRampToValueAtTime(27,t+.22);
+      env.gain.value=Math.min(.18,(e as CustomEvent<number>).detail/120);
+      env.gain.exponentialRampToValueAtTime(.001,t+.27);
+      o.connect(env).connect(a.destination);o.start();o.stop(t+.3);
+    };
+    window.addEventListener("northstar-impact",crash);
+    window.addEventListener("northstar-horn",horn);
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
     return () => {
+      window.removeEventListener('northstar-horn',horn);
+      window.removeEventListener('northstar-impact',crash);
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       void ctx.current?.close();
@@ -266,7 +301,7 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
     preview = dial[hover] || current;
   if (!open)
     return current && !l.page && !mute && !l.foot ? (
-      <small className="frequency">
+      <small className="frequency" style={air?{top:18,bottom:"auto",right:"35%"}:undefined}>
         ♫　{current.name}　·　{current.titles[song]}
       </small>
     ) : null;
@@ -284,6 +319,7 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
             onMouseEnter={() => highlight(i)}
             onMouseLeave={() => highlight(-1)}
             onClick={() => {
+              if(i===station){silence(false);return}
               tune(i);
               silence(false);
               track(0);
@@ -300,7 +336,7 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
         <div>
           <small>{preview?.genre || "NORTHSTAR FM"}</small>
           <h1>{preview?.name || "Radio off"}</h1>
-          {current?.titles[song]}
+          {current && <>{current.titles[song]}<br/><small>Northstar Ensemble · Original score</small></>}
           <br />
           <input
             aria-label="Volume"

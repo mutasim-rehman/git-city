@@ -1,6 +1,8 @@
 "use client";
-import {wet} from "./Climate"
-import {ridgeSites} from "@/game/airspace";
+import {passEdges,passPoint} from "@/lib/city/passEdges";
+import {wet,groundFinish,grain,sunVector,daylight,terrainFinish} from "./Surfaces"
+import {Planting,type Plant} from "./Planting"
+import {ground as surfaceHeight,ridgeSites} from "@/game/airspace";
 import { useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -15,15 +17,27 @@ import {
   urban,
 } from "@/lib/city/relief";
 const { abs, sin, cos, min, max, hypot } = Math;
-type Plant = [number, number, number, number, number, number, string, number?];
-type Grove = Record<"pine" | "crown" | "stone" | "wood" | "roof", Plant[]>;
+type Grove = Record<"trunk" | "grass" | "pine" | "crown" | "stone" | "wood" | "roof", Plant[]>;
 function grove(): Grove {
-  return { pine: [], crown: [], stone: [], wood: [], roof: [] };
+  return { trunk:[],grass:[],pine: [], crown: [], stone: [], wood: [], roof: [] };
 }
+// Fracture a shared outcrop along bedding planes. The broad foot is
+// embedded below grade so adjacent fragments meet the same slope.
+function outcrop(detail:number){
+ const g=new T.IcosahedronGeometry(.55,detail);
+ const pos=g.attributes.position;
+ for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   const scar=.89+.16*Math.sin(x*17+z*7+y*11);
+   const shelf=Math.min(y,.28+x*.24-z*.21, .38-x*.26);
+   pos.setXYZ(i,x*scar+y*.27,shelf*1.24,z*(1-y*.47)*scar);
+ }
+ g.computeVertexNormals();return g;
+}
+const ledge=outcrop(1),distantLedge=outcrop(0);
 function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
   const ref = useRef<T.InstancedMesh>(null);
-  const wind=useMemo(()=>({value:0}),[]);
-  useFrame(({clock})=>{Object.assign(wind,{value:clock.elapsedTime})});
+
   useLayoutEffect(() => {
     const m = ref.current!,
       o = new T.Object3D(),
@@ -40,6 +54,14 @@ function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
   }, [items]);
+  useFrame(({camera})=>{
+    if(kind!=="stone")return;
+    const mesh=ref.current!,bounds=mesh.boundingSphere;
+    if(!bounds)return;
+    const distance=bounds.distanceToPoint(camera.position);
+    mesh.geometry=distance<180?ledge:distantLedge;
+    mesh.castShadow=distance<170;
+  });
   return (
     <instancedMesh
       ref={ref}
@@ -49,22 +71,12 @@ function Nursery({ items, kind }: { items: Plant[]; kind: keyof Grove }) {
     >
       {kind === "wood" ? (
         <boxGeometry />
-      ) : kind === "pine" || kind === "roof" ? (
-        <coneGeometry args={[0.5, 1, kind === "roof" ? 4 : 7,kind==="roof"?1:2]} onUpdate={g=>{
- if(kind==="roof"||g.userData.cut)return;g.userData.cut=true;
- const p=g.attributes.position;
- for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(x,z),y=p.getY(i),scale=.92+.16*Math.sin(a*4+3*y);
- p.setXYZ(i,x*scale+.07*y,y+Math.sin(a*3+y)*.11*Math.hypot(x,z)*2,z*scale)}
- p.needsUpdate=true;g.computeVertexNormals()
- }}/>
-      ) : (
-        <icosahedronGeometry args={[0.5, 0]} />
+      ) : kind==="roof"?(
+        <coneGeometry args={[.5,1,4]}/>
+      ):(
+        <primitive object={ledge} attach="geometry"/>
       )}
-      <meshStandardMaterial flatShading roughness={0.94} customProgramCacheKey={()=>kind==="pine"||kind==="crown"?"wind":"fixed"} onBeforeCompile={shader=>{
-       if(kind!=="pine"&&kind!=="crown")return;
-       shader.uniforms.breeze=wind;
-       shader.vertexShader="uniform float breeze;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n transformed.x+=.018*pow(position.y+.5,2.)*sin(breeze*1.44+instanceMatrix[3].x*.12+instanceMatrix[3].z*.06);")
-      }}/>
+      <meshStandardMaterial roughness={.88} flatShading={kind!=="stone"}/>
     </instancedMesh>
   );
 }
@@ -72,7 +84,8 @@ function Forest({ g }: { g: Grove }) {
   return (
     <>
       {(Object.keys(g) as (keyof Grove)[]).map((k) =>
-        g[k].length ? <Nursery key={k} items={g[k]} kind={k} /> : null,
+        !g[k].length?null:k==="pine"||k==="crown"||k==="trunk"||k==="grass"?
+          <Planting key={k} rows={g[k]} kind={k}/>:<Nursery key={k} items={g[k]} kind={k}/>,
       )}
     </>
   );
@@ -129,7 +142,8 @@ function patch(X: number, Z: number) {
         sin(x * 0.019 + sin(z * 0.025)) +
         cos(z * 0.013 - x * 0.007) +
         sin((x + z) * 0.044) * 0.52;
-      const rock = slope > 0.64 || y > 315 + moisture * 50;
+      const exposure=slope+.14*Math.max(0,-sx)+.06*Math.sin(.03*x+.016*z);
+      const rock = exposure > .68 || y > 312+moisture*44;
       color.set(
         y > 515 + moisture * 51 && slope < 1.9
           ? "#f3f3ed"
@@ -147,7 +161,8 @@ function patch(X: number, Z: number) {
                     ? "#9cb95c"
                     : "#719e50",
       );
-      color.multiplyScalar((0.83 + 0.26 * r) * (0.88 + 0.14 * min(1, sx - sz)));
+      // Horizon occlusion from the two adjacent slopes.
+      color.multiplyScalar((.78+.24*r)*max(.44,.86-.16*max(0,sx)-.14*max(0,sz)));
       color.toArray(colors, 3 * k);
       if (
         !i ||
@@ -163,7 +178,9 @@ function patch(X: number, Z: number) {
         jz = (hash(x, z + 17) - 0.5) * dz * 0.88;
       x += jx;
       z += jz;
-      y -= sx * jx + sz * jz;
+      // Use the same two triangles as vehicle ground contact. Linear
+      // extrapolation left tufts and rocks suspended on steep slopes.
+      y = surfaceHeight(x,z);
       if (y < surface(x, z) + 0.4 || ridgeSites.some(([a,b])=>Math.hypot(a-x,b-z)<24)) continue;
       const road = nearestPass(x, z);
       if (
@@ -173,17 +190,36 @@ function patch(X: number, Z: number) {
       )
         continue;
       if (rock || u < 4) {
-        if (s > 0.66)
+        if(u<4 && slope<.58 && r>.36){
+          for(let n=0;n<7;n++){
+            const a=x+Math.cos(n*2.4)*n*.47,b=z+Math.sin(n*2.4)*n*.47;
+            const h=surfaceHeight(a,b);
+            if(h>surface(a,b)-.12)g.grass.push([a,h-.08,b,1.85,1.5+s*2,1.88,n%2?"#84834c":"#637847"]);
+          }
+        }
+        // Concentrate talus below exposed beds. A thin coast band uses
+        // smaller stones than the aligned masses along the mountainside.
+        const bed=Math.sin(x*.035+z*.016+moisture*.72+y*.047);
+        const outcrop=u<4?s>.54:bed>.49&&s>.52&&slope>.32;
+        // Keep the widest part of the outcrop clear of the shoulder.
+        const scale=min(u<4?.7:1.08+.48*r, (road.distance-13)/12);
+        if (outcrop)
           g.stone.push([
             x,
-            y,
+            y-scale*min(2,slope*1.8),
             z,
-            4 + 12 * r,
-            5 + 7 * s,
-            7 + 7 * r,
+            (5+12*r)*scale,
+            (4+6*s)*scale,
+            (7+5*r)*scale,
             u < 4 ? "#948177" : "#717179",
-            r * 6,
+            .7+.64*moisture,
           ]);
+        if(outcrop&&(road.distance<105||u<4))for(let n=1;n<5;n++){
+          const a=x+Math.sin(n*9)*n*2,b=z+Math.cos(n*9)*n*2;
+          if(nearestPass(a,b).distance<15)continue;
+          const h=surfaceHeight(a,b);
+          g.stone.push([a,h-.34/n,b,6/n,4/n,7/n,n%2?"#877969":"#605951",.7+r]);
+        }
         continue;
       }
       const near = road.distance < 90;
@@ -221,16 +257,21 @@ function patch(X: number, Z: number) {
 
       if (
         r >
-        0.36 +
-          moisture * 0.24 +
+        .42 - .36*exposure + .16*Math.cos(x*.015+sin(z*.013)*3) +
+          moisture * .23 +
           0.21 * sin(x * 0.007 + z * 0.006) +
           (u < 12 ? 0.12 : 0)
       ) {
         if (near) {
+          for(let j=0;j<5;j++){
+            const a=j*2.4+r*13;
+            const gx=x+j*.48*cos(a),gz=z+j*.45*sin(a);
+            g.grass.push([gx,surfaceHeight(gx,gz)-.18,gz,1.8,1.12+s,1.67,j%2?"#b9b65e":"#6e9641"]);
+          }
           for (let b = 0; b < 5; b++)
             g.crown.push([
               x + b * 0.35,
-              y + 0.39,
+              surfaceHeight(x+b*.35,z+.7*sin(b))+.26,
               z + 0.7 * sin(b),
               0.64,
               0.9 + s,
@@ -240,16 +281,25 @@ function patch(X: number, Z: number) {
         }
         continue;
       }
-      const H = 8 + s * 17 + (near ? 0 : 6),
-        pine = y > 80 || s < 0.52;
-      g.wood.push([x, y + H * 0.19 - 1, z, 1.3, H * 0.47 + 3, 1.3, "#563e36"]);
+      const H = (10+s*17+(near?0:4))*(1-.34*min(1,slope)),
+        pine = y > 107+29*moisture || s < .44+exposure*.41;
+      if(near||lake(x,z)<500){
+        for(let n=1;n<6;n++){
+          const a=x+n*1.18*cos(n*2.4+s*5),b=z+n*1.18*sin(n*2.4+s*5);
+          const h=surfaceHeight(a,b);
+          if(h<surface(a,b)||nearestPass(a,b).distance<14)continue;
+          if(n%2)g.grass.push([a,h-.12,b,2.6,1.34,2.4,"#7c962f"]);
+          else g.crown.push([a,h+.44,b,2.1,1.31,1.84,n===2?"#496d38":"#829a43"]);
+        }
+      }
+      g.trunk.push([x,y+H*.218-1,z,1.38,H*.54+3,1.38,"#563e36"]);
       if (pine) {
         g.pine.push([
           x,
           y + H * 0.46,
           z,
           H * 0.51,
-          H * 0.66,
+          H * .69,
           H * 0.5,
           s > 0.62 ? "#17473d" : "#225843",
           s * 6,
@@ -282,7 +332,7 @@ function patch(X: number, Z: number) {
             x,
             y + H * 0.54,
             z,
-            H * 0.66,
+            H * .69,
             H * 0.73,
             H * 0.69,
             s > 0.91 ? "#db873d" : "#488346",
@@ -316,7 +366,7 @@ function patch(X: number, Z: number) {
 }
 const vertex = `attribute float depthM;varying float d;varying vec3 world;uniform float t;
 void main(){world=position;d=depthM;world.y+=smoothstep(.0,5.,d)*(.21*sin(position.x*.08+t)+.12*sin(position.z*.17-t*1.6));gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`;
-const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights;
+const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights,grain; uniform vec3 sunVector; uniform float wet;uniform vec3 veil;uniform vec2 visibility;
 void main(){
  vec3 V=normalize(cameraPosition-world);float dist=distance(cameraPosition,world);
  vec2 q=world.xz;
@@ -325,48 +375,46 @@ void main(){
  float depth=d+wave*.57;
  vec3 base=mix(vec3(.39,.83,.62),vec3(.025,.42,.46),smoothstep(0.,9.,depth));
  base=mix(base,world.y>0.?vec3(.016,.22,.33):vec3(.009,.115,.255),smoothstep(8.,58.,depth));
- float fresnel=pow(1.-abs(V.y),3.);
- vec3 reflected=mix(vec3(.25,.55,.85),vec3(1.,.56,.29),fresnel);
  // March the reflected ray against a coarse elevation and rooftop atlas.
- vec3 ray=reflect(-V,normalize(vec3(.036*wave,1.,.017*chop)));
+ vec2 ripple=texture2D(grain,q*.037+vec2(t*.008,.0)).rg-.5;
+ ripple+=texture2D(grain,q*.021+vec2(.0,t*.005)).gr-.5;
+ vec3 N=normalize(vec3(.036*wave,1.,.017*chop)+vec3(ripple.x,0.,ripple.y)*(.037+.095*wet));
+ float fresnel=pow(1.-clamp(dot(V,N),0.,1.),4.);
+ vec3 ray=reflect(-V,N);
+ vec3 reflected=mix(vec3(.43,.64,.81),vec3(.095,.28,.5),smoothstep(0.,.62,ray.y));
+ reflected=mix(reflected,vec3(.39,.46,.52),wet*.76);
  for(int i=1;i<=12;i++){
  float f=float(i);vec3 p=world+ray*(12.+f*f*9.);
  float h=texture2D(heights,p.xz/8192.+.5).r*1024.-128.;
  if(h>p.y+2.){reflected=mix(vec3(.028,.108,.125),vec3(.29,.34,.44),smoothstep(50.,440.,h));break;}
  }
  vec3 col=mix(base,reflected,.14+fresnel*.69)+wave*.017;
- float glint=pow(max(0.,dot(ray,normalize(vec3(-.27,.135,-1.)))),160.);
+ float glint=pow(max(0.,dot(ray,sunVector)),160.);
  col+=vec3(1.,.61,.24)*glint*(.42+smoothstep(.27,.8,wave));
- float edge=1.-smoothstep(.1,1.34,depth);
+ float edge=1.-smoothstep(.06,1.24,depth+1.3*ripple.x);
+ col+=vec3(.73,.91,1.)*wet*.16*abs(ripple.x);
  float lace=1.-smoothstep(.08,.39,abs(depth-2.1+.55*sin(q.y*.3+t)));
  col=mix(col,vec3(.9,1.,.94),clamp(edge+.69*lace,0.,1.));
  col=mix(col,col*vec3(.1,.17,.32)+vec3(.09,.17,.31)*glint,dark);
- col=mix(col,mix(vec3(1.,.56,.34),vec3(.014,.024,.064),dark),smoothstep(4250.,10000.,dist));
- gl_FragColor=vec4(col,mix(.52,1.,smoothstep(.0,6.,d))+.45*edge);
+ col=mix(col,veil,smoothstep(visibility.x,visibility.y,1./gl_FragCoord.w));
+ gl_FragColor=vec4(col,min(1.,mix(.52,1.,smoothstep(.0,6.,d))+.45*edge));
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
 function highway() {
-  const p: number[] = [],
+  const {barriers,pieces}=passEdges();
+  const p: number[] = [], uv:number[]=[],
     rgb: number[] = [],
     idx: number[] = [],
     g = grove();
-  const point = (i: number, u: number, h: number) => {
-    const a = pass[max(0, i - 1)],
-      b = pass[min(i + 1, pass.length - 1)],
-      l = hypot(b.x - a.x, b.z - a.z),
-      m = pass[i];
-    return [
-      m.x + (u * (a.z - b.z)) / l,
-      m.y + h,
-      m.z + (u * (b.x - a.x)) / l,
-    ] as const;
-  };
+  const point=passPoint;
+  g.wood.push(...pieces);
   function strip(i: number, l: number, r: number, h: number, color: string) {
     const n = p.length / 3,
       c = new T.Color(color);
     for (const j of [i, i + 1])
       for (const u of [l, r]) {
-        p.push(...point(j, u, h));
+        p.push(...point(j, u, h));uv.push(u,j);
         rgb.push(c.r, c.g, c.b);
       }
     idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
@@ -413,7 +461,7 @@ function highway() {
           }
         }
       }
-      if(!bridge&&pass[i].y<185){
+      if(!bridge&&pass[i].y<210){
         const [x,,z]=point(i,sign*15,0),[X,,Z]=point(i+1,sign*15,0);
         const angle=Math.atan2(X-x,Z-z);
         if(hash(i,sign)>.49&&pass[i].y<65){
@@ -424,18 +472,24 @@ function highway() {
          }
          for(const h of [.76,1.62])g.wood.push([(x+X)/2,(land(x,z)+land(X,Z))/2+h,(z+Z)/2,.24,.28,len*.97,"#956741",angle]);
         }
-        for(let j=0;j<12;j++){
-          const u=hash(i,j),f=hash(j+9,i);
-          const a=x+u*(X-x)+sign*f*4,b=z+u*(Z-z)+f*2;
-          const y=land(a,b);
-          if(y<0)continue;
-          g.crown.push([a,y+.2,b,1+f*2,.65+f,1.8,j%2?"#83a344":"#597932"]);
-          if(j%3===0)g.crown.push([a,y+.63+f*.5,b,.63,.7,.68,j%2?"#ffc257":"#fff3dc"]);
+        // Mixed banks of wild grass, low juniper and flowering patches.
+        const lush=hash(i+121,sign), centre=hash(i,sign+8);
+        const alpine=pass[i].y>122;
+        for(let j=0;j<5+lush*13;j++){
+          const u=centre+(hash(i,j)-.5)*.82, f=hash(j+9,i);
+          const drift=sign*(f*7-1.9);
+          const a=x+u*(X-x)+cos(angle)*drift,b=z+u*(Z-z)-sin(angle)*drift;
+          const y=surfaceHeight(a,b);
+          if(y<surface(a,b)||nearestPass(a,b).distance<12.8)continue;
+          g.grass.push([a,y-.1,b,1.8+f,.92+lush,2.1,alpine?"#a19b54":j%2?"#b5ad55":"#658038"]);
+          if(lush<.31||j%3===1)continue;
+          g.crown.push([a,y+.15,b,1+f*2,.58+f,1.8,alpine?"#596339":j%2?"#83a344":"#597932"]);
+          if(lush>.6&&j%3===0&&!alpine)g.crown.push([a,y+.51+f*.5,b,.54,.46,.53,j%2?"#ffc257":"#fff3dc"]);
         }
       }
       if ((i+(sign>0?2:0)) % 4 === 0 && pass[i].y < 40) {
         const [x, , z] = point(i, sign * (36+hash(i,sign)*15), 0),
-          y = land(x, z);
+          y = surfaceHeight(x, z);
         if (y < 0 || abs(y - pass[i].y) > 7) continue;
         g.wood.push(
           [x, y + 2, z, 22, 14, 16, i % 3 ? "#ac6243" : "#ffdda3"],
@@ -453,7 +507,20 @@ function highway() {
           for(let j=-3;j<=3;j++)g.crown.push([x+j*3.5,y+.78,z+side*12,3,2+hash(i,j)*2,3,j%2?"#597d39":"#42633e"]);
         }
         g.wood.push([x+6,y+16.6,z,2.6,.77,2.6,"#423b3c"]);
-        g.roof.push([x, y + 14, z, 35, 9+(i%3)*2, 27, i%3?"#374758":"#8b4937", Math.PI / 4]);
+        const height=7+5*hash(i+51,sign);
+        const tile=i%3?"#374758":"#8b4937";
+        g.wood.push([x,y+9.23,z,25,.54,19.5,tile]);
+        g.roof.push([x, y + 9.4+height*.5, z, 35, height, 27, tile, Math.PI / 4]);
+        // Bracketed gallery and shuttered windows on the road side.
+        const face=Math.sign(x-pass[i].x)||1;
+        const front=x-face*11.85;
+        g.wood.push([front,y+7.64,z,3,.36,17.5,tile],[front,y+7.29,z,.42,.44,17.5,"#633f30"]);
+        for(const j of [-1,1]){
+          for(const k of [-1,1])g.wood.push([front,y+4.9,z+4*j+2.42*k,.44,3.72,.96,"#33655b"]);
+          for(const u of [1.52,6.6]){
+            g.wood.push([front-face,y+3.59,z+j*u,.38,7.5,.38,"#62423a"],[front-face,y+6.73,z+j*u,.68,.59,.68,"#e5b874"]);
+          }
+        }
         for(const side of [-1,1]){
           g.wood.push([x,y+8.9,z+side*8.4,24,.65,.65,"#ffe6bf"],[x+side*11.4,y+8.9,z,.65,.65,17,"#ffe6bf"],
             [x,y+3,z+side*8.1,3.4,6.6,.48,"#254a49"],[x,y+.38,z+side*9,6,.75,2.8,"#817567"],
@@ -473,6 +540,7 @@ function highway() {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(p, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+  geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   // Basalt shelves around the twin falls and a fire lookout on the summit.
@@ -532,8 +600,18 @@ function highway() {
     [x, y + 34, z, 18, 10, 18, "#d16a35"],
     [x, y + 35, z, 18.3, 5, 18.3, "#ffe290"],
   );
+  // Mullions in the lantern, gallery railing and underfloor cross-beams.
+  for (const side of [-1,1]) {
+    for (const h of [9,19,26])
+      g.wood.push([x+6*side,y+h,z,1,1.4,13,"#543831"], [x,y+h,z+6*side,13,1.4,1,"#543831"]);
+    g.wood.push([x+11.6*side,y+31,z,.46,.5,23.4,"#653933"], [x,y+31,z+11.6*side,23.4,.5,.46,"#653933"]);
+    for(let k=-3;k<=3;k++) {
+      g.wood.push([x+9.2*side,y+35,z+k*3,.43,5.4,.54,"#543831"], [x+k*3,y+35,z+9.2*side,.54,5.4,.43,"#543831"],
+        [x+11.6*side,y+30,z+k*3.8,.34,2,.34,"#804738"],[x+k*3.8,y+30,z+11.6*side,.34,2,.34,"#804738"]);
+    }
+  }
   g.roof.push([x, y + 44, z, 34, 11, 34, "#30475b", Math.PI / 4]);
-  return { geo, g };
+  return { geo, g, barriers };
 }
 function atlas(
   plots: {
@@ -601,10 +679,11 @@ function Falls({ night }: { night: boolean }) {
   );
 }
 export function Calder({
-  night,
+  space,night,
   plots,
 }: {
   night: boolean;
+  space: import("@/game/airspace").Space;
   plots: Parameters<typeof atlas>[0];
 }) {
   const tiles = useMemo(
@@ -630,11 +709,17 @@ export function Calder({
     [],
   );
   const route = useMemo(() => highway(), []);
+  useLayoutEffect(()=>{
+    const release=route.barriers.map(b=>space.physical.add(b));
+    return ()=>release.forEach(fn=>fn());
+  },[space,route]);
   const water = useMemo(
     () =>
       new T.ShaderMaterial({
         uniforms: {
-          heights: { value: atlas(plots) },
+          heights: { value: atlas(plots) },grain,wet,sunVector,
+          veil: { value: new T.Color() },
+          visibility: { value: new T.Vector2(4250,10000) },
           t: { value: 0 },
           dark: { value: 0 },
         },
@@ -652,16 +737,20 @@ export function Calder({
     },
     [water],
   );
-  useFrame(({ clock }) => {
+  useFrame(({ clock, scene }) => {
+    if (scene.fog instanceof T.Fog) {
+      water.uniforms.veil.value.copy(scene.fog.color);
+      water.uniforms.visibility.value.set(scene.fog.near, scene.fog.far);
+    }
     Object.assign(water.uniforms.t,{value:clock.elapsedTime});
-    Object.assign(water.uniforms.dark,{value:night?1:wet.value*.46});
+    Object.assign(water.uniforms.dark,{value:1-daylight.value*(1-wet.value*.46)});
   });
   return (
     <>
       {tiles.map(({ soil, sea, g }, i) => (
         <group key={i}>
           <mesh geometry={soil} receiveShadow>
-            <meshStandardMaterial vertexColors roughness={1} flatShading />
+            <meshStandardMaterial vertexColors roughness={1} onBeforeCompile={terrainFinish} />
           </mesh>
           {sea && <mesh geometry={sea} material={water} />}
           <Forest g={g} />
@@ -669,7 +758,7 @@ export function Calder({
       ))}
       <Falls night={night} />
       <mesh geometry={route.geo} receiveShadow>
-        <meshStandardMaterial side={T.DoubleSide} vertexColors />
+        <meshStandardMaterial side={T.DoubleSide} vertexColors onBeforeCompile={groundFinish} />
       </mesh>
       <Forest g={route.g} />
     </>

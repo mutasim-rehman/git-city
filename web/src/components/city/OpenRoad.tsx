@@ -38,6 +38,7 @@ export function RoadMap({
   inspect: (b: Building) => void;
   fly: (b: Building) => void;
 }) {
+  const [browse,setBrowse]=useState(false);
   const [q, query] = useState(""),
     [filter, show] = useState("All"),
     [pick, select] = useState<Place | null>(target),
@@ -154,7 +155,9 @@ export function RoadMap({
         }}
         places={filter === "All" || filter === "Places" ? places : []}
       />
-      <aside>
+      <aside className={browse?"browse":"compact"}>
+        <button className="primary" onClick={()=>setBrowse(!browse)}>{browse?"Hide search":"Search places & people"}</button>
+        {browse&&<>
         <small>NORTHSTAR　/　{city?.toUpperCase()}</small>
         <h1>Open Road</h1>
         <input
@@ -208,7 +211,7 @@ export function RoadMap({
                   : "No matches"}
             </p>
           )}
-        </section>
+        </section></>}
         {pick && (
           <article>
             <small>
@@ -286,7 +289,7 @@ export function RoadMap({
           <button
             onClick={() => {
               go(null);
-              l.choose(-1);
+              l.switchMode(false);
             }}
           >
             Follow mail

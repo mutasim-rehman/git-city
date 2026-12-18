@@ -1,6 +1,6 @@
 "use client";
 
-import {Print} from "./city/Print";
+import {Print,type Quality} from "./city/Print";
 import {PostHUD,usePost} from "./city/Post";
 import {PostScene,WalkerRig} from "./city/PostScene";
 import {stops} from "@/game/post";
@@ -25,7 +25,7 @@ import {
   BuildingSignBoards,
   PulseTargetBuilding,
 } from "@/components/city/Buildings";
-import dynamic from "next/dynamic";
+import WorldBuildings from "./city/WorldBuildings";
 import { FieldBuildingProps } from "@/components/city/FieldBuildingProps";
 import { fieldDisplayLabel, fieldEmoji } from "@/lib/city/buildingFieldStyles";
 import type { CityLayoutResult, LayoutRect } from "@/lib/city/layout";
@@ -304,6 +304,9 @@ interface CityCanvasProps {
   initialBiome?: "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk";
   /** When true, the player is in the live city (not transition overlay). */
   cityActive?: boolean;
+  onPrepared?: () => void;
+  onStream?:(value:number)=>void;
+  openShowroom?: (free:boolean)=>void;
 }
 
 const BIOME_ENV_THEMES = {
@@ -393,26 +396,68 @@ const BIOME_ENV_THEMES = {
   },
 };
 
-const WorldBuildings = dynamic(() => import("./city/WorldBuildings"), {ssr:false});
+
+
+// Compiled out unless the visual regression build explicitly enables it.
+function CameraFixture({configure}:{configure:()=>void}){
+  useFrame(({camera,gl})=>{
+    const fixture = window as Window & {northstarView?:number[]; northstarRenderer?:THREE.WebGLRenderer};
+    configure();
+    fixture.northstarRenderer=gl;
+    const view=fixture.northstarView;
+    if(!view)return;
+    const [x,y,z,u,h,v]=view;
+    camera.position.set(x,y,z);
+    camera.lookAt(u,h,v);
+  });
+  return null;
+}
 
 // Keep the sun's shadow texels concentrated on the street under the camera.
 function AvenueSun({a,resolution}:{a:Climate;resolution:number}){
   const light=useRef<THREE.DirectionalLight>(null);
   const target=useMemo(()=>new THREE.Object3D(),[]);
-  useFrame(({camera})=>{
-    const x=Math.round(camera.position.x/4)*4,z=Math.round(camera.position.z/4)*4;
-    const y=Math.max(0,Math.round((camera.position.y-16)/4)*4);
+  const budget=useRef({time:0,frames:0});
+  useFrame(({camera,gl},dt)=>{
+    const shadow=light.current!.shadow;
+    const b=budget.current;
+    b.time+=Math.min(dt,.1);
+    b.frames++;
+    // Hold the tier for six seconds. A missed frame or a shader compile
+    // alone cannot force a map reallocation.
+    if(b.time>=6&&gl.shadowMap.enabled){
+      const mean=b.time/b.frames;
+      const size=mean>.026?resolution/2:mean<.017?resolution:shadow.mapSize.x;
+      if(size!==shadow.mapSize.x){
+        shadow.map?.dispose();
+        shadow.map=null;
+        shadow.mapSize.set(size,size);
+        shadow.needsUpdate=true;
+      }
+      b.time=b.frames=0;
+    }
+    const step=152/shadow.mapSize.x;
+    const x=Math.round(camera.position.x/step)*step,z=Math.round(camera.position.z/step)*step;
+    const y=Math.max(0,Math.round((camera.position.y-16)/step)*step);
     target.position.set(x,y,z);
-    light.current?.position.set(x+570*Math.sin((a.hour-12)*Math.PI/12),y+270+420*a.high,z-280);
+    light.current?.position.set(x+570*Math.sin((a.hour-12)*Math.PI/12),y+245+445*a.high,z-280);
   });
   return <>
     <primitive object={target}/>
     <directionalLight ref={light} target={target} color={new THREE.Color("#8cafff").lerp(new THREE.Color("#ffb470").lerp(new THREE.Color("#fff2dd"),a.high),a.day)}
-      intensity={(.48+a.day*3.12)*(a.sky?.29:1)} castShadow
+      intensity={(.36+a.day*4.05)*(a.sky===1?.59:a.sky?.23:1)} castShadow
       shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
       shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
-      shadow-radius={3} shadow-camera-left={-92} shadow-camera-right={92} shadow-camera-top={92} shadow-camera-bottom={-92}/>
+      shadow-radius={1.65} shadow-camera-left={-76} shadow-camera-right={76} shadow-camera-top={76} shadow-camera-bottom={-76}/>
   </>
+}
+
+function SpawnBarrier({ready}:{ready?:()=>void}) {
+  const frames = useRef(0);
+  useFrame(({gl}) => {
+    if (ready && gl.info.render.calls && ++frames.current === 3) ready();
+  });
+  return null;
 }
 
 export function CityCanvas({
@@ -426,7 +471,7 @@ export function CityCanvas({
   startInStreetMode = false,
   fullHeight = false,
   initialBiome = "alpine",
-  cityActive = false,
+  cityActive = false, onPrepared, onStream, openShowroom,
 }: CityCanvasProps) {
   const [geoGenSettings, setGeoGenSettings] = useState({
     theme: initialBiome,
@@ -682,8 +727,7 @@ export function CityCanvas({
     return () => window.clearTimeout(timer);
   }, [showStatsBox, statsOpenToken, statsBuilding]);
 
-  type QualityLevel = "low" | "medium" | "high";
-  const [quality, setQuality] = useState<QualityLevel>(() => {
+  const [quality, setQuality] = useState<Quality>(() => {
     if (typeof window === "undefined") return "medium";
     const mobile = window.matchMedia("(max-width: 768px)").matches;
     const lowCores = (navigator.hardwareConcurrency ?? 8) <= 4;
@@ -706,12 +750,14 @@ export function CityCanvas({
           shadowMapSize: 1024,
           cameraFar: 6000,
         };
+      case "ultra":
+        return {npcMaxCars:10,npcViewRadius:1050,shadowMapSize:3072,cameraFar:9000};
       case "high":
       default:
         return {
-          npcMaxCars: 8,
+          npcMaxCars: 10,
           npcViewRadius: 1000,
-          shadowMapSize: 1024,
+          shadowMapSize: 2048,
           cameraFar: 8000,
         };
     }
@@ -1074,20 +1120,42 @@ export function CityCanvas({
   }, [cityExtent]);
 
   const [exploring,setExploring]=useState(false);
-  const relay=useRelay(city,uiPose,!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
+  const [freeDrive,setFreeDrive]=useState(()=>new URLSearchParams(location.search).has('sandbox'));
+  const relay=useRelay(city,uiPose,!freeDrive&&!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
   const intro=!legacy&&relay.intro;
-  const live=!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
-  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship);
+  const live=cityActive&&!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
+  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship,freeDrive,setFreeDrive);
   const foot=life.foot,paused=!!life.page;
   const mail=live&&!ship&&!goal?stops[life.target]:null;
-  const objective=relay.target;
+  const objective=life.sandbox ? 0 : relay.target;
+  const deliveries = life.profile.done;
+  const previousDeliveries = useRef(deliveries);
+  useEffect(() => {
+    if (previousDeliveries.current === 0 && deliveries === 1 && climate.sky === 3) climate.change(0);
+    previousDeliveries.current = deliveries;
+  },[deliveries, climate.sky, climate.change]);
+  const checkpoint = stops[life.j.from];
+  const resume = life.profile.done || life.profile.carrying ? "Continue story · " + checkpoint.name : "";
+  function start(sandbox:boolean) {
+    if (sandbox || !resume) {
+      life.switchMode(sandbox);
+      if(!sandbox)climate.change(3);
+      relay.begin(false);
+      openShowroom?.(sandbox);
+      return;
+    }
+    life.switchMode(sandbox);
+    if (!sandbox && resume) relay.setWarp({x:checkpoint.x-11,z:checkpoint.z,yaw:0});
+    if (!sandbox && !life.profile.done) climate.change(3);
+    relay.begin(false);
+  }
   const relayRoute=useMemo(()=>{
     if(mail&&uiPose)return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,mail.x,mail.z));
     if(ship||legacy||!uiPose||(!objective&&!relay.tour))return [];
     const goal={x:relay.x,z:relay.z};
     return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,goal.x,goal.z));
   },[mail,ship,legacy,roadGraph,uiPose,objective,relay.tour,relay.x,relay.z]);
-  const canLaunch=!paused&&!foot&&!ship&&!mouse&&!intro&&!legacy&&!relay.tour&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
+  const canLaunch=cityActive&&!paused&&!foot&&!ship&&!mouse&&!intro&&!legacy&&!relay.tour&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
   const launch=useCallback((target?:PositionedBuilding)=>{
     if(document.pointerLockElement)document.exitPointerLock();
     if(!target&&objective){
@@ -1105,7 +1173,7 @@ export function CityCanvas({
   },[layoutResult.park,buildings,objective,relay.toggle,legacy]);
   const retryFlight=useCallback(()=>{if(flight)setFlight(session(flight.course))},[flight]);
   const land=useCallback(()=>setFlight(null),[]);
-  const deliver=()=>{if(flight&&relay.frontier.includes(flight.course.target.sectorId))relay.restore(flight.course.target.sectorId)};
+  const deliver=()=>{if(!freeDrive&&flight&&relay.frontier.includes(flight.course.target.sectorId))relay.restore(flight.course.target.sectorId)};
   useEffect(()=>()=>{
     if(flight?.audio)void flight.audio.close();
   },[flight]);
@@ -1113,14 +1181,14 @@ export function CityCanvas({
     const key=(e:KeyboardEvent)=>{
       if(ship||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!canLaunch&&!relay.tour)||flight||
          (e.target as HTMLElement)?.closest("input,textarea,select"))return;
-      if(e.code==="KeyF"&&canLaunch)launch();
+      if(e.code==="KeyK"&&canLaunch)launch();
     };
     window.addEventListener("keydown",key);
     return ()=>window.removeEventListener("keydown",key);
   },[canLaunch,flight,launch,relay.tour,ship]);
   const delivery=mailAir&&life.profile.carrying&&!goal?stops[life.j.to]:null;
   const airGoal=delivery?{...delivery,y:0,base:0}:goal?goal.pad??{...goal,y:Math.max(ground(goal.x,goal.z),space.block(goal.x,goal.z)),base:0}:space.pads[pad];
-  const airReady=!paused&&!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
+  const airReady=cityActive&&!paused&&!legacy&&!intro&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
   const choosePad=(i:number)=>{
     if(ship)ship.assist=false;
     setMailAir(false);setPad(i);setPin(null);setNavTarget(null);setNavQuery("");setNavRoute([]);setNavigation(false);
@@ -1159,7 +1227,21 @@ export function CityCanvas({
     const p=playerPoseRef.current,curb=place&&snapToDrivingLane(roadGraph,place.x,place.z)
     setNavRoute(curb?aStar(roadGraph,nearestRoadNode(roadGraph,p.x,p.z),nearestRoadNode(roadGraph,curb.x,curb.z)):[])
   }
+  const [travelTarget,setTravelTarget]=useState<Place|null>(null);
+  const [prepared,setPrepared]=useState(false);
   function travel(place:Place){
+    if(!legacy){setTravelTarget(place);return}
+    completeTravel(place)
+  }
+  function completeTravel(place:Place){
+    const stop = stops.find(s => s.x === place.x && s.z === place.z);
+    if (stop) {
+      // All nine counters sit eleven metres east of their avenue centreline.
+      relay.setWarp({x:stop.x-11,z:stop.z,yaw:0});
+      navigate(null);
+      life.choose(stops.indexOf(stop));
+      return;
+    }
     const lane=snapToDrivingLane(roadGraph,place.x,place.z)
     relay.setWarp({x:lane.x,z:lane.z,yaw:Math.atan2(-lane.headingX,-lane.headingZ)})
     navigate(null)
@@ -1172,16 +1254,17 @@ export function CityCanvas({
     >
       <CityAmbientAudio pose={playerPoseRef}/>
       <Canvas
-        dpr={quality==="low"?1:[1,1.5]} gl={{antialias:quality!=="low"}} shadows={quality!=="low"}
-        camera={{ position: [800, 700, 1000], fov: 55, near: .3, far: Math.max(extent * 4,qualityConfig.cameraFar) }}
+        dpr={quality==="low"?1:[1,quality==="ultra"?2:quality==="high"?1.5:1.25]} gl={{antialias:quality!=="low"}} shadows={quality!=="low"}
+        camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight || intro ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4,qualityConfig.cameraFar) }}
       >
-        {onStreet&&!photo&&!inspection&&!exploring&&quality!=="low"&&<Print high={quality==="high"} night={night}/>}
+        <SpawnBarrier ready={legacy||prepared?onPrepared:undefined}/>
+        {onStreet&&!photo&&!inspection&&quality!=="low"&&<Print tier={quality} night={night}/>}
         <color attach="background" args={[night?"#060c20":"#6e9ebe"]} />
         <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:weather===3?"#bad4df":weather===2?"#adc4d0":weather===1?"#eacdb6":"#e5b8a7", streetMode?(legacy?theme.fogNear:intro?1200:115):extent*.91, streetMode?(legacy?theme.fogFar:weather===2?1750:intro?7100:flight?5400:2880):extent*2.86]} />
 
         {/* Lights */}
-        <ambientLight intensity={theme.ambientIntensity * (night?.42:onStreet?.33:1.1)} color={theme.ambientColor} />
-        {onStreet?<AvenueSun a={climate} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
+        {!onStreet&&<ambientLight intensity={theme.ambientIntensity * (night?.42:1.1)} color={theme.ambientColor} />}
+        {onStreet?<AvenueSun key={quality} a={climate} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
           position={theme.sunPos}
           intensity={theme.sunIntensity * (night?.13:1.65)}
           color={theme.sunColor}
@@ -1195,13 +1278,15 @@ export function CityCanvas({
           shadow-camera-top={1800}
           shadow-camera-bottom={-1800}
         />}
-        <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.38:onStreet?.48:1.3)} color={theme.fillColor} />
-        <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (onStreet?.32+.56*day:night?.54:1.85)]} />
+        {onStreet ? <hemisphereLight args={[night?"#8faaff":"#b2d5ff",night?"#674e75":"#dfac81",.46+day*(climate.sky?1.39:.98)]}/> : <>
+          <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.38:1.3)} color={theme.fillColor} />
+          <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.54:1.85)]} />
+        </>}
 
         {/* Sky & atmosphere */}
         {!legacy&&<Air a={climate} street={onStreet}/>}
         {legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky climate={climate} radius={extent*3.5} weather={weather}/>}
-        {!legacy&&<DuskReflections night={night}/>}{!legacy&&<Festival park={layoutResult.park}/>}
+        {!legacy&&<DuskReflections night={night} storm={climate.sky!==0}/>}{!legacy&&<Festival park={layoutResult.park}/>}
         {flight&&<FlightScene flight={flight} onDelivery={deliver}/>}
         {night&&!climate.sky&&<Stars />}
 
@@ -1216,7 +1301,7 @@ export function CityCanvas({
         {night?<Moon position={moonPosition}/>:legacy&&<SunDisc position={theme.sunPos as [number, number, number]} />}
 
         {/* Ground */}
-        {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
+        {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
         {intro&&<Arrival/>}
         {live&&!ship&&goal&&<SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget}/>}
         {(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!goal&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={mail?.x??relay.x} z={mail?.z??relay.z} stop={!mail&&!!relay.task}/>}
@@ -1242,8 +1327,11 @@ export function CityCanvas({
           onSelect={b=>{if(!streetMode && b.workspaces && !inspection)inspect(b)}}
           meshRef={instancedRef}
         />}
-        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings buildings={buildings} night={night} street={streetMode&&!inspection&&!intro} powered={relay.mask} detailAt={inspection??(streetMode?uiPose:null)}/>}
-        {!ship&&!intro&&!flight&&!legacy&&!relay.chart&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
+        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings key={city} city={city} buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship??inspection??uiPose} air={!!ship}
+          route={(goal?navRoute:relayRoute).slice(0,10).map(id=>roadGraph.nodes.get(id)! ).filter(Boolean)}
+          target={travelTarget} arrive={()=>{if(travelTarget){completeTravel(travelTarget);setTravelTarget(null)}}}
+          progress={value=>{if(value===100)setPrepared(true);if(!cityActive)onStream?.(value)}}/>}
+        {!ship&&!intro&&!flight&&!legacy&&!relay.chart&&!paused&&(life.sandbox||life.profile.done>0)&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
         <PulseTargetBuilding building={inspection?null:pulseBuilding} />
         <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />
 
@@ -1269,11 +1357,11 @@ export function CityCanvas({
           <>
             {!legacy&&<Ports space={space}/>}
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
-            {!legacy&&<PostScene l={life} night={night} pose={uiPose}/>}
+            {!legacy&&<PostScene space={space} l={life} night={night} pose={uiPose}/>}
             {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
-            <StreetView time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
+            <StreetView key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
               onExit={() => setStreetMode(false)}
-              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || intro || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
+              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={!cityActive||paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || intro || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
               carVariant={carVariant}
               onVehiclePose={(pose) => {
@@ -1317,15 +1405,24 @@ export function CityCanvas({
           <FacadeWorkspaces building={inspection} level={level} projects={sheet?.value.projects??[]} selected={project} onFloor={selectLevel} onProject={setProject} peers={peers}/>
         </>}
         {photo&&<PhotoCamera fov={photoFov} capture={capture}/>}
+        {process.env.NEXT_PUBLIC_RENDER_TEST==="1"&&<CameraFixture configure={()=>{
+          Object.assign(window,{northstarSet:(x:number,z:number,hour:number,rain:number,tier:Quality)=>{
+            relay.setWarp({x,z,yaw:0});
+            climate.play(false);
+            climate.set(hour);
+            climate.change(rain);
+            setQuality(tier);
+          }});
+        }}/>}
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
 
       {live&&!clean&&!navigation&&!mouse&&<PostHUD l={life} navigating={!!goal} ship={!!ship}/>}
-      {!legacy&&<Radio l={life} air={!!ship}/>}
+      {cityActive&&!legacy&&<Radio l={life} air={!!ship}/>}
       {life.page==="map"&&<RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal?navRoute:relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch}/>}
       {live&&!paused&&goal&&!ship&&uiPose&&navHint&&<div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining??distance(goal,uiPose))} m　·　{Math.ceil((navMetrics?.remaining??distance(goal,uiPose))/(foot?4:18))} s</span></div>}
       {ship&&!clean&&!inspection&&<Panel s={instruments??ship} view={view} muted={muted} goal={airGoal} light={light??night} space={space} select={choosePad} handle={airControl}/>}
-      {!foot&&!ship&&!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
+      {cityActive&&!life.sandbox&&!foot&&!ship&&!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD start={start} resume={resume} r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
       {!intro&&(flight?<FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId)||relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={()=>{land();inspect(flight.course.target)}}/>:<>
       {canLaunch&&toolsOpen&&!relay.chart&&<button className="launch" onClick={()=>launch()}>
         <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
@@ -1340,7 +1437,13 @@ export function CityCanvas({
         {airReady&&<>{!foot&&<button className="rounded bg-slate-950/90 px-3 py-2 text-amber-200" onClick={()=>airControl("KeyH")}>{ship?instruments?.landed?"Drive · H":"Land to drive":"Helicopter · H"}</button>}
           <LookPanel open={mouse} toggle={()=>setMouse(v=>!v)}/></>}
         {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
-        {!legacy&&<Almanac a={climate}/>}
+        {!legacy&&<>
+          <Almanac a={climate}/>
+          <select aria-label="Graphics quality" className="rounded bg-slate-950/90 px-3 py-2 text-white" value={quality}
+            onChange={e=>setQuality(e.target.value as Quality)}>
+            {["Low","Medium","High","Ultra"].map(q=><option key={q} value={q.toLowerCase()}>{q}</option>)}
+          </select>
+        </>}
         {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(v=>!v);setStreetMode(false)}}>{photo?"Exit photo mode":"Photo mode"}</button>}
         {photo&&<><label className="rounded bg-slate-950/90 px-3 py-2">Lens <input aria-label="Field of view" type="range" min="30" max="78" value={photoFov} onChange={e=>setPhotoFov(Number(e.target.value))}/></label>
           <button className="rounded bg-slate-950/90 px-3 py-2" aria-pressed={tour} onClick={()=>setTour(v=>!v)}>{tour?"Stop orbit":"Orbit tour"}</button>
@@ -1514,7 +1617,7 @@ export function CityCanvas({
             <Minimap
               graph={roadGraph}
               playerXZ={uiPose ? { x: uiPose.x, z: uiPose.z } : null}
-              playerYaw={uiPose?.yaw ?? null}
+              speed={uiPose?.speed??0} walking={!!foot} playerYaw={uiPose?.yaw ?? null}
               playerColor={localPlayerColor}
               otherPlayers={otherPlayers.map((p) => ({ id: p.id, x: p.x, z: p.z, color: p.color, name: p.name }))}
               air={!!ship} destinationXZ={ship?airGoal:destinationXZ??mail??(relayRoute.length?{x:relay.x,z:relay.z}:null)}
@@ -1613,6 +1716,7 @@ export function CityCanvas({
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
+                <option value="ultra">Ultra</option>
               </select>
             </div>
 

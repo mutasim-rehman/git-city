@@ -8,7 +8,7 @@ import {loadWorld} from "@/lib/district/world";
 import { computeCityLayout } from "@/lib/city/layout";
 import { CitySelector } from "@/components/CitySelector";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
+import { CAR_VARIANTS, DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
 
 const CarShowroom = dynamic(
   () => import("@/components/CarShowroom").then((m) => ({ default: m.CarShowroom })),
@@ -71,10 +71,11 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [carVariant, setCarVariant] = useState<CarVariant>(DEFAULT_CAR_VARIANT);
   const [selectedBiome, setSelectedBiome] = useState<"alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk">("alpine");
-  const [playerName, setPlayerName] = useState("");
+  const [playerName, setPlayerName] = useState("River");
   const [bootMessage, setBootMessage] = useState("Loading city data…");
   const [bootProgress, setBootProgress] = useState(0);
   const [stats, setStats] = useState<{ devs: number; buildings: number; commits: number } | null>(null);
+  const [stream,setStream]=useState(0);
   const [fade, setFade] = useState<"none" | "out" | "in">("none");
   const [musicStarted, setMusicStarted] = useState(false);
   const showroomMusicRef = useRef<HTMLAudioElement | null>(null);
@@ -118,8 +119,18 @@ export default function Home() {
 
   useEffect(() => {
     let canceled = false;
+    let worker:Worker|undefined;
 
     async function boot() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("northstar.garage.v1") || "{}");
+        if (CAR_VARIANTS.includes(saved.car)) setCarVariant(saved.car);
+        if (["alpine","canyon","volcanic","tundra","cyberpunk"].includes(saved.biome)) setSelectedBiome(saved.biome);
+        if (!location.search && saved.city !== selectedCity && ["lahore","karachi","islamabad"].includes(saved.city)) {
+          setSelectedCity(saved.city);
+          return;
+        }
+      } catch { /* Storage may be unavailable. */ }
       try {
         setError(null);
         setBootMessage("Downloading city data…");
@@ -127,13 +138,22 @@ export default function Home() {
 
         const garage=/[?&](garage=1|version=2)/.test(location.search);
         const legacy = new URLSearchParams(location.search).get("version") === "2";
-        const csvPromise = loadWorld(selectedCity,legacy).then((lots) => {
+        const csvPromise = loadWorld(selectedCity,legacy).then(async (lots) => {
           if (canceled) return null;
           setBootMessage("Connecting the seven districts…");
           setBootProgress((prev) => Math.max(prev, 30));
 
-          const layout = computeCityLayout(lots);
+          const layout = await new Promise<CityLayoutResult>((resolve,reject)=>{
+            const fallback=()=>{try{resolve(computeCityLayout(lots))}catch(error){reject(error)}};
+            try{
+              worker=new Worker(new URL("../lib/city/layout.worker.ts",import.meta.url));
+              worker.onmessage=({data})=>{worker?.terminate();resolve(data)};
+              worker.onerror=()=>{worker?.terminate();fallback()};
+              worker.postMessage(lots);
+            }catch{worker?.terminate();fallback()}
+          });
           if (!canceled) {
+            setStream(legacy?100:0);
             setBuildings(layout.buildings);
             setLayoutResult(layout);
             const totalDevs = lots.reduce((count,b)=>count+(b.workspaces?.length??1),0);
@@ -165,6 +185,7 @@ export default function Home() {
     if (phase === "boot") boot();
     return () => {
       canceled = true;
+      worker?.terminate();
     };
   }, [phase, selectedCity]);
 
@@ -188,7 +209,7 @@ export default function Home() {
       {/* Phase: car selection */}
       {phase === "carSelect" && layoutResult && buildings.length > 0 && (
         <div className="fixed inset-0 z-10 bg-black">
-          <CarShowroom
+          <CarShowroom progress={stream}
             initialCar={carVariant}
             cityLabel={selectedCity.toUpperCase()}
             onStart={(car, biome) => {
@@ -198,6 +219,9 @@ export default function Home() {
                 return;
               }
               setDestination(new URLSearchParams(window.location.search).get("destination"));
+              try {
+                localStorage.setItem("northstar.garage.v1", JSON.stringify({car, biome, city:selectedCity}));
+              } catch { /* Continue playing without persistence. */ }
               setCarVariant(car);
               setSelectedBiome(biome);
               setFade("out");
@@ -208,15 +232,10 @@ export default function Home() {
               } catch {
                 // ignore
               }
-              window.setTimeout(() => {
-                setPhase("play");
-                setFade("in");
-                window.setTimeout(() => setFade("none"), 650);
-              }, 650);
             }}
           />
 
-          <div className="absolute right-6 top-6 z-50">
+          <div className="absolute right-3 top-3 z-50 w-[min(360px,46vw)] max-h-[70dvh] overflow-y-auto">
             <div className="rounded-2xl border border-emerald-900 bg-black/70 px-4 py-3 shadow-[0_0_28px_rgba(6,78,59,0.28)] backdrop-blur-md">
               <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-emerald-300/80">
                 Map
@@ -259,12 +278,17 @@ export default function Home() {
 
 
       {/* Warm WebGL during transition so city mount overlaps the fade */}
-      {(phase === "transition" || phase === "play") && layoutResult && buildings.length > 0 && (
+      {(phase === "carSelect" || phase === "transition" || phase === "play") && layoutResult && buildings.length > 0 && (
         <div
-          className={`fixed inset-0 z-10 flex flex-col bg-black ${phase === "transition" ? "invisible" : ""}`}
-          aria-hidden={phase === "transition"}
+          className={`fixed inset-0 z-10 flex flex-col bg-black ${phase !== "play" ? "invisible pointer-events-none" : ""}`}
+          aria-hidden={phase !== "play"}
         >
-          <CityCanvas
+          <CityCanvas onStream={setStream}
+            key={selectedCity+"-"+selectedBiome}
+            openShowroom={sandbox=>{
+              history.replaceState(null,"","/?garage=1"+(sandbox?"&sandbox=1":""));
+              setPhase("carSelect");
+            }}
             city={selectedCity}
             buildings={buildings}
             layoutResult={layoutResult}
@@ -274,6 +298,12 @@ export default function Home() {
             startInStreetMode
             fullHeight
             destinationUsername={selectedCity === "islamabad" ? destination : null}
+            onPrepared={phase === "transition" ? () => {
+              if (location.search.includes("garage=1")) history.replaceState(null,"","/");
+              setPhase("play");
+              setFade("in");
+              window.setTimeout(() => setFade("none"), 650);
+            } : undefined}
             cityActive={phase === "play"}
           />
         </div>
