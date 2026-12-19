@@ -1,3 +1,4 @@
+import {cueAt,tapes} from "@/game/frequency";
 import {harbors} from "@/lib/city/relief"
 import { useRef, useState, useMemo, useEffect } from "react";
 import type { PositionedBuilding as Building } from "@/lib/types";
@@ -285,6 +286,12 @@ export function RoadMap({
             Clear route · {target.name}
           </button>
         )}
+        {!air&&<><button onClick={()=>l.openJournal(!l.journal)}>♫　Field tapes　{l.archive.length} / {tapes.length}</button>
+        {l.journal&&<section className="ns-journal">
+          {l.best>0&&<p>Crown sprint · Best {l.best.toFixed(2)} s</p>}
+          {l.archive.map(t=><p key={t.title}><b>{t.title}</b>　{t.voice}</p>)}
+          {cueAt(l.index)?<button className="primary" onClick={()=>{go(null);l.listen()}}>Follow 88.4 · {cueAt(l.index)?.point.name}</button>:<p>Station restored · R for 88.4 FM</p>}
+        </section>}</>}
         <nav>
           <button
             onClick={() => {

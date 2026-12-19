@@ -17,13 +17,13 @@ void main(){
  float h=max(d.y,0.);
  vec3 col=mix(vec3(1.,.56,.34),vec3(.32,.41,.73),smoothstep(.0,.32,h));
  col=mix(col,vec3(.025,.095,.29),smoothstep(.22,.85,h));
- if(weather==1.)col=mix(vec3(1.,.69,.51),vec3(.12,.46,.77),smoothstep(.0,.38,h));
+ col=mix(col,mix(vec3(1.,.69,.51),vec3(.12,.46,.77),smoothstep(.0,.38,h)),1.-smoothstep(10.,15.,hour));
  vec3 sun=normalize(vec3(570.*sin((hour-12.)*.261799),245.+445.*high,-280.));
  float r=length(d-sun);
  col+=vec3(1.,.43,.12)*exp(-r*6.)+vec3(1.,.92,.56)*(1.-smoothstep(.065,.067,r));
  vec2 uv=d.xz/(h+.055)*vec2(1.65,2.3)+vec2(t*.012,0.);
  float n=.54*noise(uv)+.29*noise(uv*2.3)+.12*noise(uv*5.5)+.05*noise(uv*13.);
- float mask=smoothstep(.535,.66,n)*smoothstep(.015,.14,h);
+ float mask=smoothstep(.535-cloud*.24,.66-cloud*.19,n)*smoothstep(.015,.14,h);
  col=mix(col,mix(vec3(1.,.76,.53),vec3(.66,.53,.69),smoothstep(.54,.75,n)),mask*.68);
  vec3 noon=mix(vec3(.68,.86,1.04),vec3(.026,.21,.56),smoothstep(.0,.67,h));
  noon=mix(noon,mix(vec3(.8,.92,1.),vec3(1.62,1.49,1.25),smoothstep(.48,.69,n)),mask*.88);
@@ -38,7 +38,7 @@ export function FestivalSky({ radius,weather=0,climate }: {climate:import("./Cli
   const dome = useRef<T.Mesh<T.SphereGeometry, T.ShaderMaterial>>(null);
   const uniforms = useMemo(() => ({ t: { value: 0 },day:{value:1},high:{value:0},hour:{value:17},cloud:{value:0},weather:{value:0} }), []);
   useFrame(({ camera, clock }) => {
-    uniforms.day.value=climate.day;uniforms.high.value=climate.high;uniforms.hour.value=climate.hour;uniforms.weather.value=weather;uniforms.cloud.value+=((climate.sky?1:0)-uniforms.cloud.value)*.045;
+    uniforms.day.value=climate.day;uniforms.high.value=climate.high;uniforms.hour.value=climate.hour;uniforms.weather.value=weather;uniforms.cloud.value=climate.cloud;
     dome.current?.position.copy(camera.position);
     if (dome.current)
       dome.current.material.uniforms.t.value = clock.elapsedTime;

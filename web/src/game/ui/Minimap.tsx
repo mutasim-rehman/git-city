@@ -113,12 +113,12 @@ export function Minimap({
   const playerArrow = React.useMemo(() => {
     if (!playerP || playerYaw == null) return "";
     const heading = playerYaw - Math.PI;
-    const tipX = playerP.x + Math.sin(heading) * 10;
-    const tipY = playerP.y + Math.cos(heading) * 10;
-    const leftX = playerP.x + Math.sin(heading + 2.45) * 6;
-    const leftY = playerP.y + Math.cos(heading + 2.45) * 6;
-    const rightX = playerP.x + Math.sin(heading - 2.45) * 6;
-    const rightY = playerP.y + Math.cos(heading - 2.45) * 6;
+    const tipX = playerP.x + Math.sin(heading) * 14;
+    const tipY = playerP.y + Math.cos(heading) * 14;
+    const leftX = playerP.x + Math.sin(heading + 2.45) * 10;
+    const leftY = playerP.y + Math.cos(heading + 2.45) * 10;
+    const rightX = playerP.x + Math.sin(heading - 2.45) * 10;
+    const rightY = playerP.y + Math.cos(heading - 2.45) * 10;
     return `${tipX.toFixed(1)},${tipY.toFixed(1)} ${leftX.toFixed(1)},${leftY.toFixed(1)} ${rightX.toFixed(1)},${rightY.toFixed(1)}`;
   }, [playerP, playerYaw]);
 
@@ -134,10 +134,10 @@ export function Minimap({
         viewBox={follow&&playerP?`${playerP.x-frame/2} ${playerP.y-frame/2} ${frame} ${frame}`:`0 0 ${size} ${size}`}
         className="overflow-hidden"
       >
-        <g transform={follow&&playerP ? `rotate(${(playerYaw??0)*180/Math.PI} ${playerP.x} ${playerP.y})` : undefined}>
+        <g>
         <rect
-          x={2}
-          y={2}
+          x={0}
+          y={0}
           width={size - 4}
           height={size - 4}
           rx={8}
@@ -174,7 +174,7 @@ export function Minimap({
               y={r.y}
               width={r.w}
               height={r.h}
-              fill={mask===undefined?"none":mask&(1<<s.id)?"#267b73":"#30425c"}
+              fill={mask===undefined?"none":mask&(1<<s.id)?"#2c535d":"#253849"}
               stroke="rgba(148,163,184,0.2)"
               strokeWidth={0.8/zoom}
             />
@@ -184,7 +184,7 @@ export function Minimap({
         {graph.segments.map((seg) => {
           const p1 = project(bounds, seg.x1, seg.z1, size);
           const p2 = project(bounds, seg.x2, seg.z2, size);
-          const stroke =follow?"#90afa7":seg.id.startsWith("calder")?"#fbda8a":seg.id.startsWith("span")?"#ffd282":
+          const stroke =follow?seg.kind==="arterial"?"#f3e5c9":"#86a2ae":seg.id.startsWith("calder")?"#fbda8a":seg.id.startsWith("span")?"#ffd282":
             seg.kind === "arterial"
               ? "rgba(251,191,36,0.45)"
               : size>250?"rgba(205,226,227,0.65)":"rgba(148,163,184,0.22)";
@@ -233,8 +233,8 @@ export function Minimap({
                 strokeLinejoin="round"
               />
             )}
-            <circle cx={playerP.x} cy={playerP.y} r={5.5} fill={playerColor} />
-            <circle cx={playerP.x} cy={playerP.y} r={11} fill="rgba(236,72,153,0.2)" />
+            <circle cx={playerP.x} cy={playerP.y} r={2.4} fill={playerColor} />
+            <circle cx={playerP.x} cy={playerP.y} r={11} fill="rgba(255,246,212,0.09)" />
           </g>
         )}
 
@@ -250,7 +250,7 @@ export function Minimap({
           </g>
         ))}
         </g>
-        {follow&&playerP&&<text x={playerP.x+Math.sin(playerYaw??0)*(frame*.39)} y={playerP.y-Math.cos(playerYaw??0)*(frame*.39)} fontSize={12/zoom} textAnchor="middle" fill="white" stroke="#122631" paintOrder="stroke" strokeWidth={3/zoom}>N</text>}
+        {follow&&playerP&&<text x={playerP.x} y={playerP.y-frame*.39} fontSize={12/zoom} textAnchor="middle" fill="white" stroke="#122631" paintOrder="stroke" strokeWidth={3/zoom}>N</text>}
       </svg>
     </div>
   );

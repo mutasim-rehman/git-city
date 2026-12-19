@@ -1,3 +1,4 @@
+import {catchSignal,count,cueAt,tapes} from "@/game/frequency";
 import {inputCode,actions,bindings,bind,label} from "@/game/input/bindings";
 import { useState, useRef, useEffect, useEffectEvent } from "react";
 import {
@@ -23,6 +24,7 @@ export function usePost(
   pose: Pose | null,
   enabled: boolean,
   ship: boolean,
+  diverted:boolean,
   sandbox: boolean,
   setSandbox: (free:boolean) => void,
 ) {
@@ -34,8 +36,43 @@ export function usePost(
     [pin, mark] = useState(-1),
     [notice, say] = useState(""),
     [tracked, track] = useState(!sandbox);
+  const key="northstar.fm.trail."+city;
+  const [index,advance]=useState(()=>{
+    try{const n=Number(localStorage.getItem(key));return Number.isInteger(n)&&n>=0&&n<=count?n:0}catch{return 0}
+  });
+  const [listening,tune]=useState(!sandbox&&!profile.carrying&&profile.done===0);
+  const cue=listening&&!sandbox&&!diverted?cueAt(index):null;
+  const last=useRef<Point|null>(null);
+  const [voice,message]=useState("");
+  const [journal,openJournal]=useState(false);
+  const [best,record]=useState(()=>{try{return Number(localStorage.getItem(key+".best"))||0}catch{return 0}});
+  const start=useRef(0);
+  useEffect(()=>{
+    if(!voice)return;
+    const id=setTimeout(()=>message(""),7400);return ()=>clearTimeout(id);
+  },[voice]);
+  useEffect(()=>{
+    const previous=last.current;
+    last.current=null;
+    if(!enabled||page||foot||!pose||ship||!cue)return;
+    last.current={x:pose.x,z:pose.z};
+    if(!previous||!catchSignal(cue.point,previous,pose,pose.speed))return;
+    const complete=cue.step===cue.tape.path.length-1;
+    const next=index+1;
+    if(!cue.step)start.current=performance.now();
+    if(complete){
+      const elapsed=(performance.now()-start.current)/1000;
+      if(cue.i===0&&start.current&&(!best||elapsed<best)){
+        record(elapsed);try{localStorage.setItem(key+".best",String(elapsed))}catch{}
+      }
+      message(cue.tape.voice);
+    }
+    advance(next);
+    try{localStorage.setItem(key,String(next))}catch{}
+    window.dispatchEvent(new CustomEvent("northstar-note",{detail:{step:cue.step,complete,final:next===count}}));
+  },[enabled,page,foot,pose,ship,cue,index,key,best]);
   function switchMode(free:boolean) {
-    setSandbox(free);
+    tune(false);setSandbox(free);
     mark(-1);
     track(!free);
     menu("");
@@ -132,6 +169,7 @@ export function usePost(
     menu("letter");
   }
   function accept() {
+    tune(false);
     const next = deliver(profile, day);
     save(next);
     mark(-1);
@@ -200,7 +238,9 @@ export function usePost(
     };
   },[]);
   return {
-    sandbox, switchMode,
+    sandbox, switchMode,cue,index,voice,best,journal,openJournal,
+    listen:()=>{setSandbox(false);tune(true);mark(-1);track(true);menu("");openJournal(false)},
+    archive:tapes.slice(0,cueAt(index)?.i??tapes.length),
     foot,
     first,
     riding,
@@ -225,7 +265,7 @@ export function usePost(
     talk,
     board,
     choose: (i: number) => {
-      mark(i);
+      tune(false);mark(i);
       track(i !== -2);
       menu("");
     },
@@ -251,7 +291,11 @@ export function PostHUD({
     <div className="post">
       {!ship && !page && (
         <>
-          {!navigating&&<button className="post-card" onClick={() => l.menu("map")}>
+          {l.cue?<button className="post-card" onClick={()=>l.menu("map")}>
+            <small>88.4 FM　 /　 {l.cue.i+1} of {tapes.length}　 ·　 M map</small>
+            <strong>{l.cue.tape.title}　{l.cue.step+1}/{l.cue.tape.path.length}</strong>
+            {l.cue.point.name} · {Math.round(distance(p,l.cue.point))} m
+          </button>:!navigating&&<button className="post-card" onClick={() => l.menu("map")}>
             <small>{l.sandbox ? 'GIT CITY · SANDBOX' : 'NORTHSTAR POST · ' + profile.done}　 ·　 M MAP　 R FM</small>
             <strong>
               {s ? s.name : "Free roam"}{" "}
@@ -277,8 +321,9 @@ export function PostHUD({
                   : "Waypoint")
               : "Open city map"}
           </button>}
+          {l.voice&&<div className="ns-voice"><small>MINA　 /　 88.4 FM</small><br/>{l.voice}</div>}
           <div className="post-help">
-            {l.notice ||
+            {l.notice || (l.cue&&!l.foot?(l.index===0?"W　Drive through the amber arc":distance(p,l.cue.point)>350?"M　Trace the signal on the map":"Follow the amber arcs　·　Space brake　·　M map"):null) ||
               (l.riding ? (
                 "Line 01　·　" +
                 (bus.open

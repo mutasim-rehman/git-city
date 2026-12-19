@@ -1,3 +1,4 @@
+import {count} from "@/game/frequency"
 import {wet} from "./Surfaces"
 import { useEffect, useRef, useState } from "react";
 import type { Life } from "./Post";
@@ -169,7 +170,7 @@ function landscape(ctx:AudioContext){
  source.connect(f).connect(g).connect(pan).connect(ctx.destination)
  return (v:number,x=0)=>{g.gain.setTargetAtTime(v,ctx.currentTime,.48);pan.pan.setTargetAtTime(x,ctx.currentTime,.25)}
  }
- const rain=band(4900,.51),waves=band(590,.72),tire=band(1150,1.6),dock=band(86,9)
+ const falls=band(1350,.42),rumble=band(138,.6),gust=band(420,.9),rain=band(4900,.51),waves=band(590,.72),tire=band(1150,1.6),dock=band(86,9)
  const motor=ctx.createOscillator(),out=ctx.createGain()
  motor.type="triangle";out.gain.value=0;motor.connect(out).connect(ctx.destination);motor.start()
  let next=0
@@ -178,10 +179,14 @@ function landscape(ctx:AudioContext){
  const coast=Math.max(0,1-Math.abs(Math.abs(x)-1650)/225)
  const side=Math.sign(x)*Math.cos(yaw)
  const drive=air||l.foot?0:Math.min(1,Math.abs(speed)/46)
+ const dx=-898-x,dz=-2474-z,dist=Math.hypot(dx,dz);
+ const level=Math.max(0,1-dist/665)**2,panorama=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,dist);
+ falls(level*.55,panorama);rumble(level*.79,panorama);
+ gust((.025+.12*water+.05*drive)*(.8+.2*Math.sin(t*.7)),.25*Math.sin(.29*t))
  rain(water*.102);waves(coast*(.11+.06*Math.sin(t*1.28)),side*.65)
  dock(x< -880&&z>420?.24+.09*Math.sin(6*t):0,-.52)
  tire(drive*(.043+.11*water))
- motor.frequency.setTargetAtTime(48+drive*96,t,.09);out.gain.setTargetAtTime(air||l.foot?0:.014+.035*drive,t,.13)
+ motor.frequency.setTargetAtTime(48+drive*131+52*(Math.abs(speed)%7)/7,t,.06);out.gain.setTargetAtTime(air||l.foot?0:.014+.035*drive,t,.13)
  if(t<next)return
  next=t+4+Math.random()*8
  const bird=z< -1300||coast>.4
@@ -237,6 +242,20 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
       }
       if (ctx.current.state === "suspended") void ctx.current.resume();
     };
+    const note=(event:Event)=>{
+      unlock();
+      const {step,complete,final}=(event as CustomEvent).detail;
+      const a=ctx.current!;
+      const base=[293.66,440,587.33,659.25,880,987.77][step%6];
+      for(const [i,hz] of (complete?[base,440,587.33,880]:[base]).entries()){
+        const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.14;
+        o.type="sine";o.frequency.value=hz;g.gain.value=0;
+        g.gain.linearRampToValueAtTime(.085,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+1.62);
+        o.connect(g).connect(a.destination);o.start(t);o.stop(t+1.65);
+      }
+      if(final)tune(5);
+    };
+    window.addEventListener("northstar-note",note);
     const horn=()=>{
       unlock();
       const a=ctx.current!;
@@ -261,6 +280,7 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
     return () => {
+      window.removeEventListener("northstar-note",note);
       window.removeEventListener('northstar-horn',horn);
       window.removeEventListener('northstar-impact',crash);
       window.removeEventListener("pointerdown", unlock);
@@ -297,12 +317,22 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
       0.15,
     );
   }, [ready, volume, mute, away, l.foot, air]);
-  const current = dial[station],
+  const unlocked=l.index===count;
+  useEffect(()=>{
+    if(!ready||station!==5||!unlocked)return;
+    const recording=new Audio("/audios/afterhours.mp3");
+    recording.loop=true;
+    const source=ctx.current!.createMediaElementSource(recording);
+    source.connect(master.current!);
+    void recording.play().catch(()=>tune(-1));
+    return ()=>{recording.pause();source.disconnect()};
+  },[ready,station,unlocked]);
+  const current = station===5?{name:"Northstar",genre:"88.4 FM",titles:["Dreams Become Real"]}:dial[station],
     preview = dial[hover] || current;
   if (!open)
     return current && !l.page && !mute && !l.foot ? (
       <small className="frequency" style={air?{top:18,bottom:"auto",right:"35%"}:undefined}>
-        ♫　{current.name}　·　{current.titles[song]}
+        ♫　{current.name}　·　{current.titles[song]??current.titles[0]}
       </small>
     ) : null;
   return (
@@ -330,13 +360,13 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
             {s.name}
           </button>
         ))}
-        <button style={{ left: "16%", top: "30.5%" }} onClick={() => tune(-1)}>
-          Off
+        <button style={{ left: "16%", top: "30.5%" }} onClick={()=>{if(unlocked){tune(5);track(0);silence(false)}}} disabled={!unlocked}>
+          {unlocked?"88.4 FM":"88.4 🔒"}
         </button>
         <div>
           <small>{preview?.genre || "NORTHSTAR FM"}</small>
           <h1>{preview?.name || "Radio off"}</h1>
-          {current && <>{current.titles[song]}<br/><small>Northstar Ensemble · Original score</small></>}
+          {current && <>{current.titles[song]??current.titles[0]}<br/><small>{station===5?"Kevin MacLeod · CC BY 4.0":"Northstar Ensemble · Original score"}</small></>}
           <br />
           <input
             aria-label="Volume"
@@ -345,7 +375,7 @@ export function Radio({ l, air }: { l: Life; air: boolean }) {
             onChange={(e) => set(+e.target.value)}
           />
           <br />
-          <button onClick={() => silence(!mute)}>
+          <button onClick={()=>tune(-1)}>Off</button><button onClick={() => silence(!mute)}>
             {mute ? "Unmute" : "Mute"}
           </button>
           <button onClick={() => l.menu("")}>Done</button>
