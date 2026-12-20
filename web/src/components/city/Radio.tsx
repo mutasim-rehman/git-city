@@ -1,5 +1,7 @@
 import { count } from "@/game/frequency";
 import { rainfall, wet, windStrength } from "./Surfaces";
+import { zoneRoleAt } from "@/lib/city/landUse";
+import { citySchedule } from "@/lib/city/schedule";
 import { useEffect, useRef, useState } from "react";
 import type { Life } from "./Post";
 import { distance } from "@/game/airspace";
@@ -209,7 +211,9 @@ function landscape(ctx: AudioContext) {
     rain = band(4900, 0.51),
     waves = band(590, 0.72),
     tire = band(1150, 1.6),
-    dock = band(86, 9);
+    dock = band(86, 9),
+    marketMurmur = band(740, 1.4),
+    cityTraffic = band(230, 0.85);
   const motor = ctx.createOscillator(),
     out = ctx.createGain();
   motor.type = "triangle";
@@ -244,10 +248,13 @@ function landscape(ctx: AudioContext) {
   let next = 0,
     storm = 0,
     step = 0,
+    zonePulse = 0,
     footSide = 1;
-  return (l: Life, air: boolean, water: number) => {
+  return (l: Life, air: boolean, water: number, hour = 13) => {
     const { x, z, yaw, speed } = l.p,
       t = ctx.currentTime;
+    const zone = zoneRoleAt(x, z);
+    const sched = citySchedule(hour, rainfall.value, 0);
     const coast = Math.max(0, 1 - Math.abs(Math.abs(x) - 1650) / 225);
     const side = Math.sign(x) * Math.cos(yaw);
     const drive = air || l.foot ? 0 : Math.min(1, Math.abs(speed) / 46);
@@ -266,6 +273,45 @@ function landscape(ctx: AudioContext) {
     rain(rainfall.value * 0.102);
     waves(coast * (0.11 + 0.06 * Math.sin(t * 1.28)), side * 0.65);
     dock(x < -880 && z > 420 ? 0.24 + 0.09 * Math.sin(6 * t) : 0, -0.52);
+    // Spatial neighborhood soundscapes modulated by daily schedule & weather
+    const isMarket = zone === "bazaar" || zone === "dining" || zone === "commercial";
+    const marketLevel =
+      !air && isMarket
+        ? (zone === "dining" ? 0.055 * (0.3 + sched.dining + sched.nightlife * 0.7) : 0.048 * (0.25 + sched.commercial)) *
+          (1 - rainfall.value * 0.55)
+        : 0;
+    marketMurmur(marketLevel, 0.3 * Math.sin(t * 0.42));
+    const urbanHum =
+      !air && zone !== "rural" && zone !== "park"
+        ? 0.032 * sched.trafficDensity * (zone === "highway" ? 1.2 : 0.8)
+        : 0;
+    cityTraffic(urbanHum, -0.2 * Math.cos(t * 0.31));
+    // Contextual zone accents: daytime construction clanks, mountain railway steam chug, distant hospital tone
+    if (!air && t > zonePulse) {
+      if (zone === "construction" && sched.construction > 0.2) {
+        zonePulse = t + 2.4 + Math.random() * 2.8;
+        burst(t, 640, 0.12 * sched.construction, 0.14, (Math.random() - 0.5) * 0.8);
+        burst(t + 0.22, 420, 0.09 * sched.construction, 0.18, (Math.random() - 0.5) * 0.8);
+      } else if (zone === "railway") {
+        zonePulse = t + 1.15;
+        burst(t, 2800, 0.055, 0.24, Math.sin(t * 0.5) * 0.4);
+      } else if (zone === "rural" && hour >= 19.5 && rainfall.value < 0.25) {
+        // Gentle evening countryside crickets
+        zonePulse = t + 2.2 + Math.random() * 2.5;
+        const osc = ctx.createOscillator(),
+          g = ctx.createGain(),
+          pan = ctx.createStereoPanner();
+        osc.frequency.value = 3950 + Math.random() * 350;
+        pan.pan.value = (Math.random() - 0.5) * 1.2;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.006, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        osc.connect(g).connect(pan).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.2);
+        osc.onended = () => pan.disconnect();
+      }
+    }
     tire(drive * (0.043 + 0.11 * water));
     motor.frequency.setTargetAtTime(
       48 + drive * 131 + (52 * (Math.abs(speed) % 7)) / 7,
@@ -320,11 +366,11 @@ function landscape(ctx: AudioContext) {
     }
   };
 }
-export function Radio({ l, air }: { l: Life; air: boolean }) {
+export function Radio({ l, air, hour = 13 }: { l: Life; air: boolean; hour?: number }) {
   const ambience = useRef<ReturnType<typeof landscape> | null>(null);
   useEffect(() => {
-    ambience.current?.(l, air, wet.value);
-  }, [l, air]);
+    ambience.current?.(l, air, wet.value, hour);
+  }, [l, air, hour]);
   const open = l.page === "radio",
     ctx = useRef<AudioContext | null>(null),
     master = useRef<BiquadFilterNode | null>(null),

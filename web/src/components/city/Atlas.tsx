@@ -131,13 +131,42 @@ export function Atlas({
       g.beginPath();
       g.moveTo(road.x1, road.z1);
       g.lineTo(road.x2, road.z2);
-      const major = road.kind === "arterial" || /^(calder|span)/.test(road.id);
-      g.lineWidth = major ? 24 : 9;
-      g.strokeStyle = major ? "#786450" : "#fff6de";
-      g.stroke();
-      if (major) {
+      const cls = road.roadClass;
+      const isHighway =
+        cls === "highway" || cls === "mountain" || cls === "bridge" || /^(calder|span|ringway)/.test(road.id);
+      const isArterial = cls === "arterial" || cls === "avenue";
+      const isRural = cls === "rural";
+      const isDirt = cls === "dirt";
+      if (isDirt) {
+        g.setLineDash([14, 10]);
+        g.lineWidth = 8;
+        g.strokeStyle = "#8a6845";
+        g.stroke();
+        g.setLineDash([]);
+      } else if (isRural) {
+        g.lineWidth = 14;
+        g.strokeStyle = "#6c5d4c";
+        g.stroke();
+        g.lineWidth = 9;
+        g.strokeStyle = "#e8d2a6";
+        g.stroke();
+      } else if (isHighway) {
+        g.lineWidth = 24;
+        g.strokeStyle = "#786450";
+        g.stroke();
         g.lineWidth = 15;
         g.strokeStyle = "#ffdc89";
+        g.stroke();
+      } else if (isArterial) {
+        g.lineWidth = 15;
+        g.strokeStyle = "#7b6d5a";
+        g.stroke();
+        g.lineWidth = 10;
+        g.strokeStyle = "#fff1c7";
+        g.stroke();
+      } else {
+        g.lineWidth = 9;
+        g.strokeStyle = "#fff6de";
         g.stroke();
       }
     }

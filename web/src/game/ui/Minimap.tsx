@@ -184,11 +184,32 @@ export function Minimap({
         {graph.segments.map((seg) => {
           const p1 = project(bounds, seg.x1, seg.z1, size);
           const p2 = project(bounds, seg.x2, seg.z2, size);
-          const stroke =follow?seg.kind==="arterial"?"#f3e5c9":"#86a2ae":seg.id.startsWith("calder")?"#fbda8a":seg.id.startsWith("span")?"#ffd282":
-            seg.kind === "arterial"
-              ? "rgba(251,191,36,0.45)"
-              : size>250?"rgba(205,226,227,0.65)":"rgba(148,163,184,0.22)";
-          const sw = seg.kind === "arterial" ? 2.5 : 1;
+          const cls = seg.roadClass;
+          const isDirt = cls === "dirt";
+          const isRural = cls === "rural";
+          const isHighway =
+            cls === "highway" || cls === "mountain" || cls === "bridge" || seg.id.startsWith("calder") || seg.id.startsWith("span");
+          const isMajor = isHighway || cls === "avenue" || cls === "arterial" || seg.kind === "arterial";
+          const stroke = follow
+            ? isDirt
+              ? "#a68560"
+              : isRural
+                ? "#d4be96"
+                : isHighway
+                  ? "#ffd980"
+                  : isMajor
+                    ? "#f3e5c9"
+                    : "#86a2ae"
+            : isDirt
+              ? "rgba(180,140,95,0.65)"
+              : isHighway
+                ? "#fbda8a"
+                : isMajor
+                  ? "rgba(251,191,36,0.55)"
+                  : size > 250
+                    ? "rgba(205,226,227,0.65)"
+                    : "rgba(148,163,184,0.22)";
+          const sw = isHighway ? 2.6 : isMajor ? 2.0 : isDirt ? 1.1 : 1;
           return (
             <line
               key={seg.id}
@@ -197,7 +218,8 @@ export function Minimap({
               x2={p2.x}
               y2={p2.y}
               stroke={stroke}
-              strokeWidth={follow?seg.width/34:sw}
+              strokeWidth={follow ? seg.width / 34 : sw}
+              strokeDasharray={isDirt ? `${3 / zoom} ${2.2 / zoom}` : undefined}
               strokeLinecap="round"
             />
           );

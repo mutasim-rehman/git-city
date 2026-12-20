@@ -37,16 +37,25 @@ export interface SectorRect {
   centerZ: number;
 }
 
+import type { RoadClass } from "./roadNetwork";
+
 export type RoadKind = "arterial" | "local";
 
 export interface RoadSegment {
   id: string;
   kind: RoadKind;
-  /** Axis-aligned segment from (x1,z1) to (x2,z2) along centerline */
+  /** Hierarchical classification for rendering, routing speed, and wear */
+  roadClass?: RoadClass;
+  lanes?: number;
+  speedLimit?: number;
+  wear?: number;
+  /** Centerline segment from (x1,z1) to (x2,z2) with optional elevation */
   x1: number;
   z1: number;
+  y1?: number;
   x2: number;
   z2: number;
+  y2?: number;
   width: number;
 }
 

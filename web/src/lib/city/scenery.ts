@@ -1,4 +1,5 @@
 import {harbors,onPier} from "./relief";
+import {ROUNDABOUTS} from "./roadNetwork";
 import {shores,crossings} from "./sound";
 import type {CityLayoutResult} from "./layout";
 type Part = [
@@ -229,11 +230,24 @@ export function scenery(layout: CityLayoutResult, mask: number) {
     }
   }
   for (const r of layout.roads) {
-    if (r.id.startsWith("calder")||r.id.startsWith("pier")) continue;
-    const horizontal = r.z1 === r.z2,
+    if (
+      r.id.startsWith("calder") ||
+      r.id.startsWith("pier") ||
+      r.id.startsWith("ringway_") ||
+      r.id.startsWith("corniche_") ||
+      r.id.startsWith("chinar_") ||
+      r.id.startsWith("farmtrack_") ||
+      r.id.startsWith("pinetrail_") ||
+      r.id.startsWith("southspur_") ||
+      r.id.startsWith("rb-")
+    )
+      continue;
+    const horizontal = Math.abs(r.z1 - r.z2) < 0.05,
       span = r.id.startsWith("span"),
       length = Math.hypot(r.x2 - r.x1, r.z2 - r.z1),
       width = r.width;
+    const isAvenue = r.roadClass === "avenue";
+    const isCommercial = r.roadClass === "commercial";
     const k = Number(r.id.slice(4)),
       pair = crossings[k];
     const on = span && pair.every((i) => mask & (1 << i));
@@ -265,7 +279,22 @@ export function scenery(layout: CityLayoutResult, mask: number) {
     }
     add(0, 0, span ? -1.43 : -0.12, width, span ? 3 : 0.36, length, "#394056");
     for (let t = -length / 2 + 6; t < length / 2; t += 14)
-      add(t, 0, 0.114, 0.28, 0.035, 6, "#fff0bf");
+      add(t, 0, 0.114, 0.28, 0.035, 6, isAvenue ? "#ffd778" : "#fff0bf");
+    // Dedicated painted bicycle lane bands on major avenues & commercial boulevards
+    if (isAvenue && !span) {
+      for (const sign of [-1, 1]) {
+        add(0, sign * (width / 2 - 1.55), 0.092, 0.9, 0.03, length, "#295f5b");
+        add(0, sign * (width / 2 - 2.02), 0.098, 0.16, 0.035, length, "#e6efe8");
+      }
+    }
+    // Street parking bay markings along commercial streets
+    if (isCommercial && !span) {
+      for (const sign of [-1, 1]) {
+        for (let t = -length / 2 + 24; t < length / 2 - 24; t += 18) {
+          add(t, sign * (width / 2 - 1.45), 0.098, 1.9, 0.03, 0.2, "#dce3ea");
+        }
+      }
+    }
     for (const sign of [-1, 1]) {
       add(0, sign * (width / 2 - 1), 0.095, 0.25, 0.04, length, "#e9d9b9");
       if(!span){
@@ -317,6 +346,49 @@ export function scenery(layout: CityLayoutResult, mask: number) {
           );
         }
       }
+    }
+  }
+  // Sculpted urban traffic roundabouts with circular carriageway, yield stripes,
+  // stone curb ring, planted central island, ornamental trees, and warm lantern pedestal.
+  for (const rb of ROUNDABOUTS) {
+    const segs = 20;
+    const stepAng = (Math.PI * 2) / segs;
+    const chord = 2 * rb.radius * Math.sin(stepAng * 0.5) + 1.8;
+    for (let i = 0; i < segs; i++) {
+      const ang = (i + 0.5) * stepAng;
+      const cx = rb.x + Math.cos(ang) * rb.radius;
+      const cz = rb.z + Math.sin(ang) * rb.radius;
+      const yaw = -ang;
+      // Circular asphalt apron
+      stone.push([cx, -0.12, cz, rb.roadWidth + 1.2, 0.36, chord, "#394056", 0, 0, yaw]);
+      // Inner stone curb & outer edge stripe
+      const ix = rb.x + Math.cos(ang) * (rb.islandRadius + 0.6);
+      const iz = rb.z + Math.sin(ang) * (rb.islandRadius + 0.6);
+      stone.push([ix, 0.14, iz, 0.9, 0.36, 2 * rb.islandRadius * Math.sin(stepAng * 0.5) + 0.6, "#cfc3ad", 0, 0, yaw]);
+      if (i % 2 === 0) {
+        stone.push([cx, 0.11, cz, 0.24, 0.03, chord * 0.55, "#ffeaad", 0, 0, yaw]);
+      }
+      // Directional chevron signs on the central island facing the 4 cardinal approaches
+      if (i % 5 === 0) {
+        const sx = rb.x + Math.cos(ang) * (rb.islandRadius - 1.4);
+        const sz = rb.z + Math.sin(ang) * (rb.islandRadius - 1.4);
+        stone.push([sx, 1.35, sz, 0.2, 2.2, 0.2, "#394654", 0, 0, yaw]);
+        stone.push([sx, 2.15, sz, 0.18, 0.72, 1.45, "#204056", 0, 0, yaw]);
+        lamps.push([sx, 2.15, sz, 0.22, 0.28, 0.95, "#ffd97d", 0, 0, yaw]);
+      }
+    }
+    // Raised central landscaped island (cleanly inside hollow roundabout — zero road overlap!)
+    stone.push([rb.x, 0.22, rb.z, rb.islandRadius * 1.48, 0.44, rb.islandRadius * 1.48, "#517c4c"]);
+    stone.push([rb.x, 0.3, rb.z, rb.islandRadius * 1.05, 0.38, rb.islandRadius * 1.05, "#698f56", 0, 0, Math.PI / 4]);
+    // Central architectural obelisk / fountain lantern
+    stone.push([rb.x, 2.1, rb.z, 3.6, 3.8, 3.6, "#c9bda6"]);
+    stone.push([rb.x, 5.8, rb.z, 1.8, 4.2, 1.8, "#d7cbb4"]);
+    lamps.push([rb.x, 8.4, rb.z, 1.9, 1.4, 1.9, "#ffe19c"]);
+    // 4 ornamental island trees + physical island curb blocker well inside the hollow core
+    rails.push([rb.x, rb.z, rb.islandRadius * 0.78, rb.islandRadius * 0.78, 2.4]);
+    for (let t = 0; t < 4; t++) {
+      const ta = (t * Math.PI) / 2 + Math.PI / 4;
+      tree(rb.x + Math.cos(ta) * (rb.islandRadius * 0.56), rb.z + Math.sin(ta) * (rb.islandRadius * 0.56), rb.districtId, t + 11);
     }
   }
   return { stone, leaf, roofs, lamps, trunks, rails };

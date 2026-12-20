@@ -1,6 +1,7 @@
 import { echoes } from "./Listening";
 import { approachCue, cueAt, tapes } from "@/game/frequency";
 import { harbors } from "@/lib/city/relief";
+import { WORLD_DESTINATIONS } from "@/lib/city/landUse";
 import { useRef, useState, useMemo, useEffect } from "react";
 import type { PositionedBuilding as Building } from "@/lib/types";
 import { distance, type Pad } from "@/game/airspace";
@@ -84,6 +85,11 @@ export function RoadMap({
   const places = useMemo(
     () => [
       ...stops.map((s) => ({ ...s, name: s.name + " · " + s.sign })),
+      ...WORLD_DESTINATIONS.map((d) => ({
+        x: d.x,
+        z: d.z,
+        name: d.shortName + " · " + d.district,
+      })),
       ...harbors.map((h) => ({ ...h.path[16], name: h.name })),
       ...echoes
         .filter((_, i) => l.echoes & (1 << i))

@@ -6,6 +6,9 @@ import {
   buildLampCovers,
   getVehicleLightRig,
 } from "./vehicleBuilder";
+import { CarAssembler } from "./autoGeometry";
+import { MAT } from "./automotiveMaterials";
+import type { TrafficRole } from "../ai/NpcTraffic";
 import {
   getAutomotiveMaterials,
   getGlazingMaterial,
@@ -321,6 +324,91 @@ export function Motor({
   );
 }
 
+function buildServiceVehicle(kind: "ambulance" | "police" | "delivery" | "truck" | "construction" | "scooter"): T.BufferGeometry {
+  const asm = new CarAssembler();
+  const addWheels = (wx: number, zf: number, zr: number, r: number, w: number) => {
+    for (const sx of [-1, 1]) {
+      for (const z of [zf, zr]) {
+        const tire = new T.CylinderGeometry(r, r, w, 12);
+        tire.rotateZ(Math.PI / 2);
+        asm.add(tire, "#1b1e23", MAT.RUBBER, sx * wx, r, z);
+        tire.dispose();
+        const rim = new T.CylinderGeometry(r * 0.56, r * 0.56, w + 0.04, 10);
+        rim.rotateZ(Math.PI / 2);
+        asm.add(rim, "#adb6bf", MAT.ALUMINUM, sx * wx, r, z);
+        rim.dispose();
+      }
+    }
+  };
+
+  if (kind === "ambulance") {
+    addWheels(1.22, -2.1, 2.0, 0.56, 0.42);
+    asm.chamferBox(0, 1.0, -2.0, 2.45, 1.0, 2.2, 0.1, "#f2f5f8", MAT.PAINT_GLOSS); // Cab nose
+    asm.chamferBox(0, 1.9, -1.35, 2.38, 0.95, 1.35, 0.08, "#223442", MAT.GLASS_DARK); // Windshield
+    asm.chamferBox(0, 1.72, 1.05, 2.6, 2.25, 4.15, 0.1, "#f4f7fa", MAT.PAINT_GLOSS); // Medical box
+    asm.box(0, 1.25, 1.05, 2.66, 0.36, 4.2, "#dc2626", MAT.PAINT_SATIN); // Crimson stripe
+    asm.box(0, 1.9, 1.05, 2.66, 0.8, 0.25, "#dc2626", MAT.PAINT_SATIN); // Cross V
+    asm.box(0, 1.9, 1.05, 2.66, 0.25, 0.8, "#dc2626", MAT.PAINT_SATIN); // Cross H
+    asm.box(-0.45, 2.98, -1.2, 0.65, 0.22, 0.36, "#ef4444", MAT.LAMP_LENS); // Red beacon
+    asm.box(0.45, 2.98, -1.2, 0.65, 0.22, 0.36, "#38bdf8", MAT.LAMP_LENS); // Blue beacon
+    asm.box(0, 0.52, -3.05, 2.4, 0.28, 0.3, "#2a3038", MAT.PLASTIC);
+    asm.box(0, 0.95, -3.12, 1.95, 0.28, 0.12, "#fff1c7", MAT.LAMP_LENS);
+    return asm.build();
+  }
+
+  if (kind === "police") {
+    addWheels(1.16, -1.8, 1.75, 0.52, 0.38);
+    asm.chamferBox(0, 0.95, 0, 2.35, 0.88, 5.45, 0.1, "#1e3a5f", MAT.PAINT_GLOSS); // Navy body
+    asm.chamferBox(0, 1.0, 0, 2.38, 0.78, 2.2, 0.08, "#f3f6fa", MAT.PAINT_GLOSS); // White doors
+    asm.chamferBox(0, 1.65, 0.1, 2.02, 0.72, 2.55, 0.08, "#f3f6fa", MAT.PAINT_GLOSS); // White roof
+    asm.box(0, 1.56, 0.1, 2.06, 0.52, 2.32, "#1c2c38", MAT.GLASS_DARK); // Cabin glass
+    asm.box(-0.38, 2.12, 0.1, 0.6, 0.18, 0.34, "#ef4444", MAT.LAMP_LENS); // Lightbar red
+    asm.box(0.38, 2.12, 0.1, 0.6, 0.18, 0.34, "#38bdf8", MAT.LAMP_LENS); // Lightbar blue
+    asm.box(0, 0.72, -2.85, 1.2, 0.55, 0.26, "#1f252c", MAT.PLASTIC); // Push bar
+    asm.box(0, 0.95, -2.74, 1.95, 0.24, 0.1, "#fff1c7", MAT.LAMP_LENS);
+    return asm.build();
+  }
+
+  if (kind === "delivery") {
+    addWheels(1.22, -2.0, 2.0, 0.54, 0.4);
+    asm.chamferBox(0, 1.12, -2.05, 2.4, 1.25, 1.85, 0.1, "#e2e6ea", MAT.PAINT_SATIN); // Van cab
+    asm.box(0, 1.65, -2.1, 2.25, 0.75, 1.45, "#233442", MAT.GLASS_DARK);
+    asm.chamferBox(0, 1.82, 0.85, 2.65, 2.45, 4.25, 0.08, "#ebe4d6", MAT.PAINT_SATIN); // Cargo box
+    asm.box(0, 1.82, 0.85, 2.7, 0.42, 3.6, "#2c7a7b", MAT.PAINT_SATIN); // Delivery livery stripe
+    asm.box(0, 0.52, -2.98, 2.4, 0.3, 0.26, "#2c323b", MAT.PLASTIC);
+    return asm.build();
+  }
+
+  if (kind === "truck" || kind === "construction") {
+    addWheels(1.36, -2.5, 2.1, 0.66, 0.48);
+    const cabCol = kind === "construction" ? "#eab308" : "#8f3b2e";
+    const cargoCol = kind === "construction" ? "#c28f32" : "#355d72";
+    asm.chamferBox(0, 1.65, -2.55, 2.7, 2.1, 2.0, 0.12, cabCol, MAT.PAINT_SATIN); // Forward truck cab
+    asm.box(0, 2.05, -2.85, 2.48, 0.9, 1.2, "#1f2e3a", MAT.GLASS_DARK);
+    asm.box(0, 0.92, 0.85, 2.75, 0.42, 4.9, "#343b45", MAT.PLASTIC); // Steel chassis
+    asm.chamferBox(0, 2.15, 0.95, 2.82, 2.15, 4.7, 0.08, cargoCol, MAT.PAINT_SATIN); // Cargo/dump bed
+    if (kind === "construction") {
+      asm.box(0, 2.8, -2.4, 0.5, 0.22, 0.5, "#f97316", MAT.LAMP_LENS); // Amber warning beacon
+    }
+    return asm.build();
+  }
+
+  // Urban Scooter / Motorcycle with Stylized Rider Silhouette!
+  for (const z of [-1.05, 1.05]) {
+    const tire = new T.CylinderGeometry(0.42, 0.42, 0.22, 12);
+    tire.rotateZ(Math.PI / 2);
+    asm.add(tire, "#1b1e23", MAT.RUBBER, 0, 0.42, z);
+    tire.dispose();
+  }
+  asm.chamferBox(0, 0.72, 0.05, 0.58, 0.56, 2.05, 0.08, "#2b7a78", MAT.PAINT_GLOSS); // Scooter fairing
+  asm.box(0, 1.18, -0.78, 0.72, 0.12, 0.14, "#cfd6de", MAT.CHROME); // Handlebars
+  asm.box(0, 1.15, -0.95, 0.26, 0.24, 0.12, "#fff2c6", MAT.LAMP_LENS); // Headlamp
+  // Stylized rider + helmet
+  asm.box(0, 1.38, 0.18, 0.56, 0.72, 0.42, "#35495e", MAT.FABRIC);
+  asm.chamferBox(0, 1.98, 0.14, 0.44, 0.44, 0.46, 0.1, "#e63946", MAT.PAINT_GLOSS);
+  return asm.build();
+}
+
 export function Fleet({
   traffic,
   radius,
@@ -329,16 +417,42 @@ export function Fleet({
   radius: number;
 }) {
   const coachMaterials = useMemo(() => getAutomotiveMaterials(), []);
-  const models = useMemo(
-    () => fleet.map((id) => buildVehicleCoach(id, paints[profiles[id][9]], 1)),
-    [],
+  const models = useMemo(() => {
+    const cars = fleet.map((id) => buildVehicleCoach(id, paints[profiles[id][9]], 1));
+    const service = {
+      ambulance: buildServiceVehicle("ambulance"),
+      police: buildServiceVehicle("police"),
+      delivery: buildServiceVehicle("delivery"),
+      truck: buildServiceVehicle("truck"),
+      construction: buildServiceVehicle("construction"),
+      scooter: buildServiceVehicle("scooter"),
+    };
+    return { cars, service };
+  }, []);
+  useEffect(
+    () => () => {
+      models.cars.forEach((m) => m.dispose());
+      Object.values(models.service).forEach((m) => m.dispose());
+    },
+    [models],
   );
-  useEffect(() => () => models.forEach((m) => m.dispose()), [models]);
+
+  const pickGeometry = (role: TrafficRole, id: number) => {
+    if (role === "taxi") return models.cars[0]!; // cm4 Crosstown Taxi
+    if (role === "ambulance") return models.service.ambulance;
+    if (role === "police") return models.service.police;
+    if (role === "delivery") return models.service.delivery;
+    if (role === "truck") return models.service.truck;
+    if (role === "construction") return models.service.construction;
+    if (role === "scooter") return models.service.scooter;
+    return models.cars[1 + (id % (models.cars.length - 1))]!;
+  };
 
   const group = useRef<T.Group>(null);
   useFrame(({ camera }) => {
     traffic.getCars().forEach(({ vehicle: v }, i) => {
       const mesh = group.current!.children[i];
+      if (!mesh) return;
       mesh.position.set(v.position.x, v.position.y - 1.4, v.position.z);
       mesh.rotation.y = v.yaw;
       mesh.visible =
@@ -347,10 +461,10 @@ export function Fleet({
   });
   return (
     <group ref={group}>
-      {traffic.getCars().map(({ id }) => (
+      {traffic.getCars().map(({ id, role }) => (
         <mesh
           key={id}
-          geometry={models[id % fleet.length]}
+          geometry={pickGeometry(role, id)}
           material={coachMaterials}
           castShadow
           receiveShadow

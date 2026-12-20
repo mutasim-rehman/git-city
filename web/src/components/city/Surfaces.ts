@@ -107,10 +107,17 @@ export function groundFinish(shader: Shader) {
    float fill=1.-smoothstep(-.09,.05,cut);
    float seam=1.-smoothstep(.02,.092,abs(cut));
    float crack=abs(sin(.56*p.x+.3*p.y+patchy.a*1.35+wear*6.+fleck.a*.2));
-   diffuseColor.rgb*=1.-.18*fill-.34*detail*seam-.31*detail*repairs*(1.-smoothstep(.01,.054,crack));
+   // Tar-sealed pothole ovals and intersection oil-stain darkening (visual only)
+   vec2 pot=mod(tile+vec2(4.2,9.5),vec2(9.4,29.))-vec2(4.7,14.5);
+   float potOval=length(vec2(pot.x*.9,pot.y*.55))+patchy.a*.45;
+   float pothole=1.-smoothstep(.52,.78,potOval);
+   float oilPool=1.-smoothstep(.4,2.8,length(mod(p+18.,105.)-52.5));
+   diffuseColor.rgb*=1.-.18*fill-.34*detail*seam-.31*detail*repairs*(1.-smoothstep(.01,.054,crack))-.24*detail*pothole-.14*oilPool;
    #ifdef USE_INSTANCING
     float industrial=smoothstep(320.,600.,p.y);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(1.21,1.07,.92),industrial);
+    float wornSector=smoothstep(650.,1200.,abs(p.x))*0.55+industrial*0.65;
+    diffuseColor.rgb*=mix(vec3(1.),vec3(1.18,1.06,.92),industrial);
+    diffuseColor.rgb*=1.-wornSector*.08*detail*pothole;
     vec2 man=vec2(stripInfo.x-2.7,mod(run+6.,57.)-23.);
     float r=length(man);
     float hatch=(1.-smoothstep(.55,.64,r))*detail;

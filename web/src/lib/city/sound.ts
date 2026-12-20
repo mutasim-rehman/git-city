@@ -1,4 +1,5 @@
 import { pass,harbors } from "./relief";
+import { extraRoadSegments, ROUNDABOUTS, type RoadClass } from "./roadNetwork";
 import type { Building, PositionedBuilding } from "../types";
 import type { CityLayoutResult, RoadSegment } from "./layout";
 
@@ -211,18 +212,51 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
     x2: number,
     z2: number,
     width: number,
-  ) => roads.push({ id, x1, z1, x2, z2, width, kind: "local" });
+    roadClass: RoadClass = "residential",
+    kind: "arterial" | "local" = "local",
+    speedLimit = 17,
+    wear = 0.35,
+  ) =>
+    roads.push({
+      id,
+      x1,
+      z1,
+      x2,
+      z2,
+      width,
+      kind,
+      roadClass,
+      lanes: width >= 20 ? 4 : 2,
+      speedLimit,
+      wear,
+    });
   const sectors = shores.map(({ x, z, n, m, w, d, name }, id) => {
+    const rb = ROUNDABOUTS.find((r) => r.districtId === id);
+    const districtWear =
+      id === 6 ? 0.62 : id === 2 ? 0.48 : id === 5 ? 0.18 : id === 1 ? 0.24 : 0.34;
     for (let i = -n; i <= n; i++) {
       if (!id && i === 0) continue;
-      road(
-        id + "v" + i,
-        x + i * w,
-        z - m * d,
-        x + i * w,
-        z + m * d,
-        i === 0 ? 20 : 15,
-      );
+      const isSpine = i === 0;
+      const isEdge = Math.abs(i) === n;
+      const cls: RoadClass = isSpine
+        ? "avenue"
+        : isEdge
+          ? "arterial"
+          : id === 6
+            ? "service"
+            : id === 2
+              ? "commercial"
+              : "residential";
+      const spd = isSpine ? 22 : isEdge ? 20 : id === 6 ? 16 : 15;
+      const rw = isSpine ? 20 : 15;
+      const rKind = isSpine || isEdge ? "arterial" : "local";
+      if (rb && isSpine) {
+        // Split central spine at the roundabout perimeter so traffic & GPS circulate cleanly
+        road(id + "v" + i + "n", x, z - m * d, x, rb.z - rb.radius, rw, cls, rKind, spd, districtWear);
+        road(id + "v" + i + "s", x, rb.z + rb.radius, x, z + m * d, rw, cls, rKind, spd, districtWear);
+      } else {
+        road(id + "v" + i, x + i * w, z - m * d, x + i * w, z + m * d, rw, cls, rKind, spd, districtWear);
+      }
     }
     for (let i = -m; i <= m; i++) {
       if (!id && Math.abs(i) < 3 && i !== 0) {
@@ -234,20 +268,36 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
             sign * n * w,
             z + i * d,
             16,
+            "collector",
+            "local",
+            18,
+            districtWear,
           );
         continue;
       }
-      road(
-        id + "h" + i,
-        x - n * w,
-        z + i * d,
-        x + n * w,
-        z + i * d,
-        i === 0 ? 20 : 15,
-      );
+      const isSpine = i === 0;
+      const isEdge = Math.abs(i) === m;
+      const cls: RoadClass = isSpine
+        ? "avenue"
+        : isEdge
+          ? "arterial"
+          : id === 2
+            ? "commercial"
+            : id === 6
+              ? "service"
+              : "residential";
+      const spd = isSpine ? 22 : isEdge ? 20 : 15;
+      const rw = isSpine ? 20 : 15;
+      const rKind = isSpine || isEdge ? "arterial" : "local";
+      if (rb && isSpine) {
+        road(id + "h" + i + "w", x - n * w, z, rb.x - rb.radius, z, rw, cls, rKind, spd, districtWear);
+        road(id + "h" + i + "e", rb.x + rb.radius, z, x + n * w, z, rw, cls, rKind, spd, districtWear);
+      } else {
+        road(id + "h" + i, x - n * w, z + i * d, x + n * w, z + i * d, rw, cls, rKind, spd, districtWear);
+      }
     }
     if (!id) {
-      road("promenade", 0, -420, 0, 420, 20);
+      road("promenade", 0, -420, 0, 420, 20, "avenue", "arterial", 22, 0.2);
     }
     return { id, label: name, rect: coast(id), centerX: x, centerZ: z };
   });
@@ -265,10 +315,23 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
       b.x - sx * b.n * b.w,
       b.z - sz * b.m * b.d,
       26,
+      "bridge",
+      "arterial",
+      25,
+      0.26,
     );
   });
-  pass.slice(1).forEach((b,i)=>{const a=pass[i];road("calder"+i,a.x,a.z,b.x,b.z,20)});
-  harbors.forEach(({path},k)=>path.slice(1).forEach((b,i)=>road("pier"+k+"-"+i,path[i].x,path[i].z,b.x,b.z,18)))
+  pass.slice(1).forEach((b, i) => {
+    const a = pass[i];
+    road("calder" + i, a.x, a.z, b.x, b.z, 20, "mountain", "arterial", 24, 0.42);
+  });
+  harbors.forEach(({ path }, k) =>
+    path.slice(1).forEach((b, i) =>
+      road("pier" + k + "-" + i, path[i].x, path[i].z, b.x, b.z, 18, "pier", "local", 15, 0.3),
+    ),
+  );
+  // Append organic curved ringway, coastal corniche, rural valley roads, dirt tracks, and roundabouts!
+  roads.push(...extraRoadSegments());
   const slots = parcels();
   const buildings: PositionedBuilding[] = lots.map((lot, i) => {
     const { id, x, z } = slots[i],

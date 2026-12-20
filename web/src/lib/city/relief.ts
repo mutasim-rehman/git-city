@@ -1,4 +1,5 @@
 // The Calder watershed. Coordinates in metres, north is negative Z.
+import { nearestNetworkRoad, settlementPadAt } from "./roadNetwork";
 export const sea = -7;
 const { sin, cos, abs, min, max, floor, hypot } = Math;
 export function smooth(a: number, b: number, x: number) {
@@ -113,7 +114,10 @@ export function nearestPass(x: number, z: number) {
 }
 export function pavement(x: number, z: number) {
   const p = nearestPass(x, z);
-  return p.distance < 18 ? p.y : 0;
+  if (p.distance < 18) return p.y;
+  const n = nearestNetworkRoad(x, z);
+  if (n.distance < n.width * 0.65 + 4) return n.y;
+  return 0;
 }
 // Tidal crescents join two existing cross streets on each outer shore.
 export const harbors=[{name:"Saffron Marina",x:1548,z:-840,sign:1},{name:"Freight Basin",x:-1582,z:840,sign:-1}].map(h=>{
@@ -243,6 +247,21 @@ export function land(x: number, z: number) {
     h = (road.y - 0.67 + max(0, road.distance - 11) * 0.033) * (1 - u) + h * u;
     if (lake(x, z) < 450)
       h = min(h, road.y - 0.87 - 34 * smooth(450, 384, lake(x, z)));
+  }
+  // Grade terrain gently beneath curved foothill ringways, rural roads, dirt tracks, and settlement pads
+  const pad = settlementPadAt(x, z);
+  if (pad.blend > 0.001) {
+    h = h * (1 - pad.blend) + pad.y * pad.blend;
+  }
+  const net = nearestNetworkRoad(x, z);
+  if (net.distance < 78) {
+    // Preserve tidal water channels under viaduct bridges while grading land approaches smoothly
+    const inChannel = net.allowViaduct && h < -2.5;
+    if (!inChannel) {
+      const halfW = net.width * 0.5 + 4;
+      const u = smooth(halfW, h > net.y + 12 ? 62 : 78, net.distance);
+      h = (net.y - 0.45 + max(0, net.distance - halfW * 0.6) * 0.025) * (1 - u) + h * u;
+    }
   }
   if(abs(x)>1520)for(const port of harbors){
     const radius=hypot((x-port.x)/315,(z-port.z)/408)

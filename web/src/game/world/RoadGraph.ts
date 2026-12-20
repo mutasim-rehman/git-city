@@ -85,39 +85,96 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     return id;
   };
 
-  const points = layout.roads.map(seg => sampleSegment(seg, seg.kind === "arterial" ? WAYPOINT_SPACING : WAYPOINT_SPACING * 1.4));
-  const connectors: [{x:number;z:number},{x:number;z:number}][] = [];
-  const vertical = layout.roads.flatMap((r,i) => Math.abs(r.x1-r.x2)<.1 ? [{r,i}] : []);
-  const horizontal = layout.roads.flatMap((r,i) => Math.abs(r.z1-r.z2)<.1 ? [{r,i}] : []);
-  const clamp = (v:number,a:number,b:number) => Math.max(Math.min(a,b),Math.min(v,Math.max(a,b)));
-  for(const {r:v,i} of vertical){
-    for(const {r:h,i:j} of horizontal){
-      const x=v.x1,z=h.z1;
-      const alongV=clamp(z,v.z1,v.z2),alongH=clamp(x,h.x1,h.x2);
-      if(Math.abs(z-alongV)>(h.kind==="arterial"?h.width/2+.1:.1) ||
-         Math.abs(x-alongH)>(v.kind==="arterial"?v.width/2+.1:.1))continue;
-      const vp={x,z:alongV}, hp={x:alongH,z};
+  const points = layout.roads.map(seg =>
+    sampleSegment(
+      seg,
+      seg.roadClass === "dirt" || seg.roadClass === "rural" || seg.id.startsWith("rb-")
+        ? 26
+        : seg.kind === "arterial"
+          ? WAYPOINT_SPACING
+          : WAYPOINT_SPACING * 1.4,
+    ),
+  );
+  const connectors: [{ x: number; z: number }, { x: number; z: number }][] = [];
+  const vertical = layout.roads.flatMap((r, i) => (Math.abs(r.x1 - r.x2) < 0.1 ? [{ r, i }] : []));
+  const horizontal = layout.roads.flatMap((r, i) => (Math.abs(r.z1 - r.z2) < 0.1 ? [{ r, i }] : []));
+  const angled = layout.roads.flatMap((r, i) =>
+    Math.abs(r.x1 - r.x2) >= 0.1 && Math.abs(r.z1 - r.z2) >= 0.1 ? [{ r, i }] : [],
+  );
+  const clamp = (v: number, a: number, b: number) =>
+    Math.max(Math.min(a, b), Math.min(v, Math.max(a, b)));
+  for (const { r: v, i } of vertical) {
+    for (const { r: h, i: j } of horizontal) {
+      const x = v.x1,
+        z = h.z1;
+      const alongV = clamp(z, v.z1, v.z2),
+        alongH = clamp(x, h.x1, h.x2);
+      if (
+        Math.abs(z - alongV) > (h.width >= 48 ? h.width / 2 + 0.1 : 0.5) ||
+        Math.abs(x - alongH) > (v.width >= 48 ? v.width / 2 + 0.1 : 0.5)
+      )
+        continue;
+      const vp = { x, z: alongV },
+        hp = { x: alongH, z };
       points[i].push(vp);
       points[j].push(hp);
-      if(vp.z!==hp.z||vp.x!==hp.x)connectors.push([vp,hp]);
+      if (vp.z !== hp.z || vp.x !== hp.x) connectors.push([vp, hp]);
     }
   }
-  function join(a:RoadNodeId,b:RoadNodeId){
-    if(a===b)return;
-    const from=nodes.get(a)!,to=nodes.get(b)!;
-    addUndirectedEdge(edges,a,b,dist2D(from.x,from.z,to.x,to.z));
-  }
-  for(const [i,seg] of layout.roads.entries()){
-    const dx=seg.x2-seg.x1,dz=seg.z2-seg.z1;
-    points[i].sort((a,b)=>(a.x-b.x)*dx+(a.z-b.z)*dz);
-    let prev:RoadNodeId|undefined;
-    for(const {x,z} of points[i]){
-      const id=ensureNode(x,z);
-      if(prev!==undefined)join(prev,id);
-      prev=id;
+  // General 2D segment intersection for curved, diagonal, rural, and roundabout links!
+  const segIntersect = (a: RoadSegment, b: RoadSegment) => {
+    const d1x = a.x2 - a.x1,
+      d1z = a.z2 - a.z1;
+    const d2x = b.x2 - b.x1,
+      d2z = b.z2 - b.z1;
+    const denom = d1x * d2z - d1z * d2x;
+    if (Math.abs(denom) < 1e-4) return null;
+    const t = ((b.x1 - a.x1) * d2z - (b.z1 - a.z1) * d2x) / denom;
+    const u = ((b.x1 - a.x1) * d1z - (b.z1 - a.z1) * d1x) / denom;
+    if (t >= -0.02 && t <= 1.02 && u >= -0.02 && u <= 1.02) {
+      return { x: a.x1 + Math.max(0, Math.min(1, t)) * d1x, z: a.z1 + Math.max(0, Math.min(1, t)) * d1z };
+    }
+    return null;
+  };
+  for (const { r: a, i } of angled) {
+    for (let j = 0; j < layout.roads.length; j++) {
+      if (j === i) continue;
+      const b = layout.roads[j]!;
+      // Fast AABB reject
+      if (
+        Math.max(a.x1, a.x2) + 2 < Math.min(b.x1, b.x2) ||
+        Math.min(a.x1, a.x2) - 2 > Math.max(b.x1, b.x2) ||
+        Math.max(a.z1, a.z2) + 2 < Math.min(b.z1, b.z2) ||
+        Math.min(a.z1, a.z2) - 2 > Math.max(b.z1, b.z2)
+      )
+        continue;
+      const hit = segIntersect(a, b);
+      if (hit) {
+        points[i].push(hit);
+        points[j].push(hit);
+      }
     }
   }
-  for(const [from,to] of connectors)join(ensureNode(from.x,from.z),ensureNode(to.x,to.z));
+  function join(a: RoadNodeId, b: RoadNodeId, speedLimit = 18) {
+    if (a === b) return;
+    const from = nodes.get(a)!,
+      to = nodes.get(b)!;
+    // Weight travel cost inversely by road speed hierarchy (prefer highways/avenues over dirt/alleys)
+    const speedFactor = 18 / Math.max(8, speedLimit);
+    addUndirectedEdge(edges, a, b, dist2D(from.x, from.z, to.x, to.z) * speedFactor);
+  }
+  for (const [i, seg] of layout.roads.entries()) {
+    const dx = seg.x2 - seg.x1,
+      dz = seg.z2 - seg.z1;
+    points[i].sort((a, b) => (a.x - b.x) * dx + (a.z - b.z) * dz);
+    let prev: RoadNodeId | undefined;
+    for (const { x, z } of points[i]) {
+      const id = ensureNode(x, z);
+      if (prev !== undefined) join(prev, id, seg.speedLimit ?? 18);
+      prev = id;
+    }
+  }
+  for (const [from, to] of connectors) join(ensureNode(from.x, from.z), ensureNode(to.x, to.z), 18);
 
   return {
     nodes,
@@ -179,7 +236,7 @@ export function snapToDrivingLane(
     let sx = hit.x;
     let sz = hit.z;
 
-    if (seg.kind === "arterial") {
+    if (seg.kind === "arterial" && seg.width >= 48) {
       const len = Math.hypot(hit.segDx, hit.segDz);
       if (len > 1e-6) {
         const nx = -hit.segDz / len;

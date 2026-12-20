@@ -4,6 +4,9 @@ import {approachCue} from "@/game/frequency";
 import {Print,type Quality} from "./city/Print";
 import {PostHUD,usePost} from "./city/Post";
 import {PostScene,WalkerRig} from "./city/PostScene";
+import {LivingDestinations} from "./city/LivingDestinations";
+import {LivingCrowds} from "./city/LivingCrowds";
+import {DestinationPrompt} from "./city/DestinationPrompt";
 import {stops} from "@/game/post";
 import {airspace,craft,distance,ground,type Ship} from "@/game/airspace";
 import {Helicopter,Panel,LookPanel,useAviationKeys} from "./city/Aviation";
@@ -1363,8 +1366,11 @@ export function CityCanvas({
             {!legacy&&<Ports space={space}/>}
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
             {!legacy&&<PostScene space={space} l={life} night={night} pose={uiPose}/>}
+            {!legacy&&<LivingDestinations space={space} hour={climate.hour} rain={climate.rain}/>}
+            {!legacy&&<LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused}/>}
             {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
             <StreetView onWear={showWear} key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
+              hour={climate.hour} rain={climate.rain}
               onExit={() => setStreetMode(false)}
               warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={!cityActive||paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
@@ -1423,7 +1429,8 @@ export function CityCanvas({
       </Canvas>
 
       {live&&!clean&&!navigation&&!mouse&&<PostHUD l={life} navigating={!!goal} ship={!!ship}/>}
-      {cityActive&&!legacy&&<Radio l={life} air={!!ship}/>}
+      {live&&!clean&&!navigation&&!mouse&&!ship&&!legacy&&<DestinationPrompt pose={uiPose} hour={climate.hour} active={!paused&&!inspection&&!exploring}/>}
+      {cityActive&&!legacy&&<Radio l={life} air={!!ship} hour={climate.hour}/>}
       {life.page==="map"&&<RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal?navRoute:relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch}/>}
       {live&&!paused&&goal&&!ship&&uiPose&&navHint&&<div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining??distance(goal,uiPose))} m　·　{Math.ceil((navMetrics?.remaining??distance(goal,uiPose))/(foot?4:18))} s</span></div>}
       {ship&&!clean&&!inspection&&<Panel s={instruments??ship} view={view} muted={muted} goal={airGoal} light={light??night} space={space} select={choosePad} handle={airControl}/>}

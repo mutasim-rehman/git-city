@@ -1,5 +1,6 @@
 import {box,GroundIndex,type Kind} from "./physics/Footprints";
 import { onPier,land, nearestPass, urban, surface } from "../lib/city/relief";
+import { nearestNetworkRoad } from "../lib/city/roadNetwork";
 import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
 export type Point = { x: number; z: number };
@@ -15,6 +16,8 @@ export function ground(x: number, z: number) {
   if (urban(x, z) < 0||onPier(x,z)) return 0;
   const road = nearestPass(x, z);
   if (road.distance < 10) return road.y;
+  const net = nearestNetworkRoad(x, z);
+  if (net.distance < net.width * 0.55 + 1.5) return net.y;
   if (abs(x) < 800 && min(abs(z), abs(abs(z) - 840)) < 12) return 0;
   // Calder changes sample spacing independently along each tile axis.
   const spacing = (n: number) =>

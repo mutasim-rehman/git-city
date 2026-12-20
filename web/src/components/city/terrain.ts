@@ -12,6 +12,12 @@ import {
   surface,
   urban,
 } from "@/lib/city/relief";
+import {
+  CURVED_CORRIDORS,
+  corridorPoint,
+  nearestNetworkRoad,
+  settlementPadAt,
+} from "@/lib/city/roadNetwork";
 const { abs, sin, cos, min, max, hypot } = Math;
 export type Grove = Record<
   "trunk" | "grass" | "pine" | "crown" | "stone" | "wood" | "roof",
@@ -220,6 +226,9 @@ function patch(X: number, Z: number) {
         continue;
       }
       const near = road.distance < 90;
+      const netRoad = nearestNetworkRoad(x, z);
+      if (netRoad.distance < netRoad.width * 0.72 + 8) continue;
+      if (settlementPadAt(x, z).blend > 0.15) continue;
       if (lake(x, z) < 570 && z < -1600 && road.distance < 110 && x > -800)
         continue;
       if (near && y < 45 && abs(road.distance - 39) < 15) continue;
@@ -648,6 +657,83 @@ function highway() {
               4,
               "#ffd47b",
             ]);
+      }
+    }
+  }
+  // Build swept ribbon meshes for all hierarchical curved highways, coastal corniche,
+  // rural valley roads, viaducts, and dirt farm tracks!
+  for (const corridor of CURVED_CORRIDORS) {
+    const hw = corridor.width * 0.5;
+    const isDirt = corridor.roadClass === "dirt";
+    const isRural = corridor.roadClass === "rural";
+    const isHighway = corridor.roadClass === "highway" || corridor.roadClass === "arterial";
+    const cStrip = (i: number, l: number, r: number, h: number, color: string) => {
+      const n = p.length / 3;
+      const col = new T.Color(color);
+      for (const j of [i, i + 1]) {
+        for (const u of [l, r]) {
+          p.push(...corridorPoint(corridor, j, u, h));
+          // Encode dirt/gravel (>10) vs asphalt road strip in uv.x for groundFinish shader!
+          uv.push(isDirt ? Math.sign(u || 1) * 11.2 : (u / hw) * 9.6, j);
+          rgb.push(col.r, col.g, col.b);
+        }
+      }
+      idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+    };
+    for (let i = 0; i < corridor.points.length - 1; i++) {
+      const pt = corridor.points[i]!;
+      const groundH = land(pt.x, pt.z);
+      const bridge = !!corridor.allowViaduct && groundH < pt.y - 2.5;
+      const shoulderCol = isDirt ? "#8c7253" : bridge ? "#8f8578" : isRural ? "#9a866a" : "#7e7971";
+      const deckCol = isDirt ? "#917452" : isRural ? "#3a4049" : "#333842";
+      // Split shoulders outside carriageway (zero Z-fighting!); arterial sits +0.03m over joining rural spurs
+      const deckY = isHighway ? 0.12 : isRural ? 0.08 : 0.09;
+      cStrip(i, -hw - 1.8, -hw, bridge ? 0.14 : deckY - 0.05, shoulderCol);
+      cStrip(i, hw, hw + 1.8, bridge ? 0.14 : deckY - 0.05, shoulderCol);
+      cStrip(i, -hw, hw, deckY, deckCol);
+      if (bridge) {
+        cStrip(i, -hw - 1.4, hw + 1.4, -1.25, "#59483e");
+        if (i % 2 === 0) {
+          g.wood.push([...corridorPoint(corridor, i, 0, -14), hw * 1.35, 27, 3.6, "#7e766d"]);
+        }
+        for (const sign of [-1, 1]) {
+          cStrip(i, sign * (hw + 0.35), sign * (hw + 0.8), 1.45, "#b35839");
+          if (i % 2 === 0) {
+            g.wood.push([...corridorPoint(corridor, i, sign * (hw + 0.55), 0.72), 0.45, 1.55, 0.45, "#873e2d"]);
+          }
+        }
+      } else if (isHighway) {
+        for (const sign of [-1, 1]) {
+          cStrip(i, sign * (hw - 0.9), sign * (hw - 0.62), deckY + 0.035, "#fff2c8");
+          cStrip(i, sign * 0.14, sign * 0.32, deckY + 0.04, "#ffbe53");
+          if (i >= 2 && i < corridor.points.length - 3 && i % 3 === 0) {
+            g.wood.push(
+              [...corridorPoint(corridor, i, sign * (hw + 0.95), 0.58), 0.32, 1.45, 0.32, "#e8dcc4"],
+              [...corridorPoint(corridor, i, sign * (hw + 0.95), 1.15), 0.38, 0.32, 0.38, "#e2582d"],
+            );
+          }
+        }
+      } else if (isRural) {
+        if (i % 2 === 0) cStrip(i, -0.14, 0.14, deckY + 0.03, "#efe1bd");
+        for (const sign of [-1, 1]) {
+          cStrip(i, sign * (hw - 0.7), sign * (hw - 0.45), deckY + 0.025, "#dcd1b8");
+          if (i >= 2 && i < corridor.points.length - 3 && i % 4 === 0) {
+            g.wood.push([...corridorPoint(corridor, i, sign * (hw + 1.1), 0.48), 0.38, 1.15, 0.38, "#d4cab8"]);
+          }
+        }
+      } else if (isDirt) {
+        // Rustic wooden fence posts along dirt farm tracks (keep clear of road junctions!)
+        if (i >= 2 && i < corridor.points.length - 3 && i % 3 === 0) {
+          for (const sign of [-1, 1]) {
+            g.wood.push([...corridorPoint(corridor, i, sign * (hw + 1.3), 0.55), 0.24, 1.35, 0.24, "#684b36"]);
+          }
+        }
+      } else {
+        // Collector road white markings
+        if (i % 2 === 0) cStrip(i, -0.14, 0.14, deckY + 0.03, "#fff0bf");
+        for (const sign of [-1, 1]) {
+          cStrip(i, sign * (hw - 0.8), sign * (hw - 0.55), deckY + 0.03, "#e9d9b9");
+        }
       }
     }
   }
