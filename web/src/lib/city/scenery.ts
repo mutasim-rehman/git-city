@@ -26,10 +26,10 @@ export function scenery(layout: CityLayoutResult, mask: number) {
     trunks.push([x,z,h]);
 
     const col =
-      i === 2 ? "#ec8273" : i === 6 ? "#c76833" : k % 3 ? "#2b7050" : "#659541";
+      i === 2 ? "#c97a6b" : i === 6 ? "#a86137" : k % 3 ? "#355d45" : "#567542";
     if(i===0||i===3)for(let n=0;n<5;n++){
       const a=k*13+n*2.4,r=h*(.29+.06*Math.sin(n+k))
-      leaf.push([x+r*Math.cos(a),h*(1.07+.22*Math.sin(a*3)),z+r*Math.sin(a),h*.52,h*.49,h*.55,["#4c803e","#7f9e41","#35654a","#98ae4c","#5b914b"][n]])
+      leaf.push([x+r*Math.cos(a),h*(1.07+.22*Math.sin(a*3)),z+r*Math.sin(a),h*.52,h*.49,h*.55,["#456b3e","#647d42","#315743","#768749","#4e7446"][n]])
     }
     leaf.push(
       [x, h, z, h * 0.77, h * (.84+.19*Math.sin(k)), h * 0.77, col],
@@ -40,7 +40,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
         h * 0.67,
         h * 0.69,
         h * 0.59,
-        k % 3 ? "#417945" : "#94b655",
+        k % 3 ? "#3e6942" : "#6f894c",
       ],
       [x + 2+.9*Math.cos(k), h * 0.8, z + 2*Math.sin(k), h * 0.62, h * 0.71, h * 0.62, col],
     );
@@ -129,7 +129,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       }
     }
     for (const sign of [-1, 1]) {
-      if (i === 0 || i === 3 || (i === 6 && sign === 1)) continue;
+      if (i === 0 || i === 3 || (i === 6 && sign === 1) || (i === 5 && sign === 1)) continue;
       for (let j = -3; j <= 3; j++)
         if (j !== 0) {
           // The outer wharves of Prism Quay and Red Hook now carry the coast road.
@@ -211,25 +211,19 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       }
       if(i%3===0)deck(0,-8,13,15,4,"#76695b")
     }
-    for(let i=-2;i<=2;i++){
-      const Z=z+i*76,X=x+sign*89
-      stone.push([X,-5,Z,127,5,9,"#a57b5c"])
-      if(sign>0){
-        for(let j=-1;j<=1;j++)for(const dir of [-1,1]){
-          const u=X+j*32,v=Z+dir*16
-          stone.push([u,-5.8,v,10,3,20,"#f2eadd"],[u,-3.9,v,8,1.5,14,"#2e6777"],[u,-2.86,v,6,1.7,9,"#ffefd1"],[u,9,v,.38,27,.4,"#c6b899"])
-          for(let k=0;k<10;k++)stone.push([u+4.8-k*.43,k*1.95+1,v,9-k*.86,2,.22,(i+j)%3?"#ffefcf":"#e4774a"])
-        }
-      }else{
-        stone.push([X,-4,Z,135,9,68,"#7a7167"])
+    if(sign<0){
+      for(let i=-2;i<=2;i++){
+        const Z=z+i*76,X=x+sign*89
+        stone.push([X,-5,Z,127,5,9,"#7c6c5e"])
+        stone.push([X,-4,Z,135,9,68,"#6c665f"])
         for(let row=-1;row<=1;row++)for(let j=-3;j<=3;j++)for(let k=0;k<1+Math.abs((row+j+i)%3);k++){
           const u=X+15*j,v=Z+row*17
-          stone.push([u,3+5*k,v,14,4.88,6,["#ad4433","#397893","#d98e35","#20756c"][(i+j+k+row+12)%4]])
-          for(const dir of [-1,1])stone.push([u+dir*6.7,3+5*k,v,.3,5,6.18,"#493e37"])
+          stone.push([u,3+5*k,v,14,4.88,6,["#8f3e32","#355d72","#b37a36","#2b5e58"][(i+j+k+row+12)%4]])
+          for(const dir of [-1,1])stone.push([u+dir*6.7,3+5*k,v,.3,5,6.18,"#423b35"])
         }
         if(i%2===0){
-          stone.push([X-48,23,Z,5,46,6,"#d8822b"],[X-48,47,Z,9,5,10,"#eda937"],[X-42,54,Z,5,4,87,"#ed9c2b"],[X-42,38,Z+36,.5,29,.5,"#393b46"],[X-42,23,Z+36,6,3,3,"#ecb04f"])
-          for(let j=-3;j<=3;j++)stone.push([X-42,58,Z+j*11,2,12,1,"#ffd45b",j%2?.98:-.98])
+          stone.push([X-48,23,Z,5,46,6,"#b8732d"],[X-48,47,Z,9,5,10,"#c98c3a"],[X-42,54,Z,5,4,87,"#c58432"],[X-42,38,Z+36,.5,29,.5,"#393b46"],[X-42,23,Z+36,6,3,3,"#cfa04b"])
+          for(let j=-3;j<=3;j++)stone.push([X-42,58,Z+j*11,2,12,1,"#dfb457",j%2?.98:-.98])
         }
       }
     }

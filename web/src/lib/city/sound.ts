@@ -133,47 +133,54 @@ export function parcels() {
             const px = x + a * w + 16 + width * (j + 0.5),
               pz = z + b * d + 29 + row * (d - 58);
             const core = Math.exp(-((px - x) ** 2 + (pz - z) ** 2) / 99000);
+            const waterfrontStepDown = id === 5 && a === n - 1;
             const kind =
               id === 2
                 ? "row"
                 : id === 6
                   ? "mill"
-                  : id === 5
-                    ? r < 0.68
-                      ? "prism"
-                      : "slab"
-                    : id === 3
-                      ? r < 0.51
-                        ? "slab"
-                        : "loft"
-                      : id === 0
-                        ? r < 0.57
-                          ? "loft"
-                          : "gothic"
-                        : r < 0.22
-                          ? "loft"
-                          : r < 0.43
-                            ? "gothic"
-                            : r < 0.67
-                              ? "prism"
-                              : "deco";
+                  : waterfrontStepDown
+                    ? r < 0.55
+                      ? "loft"
+                      : "row"
+                    : id === 5
+                      ? r < 0.68
+                        ? "prism"
+                        : "slab"
+                      : id === 3
+                        ? r < 0.51
+                          ? "slab"
+                          : "loft"
+                        : id === 0
+                          ? r < 0.57
+                            ? "loft"
+                            : "gothic"
+                          : r < 0.22
+                            ? "loft"
+                            : r < 0.43
+                              ? "gothic"
+                              : r < 0.67
+                                ? "prism"
+                                : "deco";
             const stories = Math.floor(
-              kind === "row"
-                ? 4 + r * 3
-                : kind === "mill"
-                  ? 4 + 7 * r
-                  : kind === "loft"
-                    ? 8 + t * 11
-                    : kind === "slab"
-                      ? 12 + t * 19
-                      : id === 0
-                        ? 16 + t * 18
-                        : 11 + t * (14 + core * 53),
+              waterfrontStepDown
+                ? 5 + t * 8
+                : kind === "row"
+                  ? 4 + r * 3
+                  : kind === "mill"
+                    ? 4 + 7 * r
+                    : kind === "loft"
+                      ? 8 + t * 11
+                      : kind === "slab"
+                        ? 12 + t * 19
+                        : id === 0
+                          ? 16 + t * 18
+                          : 11 + t * (14 + core * 53),
             );
             const floors = Math.min(
               87,
               Math.floor(
-                stories * (kind === "row" || kind === "mill" ? 1 : 1.5),
+                stories * (kind === "row" || kind === "mill" || waterfrontStepDown ? 1 : 1.5),
               ),
             );
             slots.push({

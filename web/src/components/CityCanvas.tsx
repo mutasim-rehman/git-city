@@ -1261,14 +1261,14 @@ export function CityCanvas({
       >
         <SpawnBarrier ready={legacy||prepared?onPrepared:undefined}/>
         {onStreet&&!photo&&!inspection&&quality!=="low"&&<Print tier={quality} night={night}/>}
-        <color attach="background" args={[night?"#060c20":"#6e9ebe"]} />
-        <fog attach="fog" args={[night?"#202a46":legacy?theme.fogColor:weather===3?"#bad4df":weather===2?"#adc4d0":weather===1?"#eacdb6":"#e5b8a7", streetMode?(legacy?theme.fogNear:115):extent*.91, streetMode?(legacy?theme.fogFar:weather===2?1750:flight?5400:2880):extent*2.86]} />
+        <color attach="background" args={[night?"#0a1020":"#6f93b0"]} />
+        <fog attach="fog" args={[night?"#151f33":legacy?theme.fogColor:weather===3?"#a8bfd1":weather===2?"#92a5b5":weather===1?"#cdb8a6":"#c8b2a0", streetMode?(legacy?theme.fogNear:150):extent*.95, streetMode?(legacy?theme.fogFar:weather===2?2100:flight?5800:3400):extent*3.1]} />
 
         {/* Lights */}
-        {!onStreet&&<ambientLight intensity={theme.ambientIntensity * (night?.42:1.1)} color={theme.ambientColor} />}
+        {!onStreet&&<ambientLight intensity={theme.ambientIntensity * (night?.36:.78)} color={theme.ambientColor} />}
         {onStreet?<AvenueSun key={quality} a={climate} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
           position={theme.sunPos}
-          intensity={theme.sunIntensity * (night?.13:1.65)}
+          intensity={theme.sunIntensity * (night?.15:1.95)}
           color={theme.sunColor}
           castShadow
           shadow-mapSize-width={qualityConfig.shadowMapSize}
@@ -1280,9 +1280,9 @@ export function CityCanvas({
           shadow-camera-top={1800}
           shadow-camera-bottom={-1800}
         />}
-        {onStreet ? <hemisphereLight args={[night?"#8faaff":"#b2d5ff",night?"#674e75":"#dfac81",.46+day*(.98+climate.cloud*.41)]}/> : <>
-          <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.38:1.3)} color={theme.fillColor} />
-          <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.54:1.85)]} />
+        {onStreet ? <hemisphereLight args={[night?"#5a78ad":"#9bc0e0",night?"#282233":"#6e5d4e",.26+day*(.56+climate.cloud*.24)]}/> : <>
+          <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.32:.85)} color={theme.fillColor} />
+          <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.42:1.05)]} />
         </>}
 
         {/* Sky & atmosphere */}

@@ -157,7 +157,7 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
         -280,
       )
       .normalize();
-    scene.environmentIntensity = 0.18 + a.day * (0.41 + 0.1 * a.cloud);
+    scene.environmentIntensity = 0.28 + a.day * (0.58 + 0.08 * a.cloud);
     wet.value = T.MathUtils.damp(
       wet.value,
       a.rain + 0.18 * a.snow,
@@ -191,24 +191,24 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
     }
     if (scene.fog instanceof T.Fog && street) {
       fog
-        .set("#f9be95")
-        .lerp(new T.Color("#a8cbde"), a.high)
-        .lerp(new T.Color("#99acbc"), a.cloud)
-        .lerp(new T.Color("#222e53"), 1 - a.day);
+        .set("#c8b2a0")
+        .lerp(new T.Color("#a8bfd1"), a.high)
+        .lerp(new T.Color("#8a98a6"), a.cloud)
+        .lerp(new T.Color("#151f33"), 1 - a.day);
       scene.fog.color.lerp(fog, Math.min(1, dt * 3));
       scene.fog.near = T.MathUtils.damp(
         scene.fog.near,
-        55 - 41 * a.mist,
+        140 - 95 * a.mist,
         3,
         dt,
       );
       scene.fog.far = T.MathUtils.damp(
         scene.fog.far,
         Math.max(
-          410,
-          1940 - 920 * a.cloud - 210 * a.rain - 760 * a.mist - 300 * a.snow,
+          520,
+          2900 - 1100 * a.cloud - 260 * a.rain - 900 * a.mist - 350 * a.snow,
         ) +
-          Math.max(0, camera.position.y) * (5.2 - 3.2 * a.cloud),
+          Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud),
         2,
         dt,
       );

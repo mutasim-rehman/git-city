@@ -81,17 +81,17 @@ export function Print({ tier, night }: { tier: Quality; night: boolean }) {
  }
  // Luma-aware subpixel edge blend on the single-sample tier.
  vec3 nearC=(texture2D(sceneColor,v+vec2(pixel.x,0)).rgb+texture2D(sceneColor,v-vec2(pixel.x,0)).rgb+texture2D(sceneColor,v+vec2(0,pixel.y)).rgb+texture2D(sceneColor,v-vec2(0,pixel.y)).rgb)*.25;
- c=mix(c,nearC,smoothstep(.045,.45,length(c-nearC))*.24);
- c*=exp(-min(ao*.135,.39)*(1.-smoothstep(65.,180.,depth)));
- c+=glow*(.009+.038*dark);
- float veil=(1.-exp(-depth*(.00054+.00052*wet)))*exp(-max(0.,world.y)*.005);
- veil*=mix(1.,.14,smoothstep(28.,280.,eye.y));
- c=mix(c,haze,veil*(.76-.23*dark)*(1.-step(planes.y*.995,depth)));
- c*=mix(vec3(1.05,1.01,.97),vec3(1.16,1.2,1.28),dark);
- c*=1.-.26*dot(v-.5,v-.5);
+ c=mix(c,nearC,smoothstep(.045,.45,length(c-nearC))*.22);
+ c*=exp(-min(ao*.175,.48)*(1.-smoothstep(65.,210.,depth)));
+ c+=glow*(.006+.028*dark);
+ float veil=(1.-exp(-depth*(.00032+.00042*wet)))*exp(-max(0.,world.y)*.0042);
+ veil*=mix(1.,.18,smoothstep(35.,320.,eye.y));
+ c=mix(c,haze,veil*(.62-.18*dark)*(1.-step(planes.y*.995,depth)));
+ c*=mix(vec3(1.03,1.01,.99),vec3(1.08,1.12,1.20),dark);
+ c*=1.-.18*dot(v-.5,v-.5);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
- gl_FragColor.rgb+=vec3(.002,.006,.014)*(1.-smoothstep(0.,.22,gl_FragColor.g));
+ gl_FragColor.rgb+=vec3(.003,.005,.011)*(1.-smoothstep(0.,.18,gl_FragColor.g));
  #include <colorspace_fragment>
  }`,
     });

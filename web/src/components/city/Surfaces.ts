@@ -219,37 +219,59 @@ export function masonry(shader: Shader) {
 export function terrainFinish(shader: Shader) {
   Object.assign(shader.uniforms, { grain, wet });
   shader.vertexShader =
-    "varying vec3 groundPoint; varying float steepness;\n" +
+    "varying vec3 groundPoint; varying float steepness; varying vec3 worldNormal;\n" +
     shader.vertexShader.replace(
       "#include <begin_vertex>",
-      "#include <begin_vertex>\n groundPoint=position; steepness=1.-abs(normal.y);",
+      "#include <begin_vertex>\n groundPoint=position; steepness=1.-abs(normal.y); worldNormal=normalize(normal);",
     );
   shader.fragmentShader =
-    "uniform sampler2D grain;uniform float wet; varying vec3 groundPoint; varying float steepness;\n" +
+    "uniform sampler2D grain;uniform float wet; varying vec3 groundPoint; varying float steepness; varying vec3 worldNormal;\n" +
     shader.fragmentShader
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-    vec2 st=groundPoint.xz+groundPoint.y*vec2(.26,.53);
-    vec4 fine=texture2D(grain,st*.19)-.5;
-    float clumps=texture2D(grain,st*.024).a-.5;
-    float field=texture2D(grain,st*.0049).a-.5;
-    float cliff=smoothstep(.115,.52,steepness+.32*field+.21*clumps+.07*fine.a);
-    float snow=smoothstep(425.,556.,groundPoint.y+field*141.+clumps*75.-steepness*158.);
-    float bed=groundPoint.y*.32+groundPoint.x*.051+groundPoint.z*.093+field*2.8+clumps*.51;
-    float seam=(1.-smoothstep(.01,.16,abs(fract(bed)-.5)))*(1.-smoothstep(.07,.36,fwidth(bed)));
-    float talus=texture2D(grain,vec2(st.x-st.y,bed)*vec2(.009,.033)).a;
-    vec3 strata=mix(vec3(.049,.056,.07),vec3(.31,.253,.196),talus+.35*field);
-    diffuseColor.rgb=mix(diffuseColor.rgb,strata*(1.-seam*.31),cliff*.92);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.91),snow*.91);
-    float grass=smoothstep(.015,.088,diffuseColor.g-diffuseColor.r);
-    float earth=grass*smoothstep(.085,.34,clumps+.46*field);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.182,.093),earth*.74);
-    diffuseColor.rgb*=1.+.48*field+.41*clumps+.35*fine.a+.23*fine.b-.24*wet;`,
+    // Domain-warped world-space coordinates — eliminates horizontal repeating strata stripes!
+    vec2 wWarp = texture2D(grain, groundPoint.xz * 0.0028).rg - 0.5;
+    vec2 st = groundPoint.xz + groundPoint.y * vec2(0.38, -0.44) + wWarp * 36.0;
+    vec4 fine = texture2D(grain, st * 0.14) - 0.5;
+    float clumps = texture2D(grain, st * 0.019).a - 0.5;
+    float macro = texture2D(grain, groundPoint.xz * 0.0038 + wWarp * 0.45).a - 0.5;
+    float micro = texture2D(grain, (groundPoint.xz + vec2(groundPoint.y * 0.72, -groundPoint.y * 0.51)) * 0.048).b - 0.5;
+
+    // Slope-based geological cliff exposure & scree transitions
+    float cliff = smoothstep(0.14, 0.48, steepness + 0.24 * macro + 0.15 * clumps);
+    float scree = smoothstep(0.08, 0.28, steepness) * (1.0 - cliff) * smoothstep(-0.15, 0.35, macro + clumps);
+
+    // Multi-tone Margalla limestone + Himalayan dark shale + fractured rock crevices (ZERO periodic horizontal lines!)
+    float fracture = smoothstep(0.18, 0.62, abs(micro * 1.4 + clumps * 0.6));
+    vec3 shaleDark = vec3(0.115, 0.122, 0.135);
+    vec3 limestoneWarm = vec3(0.34, 0.295, 0.248);
+    vec3 graniteMid = vec3(0.225, 0.218, 0.212);
+    vec3 rockCol = mix(shaleDark, graniteMid, smoothstep(-0.35, 0.35, macro + 0.5 * clumps));
+    rockCol = mix(rockCol, limestoneWarm, smoothstep(0.05, 0.55, worldNormal.y * 0.6 + 0.45 * fracture + 0.35 * macro));
+    // Deepen rock crevices slightly for crisp relief
+    rockCol *= 0.84 + 0.32 * fracture + 0.18 * fine.a;
+
+    // Damp darkened gorge rock surrounding the waterfall plunge pool & cliff chute
+    float gorgeDist = length(groundPoint.xz - vec2(-898.0, -2492.0));
+    float dampGorge = (1.0 - smoothstep(32.0, 128.0, gorgeDist)) * smoothstep(42.0, 165.0, groundPoint.y + 30.0);
+    rockCol = mix(rockCol, rockCol * vec3(0.46, 0.52, 0.55), dampGorge * 0.78);
+
+    // Alpine snowline clinging naturally to gentler high-elevation ledges & ridges
+    float snow = smoothstep(410.0, 540.0, groundPoint.y + macro * 135.0 + clumps * 62.0 - steepness * 175.0);
+
+    // Organic soil & scree patches interrupting uniform grass meadows
+    float grass = smoothstep(0.012, 0.085, diffuseColor.g - diffuseColor.r);
+    float earth = grass * smoothstep(0.08, 0.38, clumps + 0.48 * macro);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.28, 0.22, 0.155), earth * 0.58);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.265, 0.225), scree * 0.62);
+    diffuseColor.rgb = mix(diffuseColor.rgb, rockCol, cliff * 0.94);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.80, 0.85), snow * 0.88);
+    diffuseColor.rgb *= 1.0 + 0.26 * macro + 0.22 * clumps + 0.18 * fine.a - 0.22 * wet;`,
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-    normal=normalize(normal+mat3(viewMatrix)*vec3(fine.x,0.,fine.y)*.115);`,
+    normal=normalize(normal+mat3(viewMatrix)*vec3(fine.x+micro*0.35,0.,fine.y-micro*0.25)*mix(0.09,0.22,cliff));`,
       );
 }

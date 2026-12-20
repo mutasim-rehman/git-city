@@ -85,20 +85,20 @@ function patch(X: number, Z: number) {
       const rock = exposure > 0.68 || y > 312 + moisture * 44;
       color.set(
         y > 515 + moisture * 51 && slope < 1.9
-          ? "#f3f3ed"
+          ? "#dde2e6"
           : rock
             ? slope > 1
-              ? "#6c6873"
-              : "#959096"
+              ? "#5e5c61"
+              : "#7c7774"
             : u < 5 + r * 2
-              ? "#ecc991"
+              ? "#c7b28e"
               : y > 235
-                ? "#849459"
+                ? "#6c764e"
                 : moisture > 0.35
-                  ? "#497b49"
+                  ? "#3f5f40"
                   : moisture < -0.6
-                    ? "#9cb95c"
-                    : "#719e50",
+                    ? "#78854e"
+                    : "#567044",
       );
       // Horizon occlusion from the two adjacent slopes.
       color.multiplyScalar(
@@ -154,45 +154,68 @@ function patch(X: number, Z: number) {
               ]);
           }
         }
-        // Concentrate talus below exposed beds. A thin coast band uses
-        // smaller stones than the aligned masses along the mountainside.
+        // Concentrate grounded talus below exposed beds. Sample ALL 4 footprint corners
+        // so ZERO rocks ever float or overhang steep cliff edges!
         const bed = Math.sin(
           x * 0.035 + z * 0.016 + moisture * 0.72 + y * 0.047,
         );
         const outcrop =
-          u < 4 ? s > 0.54 : bed > 0.49 && s > 0.52 && slope > 0.32;
-        // Keep the widest part of the outcrop clear of the shoulder.
+          u < 4
+            ? s > 0.56 && slope < 0.55
+            : bed > 0.54 && s > 0.56 && slope > 0.25 && slope < 0.68;
         const scale = min(
-          u < 4 ? 0.7 : 1.08 + 0.48 * r,
-          (road.distance - 13) / 12,
+          u < 4 ? 0.68 : 0.92 + 0.38 * r,
+          (road.distance - 14) / 12,
         );
-        if (outcrop)
-          g.stone.push([
-            x,
-            y - scale * min(2, slope * 1.8),
-            z,
-            (5 + 12 * r) * scale,
-            (4 + 6 * s) * scale,
-            (7 + 5 * r) * scale,
-            u < 4 ? "#948177" : "#717179",
-            0.7 + 0.64 * moisture,
-          ]);
-        if (outcrop && (road.distance < 105 || u < 4))
-          for (let n = 1; n < 5; n++) {
-            const a = x + Math.sin(n * 9) * n * 2,
-              b = z + Math.cos(n * 9) * n * 2;
-            if (nearestPass(a, b).distance < 15) continue;
-            const h = surfaceHeight(a, b);
+        if (outcrop && scale > 0.25) {
+          const rw = (4.5 + 9 * r) * scale;
+          const rh = (3.2 + 4.8 * s) * scale;
+          const rd = (5.5 + 4.5 * r) * scale;
+          const hx = rw * 0.42,
+            hz = rd * 0.42;
+          const h1 = surfaceHeight(x - hx, z - hz),
+            h2 = surfaceHeight(x + hx, z - hz),
+            h3 = surfaceHeight(x - hx, z + hz),
+            h4 = surfaceHeight(x + hx, z + hz);
+          const minH = min(y, h1, h2, h3, h4);
+          const maxH = max(y, h1, h2, h3, h4);
+          if (maxH - minH < rh * 0.85) {
             g.stone.push([
-              a,
-              h - 0.34 / n,
-              b,
-              6 / n,
-              4 / n,
-              7 / n,
-              n % 2 ? "#877969" : "#605951",
-              0.7 + r,
+              x,
+              minH + rh * 0.14,
+              z,
+              rw,
+              rh,
+              rd,
+              u < 4 ? "#85786c" : "#64615e",
+              0.7 + 0.64 * moisture,
             ]);
+          }
+        }
+        if (outcrop && (road.distance < 105 || u < 4))
+          for (let n = 1; n < 4; n++) {
+            const a = x + Math.sin(n * 9) * n * 2.1,
+              b = z + Math.cos(n * 9) * n * 2.1;
+            if (nearestPass(a, b).distance < 15) continue;
+            const sw = 5.2 / n,
+              sh = 3.6 / n,
+              sd = 6.0 / n;
+            const h0 = surfaceHeight(a, b),
+              ha = surfaceHeight(a - sw * 0.38, b - sd * 0.38),
+              hb = surfaceHeight(a + sw * 0.38, b + sd * 0.38);
+            const minSub = min(h0, ha, hb);
+            if (max(h0, ha, hb) - minSub < sh * 0.8) {
+              g.stone.push([
+                a,
+                minSub + sh * 0.12,
+                b,
+                sw,
+                sh,
+                sd,
+                n % 2 ? "#7a6f63" : "#59544e",
+                0.7 + r,
+              ]);
+            }
           }
         continue;
       }
@@ -304,7 +327,7 @@ function patch(X: number, Z: number) {
           H * 0.51,
           H * 0.69,
           H * 0.5,
-          s > 0.62 ? "#17473d" : "#225843",
+          s > 0.62 ? "#213f36" : "#2b4d3e",
           s * 6,
         ]);
         if (near)
@@ -315,7 +338,7 @@ function patch(X: number, Z: number) {
             H * 0.43,
             H * 0.59,
             H * 0.43,
-            s > 0.62 ? "#1c5643" : "#316c4c",
+            s > 0.62 ? "#284c3e" : "#365c45",
             s * 5,
           ]);
         if (dx === 12 && dz === 12)
@@ -326,7 +349,7 @@ function patch(X: number, Z: number) {
             H * 0.31,
             H * 0.54,
             H * 0.31,
-            s > 0.62 ? "#246849" : "#387e51",
+            s > 0.62 ? "#315b45" : "#426a4b",
             s * 4,
           ]);
       } else {
@@ -338,7 +361,7 @@ function patch(X: number, Z: number) {
             H * 0.69,
             H * 0.73,
             H * 0.69,
-            s > 0.91 ? "#db873d" : "#488346",
+            s > 0.91 ? "#b36b38" : "#3e643e",
             s * 6,
           ],
           [
@@ -348,7 +371,7 @@ function patch(X: number, Z: number) {
             H * 0.46,
             H * 0.55,
             H * 0.56,
-            s > 0.91 ? "#ffc760" : "#80a644",
+            s > 0.91 ? "#cf9549" : "#5d7a42",
           ],
         );
       }
@@ -388,12 +411,14 @@ function highway() {
     idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
   }
   for (let i = 0; i < pass.length - 1; i++) {
-    strip(i, -12, 12, 0.02, "#ba9874");
-    strip(i, -10, 10, 0.08, "#394053");
     const bridge = lake(pass[i].x, pass[i].z) < 464;
+    // Split shoulders outside [-10, 10] so they NEVER overlap or Z-fight through the curved bridge asphalt!
+    strip(i, -12, -10, bridge ? 0.14 : 0.04, bridge ? "#8f8578" : "#9c856b");
+    strip(i, 10, 12, bridge ? 0.14 : 0.04, bridge ? "#8f8578" : "#9c856b");
+    strip(i, -10, 10, 0.08, "#333842");
     if (bridge) {
-      strip(i, -11, 11, -1, "#674735");
-      if (i % 2 === 0) g.wood.push([...point(i, 0, -20), 14, 40, 4, "#8a8075"]);
+      strip(i, -11.6, 11.6, -1.2, "#59483e");
+      if (i % 2 === 0) g.wood.push([...point(i, 0, -20.5), 13.5, 39, 3.8, "#7e766d"]);
     }
     for (const sign of [-1, 1]) {
       if (bridge) {
@@ -634,23 +659,31 @@ function highway() {
   geo.computeVertexNormals();
   // Sheds and cottages share their actual walls with vehicle collisions.
   // Roof overhangs, flower boxes and distant tree crowns stay non-solid.
-  // A broken apron of damp talus, largest blocks against the cliff.
-  for (let i = 0; i < 152; i++) {
+  // Grounded wet river/talus boulders strictly around the waterfall plunge pool rim & gentle slopes
+  // (Cliff ledges are now integrated inside Cascade.tsx; 5-point corner check guarantees ZERO floating rocks!)
+  for (let i = 0; i < 64; i++) {
     const s = i % 2 ? 1 : -1;
-    const dx = s * (22 + hash(i, 8) * 128),
+    const dx = s * (34 + hash(i, 8) * 105),
       x = -898 + dx,
-      z = -2491 + hash(i, 9) * 62;
-    const size = 9 + hash(i, 17) * 24;
-    const y = surfaceHeight(x, z);
-    if (y < 39 && size < 23) continue;
+      z = -2468 + hash(i, 9) * 58;
+    const size = 6.5 + hash(i, 17) * 11;
+    const sh = size * (0.72 + hash(i, 19) * 0.45);
+    const h0 = surfaceHeight(x, z),
+      h1 = surfaceHeight(x - size * 0.4, z - size * 0.4),
+      h2 = surfaceHeight(x + size * 0.4, z - size * 0.4),
+      h3 = surfaceHeight(x - size * 0.4, z + size * 0.4),
+      h4 = surfaceHeight(x + size * 0.4, z + size * 0.4);
+    const minH = min(h0, h1, h2, h3, h4);
+    const maxH = max(h0, h1, h2, h3, h4);
+    if (minH < 52 || minH > 96 || maxH - minH > sh * 0.85) continue;
     g.stone.push([
       x,
-      Math.max(47, y - 5),
+      minH + sh * 0.14,
       z,
       size,
-      size * (1.4 + hash(i, 19)),
-      size * 0.86,
-      Math.abs(dx) < 60 ? "#374652" : i % 3 ? "#63616c" : "#847d78",
+      sh,
+      size * 0.88,
+      Math.abs(dx) < 62 ? "#363f47" : i % 3 ? "#5a585c" : "#716b66",
       i * 0.41,
     ]);
   }

@@ -176,19 +176,22 @@ export function land(x: number, z: number) {
   );
   let crag = 0;
   for (const [cx, cz, height, w, d] of peaks) {
-    if (abs(X - cx) > w * 1.8 || abs(Z - cz) > d * 1.8) continue;
+    if (abs(X - cx) > w * 1.85 || abs(Z - cz) > d * 1.85) continue;
     const r = hypot((X - cx) / w, (Z - cz) / d);
-    crag = max(crag, height * max(0, 1 - r * 0.76) ** 1.45);
+    // Broad shouldered Himalayan / Margalla massif envelope (avoids artificial conical spikes)
+    const env = max(0, 1 - r * 0.74);
+    crag = max(crag, height * Math.pow(env, 1.28) * (0.94 + 0.14 * env));
   }
   const far = smooth(3150, 5600, hypot(x, z));
-  // Folded ridges share a strike across adjoining peaks. Tributaries
-  // incise the flanks more deeply than either the crest or valley floor.
-  const strike=X*.81+Z*.51, along=Z*.81-X*.51;
-  const spine=abs(noise(strike*1.56,along*.57,187));
-  const ravine=abs(noise(along+95*n,strike*.55,92));
-  const flank=smooth(12,130,crag)*(1-smooth(380,880,crag));
-  const folds=1.14-.63*spine-.25*ravine+.145*fine;
-  h+=alpine*(21-58*spine)+flank*(26-65*(1-smooth(.008,.115,ravine)));
+  // Folded ridges & eroded arêtes share a geological strike across adjoining Margalla peaks.
+  const strike = X * 0.81 + Z * 0.51,
+    along = Z * 0.81 - X * 0.51;
+  const spine = abs(noise(strike * 1.56, along * 0.57, 187));
+  const ridgeCrest = 1 - abs(noise(strike * 0.72 + along * 0.34, along * 0.92, 265) * 2);
+  const ravine = abs(noise(along + 95 * n, strike * 0.55, 92));
+  const flank = smooth(12, 130, crag) * (1 - smooth(380, 880, crag));
+  const folds = 1.06 - 0.54 * spine - 0.28 * ravine + 0.19 * ridgeCrest + 0.13 * fine;
+  h += alpine * (18 - 54 * spine + 22 * ridgeCrest) + flank * (24 - 62 * (1 - smooth(0.008, 0.115, ravine)));
   h = max(
     h + crag * folds,
     crag * folds - 65,
