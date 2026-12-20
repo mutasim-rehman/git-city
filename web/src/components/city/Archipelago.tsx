@@ -3,7 +3,8 @@ import {scenery} from "@/lib/city/scenery";
 import {groundFinish} from "./Surfaces"
 import {Planting,type Plant} from "./Planting";
 import { Calder } from "./Calder";
-import { pavement } from "@/lib/city/relief";
+import { pavement, sea } from "@/lib/city/relief";
+import { HarborVessel, type VesselKind } from "./Boats";
 import { Boulevard } from "./Boulevard";
 import { jobs } from "./Relay";
 import { useFrame } from "@react-three/fiber";
@@ -74,6 +75,7 @@ function Batch({
 }
 
 export function Archipelago({
+  cinematic = false,
   space,
   stages,
   layout,
@@ -82,6 +84,7 @@ export function Archipelago({
   target,
 }: {
   space: import("@/game/airspace").Space;
+  cinematic?: boolean;
   stages: number[];
   layout: CityLayoutResult;
   mask: number;
@@ -126,6 +129,7 @@ export function Archipelago({
       <Planting rows={trees.grass} kind="grass"/>
       <Batch items={g.roofs} shape="roof" />
       <Batch items={g.lamps} light />
+      {!cinematic && <>
       <group ref={rings}>
         {shores.map(({ x, z, color }, i) => (
           <group key={i} position={[x, 30, z]}>
@@ -156,17 +160,9 @@ export function Archipelago({
           </mesh>
         </group>
       ))}
+      </>}
     </>
   );
-}
-
-export function Arrival() {
-  useFrame(({ camera, clock }) => {
-    const a = clock.elapsedTime * 0.018;
-    camera.position.set(970 + Math.sin(a) * 390, 700 + Math.sin(a) * 85, 2260);
-    camera.lookAt(-135, 35, -380);
-  });
-  return null;
 }
 
 function PortLife({ mask }: { mask: number }) {
@@ -182,11 +178,11 @@ function PortLife({ mask }: { mask: number }) {
         v = Math.sin(t);
       boat.position.set(
         (i % 2 === 0 ? 1 : -1) * (518 + 12 * i),
-        -5.8 + Math.sin(t * 15) * 0.32,
+        sea + 0.08 + Math.sin(t * 15) * 0.18,
         v * 1240,
       );
       boat.rotation.y = u > 0 ? 0 : Math.PI;
-      boat.rotation.z = Math.cos(t * 14) * 0.06;
+      boat.rotation.z = Math.cos(t * 14) * 0.032;
     });
   });
   return (
@@ -212,34 +208,45 @@ function PortLife({ mask }: { mask: number }) {
         </mesh>
       </group>
       <group ref={boats}>
-        {shores.map(({ color }, i) => (
-          <group key={i} visible={!!(mask & (1 << i))}>
-            <mesh>
-              <boxGeometry args={[9, 3, 24]} />
-              <meshStandardMaterial color="#243751" />
-            </mesh>
-            <mesh position={[0, 2, 0]}>
-              <boxGeometry args={[8, 2, 20]} />
-              <meshStandardMaterial color={color} />
-            </mesh>
-            <mesh position={[0, 4, -2]}>
-              <boxGeometry args={[6, 3, 11]} />
-              <meshStandardMaterial color="#fff4db" />
-            </mesh>
-            <mesh position={[0, 6, -2]}>
-              <boxGeometry args={[7, 1, 12]} />
-              <meshStandardMaterial color={color} />
-            </mesh>
-            <mesh position={[0, 8, 2]}>
-              <boxGeometry args={[0.35, 7, 0.35]} />
-              <meshStandardMaterial color="#26374b" />
-            </mesh>
-            <mesh position={[0, -1, -21]}>
-              <boxGeometry args={[7, 0.2, 18]} />
-              <meshBasicMaterial transparent opacity={0.36} color="#dcfff8" />
-            </mesh>
-          </group>
-        ))}
+        {shores.map((_, i) => {
+          const kinds: VesselKind[] = [
+            "ferry",
+            "yacht",
+            "sailboat",
+            "ferry",
+            "trawler",
+            "sailboat",
+            "yacht",
+          ];
+          const hulls = [
+            "#1f3347",
+            "#273a4c",
+            "#23494a",
+            "#243547",
+            "#783228",
+            "#d9d2c4",
+            "#2b3d4f",
+          ];
+          const trims = [
+            "#b85e38",
+            "#c5b396",
+            "#1b3838",
+            "#3c6a7d",
+            "#b46b36",
+            "#213649",
+            "#8d3e2f",
+          ];
+          return (
+            <group key={i} visible={!!(mask & (1 << i))}>
+              <HarborVessel
+                kind={kinds[i % kinds.length]}
+                hullColor={hulls[i % hulls.length]}
+                trimColor={trims[i % trims.length]}
+                scale={0.95}
+              />
+            </group>
+          );
+        })}
       </group>
     </>
   );

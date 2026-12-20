@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { boughs, foliageMask } from "./Boughs";
-import { grain, seconds } from "./Surfaces";
+import { grain, seconds,windStrength } from "./Surfaces";
 
 export type Plant = [
   number,
@@ -24,70 +24,101 @@ type Cell = {
   rows: Plant[];
 };
 
-// Leaf clusters have a common centre of mass but offset lobes, so the
-// outline, not just the shading, breaks up against the sky.
-function broadleaf() {
-  const lobes: T.BufferGeometry[] = [new T.IcosahedronGeometry(0.416, 0)];
-  for (let j = 0; j < 4; j++) {
-    const a = 2.4 * j,
-      r = 0.27 + 0.068 * Math.sin(j * 9);
-    lobes.push(
-      new T.IcosahedronGeometry(0.186 + 0.04 * Math.cos(j * 6.7), 0)
-        .scale(1, 0.74, 0.99)
-        .translate(r * Math.cos(a), 0.21 * Math.sin(a * 1.35), r * Math.sin(a)),
-    );
+function bendRadialNormals(lobe: T.BufferGeometry, blend = 0.78) {
+  lobe.computeBoundingSphere();
+  const centre = lobe.boundingSphere!.center;
+  const { position, normal } = lobe.attributes;
+  const radial = new T.Vector3();
+  const n = new T.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    radial.fromBufferAttribute(position, i).sub(centre).normalize();
+    n.fromBufferAttribute(normal, i).lerp(radial, blend).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
   }
-  // Bend normals toward each cluster's radial direction for a softer rim.
-  for (const lobe of lobes) {
-    lobe.computeBoundingSphere();
-    const centre = lobe.boundingSphere!.center;
-    const { position, normal } = lobe.attributes;
-    for (let i = 0; i < position.count; i++) {
-      const radial = new T.Vector3()
-        .fromBufferAttribute(position, i)
-        .sub(centre)
-        .normalize();
-      const n = new T.Vector3()
-        .fromBufferAttribute(normal, i)
-        .lerp(radial, 0.7)
-        .normalize();
-      normal.setXYZ(i, n.x, n.y, n.z);
-    }
-  }
-  const geometry = mergeGeometries(lobes)!;
-  geometry.attributes.uv.array.fill(0);
-  return mergeGeometries([geometry, boughs(false)])!;
 }
+
+// Organic multi-lobed broadleaf foliage crown (zero faceted diamond/octahedron silhouettes, lean GPU budget!)
+function broadleafCluster(lobeCount: number, withBoughs: boolean) {
+  const lobes: T.BufferGeometry[] = [
+    new T.IcosahedronGeometry(0.37, 0).scale(1.06, 0.84, 1.02),
+  ];
+  for (let j = 0; j < lobeCount; j++) {
+    const a = j * 2.39996 + 0.4;
+    const r = 0.25 + 0.08 * Math.sin(j * 5.7);
+    const yOff = -0.06 + 0.22 * Math.sin(j * 2.1 + 0.6);
+    const rad = 0.21 + 0.045 * Math.cos(j * 4.3);
+    const g = new T.IcosahedronGeometry(rad, 0)
+      .scale(1.12, 0.76, 1.04)
+      .translate(r * Math.cos(a), yOff, r * Math.sin(a));
+    lobes.push(g);
+  }
+  for (const lobe of lobes) bendRadialNormals(lobe, 0.84);
+  const geometry = mergeGeometries(lobes)!;
+  lobes.forEach((l) => l.dispose());
+  geometry.attributes.uv.array.fill(0);
+  return withBoughs ? mergeGeometries([geometry, boughs(false)])! : geometry;
+}
+
+// Lean 20-tri organic rounded silhouette for far LOD (replaces 8-tri octahedron diamond at minimal cost)
+function organicFarCrown() {
+  const g = new T.IcosahedronGeometry(0.54, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const lump = 0.92 + 0.14 * Math.sin(x * 7 + z * 5) + 0.08 * Math.cos(y * 6);
+    p.setXYZ(i, x * lump * 1.08, y * lump * 0.84, z * lump * 1.04);
+  }
+  g.computeVertexNormals();
+  bendRadialNormals(g, 0.86);
+  g.attributes.uv.array.fill(0);
+  return g;
+}
+
+function broadleaf() {
+  return broadleafCluster(5, true);
+}
+
+// Tiered Himalayan Deodar Cedar with drooping scalloped bough whorls (never a traffic cone!)
 function cedar() {
-  const heart = pine(3, 7).scale(0.49, 1, 0.49).toNonIndexed();
+  const heart = pine(4, 7).scale(0.55, 1, 0.55).toNonIndexed();
   heart.attributes.uv.array.fill(0);
   return mergeGeometries([heart, boughs(true)])!;
 }
+
 function pine(tiers: number, sides: number) {
-  const fans = [];
+  const fans: T.BufferGeometry[] = [];
   for (let i = 0; i < tiers; i++) {
-    const f = i / tiers,
-      h = tiers === 1 ? 0.975 : 0.54 - 0.19 * f;
-    const g = new T.ConeGeometry(0.49 * (1 - f * 0.85), h, sides, 1, true);
+    const f = i / Math.max(1, tiers);
+    const h = tiers <= 2 ? 0.58 - 0.16 * f : 0.48 - 0.16 * f;
+    const radius = (0.52 - 0.34 * Math.pow(f, 0.85)) * (1 + 0.08 * Math.sin(i * 2.7));
+    const g = new T.ConeGeometry(radius, h, sides, 1, true);
     const p = g.attributes.position;
     for (let j = 0; j < p.count; j++) {
-      const x = p.getX(j),
-        z = p.getZ(j),
-        a = Math.atan2(x, z),
-        d = Math.hypot(x, z);
-      const s = 0.91 + 0.17 * Math.cos(5 * a + i);
+      const x = p.getX(j);
+      const y = p.getY(j);
+      const z = p.getZ(j);
+      const a = Math.atan2(x, z);
+      const d = Math.hypot(x, z);
+      // Irregular scalloped drooping cedar branches
+      const scallop = 0.88 + 0.22 * Math.cos(5 * a + i * 1.9) + 0.09 * Math.sin(3 * a - i);
+      const droop = -d * d * 0.42;
       p.setXYZ(
         j,
-        x * s,
-        p.getY(j) - 0.5 + h / 2 + f * 0.804 + d * 0.103 * Math.sin(4 * a + i),
-        z * s,
+        x * scallop,
+        y - 0.48 + h * 0.5 + f * 0.78 + droop + d * 0.09 * Math.sin(4 * a + i),
+        z * scallop,
       );
     }
-    g.rotateY(i * 1.77);
+    g.rotateY(i * 1.37);
     g.computeVertexNormals();
+    bendRadialNormals(g, 0.38);
     fans.push(g);
   }
-  return mergeGeometries(fans)!;
+  const merged = mergeGeometries(fans)!;
+  fans.forEach((f) => f.dispose());
+  return merged;
 }
 function branches() {
   const stems = [new T.CylinderGeometry(0.235, 0.5, 1, 8, 1, true)];
@@ -126,16 +157,16 @@ function tussock() {
   g.computeVertexNormals();
   return g;
 }
-const trunk = new T.CylinderGeometry(0.28, 0.5, 1, 5, 1, true);
+const trunk = new T.CylinderGeometry(0.28, 0.5, 1, 6, 1, true);
 const grass = tussock();
-const mediumCrown = new T.IcosahedronGeometry(0.52, 0);
-const farCrown = new T.OctahedronGeometry(0.56);
-for (const g of [mediumCrown, farCrown]) g.attributes.uv.array.fill(0);
+// Organic multi-lobed medium crown + lean 20-tri rounded far crown (eliminates diamonds AND keeps GPU tris lean!)
+const mediumCrown = broadleafCluster(3, false);
+const farCrown = organicFarCrown();
 const shapes: Record<Kind, T.BufferGeometry[]> = {
   trunk: [branches(), trunk, trunk],
   grass: [grass, grass, grass],
   crown: [broadleaf(), mediumCrown, farCrown],
-  pine: [cedar(), pine(2, 7), pine(1, 5)],
+  pine: [cedar(), pine(3, 6), pine(2, 5)],
 };
 function material(kind: Kind, cutout = false) {
   const m = new T.MeshStandardMaterial({
@@ -146,9 +177,9 @@ function material(kind: Kind, cutout = false) {
   });
   m.customProgramCacheKey = () => "plant-" + kind + Number(cutout);
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { grain, seconds });
+    Object.assign(shader.uniforms, { grain, seconds,windStrength });
     shader.vertexShader =
-      "uniform float seconds; varying vec3 canopy; varying float topLight;\n" +
+      "uniform float seconds,windStrength; varying vec3 canopy; varying float topLight;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -159,7 +190,7 @@ function material(kind: Kind, cutout = false) {
           kind === "trunk"
             ? ""
             : `
-          float sway=sin(seconds*1.27+shift)+.36*sin(seconds*2.42+shift*.52);
+          float sway=(1.+windStrength*1.3)*(sin(seconds*1.27+shift)+.36*sin(seconds*2.42+shift*.52));
           transformed.x+=${kind === "grass" ? ".125" : ".028"}*sway*max(0.,position.y+.36);
           transformed.y+=.035*sin(shift+position.z*15.)*cos(9.*position.x);
           transformed.xz*=1.+.057*sin(shift+position.y*18.+position.z*14.);
@@ -191,11 +222,12 @@ function material(kind: Kind, cutout = false) {
         diffuseColor.rgb*=.82+.43*texture2D(grain,vec2(canopy.x+canopy.z,canopy.y*.07)).a;
       `
           : `
-        diffuseColor.rgb*=mix(vec3(.38,.54,.53),vec3(1.62,1.42,.89),topLight);
-        float leaves=texture2D(grain,p*.091).b;
-        float dapples=smoothstep(.49,.72,leaves+.3*facets);
-        diffuseColor.rgb*=.94+.86*n.a+.14*n.b+.58*facets+.33*dapples;
-        diffuseColor.rgb+=vec3(.058,.071,.011)*smoothstep(.14,.32,facets)*topLight;
+        // Natural botanical crown shading: cool canopy interior shadow -> warm sunlit foliage crown
+        diffuseColor.rgb *= mix(vec3(0.46, 0.53, 0.56), vec3(1.18, 1.12, 0.96), topLight);
+        float leaves = texture2D(grain, p * 0.088).b;
+        float dapples = smoothstep(0.46, 0.74, leaves + 0.28 * facets);
+        diffuseColor.rgb *= 0.88 + 0.44 * n.a + 0.12 * n.b + 0.34 * facets + 0.22 * dapples;
+        diffuseColor.rgb += vec3(0.032, 0.042, 0.012) * smoothstep(0.18, 0.42, facets) * topLight;
       `
       }`,
       );

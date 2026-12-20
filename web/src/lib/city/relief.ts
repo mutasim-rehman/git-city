@@ -1,4 +1,5 @@
 // The Calder watershed. Coordinates in metres, north is negative Z.
+import { nearestNetworkRoad, settlementPadAt } from "./roadNetwork";
 export const sea = -7;
 const { sin, cos, abs, min, max, floor, hypot } = Math;
 export function smooth(a: number, b: number, x: number) {
@@ -113,7 +114,10 @@ export function nearestPass(x: number, z: number) {
 }
 export function pavement(x: number, z: number) {
   const p = nearestPass(x, z);
-  return p.distance < 18 ? p.y : 0;
+  if (p.distance < 18) return p.y;
+  const n = nearestNetworkRoad(x, z);
+  if (n.distance < n.width * 0.65 + 4) return n.y;
+  return 0;
 }
 // Tidal crescents join two existing cross streets on each outer shore.
 export const harbors=[{name:"Saffron Marina",x:1548,z:-840,sign:1},{name:"Freight Basin",x:-1582,z:840,sign:-1}].map(h=>{
@@ -176,19 +180,22 @@ export function land(x: number, z: number) {
   );
   let crag = 0;
   for (const [cx, cz, height, w, d] of peaks) {
-    if (abs(X - cx) > w * 1.8 || abs(Z - cz) > d * 1.8) continue;
+    if (abs(X - cx) > w * 1.85 || abs(Z - cz) > d * 1.85) continue;
     const r = hypot((X - cx) / w, (Z - cz) / d);
-    crag = max(crag, height * max(0, 1 - r * 0.76) ** 1.45);
+    // Broad shouldered Himalayan / Margalla massif envelope (avoids artificial conical spikes)
+    const env = max(0, 1 - r * 0.74);
+    crag = max(crag, height * Math.pow(env, 1.28) * (0.94 + 0.14 * env));
   }
   const far = smooth(3150, 5600, hypot(x, z));
-  // Folded ridges share a strike across adjoining peaks. Tributaries
-  // incise the flanks more deeply than either the crest or valley floor.
-  const strike=X*.81+Z*.51, along=Z*.81-X*.51;
-  const spine=abs(noise(strike*1.56,along*.57,187));
-  const ravine=abs(noise(along+95*n,strike*.55,92));
-  const flank=smooth(12,130,crag)*(1-smooth(380,880,crag));
-  const folds=1.14-.63*spine-.25*ravine+.145*fine;
-  h+=alpine*(21-58*spine)+flank*(26-65*(1-smooth(.008,.115,ravine)));
+  // Folded ridges & eroded arêtes share a geological strike across adjoining Margalla peaks.
+  const strike = X * 0.81 + Z * 0.51,
+    along = Z * 0.81 - X * 0.51;
+  const spine = abs(noise(strike * 1.56, along * 0.57, 187));
+  const ridgeCrest = 1 - abs(noise(strike * 0.72 + along * 0.34, along * 0.92, 265) * 2);
+  const ravine = abs(noise(along + 95 * n, strike * 0.55, 92));
+  const flank = smooth(12, 130, crag) * (1 - smooth(380, 880, crag));
+  const folds = 1.06 - 0.54 * spine - 0.28 * ravine + 0.19 * ridgeCrest + 0.13 * fine;
+  h += alpine * (18 - 54 * spine + 22 * ridgeCrest) + flank * (24 - 62 * (1 - smooth(0.008, 0.115, ravine)));
   h = max(
     h + crag * folds,
     crag * folds - 65,
@@ -217,6 +224,17 @@ export function land(x: number, z: number) {
         65 * smooth(420, 220, basin),
     );
   }
+  // A hanging valley narrows to a notch above Azure. The same surface
+  // feeds render meshes, ground contact, flight clearance and both maps.
+  if(z < -2400 && z > -2780 && abs(x+898)<242){
+    const side=x+898-13*sin((z+2496)*.032);
+    const rim=-2498+7*sin(side*.058)+fine*12;
+    const channel=smooth(13,48,abs(side));
+    const wall=142+.037*(-2496-z)+channel*(18+rough*.41+fine*22);
+    const gorge=wall-(112+channel*6)*smooth(rim-8,rim+27,z);
+    const blend=smooth(242,125,abs(side))*smooth(-2400,-2465,z)*smooth(-2780,-2680,z);
+    h+=(gorge-h)*blend;
+  }
   // River terraces meet the existing quay at street level.
   const delta = smooth(0, 125, edge);
   h = min(h, -0.64 + max(0, edge) * (0.04 + delta * 0.46) + smooth(-2100, -3000, z) * crag * 0.6);
@@ -229,6 +247,21 @@ export function land(x: number, z: number) {
     h = (road.y - 0.67 + max(0, road.distance - 11) * 0.033) * (1 - u) + h * u;
     if (lake(x, z) < 450)
       h = min(h, road.y - 0.87 - 34 * smooth(450, 384, lake(x, z)));
+  }
+  // Grade terrain gently beneath curved foothill ringways, rural roads, dirt tracks, and settlement pads
+  const pad = settlementPadAt(x, z);
+  if (pad.blend > 0.001) {
+    h = h * (1 - pad.blend) + pad.y * pad.blend;
+  }
+  const net = nearestNetworkRoad(x, z);
+  if (net.distance < 78) {
+    // Preserve tidal water channels under viaduct bridges while grading land approaches smoothly
+    const inChannel = net.allowViaduct && h < -2.5;
+    if (!inChannel) {
+      const halfW = net.width * 0.5 + 4;
+      const u = smooth(halfW, h > net.y + 12 ? 62 : 78, net.distance);
+      h = (net.y - 0.45 + max(0, net.distance - halfW * 0.6) * 0.025) * (1 - u) + h * u;
+    }
   }
   if(abs(x)>1520)for(const port of harbors){
     const radius=hypot((x-port.x)/315,(z-port.z)/408)

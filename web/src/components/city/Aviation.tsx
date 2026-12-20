@@ -115,21 +115,24 @@ export function Helicopter({
   const spot = useMemo(() => new T.Object3D(), []);
   const focus = useMemo(() => new T.Vector3(), []);
   const lens = useMemo(() => new T.Vector3(), []);
-  const beam = useMemo(() => {
-    const shape = new T.CylinderGeometry(0.16, 20, 116, 32, 1, true);
-    return new T.Mesh(
-      shape,
-      new T.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-        vertexShader:
-          "varying float alpha;void main(){alpha=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader:
-          "varying float alpha;void main(){gl_FragColor=vec4(.73,.88,1.,.28*alpha*alpha);}",
-      }),
-    );
-  }, []);
+  const search=useRef<T.SpotLight>(null);
+  const strobe=useRef<T.MeshBasicMaterial>(null);
+  const beam=useMemo(()=>new T.Mesh(
+    new T.CylinderGeometry(.12,32,175,32,1,true),
+    new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:`varying float transmission;
+        void main(){
+          vec4 mv=modelViewMatrix*vec4(position,1.);
+          float chord=abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz)));
+          transmission=pow(uv.y,2.)*smoothstep(.0,.13,uv.y)*chord;
+          gl_Position=projectionMatrix*mv;
+        }`,
+      fragmentShader:`varying float transmission;
+        void main(){gl_FragColor=vec4(.64,.82,1.,.062*transmission);}`
+    })
+  ),[]);
+  useEffect(()=>()=>{beam.geometry.dispose();beam.material.dispose()},[beam]);
   useEffect(() => {
     audio.current = rotorAudio();
     return () => audio.current?.close();
@@ -176,6 +179,13 @@ export function Helicopter({
     );
     pose(s);
     if (marker.current && goal) marker.current.visible = distance(goal, s) > 32;
+    if(search.current){
+      // Limit bloom on the apron while preserving the footprint at altitude.
+      const range=Math.max(2,s.agl+1.2);
+      search.current.intensity=T.MathUtils.damp(search.current.intensity,Math.min(58000,range*range*8.5),9,dt);
+      beam.visible=range>3;
+    }
+    if(strobe.current)strobe.current.color.setScalar(time%1.36<.085?5:.12);
     const frame = body.current!;
     frame.position.set(s.x, s.y, s.z);
     frame.rotation.set(s.pitch, s.yaw, s.roll, "YXZ");
@@ -250,6 +260,10 @@ export function Helicopter({
     <>
       <group ref={body}>
         <Airframe cockpit={view === 1} />
+        <mesh position={[0,3.91,8.1]}>
+          <sphereGeometry args={[.135,8,6]}/>
+          <meshBasicMaterial ref={strobe} toneMapped={false}/>
+        </mesh>
         <group visible={view !== 1}>
           <group ref={rotor} position={[0, 4.15, 0]}>
             <Blades />
@@ -274,14 +288,14 @@ export function Helicopter({
           <group position={[0, 0.91, -2.7]} rotation-x={0.48}>
             <spotLight
               color="#d8f7ff"
-              intensity={75000}
-              angle={0.175}
+              ref={search} intensity={0} decay={2} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} shadow-camera-near={.35} shadow-bias={-.00025} shadow-normalBias={.08}
+              angle={0.182}
               distance={205}
-              penumbra={0.66}
+              penumbra={0.81}
               target={spot}
             />
             <primitive object={spot} position={[0, -1, 0]} />
-            <primitive object={beam} position={[0, -58, 0]} />
+            <primitive object={beam} position={[0, -87.5, 0]} />
           </group>
         )}
       </group>
@@ -434,6 +448,7 @@ export function Panel({
               strokeWidth="2"
               fill="none"
             />
+            <g fontFamily="monospace" fill="#adebcf" fontSize="13" textAnchor="middle"><text x="500" y="55">{String(Math.round((360-s.yaw*180/Math.PI%360)%360)).padStart(3,"0")}°</text><text x="500" y="81">{Math.round(s.agl)} m AGL</text></g>
             <g transform={"translate(500 522) rotate(" + -s.roll * 57.3 + ")"}>
               <circle r="44" fill="#558ca1" stroke="#060f19" strokeWidth="6" />
               <path d="M-41 0a41 41 0 0 0 82 0Z" fill="#ad6942" />

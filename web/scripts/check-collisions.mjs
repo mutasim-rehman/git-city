@@ -15,7 +15,16 @@ const {stops}=await import("../src/game/post.ts");
 const {surface}=await import("../src/lib/city/relief.ts");
 const layout=soundLayout(parcels().map((_,i)=>({id:i,height:45})));
 const space=airspace(layout.buildings);
-const {trunks,rails}=scenery(layout,1);
+const {trunks,rails,stone}=scenery(layout,1);
+const {harbors}=await import("../src/lib/city/relief.ts");
+for(const {name,path} of harbors){
+  const warehouses=stone.filter(part=>part[6]==="#875746");
+  for(const p of path){
+    for(const [x,,z,w,,d] of warehouses){
+      assert.ok(Math.abs(p.x-x)>w/2+8 || Math.abs(p.z-z)>d/2+8,name+" approach blocked by a warehouse");
+    }
+  }
+}
 const clear=[];
 const {passEdges}=await import("../src/lib/city/passEdges.ts");
 const {barriers}=passEdges();

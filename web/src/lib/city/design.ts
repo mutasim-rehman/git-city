@@ -1,4 +1,5 @@
 import {parked} from "../../game/content/vehicleShapes";
+import {ROUNDABOUTS} from "./roadNetwork";
 import {shores} from "./sound";
 type Box = [number, number, number, number, number, number, string, number?];
 export function design(fallen:Set<string>) {
@@ -11,6 +12,8 @@ export function design(fallen:Set<string>) {
     bronze = "#87603b",
     gold = "#ffcf79",
     green = "#377774";
+  const inRoundabout = (x: number, z: number) =>
+    ROUNDABOUTS.some((rb) => Math.hypot(x - rb.x, z - rb.z) < rb.radius + rb.roadWidth * 0.5 + 4);
   // Street lamps with cantilever arms, crossing stripes and planted medians.
   for (const s of shores) {
     for (let j = -s.m; j < s.m; j++) {
@@ -19,6 +22,7 @@ export function design(fallen:Set<string>) {
         for (let i = 0; i < 3; i++) {
           const x = s.x + sign * 10.18,
             Z = z + 24 + i * 29;
+          if (inRoundabout(x, Z)) continue;
           const id=x+","+Z;
           if(fallen.has(id)){
             stone.push([x+sign*4.4,.34,Z,8.8,.26,.26,iron],[x+sign*8.8,.44,Z,1,.65,.7,cream]);
@@ -35,6 +39,7 @@ export function design(fallen:Set<string>) {
             stone.push([x + sign * 0.89, 6.5, Z, 1.65, 3, 0.16, s.color]);
         }
         if (s.x === 0 && Math.abs(z) < 300 && z !== 0) continue;
+        if (inRoundabout(s.x + sign * 14, z + sign * 15)) continue;
         if(shores.indexOf(s)>2)for (let i = -4; i <= 4; i++)
           stone.push([
             s.x + 2.1 * i,

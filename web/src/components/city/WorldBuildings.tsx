@@ -149,7 +149,7 @@ export default function WorldBuildings({city,buildings,night,powered,space,detai
       if(!keep.has(key)){s.cache.delete(key);s.bytes-=bytes(b)}
     }
     s.stable=done===total?s.stable+1:0;
-    const percent=s.stable>=4?100:Math.floor(95*done/Math.max(1,total));
+    const percent=s.stable>=4?100:Math.min(99,Math.floor(100*done/Math.max(1,total)));
     if(percent!==s.percent){s.percent=percent;progress?.(percent)}
     if(target&&s.stable>=4)arrive();
     if(hud.current){

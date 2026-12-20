@@ -5,6 +5,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { stops, route, coats, green, type Profile } from "@/game/post";
+import { rainfall } from "./Surfaces";
 import { ground, distance, type Space, type Point } from "@/game/airspace";
 import { surface } from "@/lib/city/relief";
 import { useLook, sample, typing } from "@/game/input/FreeLook";
@@ -81,7 +82,7 @@ function limb(leg: boolean, c: string) {
   if (leg) box(0, -0.72, -0.055, 0.224, 0.07, 0.37, ivory, 0.022);
   return finish();
 }
-function Figure({ profile }: { profile: Profile }) {
+export function Figure({ profile }: { profile: Profile }) {
   const g = useMemo(
     () => [person(profile), limb(true, ink), limb(false, coats[profile.coat])],
     [profile],
@@ -613,6 +614,7 @@ export function PostScene({
         }
         const {x,z}=walker;
         const step=traffic||walker.pause?0:Math.sin(t*6+j)*.45*walker.dir;
+        const rainNow = rainfall.value;
         put(x, 1.14, z, 0.54, 0.8, 0.42, coats[(j + i) % 6]);
         put(x, 1.77, z, 0.44, 0.49, 0.43, j % 2 ? "#ba7553" : "#eeaf83");
         put(x, 2, z, 0.48, 0.18, 0.47, ink);
@@ -635,8 +637,13 @@ export function PostScene({
             0.66,
             0.19,
             coats[(j + i) % 6],
-            -step * side,
+            rainNow > 0.12 && side === 1 ? -0.9 : -step * side,
           );
+        }
+        if (rainNow > 0.12 && (j + i) % 3 !== 0) {
+          const uCols = ["#c94638", "#2c7a7b", "#e6a825", "#3b5998", "#7c3aed"];
+          put(x + 0.25, 1.92, z, 0.05, 1.1, 0.05, "#262c34");
+          put(x + 0.25, 2.48, z, 1.25, 0.2, 1.25, uCols[(j + i) % uCols.length]!);
         }
       }
     }
@@ -651,7 +658,7 @@ export function PostScene({
           key={i}
           i={i}
           open={i <= l.profile.done}
-          goal={i === l.target}
+          goal={!l.cue&&i === l.target}
         />
       ))}
       <group ref={bus}>

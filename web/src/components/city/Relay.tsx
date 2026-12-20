@@ -56,9 +56,6 @@ export function useRelay(city: string, pose: Pose | null, active: boolean) {
     yaw: number;
   } | null>(null);
   const [chart, toggle] = useState(false);
-  const [intro, begin] = useState(
-    () => !/[?&](destination=|garage=1)/.test(location.search),
-  );
   const lit = (i: number) => !!(mask & (1 << i));
   const frontier = shores
     .map((_, i) => i)
@@ -117,7 +114,7 @@ export function useRelay(city: string, pose: Pose | null, active: boolean) {
   const [elapsed, setElapsed] = useState(0);
   const sample = useEffectEvent(() => {
     if (tour) setElapsed((performance.now() - tour.start) / 1000);
-    if (!active || intro || chart || !pose) return;
+    if (!active ||  chart || !pose) return;
     if (Math.hypot(x - pose.x, z - pose.z) > 30) return;
     const i = goal;
     if (task) {
@@ -171,8 +168,6 @@ export function useRelay(city: string, pose: Pose | null, active: boolean) {
     z,
     stages,
     task,
-    intro,
-    begin,
     chart,
     toggle,
     warp,setWarp,
@@ -199,7 +194,6 @@ export function useRelay(city: string, pose: Pose | null, active: boolean) {
 }
 type Relay = ReturnType<typeof useRelay>;
 export function RelayHUD({
-  start, resume,
   r,
   pose,
   city,
@@ -209,8 +203,6 @@ export function RelayHUD({
   pose: Pose | null;
   city: string;
   fly: () => void;
-  start: (sandbox:boolean) => void;
-  resume: string;
 }) {
   const s = shores[r.target],
     n = shores.filter((_, i) => r.lit(i)).length;
@@ -224,30 +216,6 @@ export function RelayHUD({
     onPass.index < pass.length - 3 &&
     !r.tour;
   const turn = Math.atan2(dx, -dz) + (pose?.yaw ?? 0);
-  if (r.intro)
-    return (
-      <div className="shore intro">
-        <small>GIT CITY　 /　{city}　 •　 03</small>
-        <h1>
-          Northstar
-          <br />
-          <em>Stories</em>
-        </h1>
-        <p>
-          {n === 1
-            ? "The storm shut six districts down. Find Noor at Crown Post and bring the old bakery back to life."
-            : n === 7
-              ? "The network is back. Race the weekly circuit through all seven districts."
-              : n +
-                " lights are on. Pick up the signal and reconnect " +
-                s.name +
-                "."}
-        </p>
-        <button onClick={() => start(false)}>{resume || "Choose your car"}　→</button>
-        <button className="garage" onClick={() => start(true)}>Git City · Sandbox</button>
-        {resume && <button className="garage" onClick={()=>location.assign("/?garage=1")}>Change car & city</button>}
-      </div>
-    );
   return (
     <div className="shore">
       <button className="dispatch" onClick={() => r.toggle(!r.chart)}>

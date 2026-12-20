@@ -119,7 +119,7 @@ export class AnalyticsTracker {
   }
 
   async startSession(ctx: AnalyticsSessionContext): Promise<void> {
-    if (!analyticsEnabled()) return;
+    if (!supabase || !analyticsEnabled()) return;
     await this.flushPendingSessionEnd();
     if (this.sessionActive) return;
     if (this.startPromise) return this.startPromise;
@@ -131,6 +131,7 @@ export class AnalyticsTracker {
   }
 
   private async beginSession(ctx: AnalyticsSessionContext): Promise<void> {
+    if (!supabase) return;
     const pendingSessionId = crypto.randomUUID();
     const pendingUserId = getOrCreateUserId(ctx.username);
     const username = ctx.username.trim();
@@ -284,6 +285,7 @@ export class AnalyticsTracker {
   private async patchUserTotals(snap: SessionEndPayload, keepalive = false): Promise<void> {
     const totalTime = readCounter(snap.username, "tt");
     const totalDistance = readCounter(snap.username, "td");
+    if (!supabase) return;
     const patch = {
       p_id: snap.userId,
       p_last_active_at: snap.endedAt,
@@ -302,7 +304,7 @@ export class AnalyticsTracker {
   }
 
   private async flushPendingSessionEnd(): Promise<void> {
-    if (!analyticsEnabled()) return;
+    if (!supabase || !analyticsEnabled()) return;
     const raw = localStorage.getItem(PENDING_SESSION_KEY);
     if (!raw) return;
 
@@ -338,7 +340,7 @@ export class AnalyticsTracker {
 
   /** Push live session state to the database (survives abrupt tab closes). */
   syncSession(keepalive = false): void {
-    if (!analyticsEnabled() || !this.sessionActive || this.syncing) return;
+    if (!supabase || !analyticsEnabled() || !this.sessionActive || this.syncing) return;
     const snap = this.sessionSnapshot();
     if (!snap) return;
 
@@ -374,7 +376,7 @@ export class AnalyticsTracker {
     payload: Record<string, string | number | boolean | null>,
     sessionId = this.sessionId,
   ): Promise<void> {
-    if (!sessionId || !this.username) return;
+    if (!supabase || !sessionId || !this.username) return;
     if (!this.sessionReady && eventType !== "session_end") return;
 
     const { error } = await supabase.from("analytics_events").insert({
@@ -392,7 +394,7 @@ export class AnalyticsTracker {
     payload: Record<string, string | number | boolean | null>,
     sessionId: string,
   ): void {
-    if (!sessionId || !this.username) return;
+    if (!supabase || !sessionId || !this.username) return;
     const url = `${supabaseUrl()}/rest/v1/analytics_events`;
     void fetch(url, {
       method: "POST",
@@ -418,7 +420,7 @@ export class AnalyticsTracker {
     preferred_vehicle?: string;
     preferred_theme?: string;
   }): void {
-    if (!this.userId) return;
+    if (!supabase || !this.userId) return;
     void supabase
       .rpc("analytics_patch_user", {
         p_id: this.userId,
@@ -533,7 +535,7 @@ export class AnalyticsTracker {
   }
 
   async endSession(options: { keepalive?: boolean } = {}): Promise<void> {
-    if (!analyticsEnabled()) return;
+    if (!supabase || !analyticsEnabled()) return;
     if (this.startPromise) await this.startPromise;
     if (!this.sessionId || !this.sessionReady || this.ended) {
       this.sessionId = null;

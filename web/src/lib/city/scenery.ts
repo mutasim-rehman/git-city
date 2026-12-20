@@ -1,4 +1,5 @@
-import {harbors} from "./relief";
+import {harbors,onPier} from "./relief";
+import {ROUNDABOUTS} from "./roadNetwork";
 import {shores,crossings} from "./sound";
 import type {CityLayoutResult} from "./layout";
 type Part = [
@@ -21,14 +22,15 @@ export function scenery(layout: CityLayoutResult, mask: number) {
   const rails: [number,number,number,number,number][]=[];
   const trunks: [number,number,number][]=[];
   const tree = (x: number, z: number, i: number, k: number) => {
+    if(onPier(x,z))return;
     const h = 6.5 + ((((k * 17) % 7) + 7) % 7);
     trunks.push([x,z,h]);
 
     const col =
-      i === 2 ? "#ec8273" : i === 6 ? "#c76833" : k % 3 ? "#2b7050" : "#659541";
+      i === 2 ? "#c97a6b" : i === 6 ? "#a86137" : k % 3 ? "#355d45" : "#567542";
     if(i===0||i===3)for(let n=0;n<5;n++){
       const a=k*13+n*2.4,r=h*(.29+.06*Math.sin(n+k))
-      leaf.push([x+r*Math.cos(a),h*(1.07+.22*Math.sin(a*3)),z+r*Math.sin(a),h*.52,h*.49,h*.55,["#4c803e","#7f9e41","#35654a","#98ae4c","#5b914b"][n]])
+      leaf.push([x+r*Math.cos(a),h*(1.07+.22*Math.sin(a*3)),z+r*Math.sin(a),h*.52,h*.49,h*.55,["#456b3e","#647d42","#315743","#768749","#4e7446"][n]])
     }
     leaf.push(
       [x, h, z, h * 0.77, h * (.84+.19*Math.sin(k)), h * 0.77, col],
@@ -39,7 +41,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
         h * 0.67,
         h * 0.69,
         h * 0.59,
-        k % 3 ? "#417945" : "#94b655",
+        k % 3 ? "#3e6942" : "#6f894c",
       ],
       [x + 2+.9*Math.cos(k), h * 0.8, z + 2*Math.sin(k), h * 0.62, h * 0.71, h * 0.62, col],
     );
@@ -128,9 +130,12 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       }
     }
     for (const sign of [-1, 1]) {
-      if (i === 0 || i === 3 || (i === 6 && sign === 1)) continue;
+      if (i === 0 || i === 3 || (i === 6 && sign === 1) || (i === 5 && sign === 1)) continue;
       for (let j = -3; j <= 3; j++)
         if (j !== 0) {
+          // The outer wharves of Prism Quay and Red Hook now carry the coast road.
+          // Keep the warehouses and their foundations out of both approaches.
+          if(Math.abs(j)===3 && harbors.some(port=>port.sign===sign && port.z===z && Math.abs(x+sign*w/2-port.x)<35))continue;
           const len = 38 + Math.abs(31 * Math.sin(j * 13 + i));
           stone.push([
             x + sign * (w / 2 + len / 2 - 4),
@@ -207,35 +212,42 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       }
       if(i%3===0)deck(0,-8,13,15,4,"#76695b")
     }
-    for(let i=-2;i<=2;i++){
-      const Z=z+i*76,X=x+sign*89
-      stone.push([X,-5,Z,127,5,9,"#a57b5c"])
-      if(sign>0){
-        for(let j=-1;j<=1;j++)for(const dir of [-1,1]){
-          const u=X+j*32,v=Z+dir*16
-          stone.push([u,-5.8,v,10,3,20,"#f2eadd"],[u,-3.9,v,8,1.5,14,"#2e6777"],[u,-2.86,v,6,1.7,9,"#ffefd1"],[u,9,v,.38,27,.4,"#c6b899"])
-          for(let k=0;k<10;k++)stone.push([u+4.8-k*.43,k*1.95+1,v,9-k*.86,2,.22,(i+j)%3?"#ffefcf":"#e4774a"])
-        }
-      }else{
-        stone.push([X,-4,Z,135,9,68,"#7a7167"])
+    if(sign<0){
+      for(let i=-2;i<=2;i++){
+        const Z=z+i*76,X=x+sign*89
+        stone.push([X,-5,Z,127,5,9,"#7c6c5e"])
+        stone.push([X,-4,Z,135,9,68,"#6c665f"])
         for(let row=-1;row<=1;row++)for(let j=-3;j<=3;j++)for(let k=0;k<1+Math.abs((row+j+i)%3);k++){
           const u=X+15*j,v=Z+row*17
-          stone.push([u,3+5*k,v,14,4.88,6,["#ad4433","#397893","#d98e35","#20756c"][(i+j+k+row+12)%4]])
-          for(const dir of [-1,1])stone.push([u+dir*6.7,3+5*k,v,.3,5,6.18,"#493e37"])
+          stone.push([u,3+5*k,v,14,4.88,6,["#8f3e32","#355d72","#b37a36","#2b5e58"][(i+j+k+row+12)%4]])
+          for(const dir of [-1,1])stone.push([u+dir*6.7,3+5*k,v,.3,5,6.18,"#423b35"])
         }
         if(i%2===0){
-          stone.push([X-48,23,Z,5,46,6,"#d8822b"],[X-48,47,Z,9,5,10,"#eda937"],[X-42,54,Z,5,4,87,"#ed9c2b"],[X-42,38,Z+36,.5,29,.5,"#393b46"],[X-42,23,Z+36,6,3,3,"#ecb04f"])
-          for(let j=-3;j<=3;j++)stone.push([X-42,58,Z+j*11,2,12,1,"#ffd45b",j%2?.98:-.98])
+          stone.push([X-48,23,Z,5,46,6,"#b8732d"],[X-48,47,Z,9,5,10,"#c98c3a"],[X-42,54,Z,5,4,87,"#c58432"],[X-42,38,Z+36,.5,29,.5,"#393b46"],[X-42,23,Z+36,6,3,3,"#cfa04b"])
+          for(let j=-3;j<=3;j++)stone.push([X-42,58,Z+j*11,2,12,1,"#dfb457",j%2?.98:-.98])
         }
       }
     }
   }
   for (const r of layout.roads) {
-    if (r.id.startsWith("calder")||r.id.startsWith("pier")) continue;
-    const horizontal = r.z1 === r.z2,
+    if (
+      r.id.startsWith("calder") ||
+      r.id.startsWith("pier") ||
+      r.id.startsWith("ringway_") ||
+      r.id.startsWith("corniche_") ||
+      r.id.startsWith("chinar_") ||
+      r.id.startsWith("farmtrack_") ||
+      r.id.startsWith("pinetrail_") ||
+      r.id.startsWith("southspur_") ||
+      r.id.startsWith("rb-")
+    )
+      continue;
+    const horizontal = Math.abs(r.z1 - r.z2) < 0.05,
       span = r.id.startsWith("span"),
       length = Math.hypot(r.x2 - r.x1, r.z2 - r.z1),
       width = r.width;
+    const isAvenue = r.roadClass === "avenue";
+    const isCommercial = r.roadClass === "commercial";
     const k = Number(r.id.slice(4)),
       pair = crossings[k];
     const on = span && pair.every((i) => mask & (1 << i));
@@ -267,7 +279,22 @@ export function scenery(layout: CityLayoutResult, mask: number) {
     }
     add(0, 0, span ? -1.43 : -0.12, width, span ? 3 : 0.36, length, "#394056");
     for (let t = -length / 2 + 6; t < length / 2; t += 14)
-      add(t, 0, 0.114, 0.28, 0.035, 6, "#fff0bf");
+      add(t, 0, 0.114, 0.28, 0.035, 6, isAvenue ? "#ffd778" : "#fff0bf");
+    // Dedicated painted bicycle lane bands on major avenues & commercial boulevards
+    if (isAvenue && !span) {
+      for (const sign of [-1, 1]) {
+        add(0, sign * (width / 2 - 1.55), 0.092, 0.9, 0.03, length, "#295f5b");
+        add(0, sign * (width / 2 - 2.02), 0.098, 0.16, 0.035, length, "#e6efe8");
+      }
+    }
+    // Street parking bay markings along commercial streets
+    if (isCommercial && !span) {
+      for (const sign of [-1, 1]) {
+        for (let t = -length / 2 + 24; t < length / 2 - 24; t += 18) {
+          add(t, sign * (width / 2 - 1.45), 0.098, 1.9, 0.03, 0.2, "#dce3ea");
+        }
+      }
+    }
     for (const sign of [-1, 1]) {
       add(0, sign * (width / 2 - 1), 0.095, 0.25, 0.04, length, "#e9d9b9");
       if(!span){
@@ -319,6 +346,49 @@ export function scenery(layout: CityLayoutResult, mask: number) {
           );
         }
       }
+    }
+  }
+  // Sculpted urban traffic roundabouts with circular carriageway, yield stripes,
+  // stone curb ring, planted central island, ornamental trees, and warm lantern pedestal.
+  for (const rb of ROUNDABOUTS) {
+    const segs = 20;
+    const stepAng = (Math.PI * 2) / segs;
+    const chord = 2 * rb.radius * Math.sin(stepAng * 0.5) + 1.8;
+    for (let i = 0; i < segs; i++) {
+      const ang = (i + 0.5) * stepAng;
+      const cx = rb.x + Math.cos(ang) * rb.radius;
+      const cz = rb.z + Math.sin(ang) * rb.radius;
+      const yaw = -ang;
+      // Circular asphalt apron
+      stone.push([cx, -0.12, cz, rb.roadWidth + 1.2, 0.36, chord, "#394056", 0, 0, yaw]);
+      // Inner stone curb & outer edge stripe
+      const ix = rb.x + Math.cos(ang) * (rb.islandRadius + 0.6);
+      const iz = rb.z + Math.sin(ang) * (rb.islandRadius + 0.6);
+      stone.push([ix, 0.14, iz, 0.9, 0.36, 2 * rb.islandRadius * Math.sin(stepAng * 0.5) + 0.6, "#cfc3ad", 0, 0, yaw]);
+      if (i % 2 === 0) {
+        stone.push([cx, 0.11, cz, 0.24, 0.03, chord * 0.55, "#ffeaad", 0, 0, yaw]);
+      }
+      // Directional chevron signs on the central island facing the 4 cardinal approaches
+      if (i % 5 === 0) {
+        const sx = rb.x + Math.cos(ang) * (rb.islandRadius - 1.4);
+        const sz = rb.z + Math.sin(ang) * (rb.islandRadius - 1.4);
+        stone.push([sx, 1.35, sz, 0.2, 2.2, 0.2, "#394654", 0, 0, yaw]);
+        stone.push([sx, 2.15, sz, 0.18, 0.72, 1.45, "#204056", 0, 0, yaw]);
+        lamps.push([sx, 2.15, sz, 0.22, 0.28, 0.95, "#ffd97d", 0, 0, yaw]);
+      }
+    }
+    // Raised central landscaped island (cleanly inside hollow roundabout — zero road overlap!)
+    stone.push([rb.x, 0.22, rb.z, rb.islandRadius * 1.48, 0.44, rb.islandRadius * 1.48, "#517c4c"]);
+    stone.push([rb.x, 0.3, rb.z, rb.islandRadius * 1.05, 0.38, rb.islandRadius * 1.05, "#698f56", 0, 0, Math.PI / 4]);
+    // Central architectural obelisk / fountain lantern
+    stone.push([rb.x, 2.1, rb.z, 3.6, 3.8, 3.6, "#c9bda6"]);
+    stone.push([rb.x, 5.8, rb.z, 1.8, 4.2, 1.8, "#d7cbb4"]);
+    lamps.push([rb.x, 8.4, rb.z, 1.9, 1.4, 1.9, "#ffe19c"]);
+    // 4 ornamental island trees + physical island curb blocker well inside the hollow core
+    rails.push([rb.x, rb.z, rb.islandRadius * 0.78, rb.islandRadius * 0.78, 2.4]);
+    for (let t = 0; t < 4; t++) {
+      const ta = (t * Math.PI) / 2 + Math.PI / 4;
+      tree(rb.x + Math.cos(ta) * (rb.islandRadius * 0.56), rb.z + Math.sin(ta) * (rb.islandRadius * 0.56), rb.districtId, t + 11);
     }
   }
   return { stone, leaf, roofs, lamps, trunks, rails };

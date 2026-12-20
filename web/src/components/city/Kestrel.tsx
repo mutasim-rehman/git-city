@@ -3,11 +3,11 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { useMemo } from "react";
 import type { Space } from "@/game/airspace";
 
-const ink = "#162938",
-  paint = "#f55227",
-  cream = "#fff0c9",
-  gold = "#ffb432",
-  glass = "#235672";
+const ink = "#1e2934",
+  paint = "#a32e26",
+  cream = "#e6dfd1",
+  gold = "#d49b46",
+  glass = "#1b364a";
 type V = [number, number, number];
 function batch() {
   const parts: T.BufferGeometry[] = [];
@@ -139,11 +139,13 @@ export function Airframe({ cockpit }: { cockpit: boolean }) {
   return (
     <group visible={!cockpit}>
       <mesh geometry={hull} castShadow receiveShadow>
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           vertexColors
           side={T.DoubleSide}
-          roughness={0.39}
-          metalness={0.17}
+          roughness={0.28}
+          metalness={0.22}
+          clearcoat={0.75}
+          clearcoatRoughness={0.14}
         />
       </mesh>
       {[-1, 1].map((s) => (

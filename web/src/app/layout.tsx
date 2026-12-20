@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Git City",
+  title: "Northstar · The Lost Frequency",
   description: "Explore cities built from GitHub activity",
   icons: {
     icon: "/icon.png",
@@ -40,3 +40,4 @@ export default function RootLayout({
     </html>
   );
 }
+

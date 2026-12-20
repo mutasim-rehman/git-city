@@ -1,987 +1,1184 @@
 "use client";
-
-import * as React from "react";
-import {DuskReflections} from "./city/Festival";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls, Html, useProgress } from "@react-three/drei";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import * as THREE from "three";
-import type { CarVariant, CarModelTuning } from "@/game/content/cars";
+import * as T from "three";
 import {
-  CAR_CONFIGS,
+  Motor,
+  paints,
+  paintOf,
+  type PaintFinishMode,
+} from "@/game/content/Coachwork";
+import { getVehicleLightRig } from "@/game/content/vehicleBuilder";
+import { DuskReflections } from "@/components/city/Festival";
+import { profiles } from "@/game/content/vehicleShapes";
+import {
   CAR_VARIANTS,
-  DEFAULT_CAR_VARIANT,
-  getCarStats, streetTuning,
+  getGameCarConfig,
+  streetTuning,
+  type CarVariant,
 } from "@/game/content/cars";
-import {
-  CarModelTuner,
-  useCarModelTuning,
-} from "@/components/city/CarModelTuner";
 
-function seededRng(seed: number): number {
-  return Math.abs((Math.sin(seed * 127.1 + 311.7) * 43758.5453) % 1);
-}
-
-function clamp(x: number, a: number, b: number) {
-  return Math.max(a, Math.min(b, x));
-}
-
-function updateTriple(
-  value: [number, number, number],
-  axisIdx: number,
-  nextValue: number,
-): [number, number, number] {
-  const next: [number, number, number] = [value[0], value[1], value[2]];
-  next[axisIdx] = nextValue;
-  return next;
-}
-
-import { Motor, paintOf, paints } from "@/game/content/Coachwork";
-function Turntable({
-  children,
-  speed = 0.35,
-}: {
-  children: React.ReactNode;
-  speed?: number;
-}) {
-  const ref = React.useRef<THREE.Group>(null);
-  const { invalidate } = useThree();
-  useFrame((_, dt) => {
-    if (!ref.current) return;
-    if(process.env.NEXT_PUBLIC_RENDER_TEST==="1") ref.current.rotation.y=0.53;
-    else ref.current.rotation.y += dt * speed;
-    invalidate();
-  });
-  return <group ref={ref}>{children}</group>;
-}
-
-const GARAGE_PRESET = {
-  scale: 2.15,
-  position: [0, -0.2, 0] as [number, number, number],
-  target: [2.45, 1.8, -1.9] as [number, number, number],
+const notes: Record<CarVariant, string> = {
+  cm1: "A tight turn and a quick getaway. Built for threading the old market lanes.",
+  cm3: "Long gears and a wide turning circle. Give it the whole waterfront.",
+  cm4: "Room for the night shift. A steady hand through stop-and-go traffic.",
+  cm5: "The lightest car in the workshop. Flick it through the hairpins above Azure.",
+  cm6: "Tall stance, heavy chassis. Leave room to brake on the descent from Snowcap.",
+  cm7: "Chrome fins and a low rumble. Take the coast road at sundown.",
 };
+const views = ["Exterior", "Wheels", "Cockpit", "Tail"];
+const FINISH_MODES: PaintFinishMode[] = ["gloss", "satin", "matte"];
 
-const CAR_SHOWROOM_PRESETS: Record<
-  CarVariant,
-  {
-    scaleMul: number;
-    position: [number, number, number];
-    pivot: [number, number, number];
+/** Procedural honed architectural terrazzo/concrete floor with expansion joints & subtle aggregate */
+function createStudioConcreteMaps() {
+  const size = 512;
+  const albedo = document.createElement("canvas");
+  albedo.width = albedo.height = size;
+  const ctx = albedo.getContext("2d")!;
+
+  const rough = document.createElement("canvas");
+  rough.width = rough.height = size;
+  const rctx = rough.getContext("2d")!;
+
+  ctx.fillStyle = "#525861";
+  ctx.fillRect(0, 0, size, size);
+  rctx.fillStyle = "#cecece";
+  rctx.fillRect(0, 0, size, size);
+
+  let seed = 4219;
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+  // Soft honed trowel clouds & stone variation
+  for (let i = 0; i < 380; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const rad = 18 + rand() * 64;
+    const v = 72 + Math.floor(rand() * 24);
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.14)`;
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+
+    const rv = 182 + Math.floor(rand() * 48);
+    rctx.fillStyle = `rgba(${rv},${rv},${rv},0.22)`;
+    rctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    rctx.fill();
   }
-> = {
-  cm1: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
-  cm3: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
-  cm4: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
-  cm5: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
-  cm6: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
-  cm7: { scaleMul: 2, position: [-0.4, 0, 0.4], pivot: [0, 0.75, 0] },
-};
 
-function GarageDebugViz({
-  bounds,
-  garageOrigin,
-  pivot,
+  // Fine mineral terrazzo flecks
+  for (let i = 0; i < 2600; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const l = 64 + Math.floor(rand() * 42);
+    ctx.fillStyle = `rgba(${l},${l + 1},${l + 3},0.28)`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  // Precision architectural slab expansion joints
+  ctx.strokeStyle = "rgba(28, 32, 38, 0.68)";
+  ctx.lineWidth = 3;
+  rctx.strokeStyle = "#f2f2f2";
+  rctx.lineWidth = 4;
+  for (const pos of [0, size / 2]) {
+    ctx.beginPath();
+    ctx.moveTo(pos, 0);
+    ctx.lineTo(pos, size);
+    ctx.moveTo(0, pos);
+    ctx.lineTo(size, pos);
+    ctx.stroke();
+
+    rctx.beginPath();
+    rctx.moveTo(pos, 0);
+    rctx.lineTo(pos, size);
+    rctx.moveTo(0, pos);
+    rctx.lineTo(size, pos);
+    rctx.stroke();
+  }
+
+  const colorMap = new T.CanvasTexture(albedo);
+  colorMap.colorSpace = T.SRGBColorSpace;
+  colorMap.wrapS = colorMap.wrapT = T.RepeatWrapping;
+  colorMap.repeat.set(7, 7);
+  colorMap.anisotropy = 8;
+
+  const roughMap = new T.CanvasTexture(rough);
+  roughMap.wrapS = roughMap.wrapT = T.RepeatWrapping;
+  roughMap.repeat.set(7, 7);
+  roughMap.anisotropy = 4;
+
+  return { colorMap, roughMap };
+}
+
+/** Branded architectural signage texture for the Northstar Motor Club gallery wall */
+function createClubSignageTexture() {
+  const w = 1024,
+    h = 256;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+
+  ctx.fillStyle = "#1d222a";
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle brushed anodized framing border
+  ctx.strokeStyle = "rgba(196, 158, 98, 0.55)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+
+  // Four-point Northstar compass star emblem
+  ctx.fillStyle = "#d9b06a";
+  const cx = 112,
+    cy = 128;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 42);
+  ctx.lineTo(cx + 11, cy - 11);
+  ctx.lineTo(cx + 42, cy);
+  ctx.lineTo(cx + 11, cy + 11);
+  ctx.lineTo(cx, cy + 42);
+  ctx.lineTo(cx - 11, cy + 11);
+  ctx.lineTo(cx - 42, cy);
+  ctx.lineTo(cx - 11, cy - 11);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp architectural typography
+  ctx.fillStyle = "#f2ece1";
+  ctx.font = "700 58px Arial, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.fillText("NORTHSTAR MOTOR CLUB", 180, 108);
+
+  ctx.fillStyle = "#c8a464";
+  ctx.font = "600 24px monospace";
+  ctx.fillText("COACHWORK ATELIER  ·  ISLAMABAD  ·  EST. 1958", 184, 168);
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** Architectural automotive technical blueprint board texture for gallery frames */
+function createBlueprintTexture(variant: "coupe" | "chassis") {
+  const w = 512,
+    h = 320;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+
+  ctx.fillStyle = "#1b2430";
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine technical drafting grid
+  ctx.strokeStyle = "rgba(165, 194, 222, 0.12)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= w; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= h; y += 24) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(228, 214, 188, 0.78)";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(16, 16, w - 32, h - 32);
+
+  if (variant === "coupe") {
+    // Crisp side-elevation coupe silhouette drawing
+    ctx.beginPath();
+    ctx.moveTo(64, 206);
+    ctx.lineTo(94, 166);
+    ctx.lineTo(188, 154);
+    ctx.lineTo(248, 108);
+    ctx.lineTo(346, 108);
+    ctx.lineTo(408, 152);
+    ctx.lineTo(448, 158);
+    ctx.lineTo(448, 206);
+    ctx.closePath();
+    ctx.stroke();
+    // Wheels & dimension callout lines
+    for (const wx of [146, 368]) {
+      ctx.beginPath();
+      ctx.arc(wx, 206, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(wx, 206, 19, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(217, 176, 106, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(146, 258);
+    ctx.lineTo(368, 258);
+    ctx.stroke();
+  } else {
+    // Plan-view chassis & suspension layout
+    ctx.strokeRect(108, 86, 296, 148);
+    ctx.strokeStyle = "rgba(217, 176, 106, 0.75)";
+    ctx.beginPath();
+    ctx.moveTo(154, 72);
+    ctx.lineTo(154, 248);
+    ctx.moveTo(358, 72);
+    ctx.lineTo(358, 248);
+    ctx.moveTo(154, 160);
+    ctx.lineTo(358, 160);
+    ctx.stroke();
+    for (const wx of [154, 358]) {
+      for (const wy of [74, 246]) {
+        ctx.strokeRect(wx - 22, wy - 10, 44, 20);
+      }
+    }
+  }
+
+  ctx.fillStyle = "rgba(230, 218, 194, 0.72)";
+  ctx.font = "600 13px monospace";
+  ctx.fillText(
+    variant === "coupe"
+      ? "FIG 01 · COACHWORK ELEVATION · SCALE 1:18"
+      : "FIG 02 · CHASSIS & TRACK GEOMETRY · MARGALLA SPEC",
+    28,
+    42,
+  );
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Subtle architectural horizon vista outside the studio clerestory curtain wall */
+function createVistaTexture() {
+  const w = 1024,
+    h = 384;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#2f3c4e");
+  grad.addColorStop(0.45, "#556478");
+  grad.addColorStop(0.76, "#88919c");
+  grad.addColorStop(0.92, "#b89c82");
+  grad.addColorStop(1, "#4e535b");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  const layers = [
+    { base: 238, amp: 54, freq: 0.008, color: "#445060" },
+    { base: 274, amp: 34, freq: 0.013, color: "#343e4b" },
+    { base: 308, amp: 20, freq: 0.019, color: "#272e38" },
+  ];
+  for (const L of layers) {
+    ctx.fillStyle = L.color;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 8) {
+      const y =
+        L.base -
+        Math.abs(Math.sin(x * L.freq + 1.2)) * L.amp -
+        Math.sin(x * L.freq * 2.7) * (L.amp * 0.35);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+/** Structural Steel H-Column (flanges + web + bolted anchor base plate) */
+function SteelHColumn({
+  position,
+  height = 10.2,
 }: {
-  bounds: { size: THREE.Vector3; center: THREE.Vector3 } | null;
-  garageOrigin: [number, number, number];
-  pivot: [number, number, number];
+  position: [number, number, number];
+  height?: number;
 }) {
-  const axes = React.useMemo(() => new THREE.AxesHelper(3), []);
+  const steel = "#232830";
   return (
-    <>
-      {/* Garage origin axes */}
-      <group position={garageOrigin}>
-        <primitive object={axes} />
-      </group>
+    <group position={position}>
+      <mesh position={[0, height * 0.5, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.14, height, 0.54]} />
+        <meshStandardMaterial color={steel} roughness={0.54} metalness={0.72} />
+      </mesh>
+      {[-0.27, 0.27].map((fz) => (
+        <mesh key={fz} position={[0, height * 0.5, fz]} castShadow receiveShadow>
+          <boxGeometry args={[0.48, height, 0.08]} />
+          <meshStandardMaterial color={steel} roughness={0.48} metalness={0.76} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.14, 0]}>
+        <boxGeometry args={[0.72, 0.28, 0.8]} />
+        <meshStandardMaterial color="#1a1e24" roughness={0.6} metalness={0.68} />
+      </mesh>
+    </group>
+  );
+}
 
-      {/* Car rotation pivot marker */}
-      <mesh position={pivot}>
-        <sphereGeometry args={[0.22, 20, 20]} />
-        <meshBasicMaterial color="#22c55e" />
+/**
+ * Northstar Motor Club — Cinema-Ready Architectural Showroom & Coachwork Atelier
+ * Features:
+ * - Honed terrazzo/concrete flooring with flush basalt turntable, brass & steel rings
+ * - Branded "NORTHSTAR MOTOR CLUB" architectural gallery signage & technical blueprints
+ * - Glazed architectural Design Lounge partition (left wing) for multi-room depth
+ * - Cantilevered rear mezzanine gallery overlooking the Margalla twilight curtain wall
+ * - Precision Italian workshop cabinet bank, two-post hydraulic lift & alloy stand (right wing)
+ * - Exposed structural steel Pratt ceiling trusses, acoustic oak baffles & overhead softbox rig
+ */
+function AtelierArchitecture() {
+  const floorMaps = useMemo(() => createStudioConcreteMaps(), []);
+  const vistaMap = useMemo(() => createVistaTexture(), []);
+  const signMap = useMemo(() => createClubSignageTexture(), []);
+  const bpCoupe = useMemo(() => createBlueprintTexture("coupe"), []);
+  const bpChassis = useMemo(() => createBlueprintTexture("chassis"), []);
+
+  useEffect(
+    () => () => {
+      floorMaps.colorMap.dispose();
+      floorMaps.roughMap.dispose();
+      vistaMap.dispose();
+      signMap.dispose();
+      bpCoupe.dispose();
+      bpChassis.dispose();
+    },
+    [floorMaps, vistaMap, signMap, bpCoupe, bpChassis],
+  );
+
+  const wallConcrete = "#4d545e";
+  const panelConcrete = "#5c6470";
+  const revealDark = "#1f232a";
+  const steel = "#242931";
+  const aluminum = "#9aa3ad";
+  const brass = "#be985e";
+  const oak = "#73563d";
+
+  return (
+    <group>
+      {/* ── Honed Matte Architectural Concrete & Terrazzo Floor ── */}
+      <mesh rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[68, 68]} />
+        <meshStandardMaterial
+          map={floorMaps.colorMap}
+          roughnessMap={floorMaps.roughMap}
+          roughness={0.84}
+          metalness={0.04}
+          envMapIntensity={0.38}
+        />
       </mesh>
 
-      {/* Garage bounding box */}
-      {bounds && (
-        <mesh position={[bounds.center.x, bounds.center.y, bounds.center.z]}>
-          <boxGeometry args={[bounds.size.x, bounds.size.y, bounds.size.z]} />
-          <meshBasicMaterial
-            color="#38bdf8"
-            wireframe
-            transparent
-            opacity={0.65}
+      {/* ── Flush Precision Basalt Turntable Plinth with Inlaid Brass/Steel Rings & Degree Ticks ── */}
+      <group position={[0, 0.004, 0]}>
+        <mesh rotation-x={-Math.PI / 2} receiveShadow>
+          <circleGeometry args={[6.15, 96]} />
+          <meshStandardMaterial
+            color="#3f454e"
+            roughnessMap={floorMaps.roughMap}
+            roughness={0.86}
+            metalness={0.04}
+            envMapIntensity={0.32}
           />
         </mesh>
+        {/* Outer inlaid brushed-brass gallery ring */}
+        <mesh rotation-x={-Math.PI / 2} position-y={0.004}>
+          <ringGeometry args={[6.13, 6.23, 96]} />
+          <meshStandardMaterial color={brass} roughness={0.34} metalness={0.85} />
+        </mesh>
+        {/* Inner brushed-steel precision index ring */}
+        <mesh rotation-x={-Math.PI / 2} position-y={0.003}>
+          <ringGeometry args={[5.78, 5.82, 96]} />
+          <meshStandardMaterial color={aluminum} roughness={0.4} metalness={0.8} />
+        </mesh>
+        {/* 24 subtle architectural degree tick inlays around the turntable perimeter */}
+        {Array.from({ length: 24 }, (_, k) => {
+          const ang = (k * Math.PI * 2) / 24;
+          const major = k % 6 === 0;
+          return (
+            <mesh
+              key={k}
+              position={[Math.sin(ang) * 5.97, 0.004, Math.cos(ang) * 5.97]}
+              rotation={[-Math.PI / 2, 0, -ang]}
+            >
+              <planeGeometry args={[major ? 0.055 : 0.024, major ? 0.24 : 0.14]} />
+              <meshStandardMaterial
+                color={major ? brass : aluminum}
+                roughness={0.38}
+                metalness={0.82}
+              />
+            </mesh>
+          );
+        })}
+      </group>
+
+      {/* ── Flush Stainless Studio Drainage Trenches & Recessed Floor Power Boxes ── */}
+      {[-9.6, 9.6].map((x) => (
+        <group key={x} position={[x, 0.004, 0]}>
+          <mesh rotation-x={-Math.PI / 2}>
+            <planeGeometry args={[0.28, 34]} />
+            <meshStandardMaterial color="#1e2229" roughness={0.68} metalness={0.5} />
+          </mesh>
+          {Array.from({ length: 30 }, (_, k) => (
+            <mesh key={k} position={[0, 0.004, -14.5 + k * 1.0]}>
+              <boxGeometry args={[0.24, 0.01, 0.12]} />
+              <meshStandardMaterial color="#808892" roughness={0.4} metalness={0.8} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* ── RIGHT WING (+X = 16.5): Branded Feature Wall, Oak Acoustic Slats, Workshop Cabinets & Hydraulic Lift ── */}
+      <group>
+        {/* Backing wall creating shadow-gap reveals */}
+        <mesh position={[16.82, 5.2, 0]} receiveShadow>
+          <boxGeometry args={[0.4, 10.6, 38]} />
+          <meshStandardMaterial color={revealDark} roughness={0.88} />
+        </mesh>
+        {/* Lower concrete plinth & brushed aluminum datum rail */}
+        <mesh position={[16.54, 0.65, 0]} receiveShadow>
+          <boxGeometry args={[0.22, 1.3, 37.5]} />
+          <meshStandardMaterial color="#383e47" roughness={0.82} />
+        </mesh>
+        <mesh position={[16.41, 1.32, 0]}>
+          <boxGeometry args={[0.04, 0.055, 37.2]} />
+          <meshStandardMaterial color={brass} roughness={0.34} metalness={0.84} />
+        </mesh>
+
+        {/* Modular precast architectural concrete panels */}
+        {[-14, -9.5, -5, -0.5, 4, 8.5, 13].map((pz, idx) => (
+          <mesh key={pz} position={[16.55, 5.8, pz]} receiveShadow>
+            <boxGeometry args={[0.18, 8.8, 4.28]} />
+            <meshStandardMaterial
+              color={idx % 2 === 0 ? panelConcrete : wallConcrete}
+              roughness={0.84}
+              metalness={0.04}
+            />
+          </mesh>
+        ))}
+
+        {/* Fluted Warm Oak Acoustic Feature Bay + Branded NORTHSTAR MOTOR CLUB Signage Plaque */}
+        <group position={[16.36, 4.8, 0]}>
+          <mesh position={[0.08, 0, 0]}>
+            <boxGeometry args={[0.08, 7.0, 9.6]} />
+            <meshStandardMaterial color="#1d2128" roughness={0.9} />
+          </mesh>
+          {Array.from({ length: 20 }, (_, sl) => (
+            <mesh key={sl} position={[-0.02, 0, -4.56 + sl * 0.48]}>
+              <boxGeometry args={[0.14, 6.8, 0.2]} />
+              <meshStandardMaterial color={oak} roughness={0.72} metalness={0.04} />
+            </mesh>
+          ))}
+          {/* Illuminated Branded Northstar Motor Club Architectural Wall Sign */}
+          <mesh position={[-0.14, 1.15, 0]} rotation-y={-Math.PI / 2}>
+            <boxGeometry args={[7.2, 1.8, 0.1]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+          <mesh position={[-0.2, 1.15, 0]} rotation-y={-Math.PI / 2}>
+            <planeGeometry args={[7.0, 1.72]} />
+            <meshStandardMaterial
+              map={signMap}
+              emissiveMap={signMap}
+              emissive="#ffffff"
+              emissiveIntensity={0.28}
+              roughness={0.42}
+              metalness={0.25}
+            />
+          </mesh>
+          {/* Warm linear architectural wall-washer bar above signage */}
+          <mesh position={[-0.24, 2.28, 0]}>
+            <boxGeometry args={[0.12, 0.06, 7.2]} />
+            <meshStandardMaterial color={steel} roughness={0.45} metalness={0.75} />
+          </mesh>
+          <mesh position={[-0.24, 2.24, 0]} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[0.08, 7.0]} />
+            <meshBasicMaterial color="#ffe8c4" />
+          </mesh>
+        </group>
+
+        {/* Modular Italian Atelier Workshop Cabinet Bank & Oak Workbench (Right Front Bay) */}
+        <group position={[14.9, 0, -6.2]}>
+          {/* Lower matte charcoal drawer modules */}
+          <mesh position={[0, 0.58, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.15, 1.16, 6.4]} />
+            <meshStandardMaterial color="#242931" roughness={0.52} metalness={0.48} />
+          </mesh>
+          {/* Warm oak butcher-block worktop */}
+          <mesh position={[0, 1.2, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.24, 0.08, 6.52]} />
+            <meshStandardMaterial color="#9e7852" roughness={0.62} metalness={0.04} />
+          </mesh>
+          {/* Brushed aluminum drawer handles across 3 cabinet bays */}
+          {[-2.1, 0, 2.1].map((bz) =>
+            [0.32, 0.56, 0.8, 1.0].map((by) => (
+              <mesh key={`${bz}-${by}`} position={[-0.59, by, bz]}>
+                <boxGeometry args={[0.04, 0.032, 1.68]} />
+                <meshStandardMaterial color={aluminum} roughness={0.28} metalness={0.86} />
+              </mesh>
+            )),
+          )}
+          {/* Upper wall-mounted matte charcoal storage cabinets + under-cabinet LED task strip */}
+          <mesh position={[0.22, 3.0, 0]}>
+            <boxGeometry args={[0.72, 0.96, 6.4]} />
+            <meshStandardMaterial color="#242931" roughness={0.52} metalness={0.48} />
+          </mesh>
+          <mesh position={[0.08, 2.51, 0]} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[0.14, 6.1]} />
+            <meshBasicMaterial color="#fff0d6" />
+          </mesh>
+          {/* Brushed steel backsplash & precision tool bar */}
+          <mesh position={[0.52, 1.88, 0]}>
+            <boxGeometry args={[0.04, 1.24, 6.2]} />
+            <meshStandardMaterial color="#606872" roughness={0.42} metalness={0.78} />
+          </mesh>
+        </group>
+
+        {/* Precision Asymmetric Two-Post Hydraulic Lift (Right Rear Service Bay) */}
+        <group position={[12.8, 0, 8.2]}>
+          {[-2.6, 2.6].map((lz) => (
+            <group key={lz} position={[0, 0, lz]}>
+              <mesh position={[0, 2.55, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.42, 5.1, 0.44]} />
+                <meshStandardMaterial color="#2a313c" roughness={0.46} metalness={0.68} />
+              </mesh>
+              {/* Bolted steel floor anchor plate */}
+              <mesh position={[0, 0.06, 0]}>
+                <boxGeometry args={[0.84, 0.12, 0.84]} />
+                <meshStandardMaterial color={steel} roughness={0.5} metalness={0.74} />
+              </mesh>
+              {/* Brass-accented hydraulic lift carriage & telescoping swing arm */}
+              <mesh position={[-0.32, 0.72, 0]}>
+                <boxGeometry args={[0.52, 0.62, 0.5]} />
+                <meshStandardMaterial color={brass} roughness={0.38} metalness={0.76} />
+              </mesh>
+              <mesh position={[-1.08, 0.44, 0]}>
+                <boxGeometry args={[1.42, 0.13, 0.16]} />
+                <meshStandardMaterial color={steel} roughness={0.44} metalness={0.72} />
+              </mesh>
+              {/* Rubber contact pad */}
+              <mesh position={[-1.68, 0.54, 0]}>
+                <cylinderGeometry args={[0.14, 0.14, 0.08, 14]} />
+                <meshStandardMaterial color="#181a1f" roughness={0.9} />
+              </mesh>
+            </group>
+          ))}
+          {/* Overhead hydraulic equalizer gantry beam */}
+          <mesh position={[0, 5.05, 0]}>
+            <boxGeometry args={[0.36, 0.3, 5.65]} />
+            <meshStandardMaterial color="#2a313c" roughness={0.46} metalness={0.68} />
+          </mesh>
+        </group>
+
+        {/* Structural H-Columns along right bay */}
+        {[-12, -4, 4, 12].map((cz) => (
+          <SteelHColumn key={`r-${cz}`} position={[16.05, 0, cz]} height={10.2} />
+        ))}
+      </group>
+
+      {/* ── LEFT WING (-X = -15.6): Glazed Architectural Design Lounge Partition & Technical Blueprints ── */}
+      <group>
+        {/* Inner architectural Design Lounge back wall behind glass partition (creates real depth!) */}
+        <mesh position={[-20.8, 5.2, 0]} receiveShadow>
+          <boxGeometry args={[0.4, 10.6, 38]} />
+          <meshStandardMaterial color="#3c424b" roughness={0.86} />
+        </mesh>
+        {/* Warm walnut architectural lounge accent wall panel behind glass */}
+        <mesh position={[-20.52, 4.4, 0]}>
+          <boxGeometry args={[0.14, 6.2, 16]} />
+          <meshStandardMaterial color="#58412f" roughness={0.74} />
+        </mesh>
+        {/* Warm recessed ceiling cove glow illuminating the Design Lounge behind the glass! */}
+        <mesh position={[-18.2, 8.8, 0]} rotation-x={Math.PI / 2}>
+          <planeGeometry args={[3.4, 18]} />
+          <meshBasicMaterial color="#f5e2c2" />
+        </mesh>
+        {/* Framed Technical Automotive Elevation Blueprints inside the Design Lounge */}
+        {[
+          { z: -4.2, map: bpCoupe },
+          { z: 4.2, map: bpChassis },
+        ].map(({ z, map }) => (
+          <group key={z} position={[-20.38, 3.6, z]} rotation-y={Math.PI / 2}>
+            <mesh>
+              <boxGeometry args={[4.4, 2.75, 0.08]} />
+              <meshStandardMaterial color={aluminum} roughness={0.34} metalness={0.82} />
+            </mesh>
+            <mesh position={[0, 0, 0.05]}>
+              <planeGeometry args={[4.2, 2.55]} />
+              <meshStandardMaterial
+                map={map}
+                emissiveMap={map}
+                emissive="#ffffff"
+                emissiveIntensity={0.22}
+                roughness={0.5}
+              />
+            </mesh>
+          </group>
+        ))}
+        {/* Architectural walnut credenza & minimalist lounge bench inside glass lounge */}
+        <mesh position={[-19.6, 0.55, 0]}>
+          <boxGeometry args={[1.1, 1.1, 8.4]} />
+          <meshStandardMaterial color={oak} roughness={0.68} />
+        </mesh>
+        <mesh position={[-17.6, 0.42, 0]}>
+          <boxGeometry args={[1.2, 0.24, 5.2]} />
+          <meshStandardMaterial color="#3a2c24" roughness={0.72} />
+        </mesh>
+
+        {/* Floor-to-Ceiling Blackened Steel & Glass Interior Partition Wall separating Showroom & Lounge */}
+        <mesh position={[-15.6, 0.55, 0]} receiveShadow>
+          <boxGeometry args={[0.32, 1.1, 36]} />
+          <meshStandardMaterial color="#363c44" roughness={0.82} />
+        </mesh>
+        <mesh position={[-15.6, 9.4, 0]}>
+          <boxGeometry args={[0.38, 1.6, 36]} />
+          <meshStandardMaterial color={wallConcrete} roughness={0.84} />
+        </mesh>
+        {[-12, -8, -4, 0, 4, 8, 12].map((mz) => (
+          <mesh key={mz} position={[-15.6, 5.1, mz]}>
+            <boxGeometry args={[0.24, 8.8, 0.16]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+        ))}
+        {[3.8, 6.8].map((my) => (
+          <mesh key={my} position={[-15.6, my, 0]}>
+            <boxGeometry args={[0.2, 0.12, 35]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+        ))}
+        <mesh position={[-15.52, 5.0, 0]} rotation-y={Math.PI / 2}>
+          <planeGeometry args={[34, 7.6]} />
+          <meshPhysicalMaterial
+            color="#9cb0c2"
+            roughness={0.1}
+            metalness={0.08}
+            transparent
+            opacity={0.14}
+            depthWrite={false}
+          />
+        </mesh>
+
+        {/* Structural H-Columns along left bay */}
+        {[-12, -4, 4, 12].map((cz) => (
+          <SteelHColumn key={`l-${cz}`} position={[-15.1, 0, cz]} height={10.2} />
+        ))}
+      </group>
+
+      {/* ── REAR GALLERY (+Z = 18.2): Clerestory Curtain Wall & Cantilevered Mezzanine Walkway ── */}
+      <group position={[0, 0, 18.2]}>
+        {/* Twilight mountain vista outside glass */}
+        <mesh position={[0, 5.2, 2.6]}>
+          <planeGeometry args={[44, 14]} />
+          <meshBasicMaterial map={vistaMap} />
+        </mesh>
+        {/* Concrete parapet bench wall */}
+        <mesh position={[0, 0.85, 0]} receiveShadow>
+          <boxGeometry args={[34, 1.7, 0.7]} />
+          <meshStandardMaterial color={panelConcrete} roughness={0.82} />
+        </mesh>
+        {/* Upper concrete lintel */}
+        <mesh position={[0, 9.5, 0]}>
+          <boxGeometry args={[34, 1.6, 0.85]} />
+          <meshStandardMaterial color={wallConcrete} roughness={0.84} />
+        </mesh>
+        {/* Cantilevered Architectural Mezzanine Viewing Deck & Glass Balustrade */}
+        <group position={[0, 5.4, -2.0]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[32, 0.34, 3.6]} />
+            <meshStandardMaterial color="#3c424b" roughness={0.78} metalness={0.12} />
+          </mesh>
+          {/* Steel fascia edge beam + warm linear soffit accent */}
+          <mesh position={[0, 0, -1.82]}>
+            <boxGeometry args={[32, 0.38, 0.1]} />
+            <meshStandardMaterial color={steel} roughness={0.46} metalness={0.75} />
+          </mesh>
+          <mesh position={[0, -0.18, -1.45]} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[30, 0.14]} />
+            <meshBasicMaterial color="#ffe5be" />
+          </mesh>
+          {/* Glass balustrade & brushed-steel handrail */}
+          <mesh position={[0, 0.78, -1.78]}>
+            <planeGeometry args={[31.5, 1.15]} />
+            <meshPhysicalMaterial
+              color="#a4b6c8"
+              roughness={0.1}
+              transparent
+              opacity={0.18}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh position={[0, 1.38, -1.78]}>
+            <boxGeometry args={[31.6, 0.06, 0.08]} />
+            <meshStandardMaterial color={aluminum} roughness={0.32} metalness={0.86} />
+          </mesh>
+        </group>
+
+        {/* Curtain wall mullions & transoms */}
+        {[-12, -8, -4, 0, 4, 8, 12].map((mx) => (
+          <mesh key={mx} position={[mx, 5.2, 0]}>
+            <boxGeometry args={[0.18, 8.6, 0.32]} />
+            <meshStandardMaterial color={steel} roughness={0.42} metalness={0.76} />
+          </mesh>
+        ))}
+        {[4.2, 7.2].map((my) => (
+          <mesh key={my} position={[0, my, 0]}>
+            <boxGeometry args={[33, 0.14, 0.24]} />
+            <meshStandardMaterial color={steel} roughness={0.42} metalness={0.76} />
+          </mesh>
+        ))}
+        <mesh position={[0, 5.2, 0.08]}>
+          <planeGeometry args={[32.5, 7.2]} />
+          <meshPhysicalMaterial
+            color="#8ea0b2"
+            roughness={0.14}
+            metalness={0.08}
+            transparent
+            opacity={0.14}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* ── FRONT BAY ENTRANCE WALL (-Z = -18.2, framed in Tail & Cockpit views) ── */}
+      <group position={[0, 0, -18.2]}>
+        <mesh position={[0, 5.2, 0]} receiveShadow>
+          <boxGeometry args={[34, 10.6, 0.65]} />
+          <meshStandardMaterial color={wallConcrete} roughness={0.84} />
+        </mesh>
+        {/* Branded NORTHSTAR MOTOR CLUB Entrance Header Plaque above Motorized Bay Door */}
+        <mesh position={[0, 8.65, 0.44]}>
+          <planeGeometry args={[8.2, 1.4]} />
+          <meshStandardMaterial
+            map={signMap}
+            emissiveMap={signMap}
+            emissive="#ffffff"
+            emissiveIntensity={0.25}
+            roughness={0.42}
+            metalness={0.25}
+          />
+        </mesh>
+        {/* Architectural anodized-aluminum motorized studio bay door */}
+        <mesh position={[0, 3.0, 0.38]}>
+          <boxGeometry args={[13.2, 6.0, 0.22]} />
+          <meshStandardMaterial color="#313740" roughness={0.56} metalness={0.48} />
+        </mesh>
+        {Array.from({ length: 7 }, (_, k) => (
+          <mesh key={k} position={[0, 0.72 + k * 0.76, 0.51]}>
+            <boxGeometry args={[13.0, 0.045, 0.05]} />
+            <meshStandardMaterial color={revealDark} roughness={0.7} />
+          </mesh>
+        ))}
+        {/* Frosted architectural transom clerestory above bay door */}
+        <mesh position={[0, 6.9, 0.44]}>
+          <boxGeometry args={[13.2, 1.25, 0.12]} />
+          <meshStandardMaterial
+            color="#a2aebc"
+            emissive="#8e9cae"
+            emissiveIntensity={0.32}
+            roughness={0.38}
+          />
+        </mesh>
+        {[-6.78, 6.78].map((px) => (
+          <mesh key={px} position={[px, 3.8, 0.48]}>
+            <boxGeometry args={[0.36, 7.6, 0.38]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+        ))}
+        <mesh position={[0, 6.1, 0.48]}>
+          <boxGeometry args={[13.9, 0.28, 0.38]} />
+          <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+        </mesh>
+        <mesh position={[0, 7.65, 0.48]}>
+          <boxGeometry args={[13.9, 0.28, 0.38]} />
+          <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+        </mesh>
+      </group>
+
+      {/* ── ARCHITECTURAL CEILING: Structural Steel Trusses, Oak Acoustic Baffles & Photography Softbox Rig ── */}
+      <mesh position={[0, 10.4, 0]}>
+        <boxGeometry args={[42, 0.35, 38]} />
+        <meshStandardMaterial color="#21262d" roughness={0.92} />
+      </mesh>
+      {/* Structural steel roof trusses with upper/lower chords and diagonal web struts */}
+      {[-12, -4, 4, 12].map((z) => (
+        <group key={z} position={[0, 9.5, z]}>
+          <mesh position-y={0.35}>
+            <boxGeometry args={[32.5, 0.16, 0.24]} />
+            <meshStandardMaterial color={steel} roughness={0.5} metalness={0.74} />
+          </mesh>
+          <mesh position-y={-0.32}>
+            <boxGeometry args={[32.5, 0.14, 0.36]} />
+            <meshStandardMaterial color={steel} roughness={0.5} metalness={0.74} />
+          </mesh>
+          {[-12, -8, -4, 0, 4, 8, 12].map((tx) => (
+            <mesh key={tx} position={[tx, 0.02, 0]}>
+              <boxGeometry args={[0.1, 0.62, 0.16]} />
+              <meshStandardMaterial color={steel} roughness={0.52} metalness={0.72} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* Warm suspended oak acoustic ceiling baffles flanking the photography light rig */}
+      {[-11.8, 11.8].map((bx) =>
+        Array.from({ length: 12 }, (_, k) => (
+          <mesh key={`${bx}-${k}`} position={[bx, 8.65, -13.2 + k * 2.4]}>
+            <boxGeometry args={[4.2, 0.32, 0.12]} />
+            <meshStandardMaterial color={oak} roughness={0.74} metalness={0.04} />
+          </mesh>
+        )),
       )}
-    </>
+
+      {/* Hero Suspended Automotive Photography Softbox Light Canopy (Center Grid + Flanking Angled Strips) */}
+      {[
+        { x: 0, y: 7.45, z: 0, w: 7.4, d: 12.8, rx: 0, rz: 0, tint: "#f7f5f0" },
+        { x: -6.3, y: 7.1, z: 0, w: 2.1, d: 11.6, rx: 0, rz: -0.24, tint: "#eef3f8" },
+        { x: 6.3, y: 7.1, z: 0, w: 2.1, d: 11.6, rx: 0, rz: 0.24, tint: "#eef3f8" },
+      ].map((sb, idx) => (
+        <group key={idx} position={[sb.x, sb.y, sb.z]} rotation={[sb.rx, 0, sb.rz]}>
+          <mesh position-y={0.14}>
+            <boxGeometry args={[sb.w + 0.28, 0.22, sb.d + 0.28]} />
+            <meshStandardMaterial color={steel} roughness={0.46} metalness={0.74} />
+          </mesh>
+          {/* Louvered photography grid baffles */}
+          {idx === 0 &&
+            [-3.2, 0, 3.2].map((gz) => (
+              <mesh key={gz} position={[0, 0.003, gz]}>
+                <boxGeometry args={[sb.w, 0.055, 0.07]} />
+                <meshStandardMaterial color={steel} roughness={0.5} metalness={0.72} />
+              </mesh>
+            ))}
+          <mesh position-y={0.02} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[sb.w, sb.d]} />
+            <meshBasicMaterial color={sb.tint} />
+          </mesh>
+          {/* Brushed steel suspension rods to roof trusses */}
+          {[-1, 1].map((sx) =>
+            [-1, 1].map((sz) => (
+              <mesh
+                key={`${sx}-${sz}`}
+                position={[sx * (sb.w * 0.44), 1.5, sz * (sb.d * 0.42)]}
+              >
+                <cylinderGeometry args={[0.022, 0.022, 2.8, 8]} />
+                <meshStandardMaterial color="#626b75" roughness={0.44} metalness={0.8} />
+              </mesh>
+            )),
+          )}
+        </group>
+      ))}
+    </group>
   );
 }
 
-function Pavilion(){
-  const sky=React.useMemo(()=>{
-    const c=document.createElement("canvas");c.width=2048;c.height=512;
-    const g=c.getContext("2d")!, grad=g.createLinearGradient(0,0,0,512);
-    grad.addColorStop(0,"#30435d");grad.addColorStop(.66,"#f6ae7d");grad.addColorStop(1,"#64536a");
-    g.fillStyle=grad;g.fillRect(0,0,2048,512);
-    for(let i=0;i<68;i++){
-      const x=i*31,y=240+Math.sin(i*17)*65+i%6*20;
-      g.fillStyle=i%2?"#23344b":"#3d4961";g.fillRect(x,y,30,512);
-      g.fillStyle="#ffda95";
-      for(let j=0;j<14;j++)if((j+i)%3)g.fillRect(x+5,y+9+12*j,17,3);
-    }
-    g.fillStyle="#142333";g.fillRect(656,58,736,118);
-    g.fillStyle="#ffd68d";g.font="bold 56px sans-serif";g.textAlign="center";g.fillText("N O R T H S T A R",1024,137);
-    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return texture;
-  },[]);
-  React.useEffect(()=>()=>sky.dispose(),[sky]);
-  return <>{[0,1,2,3].map(side=><group key={side} rotation-y={side*Math.PI/2}>
-    <mesh position={[0,4.9,-19]}><planeGeometry args={[38,11]}/><meshBasicMaterial map={sky}/></mesh>
-    {Array.from({length:11},(_,i)=><mesh key={i} position={[(i-5)*3.75,4.9,-18.8]}><boxGeometry args={[.15,11,.3]}/><meshStandardMaterial color="#192735"/></mesh>)}
-    {[-1,1].map(s=><group key={s} position={[s*11,4.9,-17.5]} rotation-z={s*.39}>
-      <mesh><boxGeometry args={[1.31,13,.94]}/><meshStandardMaterial color="#24323b" metalness={.6} roughness={.26}/></mesh>
-      <mesh position={[0,0,.49]}><boxGeometry args={[.22,12,.06]}/><meshBasicMaterial color="#ffe1ad"/></mesh>
-    </group>)}
-    <mesh position={[0,1,-18.7]}><boxGeometry args={[37, .1,.3]}/><meshBasicMaterial color="#ffc481"/></mesh>
-  </group>)}
-  <mesh position={[0,10.5,0]}><boxGeometry args={[39,.3,39]}/><meshStandardMaterial color="#192735"/></mesh>
-  {[-8,-4,0,4,8].map(z=><mesh key={z} position={[0,10.25,z]}><boxGeometry args={[29,.12,.33]}/><meshBasicMaterial color="#fff1ce"/></mesh>)}</>
-}
-
-function ShowroomScene({
-  lamps,
+export function Bay({
+  cinematic = false,
+  id,
   paint,
-  variant,
-  garage,
-  carPlacement,
-  carScaleMul,
-  modelTuning,
-  camera,
-  debug,
+  finishMode = "gloss",
+  view,
+  lights,
+  angle,
 }: {
-  variant: CarVariant;
-  lamps:boolean;
+  cinematic?: boolean;
+  id: CarVariant;
   paint: string;
-  garage: {
-    scale: number;
-    position: [number, number, number];
-    rotationY: number;
-  };
-  carPlacement: {
-    position: [number, number, number];
-    pivot: [number, number, number];
-    turntableSpeed: number;
-  };
-  carScaleMul: number;
-  modelTuning?: Partial<CarModelTuning>;
-  camera: {
-    target: [number, number, number];
-    posLimits: {
-      x: [number, number];
-      y: [number, number];
-      z: [number, number];
-    };
-    onLiveChange?: (v: {
-      pos: [number, number, number];
-      target: [number, number, number];
-    }) => void;
-  };
-  debug: {
-    enabled: boolean;
-    onGarageBounds?: (b: {
-      size: THREE.Vector3;
-      center: THREE.Vector3;
-    }) => void;
-    bounds: { size: THREE.Vector3; center: THREE.Vector3 } | null;
-  };
+  finishMode?: PaintFinishMode;
+  view: number;
+  lights: boolean;
+  angle: React.RefObject<number>;
 }) {
-  const { camera: threeCamera } = useThree();
-  const camRig = React.useRef<THREE.Group>(null);
-  const controlsRef = React.useRef<OrbitControlsImpl | null>(null);
-  const isApplyingClampRef = React.useRef(false);
+  const { size } = useThree();
+  const [w, l, h, H, , , , , R] = profiles[id];
+  const lightRig = useMemo(() => getVehicleLightRig(id), [id]);
+  const eye = useMemo(() => new T.Vector3(), []),
+    look = useMemo(() => new T.Vector3(0, 1, 0), []),
+    aim = useMemo(() => new T.Vector3(), []);
 
-  const clamp3 = React.useCallback(
-    (v: [number, number, number]) => {
-      const [x, y, z] = v;
-      return [
-        clamp(x, camera.posLimits.x[0], camera.posLimits.x[1]),
-        clamp(y, camera.posLimits.y[0], camera.posLimits.y[1]),
-        clamp(z, camera.posLimits.z[0], camera.posLimits.z[1]),
-      ] as [number, number, number];
-    },
-    [camera.posLimits.x, camera.posLimits.y, camera.posLimits.z],
-  );
-
-  const emitLiveCamera = React.useCallback(() => {
-    if (!camera.onLiveChange) return;
-    const pos = threeCamera.position;
-    const t = controlsRef.current?.target;
-    const target: [number, number, number] = t
-      ? [t.x, t.y, t.z]
-      : camera.target;
-    camera.onLiveChange({ pos: [pos.x, pos.y, pos.z], target });
-  }, [camera, threeCamera]);
-
-  const onControlsChange = React.useCallback(() => {
-    if (isApplyingClampRef.current) return;
-    // Enforce camera XYZ limits even while orbiting.
-    const next = clamp3([
-      threeCamera.position.x,
-      threeCamera.position.y,
-      threeCamera.position.z,
-    ]);
-    if (
-      next[0] !== threeCamera.position.x ||
-      next[1] !== threeCamera.position.y ||
-      next[2] !== threeCamera.position.z
-    ) {
-      isApplyingClampRef.current = true;
-      threeCamera.position.set(next[0], next[1], next[2]);
-      threeCamera.updateMatrixWorld();
-      // Avoid calling controls.update() here; it can re-trigger onChange.
-      queueMicrotask(() => {
-        isApplyingClampRef.current = false;
-      });
+  useFrame(({ camera, clock }, dt) => {
+    if (cinematic) return;
+    if (!(camera instanceof T.PerspectiveCamera)) return;
+    const slim = size.width < 740 && size.height > 510,
+      theta = angle.current + 0.05 * Math.sin(clock.elapsedTime * 0.22);
+    const desired = Math.max(14.0, (slim ? 18.5 : 23.2) / camera.aspect);
+    const d = Math.min(14.2, desired);
+    eye.set(d * Math.sin(theta), 3.05, -d * Math.cos(theta));
+    aim.set(0, 1.15, 0);
+    if (view === 1) {
+      eye.set(w + 3.85, 1.08, -l * 0.62 - 0.55);
+      aim.set(w * 0.9, R * 0.92, -l * 0.61);
     }
-    emitLiveCamera();
-  }, [clamp3, emitLiveCamera, threeCamera]);
-
-  useFrame(({ clock }) => {
-    if (!camRig.current) return;
-    const t = clock.getElapsedTime();
-    camRig.current.position.x = Math.sin(t * 0.22) * 0.6;
-    camRig.current.position.y = 0.2 + Math.sin(t * 0.17) * 0.2;
+    if (view === 2) {
+      eye.set(-w * 0.34, Math.min(H - 0.34, h + 0.56), -0.02);
+      aim.set(-w * 0.24, h + 0.08, -1.65);
+    }
+    if (view === 3) {
+      eye.set(-d * 0.58, 2.6, d * 0.82);
+    }
+    const f = 1 - Math.exp(-dt * 5);
+    camera.position.lerp(eye, f);
+    look.lerp(aim, f);
+    camera.lookAt(look);
+    const exterior = T.MathUtils.radToDeg(
+      2 * Math.atan((Math.tan(Math.PI / 10) * desired) / d),
+    );
+    camera.fov = view === 2 ? 72 : view === 1 ? (slim ? 62 : 33) : exterior;
+    camera.setViewOffset(
+      size.width,
+      size.height,
+      slim ? 0 : -size.width * 0.146,
+      slim ? size.height * 0.19 : 0,
+      size.width,
+      size.height,
+    );
   });
+
+  const beamTargetL = useMemo(() => new T.Object3D(), []);
+  const beamTargetR = useMemo(() => new T.Object3D(), []);
+  const [bx, by, bz] = lightRig.beamOrigin;
 
   return (
     <>
-      <DuskReflections studio/>
-      <color attach="background" args={["#02040b"]} />
-      <fog attach="fog" args={["#02040b", 25, 110]} />
+      <color attach="background" args={["#292f37"]} />
+      <fog attach="fog" args={["#292f37", 26, 72]} />
+      <DuskReflections studio />
 
-      <group ref={camRig}>
-        <ambientLight intensity={.36} />
-        <rectAreaLight
-          args={["#ffdfbd", 14, 12, 5]}
-          position={[10, 8, 8]}
-          rotation={[0, -0.8, 0]}
-        />
-        <rectAreaLight
-          args={["#7dd3fc", 10, 10, 4]}
-          position={[-12, 6, -6]}
-          rotation={[0, 0.8, 0]}
-        />
-        <spotLight
-          position={[0, 14, 6]}
-          angle={0.35}
-          penumbra={0.6}
-          intensity={65}
-          color="#fff2d9"
-          castShadow
-        />
-        <pointLight
-          position={[0, 6, -12]}
-          intensity={18}
-          color="#a855f7"
-          distance={60}
-        />
-      </group>
+      {/* Professional Automotive Photography Studio Lighting */}
+      <hemisphereLight args={["#e2e8f0", "#4f545c", 0.82]} />
 
-      <group
-        position={[
-          garage.position[0] + 2.85,
-          garage.position[1],
-          garage.position[2] - 2.3,
-        ]}
-        rotation-y={garage.rotationY}
-        scale={garage.scale / 2.15}
-      >
-        <directionalLight
-          position={[5, 12, 9]}
-          intensity={2.45}
-          color="#ffe8cc"
-          castShadow
-        />
-        <mesh position={[0, -0.15, 0]} receiveShadow>
-          <cylinderGeometry args={[7, 7, 0.65, 80]} />
-          <meshStandardMaterial color="#263440" envMapIntensity={.23} metalness={.48} roughness={.31} onBeforeCompile={shader=>{
-           shader.vertexShader="varying vec3 floorPoint;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n floorPoint=position;");
-           shader.fragmentShader="varying vec3 floorPoint;\n"+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
-             vec2 joint=abs(fract(floorPoint.xz*.52+.5)-.5);
-             float seam=1.-smoothstep(.002,.009,min(joint.x,joint.y));
-             float contact=smoothstep(.24,1.05,length(floorPoint.xz*vec2(.3,.32)));
-             diffuseColor.rgb*=mix(.19,1.,contact)*(1.-seam*.63);`);
-          }}/>
-        </mesh>
-        {[5.9, 6.75].map((r) => (
-          <mesh key={r} rotation-x={-Math.PI / 2} position={[0, 0.19, 0]}>
-            <ringGeometry args={[r, r + 0.06, 80]} />
-            <meshBasicMaterial color="#ffcc71" />
-          </mesh>
-        ))}
-        <mesh position={[0, -0.58, 0]}>
-          <cylinderGeometry args={[40, 40, 0.12, 64]} />
-          <meshStandardMaterial metalness={.31} roughness={.43} envMapIntensity={.115} color="#253448" />
-        </mesh>
-        <Pavilion/>
-      </group>
-      <group
-        position={[
-          carPlacement.pivot[0] + 2.85,
-          carPlacement.pivot[1],
-          carPlacement.pivot[2] - 2.3,
-        ]}
-      >
-        <Turntable speed={carPlacement.turntableSpeed}>
-          <group
-            position={[
-              carPlacement.position[0] - carPlacement.pivot[0],
-              carPlacement.position[1] - carPlacement.pivot[1],
-              carPlacement.position[2] - carPlacement.pivot[2],
-            ]}
-            castShadow
-          >
-            <group
-              scale={carScaleMul * 0.5 * (modelTuning?.scale ?? 1)}
-              rotation-x={modelTuning?.modelTilt ?? 0}
-              rotation-y={modelTuning?.modelYaw ?? 0}
-            >
-              {lamps && [-1,1].map(x=><pointLight key={x} position={[x,1,-5]} intensity={54} distance={9} color="#ffe6b2"/>)}
-              <Motor id={variant} color={paint} />
-            </group>
-          </group>
-        </Turntable>
-      </group>
-
-      {debug.enabled && (
-        <GarageDebugViz
-          bounds={debug.bounds}
-          garageOrigin={garage.position}
-          pivot={carPlacement.pivot}
-        />
-      )}
-
-      <OrbitControls
-        ref={controlsRef}
-        enablePan={false}
-        enableZoom minDistance={8} maxDistance={17} enableDamping
-        enableRotate
-        autoRotate={false}
-        target={camera.target}
-        onChange={onControlsChange}
-        minPolarAngle={Math.PI / 3.7}
-        maxPolarAngle={Math.PI / 2.05}
+      {/* Primary overhead softbox key — crisp bevel highlights & grounded soft contact shadows */}
+      <directionalLight
+        position={[5.8, 13.5, -7.8]}
+        intensity={1.68}
+        color="#faf7f2"
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={2}
+        shadow-camera-far={38}
+        shadow-camera-left={-12}
+        shadow-camera-right={12}
+        shadow-camera-top={12}
+        shadow-camera-bottom={-12}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.025}
       />
+
+      {/* Diffused cool-neutral studio side fill */}
+      <directionalLight position={[-11, 6.5, -4]} intensity={0.72} color="#dce6f2" />
+
+      {/* Clean architectural rim light separating roofline and haunches */}
+      <directionalLight position={[-6.5, 5.5, 11.5]} intensity={0.65} color="#f0f4f8" />
+
+      <AtelierArchitecture />
+
+      <Motor id={id} color={paint} finishMode={finishMode} lightsOn={lights} />
+
+      {/* Subtle forward headlamp projection far ahead of nose (zero under-car hotspot) */}
+      {lights && (
+        <>
+          <primitive object={beamTargetL} position={[-bx * 1.15, 0.05, bz - 16]} />
+          <primitive object={beamTargetR} position={[bx * 1.15, 0.05, bz - 16]} />
+          <spotLight
+            position={[-bx, by, bz - 0.15]}
+            target={beamTargetL}
+            color="#fff1d8"
+            intensity={2.4}
+            distance={22}
+            angle={0.34}
+            penumbra={1}
+          />
+          <spotLight
+            position={[bx, by, bz - 0.15]}
+            target={beamTargetR}
+            color="#fff1d8"
+            intensity={2.4}
+            distance={22}
+            angle={0.34}
+            penumbra={1}
+          />
+        </>
+      )}
     </>
   );
 }
 
-function StatBar({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="w-16 text-[10px] font-mono uppercase tracking-[0.28em] text-emerald-300/80">
-        {label}
-      </div>
-      <div className="h-2 flex-1 overflow-hidden rounded-full border border-emerald-950 bg-black">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-emerald-800 to-emerald-400"
-          style={{
-            width: `${clamp(value, 0, 100)}%`,
-            transition: "width 200ms ease-out",
-          }}
-        />
-      </div>
-      <div className="w-10 text-right text-[10px] font-mono text-slate-100/90">
-        {Math.round(value)}
-      </div>
-    </div>
-  );
+function rev(id: CarVariant) {
+  const ctx = new AudioContext(),
+    t = ctx.currentTime,
+    base = 84000 / streetTuning(id).mass;
+  const out = ctx.createGain(),
+    filter = ctx.createBiquadFilter();
+  filter.frequency.value = 630;
+  filter.connect(out).connect(ctx.destination);
+  out.gain.value = 0.001;
+  out.gain.linearRampToValueAtTime(0.072, t + 0.1);
+  out.gain.exponentialRampToValueAtTime(0.001, t + 1.8);
+  for (const ratio of [1, 1.014, 2.5]) {
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.value = base * ratio;
+    osc.frequency.exponentialRampToValueAtTime(base * ratio * 3.8, t + 0.48);
+    osc.frequency.exponentialRampToValueAtTime(base * ratio, t + 1.45);
+    osc.connect(filter);
+    osc.start();
+    osc.stop(t + 1.85);
+  }
+  setTimeout(() => void ctx.close(), 2050);
 }
 
 export function CarShowroom({
-  initialCar = DEFAULT_CAR_VARIANT,
+  initialCar,
+  driver,
+  cityLabel,
   onStart,
-  cityLabel, progress=100,
+  back,
 }: {
-  initialCar?: CarVariant;
-  onStart: (
-    car: CarVariant,
-    biome: "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk",
-  ) => void;
-  cityLabel?: string; progress?:number;
+  initialCar: CarVariant;
+  driver: string;
+  cityLabel: string;
+  onStart: (id: CarVariant) => void;
+  back: () => void;
 }) {
-  const [idx, setIdx] = React.useState(() =>
-    Math.max(0, CAR_VARIANTS.indexOf(initialCar)),
-  );
-  const variant = CAR_VARIANTS[idx] ?? DEFAULT_CAR_VARIANT;
-  const cfg = CAR_CONFIGS[variant];
-  const [lamps,setLamps]=React.useState(false);
-  const spec=streetTuning(variant);
-  const stats = React.useMemo(() => getCarStats(variant), [variant]);
-
-  const [colors, setColors] = React.useState<
-    Partial<Record<CarVariant, string>>
-  >({});
-  const paint = colors[variant] ?? paintOf(variant);
-  const [selectedBiome, setSelectedBiome] = React.useState<
-    "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk"
-  >("alpine");
-
-  const [garageScale, setGarageScale] = React.useState(GARAGE_PRESET.scale);
-  const [garagePos, setGaragePos] = React.useState<[number, number, number]>(
-    GARAGE_PRESET.position,
-  );
-  const [garageRotY, setGarageRotY] = React.useState(0);
-  const [carPos, setCarPos] = React.useState<[number, number, number]>(
-    CAR_SHOWROOM_PRESETS[variant]?.position ?? [0, 0.75, 0],
-  );
-  const [pivot, setPivot] = React.useState<[number, number, number]>(
-    CAR_SHOWROOM_PRESETS[variant]?.pivot ?? [0, 0.75, 0],
-  );
-  const [turntableSpeed, setTurntableSpeed] = React.useState(0.35);
-  const [carScaleMul, setCarScaleMul] = React.useState(
-    CAR_SHOWROOM_PRESETS[variant]?.scaleMul ?? 1.0,
-  );
-  const [debugEnabled, setDebugEnabled] = React.useState(false);
-  const {
-    tuning: modelTuning,
-    setTuning: setModelTuning,
-    reset: resetModelTuning,
-  } = useCarModelTuning(variant);
-  const [garageBounds, setGarageBounds] = React.useState<{
-    size: THREE.Vector3;
-    center: THREE.Vector3;
-  } | null>(null);
-  const [cameraPos, setCameraPos] = React.useState<[number, number, number]>([
-    15, 7.5, 12,
-  ]);
-  const [cameraFov, setCameraFov] = React.useState(40);
-  const [cameraTarget, setCameraTarget] = React.useState<
-    [number, number, number]
-  >(GARAGE_PRESET.target);
-  const [liveCameraPos, setLiveCameraPos] =
-    React.useState<[number, number, number]>(cameraPos);
-  const [liveCameraTarget, setLiveCameraTarget] =
-    React.useState<[number, number, number]>(cameraTarget);
-  const cameraPosLimits = React.useMemo(
-    () => ({
-      x: [-16.95, 16.89] as [number, number],
-      y: [2.98, 9.52] as [number, number],
-      z: [-17.8, 16.08] as [number, number],
-    }),
-    [],
-  );
-
-  React.useEffect(() => {
-    const preset = CAR_SHOWROOM_PRESETS[variant];
-    if (!preset) return;
-    setCarScaleMul(preset.scaleMul);
-    setCarPos(preset.position);
-    setPivot(preset.pivot);
-  }, [variant]);
-
-  React.useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "ArrowRight") setIdx((i) => (i + 1) % CAR_VARIANTS.length);
-      if (e.code === "ArrowLeft")
-        setIdx((i) => (i - 1 + CAR_VARIANTS.length) % CAR_VARIANTS.length);
-      if (e.code === "Enter" && !(e.target instanceof HTMLButtonElement))
-        if(progress===100)onStart(variant, selectedBiome);
-      if (e.key === "F4") setDebugEnabled((v) => !v);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onStart, variant, selectedBiome,progress]);
-
-  const { active, progress:assetProgress } = useProgress();
-
+  const [id, choose] = useState(initialCar),
+    [paint, dye] = useState(() => paintOf(initialCar)),
+    [finishMode, setFinishMode] = useState<PaintFinishMode>("gloss"),
+    [view, show] = useState(0),
+    [lights, light] = useState(true);
+  const angle = useRef(0.82),
+    drag = useRef<number | null>(null),
+    index = CAR_VARIANTS.indexOf(id),
+    spec = streetTuning(id);
+  function cycle(step: number) {
+    const next =
+      CAR_VARIANTS[(index + step + CAR_VARIANTS.length) % CAR_VARIANTS.length];
+    choose(next);
+    dye(paintOf(next));
+    angle.current = 0.82;
+  }
+  function cycleFinish() {
+    const nextIdx = (FINISH_MODES.indexOf(finishMode) + 1) % FINISH_MODES.length;
+    setFinishMode(FINISH_MODES[nextIdx]);
+  }
+  useEffect(() => {
+    function down(e: KeyboardEvent) {
+      if (e.key === "Escape") back();
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft")
+        cycle(e.key === "ArrowRight" ? 1 : -1);
+      if (
+        e.key === "Enter" &&
+        !e.repeat &&
+        !(e.target instanceof HTMLButtonElement)
+      )
+        onStart(id);
+    }
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  });
   return (
-    <div className="relative h-[100dvh] w-[100dvw] overflow-hidden bg-black">
-      <Canvas
-        shadows
-        frameloop="demand"
-        camera={{ position: cameraPos, fov: cameraFov, near: 0.1, far: 250 }}
-      >
-        <React.Suspense
-          fallback={
-            <Html center>
-              <div className="rounded-xl border border-emerald-900 bg-black/80 px-4 py-3 text-xs text-emerald-100">
-                Loading car…
-              </div>
-            </Html>
+    <div className="ns-bay">
+      <div
+        className="ns-stage"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = e.clientX;
+          show(0);
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+        onPointerMove={(e) => {
+          if (drag.current !== null) {
+            angle.current += (e.clientX - drag.current) * 0.009;
+            drag.current = e.clientX;
           }
+        }}
+      >
+        <Canvas
+          shadows
+          dpr={[1, 1.5]}
+          gl={{
+            antialias: true,
+            toneMapping: T.ACESFilmicToneMapping,
+            toneMappingExposure: 1.0,
+          }}
+          camera={{ position: [12, 4, -13], near: 0.04, far: 90, fov: 35 }}
         >
-          <ShowroomScene lamps={lamps}
-            paint={paint}
-            variant={variant}
-            garage={{
-              scale: garageScale,
-              position: garagePos,
-              rotationY: garageRotY,
-            }}
-            carPlacement={{ position: carPos, pivot, turntableSpeed }}
-            carScaleMul={carScaleMul}
-            modelTuning={modelTuning}
-            camera={{
-              target: cameraTarget,
-              posLimits: cameraPosLimits,
-              onLiveChange: (v) => {
-                setLiveCameraPos(v.pos);
-                setLiveCameraTarget(v.target);
-              },
-            }}
-            debug={{
-              enabled: debugEnabled,
-              onGarageBounds: setGarageBounds,
-              bounds: garageBounds,
-            }}
-          />
-        </React.Suspense>
-      </Canvas>
-
-      {/* Left panel */}
-      <div className="absolute left-3 top-3 z-20 w-[min(320px,94vw)] max-h-[calc(100dvh-7rem)] overflow-y-auto">
-        <div className="rounded-2xl border border-emerald-900 bg-black/70 p-4 backdrop-blur-md shadow-[0_0_28px_rgba(6,78,59,0.28)]">
-          <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-emerald-300/80">
-            Select your car
-          </p>
-          <div className="mt-2 flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-xl font-semibold text-slate-100">
-                {cfg.label}
-              </p>
-              <p className="mt-1 text-[11px] text-emerald-200/70">
-                {cityLabel ? `Map: ${cityLabel}` : "Map loading…"}
-              </p>
-            </div>
-            <div className="rounded-full border border-emerald-900 bg-black px-3 py-1 text-[10px] font-mono uppercase tracking-[0.25em] text-emerald-100/90">
-              {idx + 1}/{CAR_VARIANTS.length}
-            </div>
-          </div>
-
-          <div className="mt-4 space-y-2">
-            <div className="text-xs text-amber-100">{Math.round(spec.maxSpeed*3.6)} km/h　{spec.mass} kg　{spec.accel.toFixed(1)} m/s²</div>
-            <button className="text-xs text-white" aria-pressed={lamps} onClick={()=>setLamps(!lamps)}>Lights {lamps?"on":"off"}</button>
-            <button className="ml-5 text-xs text-white" onClick={()=>{
-              const audio=new AudioContext(),o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
-              o.type="triangle";o.frequency.setValueAtTime(46,t);o.frequency.exponentialRampToValueAtTime(90+spec.accel*8,t+.65);o.frequency.exponentialRampToValueAtTime(44,t+1.6);
-              g.gain.value=.18;g.gain.exponentialRampToValueAtTime(.001,t+1.85);o.connect(g).connect(audio.destination);o.onended=()=>void audio.close();o.start();o.stop(t+1.9);
-            }}>Rev engine</button>
-            <StatBar label="Speed" value={stats.speed} />
-            <StatBar label="Accel" value={stats.accel} />
-            <StatBar label="Handle" value={stats.handling} />
-          </div>
-
-          <div className="mt-4 flex gap-3">
-            {paints.map((color, i) => (
-              <button
-                key={color}
-                aria-label={
-                  [
-                    "Vermilion",
-                    "Sunflower",
-                    "Jade",
-                    "Cobalt",
-                    "Porcelain",
-                    "Ink",
-                    "Berry",
-                  ][i]
-                }
-                aria-pressed={color === paint}
-                style={{ background: color }}
-                className="h-7 w-7 rounded-full border border-white/30 aria-pressed:ring-2 ring-white ring-offset-2 ring-offset-black"
-                onClick={() => {
-                  setColors({ ...colors, [variant]: color });
-                  try {
-                    localStorage.setItem("northstar.paint." + variant, color);
-                  } catch {}
-                }}
-              />
-            ))}
-          </div>
-          <div className="mt-4 border-t border-emerald-950 pt-3">
-            <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-emerald-300/80 mb-2">
-              Select Biome Preset
-            </p>
-            <div className="grid grid-cols-2 gap-1 font-mono text-[9px]">
-              {(
-                ["alpine", "canyon", "volcanic", "tundra", "cyberpunk"] as const
-              ).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setSelectedBiome(t)}
-                  className={`rounded-lg py-1 px-1.5 text-center border transition ${
-                    selectedBiome === t
-                      ? "border-emerald-700 bg-black text-emerald-100 font-semibold shadow-[0_0_10px_rgba(6,78,59,0.45)]"
-                      : "border-emerald-950 bg-black text-emerald-300/65 hover:border-emerald-800 hover:text-emerald-100"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-center gap-2">
+          <Bay {...{ id, paint, finishMode, view, lights, angle }} />
+        </Canvas>
+      </div>
+      <header>
+        <button onClick={back}>
+          ←　{driver}　/　{cityLabel}
+        </button>
+        <span>✦　Northstar Motor Club</span>
+      </header>
+      <section>
+        <small>02　 /　 Select your car　　0{index + 1} — 06</small>
+        <h2>{getGameCarConfig(id).label}</h2>
+        <p>{notes[id]}</p>
+        <div className="ns-spec">
+          {Math.round(spec.maxSpeed * 3.6)} km/h　 {spec.mass} kg　{" "}
+          {spec.accel.toFixed(1)} m/s²
+        </div>
+        <div className="ns-swatches">
+          {paints.map((c, i) => (
             <button
-              type="button"
-              className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-emerald-700 bg-black px-4 text-[11px] font-semibold uppercase tracking-[0.3em] text-emerald-100 shadow-[0_0_18px_rgba(6,78,59,0.35)] transition hover:border-emerald-500 hover:text-white"
-              disabled={progress<100} onClick={() => onStart(variant, selectedBiome)}
-            >
-              {progress===100?"Drive":"Preparing streets "+progress+"%"}
-            </button>
-            {[-1, 1].map((step) => (
-              <button
-                key={step}
-                type="button"
-                className="h-10 w-10 rounded-lg border border-white/20 text-white hover:bg-white/20"
-                aria-label={step < 0 ? "Previous vehicle" : "Next vehicle"}
-                onClick={() =>
-                  setIdx(
-                    (i) =>
-                      (i + step + CAR_VARIANTS.length) % CAR_VARIANTS.length,
-                  )
-                }
-              >
-                {step < 0 ? "←" : "→"}
-              </button>
-            ))}
-          </div>
-
-          {/* Garage + model tuning controls (debug) */}
-          {debugEnabled && (
-            <div className="mt-4 space-y-3">
-              <CarModelTuner
-                variant={variant}
-                tuning={modelTuning}
-                onChange={setModelTuning}
-                onReset={resetModelTuning}
-                onVariantChange={(v) => {
-                  const i = CAR_VARIANTS.indexOf(v);
-                  if (i >= 0) setIdx(i);
-                }}
-              />
-
-              <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-[10px] font-mono uppercase tracking-[0.35em] text-sky-200/70">
-                    Showroom placement
-                  </p>
-                  <button
-                    type="button"
-                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-mono uppercase tracking-[0.25em] text-white/60 hover:bg-white/10"
-                    onClick={() => setDebugEnabled(false)}
-                  >
-                    Hide
-                  </button>
-                </div>
-
-                {garageBounds && (
-                  <div className="mt-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white/35">
-                    Bounds: {garageBounds.size.x.toFixed(2)} ×{" "}
-                    {garageBounds.size.y.toFixed(2)} ×{" "}
-                    {garageBounds.size.z.toFixed(2)}
-                  </div>
-                )}
-
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                      <span>Garage scale</span>
-                      <span className="text-white/30">
-                        {garageScale.toFixed(2)}
-                      </span>
-                    </div>
-                    <input
-                      className="w-full accent-sky-400"
-                      type="range"
-                      min={0.1}
-                      max={20}
-                      step={0.01}
-                      value={garageScale}
-                      onChange={(e) =>
-                        setGarageScale(parseFloat(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    {(["x", "y", "z"] as const).map((axis, axisIdx) => (
-                      <label key={`garage-pos-${axis}`} className="block">
-                        <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                          <span>G {axis}</span>
-                          <span className="text-white/30">
-                            {garagePos[axisIdx].toFixed(2)}
-                          </span>
-                        </div>
-                        <input
-                          className="w-full accent-sky-400"
-                          type="range"
-                          min={-20}
-                          max={100}
-                          step={0.05}
-                          value={garagePos[axisIdx]}
-                          onChange={(e) => {
-                            const v = parseFloat(e.target.value);
-                            setGaragePos((p) => updateTriple(p, axisIdx, v));
-                          }}
-                        />
-                      </label>
-                    ))}
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                      <span>Car scale</span>
-                      <span className="text-white/30">
-                        {carScaleMul.toFixed(2)}
-                      </span>
-                    </div>
-                    <input
-                      className="w-full accent-emerald-500"
-                      type="range"
-                      min={0.05}
-                      max={10}
-                      step={0.01}
-                      value={carScaleMul}
-                      onChange={(e) =>
-                        setCarScaleMul(parseFloat(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div className="rounded-xl border border-white/10 bg-black/20 p-2">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.25em] text-sky-200/60">
-                      Camera
-                    </div>
-                    <div className="mt-2 space-y-3">
-                      <div className="rounded-lg border border-white/10 bg-black/25 px-2 py-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white/45">
-                        <div className="flex items-center justify-between">
-                          <span>Live pos</span>
-                          <span className="text-white/30">
-                            {liveCameraPos[0].toFixed(2)},{" "}
-                            {liveCameraPos[1].toFixed(2)},{" "}
-                            {liveCameraPos[2].toFixed(2)}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-center justify-between">
-                          <span>Live tgt</span>
-                          <span className="text-white/30">
-                            {liveCameraTarget[0].toFixed(2)},{" "}
-                            {liveCameraTarget[1].toFixed(2)},{" "}
-                            {liveCameraTarget[2].toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                          <span>FOV</span>
-                          <span className="text-white/30">
-                            {cameraFov.toFixed(0)}
-                          </span>
-                        </div>
-                        <input
-                          className="w-full accent-sky-400"
-                          type="range"
-                          min={10}
-                          max={90}
-                          step={1}
-                          value={cameraFov}
-                          onChange={(e) =>
-                            setCameraFov(parseFloat(e.target.value))
-                          }
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        {(["x", "y", "z"] as const).map((axis, axisIdx) => (
-                          <label key={`cam-pos-${axis}`} className="block">
-                            <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                              <span>Cam {axis}</span>
-                              <span className="text-white/30">
-                                {cameraPos[axisIdx].toFixed(2)}
-                              </span>
-                            </div>
-                            <input
-                              className="w-full accent-sky-400"
-                              type="range"
-                              min={
-                                axis === "x"
-                                  ? cameraPosLimits.x[0]
-                                  : axis === "y"
-                                    ? cameraPosLimits.y[0]
-                                    : cameraPosLimits.z[0]
-                              }
-                              max={
-                                axis === "x"
-                                  ? cameraPosLimits.x[1]
-                                  : axis === "y"
-                                    ? cameraPosLimits.y[1]
-                                    : cameraPosLimits.z[1]
-                              }
-                              step={0.1}
-                              value={cameraPos[axisIdx]}
-                              onChange={(e) => {
-                                const v = parseFloat(e.target.value);
-                                setCameraPos((p) =>
-                                  updateTriple(p, axisIdx, v),
-                                );
-                              }}
-                            />
-                          </label>
-                        ))}
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        {(["x", "y", "z"] as const).map((axis, axisIdx) => (
-                          <label key={`cam-target-${axis}`} className="block">
-                            <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                              <span>Tgt {axis}</span>
-                              <span className="text-white/30">
-                                {cameraTarget[axisIdx].toFixed(2)}
-                              </span>
-                            </div>
-                            <input
-                              className="w-full accent-emerald-400"
-                              type="range"
-                              min={-20}
-                              max={20}
-                              step={0.05}
-                              value={cameraTarget[axisIdx]}
-                              onChange={(e) => {
-                                const v = parseFloat(e.target.value);
-                                setCameraTarget((p) =>
-                                  updateTriple(p, axisIdx, v),
-                                );
-                              }}
-                            />
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                      <span>Garage yaw</span>
-                      <span className="text-white/30">
-                        {garageRotY.toFixed(2)}
-                      </span>
-                    </div>
-                    <input
-                      className="w-full accent-sky-400"
-                      type="range"
-                      min={-Math.PI}
-                      max={Math.PI}
-                      step={0.01}
-                      value={garageRotY}
-                      onChange={(e) =>
-                        setGarageRotY(parseFloat(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    {(["x", "y", "z"] as const).map((axis, axisIdx) => (
-                      <label key={`car-pos-${axis}`} className="block">
-                        <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                          <span>Car {axis}</span>
-                          <span className="text-white/30">
-                            {carPos[axisIdx].toFixed(2)}
-                          </span>
-                        </div>
-                        <input
-                          className="w-full accent-emerald-500"
-                          type="range"
-                          min={-20}
-                          max={20}
-                          step={0.05}
-                          value={carPos[axisIdx]}
-                          onChange={(e) => {
-                            const v = parseFloat(e.target.value);
-                            setCarPos((p) => updateTriple(p, axisIdx, v));
-                          }}
-                        />
-                      </label>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    {(["x", "y", "z"] as const).map((axis, axisIdx) => (
-                      <label key={`pivot-${axis}`} className="block">
-                        <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                          <span>Pivot {axis}</span>
-                          <span className="text-white/30">
-                            {pivot[axisIdx].toFixed(2)}
-                          </span>
-                        </div>
-                        <input
-                          className="w-full accent-emerald-400"
-                          type="range"
-                          min={-20}
-                          max={20}
-                          step={0.05}
-                          value={pivot[axisIdx]}
-                          onChange={(e) => {
-                            const v = parseFloat(e.target.value);
-                            setPivot((p) => updateTriple(p, axisIdx, v));
-                          }}
-                        />
-                      </label>
-                    ))}
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.22em] text-white/45">
-                      <span>Turntable speed</span>
-                      <span className="text-white/30">
-                        {turntableSpeed.toFixed(2)}
-                      </span>
-                    </div>
-                    <input
-                      className="w-full accent-emerald-400"
-                      type="range"
-                      min={0}
-                      max={2.0}
-                      step={0.01}
-                      value={turntableSpeed}
-                      onChange={(e) =>
-                        setTurntableSpeed(parseFloat(e.target.value))
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {active && (
-            <div className="mt-3 text-[10px] font-mono uppercase tracking-[0.25em] text-emerald-300/70">
-              Streaming assets… {Math.round(assetProgress)}%
-            </div>
-          )}
+              key={c}
+              style={{ background: c }}
+              aria-label={
+                [
+                  "Rosso",
+                  "Saffron",
+                  "Alpine",
+                  "Cobalt",
+                  "Chalk",
+                  "Obsidian",
+                  "Mulberry",
+                ][i]
+              }
+              aria-pressed={paint === c}
+              onClick={() => {
+                dye(c);
+                try {
+                  localStorage.setItem("northstar.paint." + id, c);
+                } catch {}
+              }}
+            />
+          ))}
         </div>
-      </div>
-
-      {/* Title */}
-      <div className="pointer-events-none absolute inset-x-6 bottom-6 z-20 flex items-end justify-between gap-6">
-        <div className="max-w-xl">
-          <p className="text-[10px] font-mono uppercase tracking-[0.45em] text-emerald-400/80">
-            Git City
-          </p>
-          <p className="mt-2 text-sm text-slate-100/80">
-            Pick a car and a paint finish. Use the arrow keys to change models.
-          </p>
+        <div className="ns-options">
+          <button onClick={() => light(!lights)}>
+            Lights {lights ? "on" : "off"}
+          </button>
+          <button onClick={cycleFinish}>Finish: {finishMode}</button>
+          <button onClick={() => rev(id)}>Rev engine</button>
         </div>
-        <div className="text-right text-[10px] font-mono uppercase tracking-[0.35em] text-white/25">
-          Press Enter to start
+        <div className="ns-shift">
+          <button aria-label="Previous vehicle" onClick={() => cycle(-1)}>
+            ←
+          </button>
+          <button aria-label="Next vehicle" onClick={() => cycle(1)}>
+            →
+          </button>
+          <button className="ns-go" onClick={() => onStart(id)}>
+            Drive
+          </button>
         </div>
-      </div>
+      </section>
+      <nav className="ns-options">
+        {views.map((v, i) => (
+          <button key={v} aria-pressed={view === i} onClick={() => show(i)}>
+            {v}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }
-
-// Deterministic “warm-up” so lighting doesn’t look identical each reload.
-void seededRng(1);

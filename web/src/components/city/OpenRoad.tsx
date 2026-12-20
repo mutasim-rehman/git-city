@@ -1,4 +1,7 @@
-import {harbors} from "@/lib/city/relief"
+import { echoes } from "./Listening";
+import { approachCue, cueAt, tapes } from "@/game/frequency";
+import { harbors } from "@/lib/city/relief";
+import { WORLD_DESTINATIONS } from "@/lib/city/landUse";
 import { useRef, useState, useMemo, useEffect } from "react";
 import type { PositionedBuilding as Building } from "@/lib/types";
 import { distance, type Pad } from "@/game/airspace";
@@ -38,7 +41,7 @@ export function RoadMap({
   inspect: (b: Building) => void;
   fly: (b: Building) => void;
 }) {
-  const [browse,setBrowse]=useState(false);
+  const [browse, setBrowse] = useState(false);
   const [q, query] = useState(""),
     [filter, show] = useState("All"),
     [pick, select] = useState<Place | null>(target),
@@ -82,10 +85,18 @@ export function RoadMap({
   const places = useMemo(
     () => [
       ...stops.map((s) => ({ ...s, name: s.name + " · " + s.sign })),
-      ...harbors.map(h=>({...h.path[16],name:h.name})),
+      ...WORLD_DESTINATIONS.map((d) => ({
+        x: d.x,
+        z: d.z,
+        name: d.shortName + " · " + d.district,
+      })),
+      ...harbors.map((h) => ({ ...h.path[16], name: h.name })),
+      ...echoes
+        .filter((_, i) => l.echoes & (1 << i))
+        .map((e) => ({ ...e, name: "♫ " + e.name })),
       ...pads.map((p) => ({ ...p, pad: p })),
     ],
-    [pads],
+    [pads, l.echoes],
   );
   const needle = norm(q);
   useEffect(() => {
@@ -155,63 +166,81 @@ export function RoadMap({
         }}
         places={filter === "All" || filter === "Places" ? places : []}
       />
-      <aside className={browse?"browse":"compact"}>
-        <button className="primary" onClick={()=>setBrowse(!browse)}>{browse?"Hide search":"Search places & people"}</button>
-        {browse&&<>
-        <small>NORTHSTAR　/　{city?.toUpperCase()}</small>
-        <h1>Open Road</h1>
-        <input
-          placeholder="Username, building or repository"
-          value={q}
-          onChange={(e) => {
-            query(e.target.value);
-            report("");
-            setNames([]);
+      <aside className={browse ? "browse" : "compact"}>
+        <button
+          className="primary"
+          onClick={() => {
+            l.openJournal(false);
+            setBrowse(!browse);
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && hits[0]) {
-              select(hits[0]);
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <nav>
-          {["All", "Places", "People", "Repos"].map((f) => (
-            <button key={f} aria-pressed={filter === f} onClick={() => show(f)}>
-              {f}
-            </button>
-          ))}
-        </nav>
-        <section key={filter + q}>
-          {filter === "People" && needle.length >= 2 && (
-            <>
-              <button disabled={message.includes("…")} onClick={searchNames}>
-                Search full name on GitHub ↗
-              </button>
-              <small>{message}</small>
-              {names.map((p) => (
-                <button key={p.name} onClick={() => select(p)}>
-                  {p.name}
+        >
+          {browse ? "Hide search" : "Search places & people"}
+        </button>
+        {browse && (
+          <>
+            <small>NORTHSTAR　/　{city?.toUpperCase()}</small>
+            <h1>Open Road</h1>
+            <input
+              placeholder="Username, building or repository"
+              value={q}
+              onChange={(e) => {
+                query(e.target.value);
+                report("");
+                setNames([]);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && hits[0]) {
+                  select(hits[0]);
+                  e.currentTarget.blur();
+                }
+              }}
+            />
+            <nav>
+              {["All", "Places", "People", "Repos"].map((f) => (
+                <button
+                  key={f}
+                  aria-pressed={filter === f}
+                  onClick={() => show(f)}
+                >
+                  {f}
                 </button>
               ))}
-            </>
-          )}
-          {hits.map((p, i) => (
-            <button key={i} onClick={() => select(p)}>
-              {p.name}
-              <small>{Math.round(distance(l.p, p))} m</small>
-            </button>
-          ))}
-          {!hits.length && !message && (
-            <p>
-              {error
-                ? "Project index unavailable"
-                : filter === "Repos" && needle.length < 2
-                  ? "Enter at least two characters"
-                  : "No matches"}
-            </p>
-          )}
-        </section></>}
+            </nav>
+            <section key={filter + q}>
+              {filter === "People" && needle.length >= 2 && (
+                <>
+                  <button
+                    disabled={message.includes("…")}
+                    onClick={searchNames}
+                  >
+                    Search full name on GitHub ↗
+                  </button>
+                  <small>{message}</small>
+                  {names.map((p) => (
+                    <button key={p.name} onClick={() => select(p)}>
+                      {p.name}
+                    </button>
+                  ))}
+                </>
+              )}
+              {hits.map((p, i) => (
+                <button key={i} onClick={() => select(p)}>
+                  {p.name}
+                  <small>{Math.round(distance(l.p, p))} m</small>
+                </button>
+              ))}
+              {!hits.length && !message && (
+                <p>
+                  {error
+                    ? "Project index unavailable"
+                    : filter === "Repos" && needle.length < 2
+                      ? "Enter at least two characters"
+                      : "No matches"}
+                </p>
+              )}
+            </section>
+          </>
+        )}
         {pick && (
           <article>
             <small>
@@ -285,6 +314,65 @@ export function RoadMap({
             Clear route · {target.name}
           </button>
         )}
+        {!air && (
+          <>
+            <button
+              onClick={() => {
+                setBrowse(false);
+                l.openJournal(!l.journal);
+              }}
+            >
+              ♫　Field tapes　{l.archive.length} / {tapes.length}
+            </button>
+            {l.journal && (
+              <section className="ns-journal">
+                <p>
+                  Find local signals on foot near the pass and piers. Each
+                  restores a field recording and earns 35 stamps.
+                </p>
+                {echoes.map((e, i) =>
+                  l.echoes & (1 << i) ? (
+                    <p key={e.name}>
+                      <b>♫ {e.name}</b>　{e.story}
+                    </p>
+                  ) : null,
+                )}
+                {l.best > 0 && <p>Crown sprint · Best {l.best.toFixed(2)} s</p>}
+                {l.archive.map((t) => (
+                  <p key={t.title}>
+                    <b>{t.title}</b>　{t.voice}
+                  </p>
+                ))}
+                {!l.foot && approachCue(l.index) && (
+                  <button
+                    onClick={() => {
+                      warp({
+                        ...approachCue(l.index)!,
+                        name: "Signal approach",
+                      });
+                      l.listen();
+                    }}
+                  >
+                    Return to the signal
+                  </button>
+                )}
+                {cueAt(l.index) ? (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      go(null);
+                      l.listen();
+                    }}
+                  >
+                    Follow 88.4 · {cueAt(l.index)?.point.name}
+                  </button>
+                ) : (
+                  <p>Station restored · R for 88.4 FM</p>
+                )}
+              </section>
+            )}
+          </>
+        )}
         <nav>
           <button
             onClick={() => {
@@ -297,7 +385,7 @@ export function RoadMap({
           <button
             onClick={() => {
               go(null);
-              l.choose(-2);
+              l.switchMode(true);
             }}
           >
             Free roam

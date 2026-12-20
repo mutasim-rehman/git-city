@@ -14,6 +14,7 @@ import {ground} from "@/game/airspace";
 
 import {wet} from "./Surfaces";
 import {pavement, surface, urban} from "@/lib/city/relief";
+import { nearestNetworkRoad, roadClassGrip } from "@/lib/city/roadNetwork";
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 
@@ -113,8 +114,9 @@ function RemoteStreetCar({ player }: { player: NetPlayerState }) {
 }
 
 export function StreetView({
-  onExit,space,airborne,time,paused,walking,
+  onExit,space,airborne,time,paused,walking,onWear,
   inspecting = false,warp,coastal=false,headlights=false,
+  hour = 13, rain = 0,
   focusBuilding,
   carVariant,
   onVehiclePose,
@@ -127,8 +129,10 @@ export function StreetView({
   localPlayerColor,
   defaultSpawn,
 }: {
+  onWear:(n:number)=>void;
   onExit: () => void;space:Space;airborne:boolean;time:{current:number};paused:boolean;walking:boolean;
   inspecting?:boolean;headlights?:boolean;coastal?:boolean;warp?:{x:number;z:number;yaw:number}|null;
+  hour?: number; rain?: number;
   focusBuilding: PositionedBuilding | null;
   carVariant: CarVariant;
   onVehiclePose: (pose: { x: number; z: number; yaw: number; speed: number }) => void;
@@ -275,8 +279,14 @@ export function StreetView({
   });
   const suspension=useRef({roll:0,pitch:0,speed:0});
   useEffect(()=>{
+    onWear(damage);
     try{localStorage.setItem("wear."+carVariant,String(damage))}catch{}
-  },[damage,carVariant]);
+  },[damage,carVariant,onWear]);
+  useEffect(() => {
+    const onService = () => setDamage(0);
+    window.addEventListener("northstar-service", onService);
+    return () => window.removeEventListener("northstar-service", onService);
+  }, []);
   useEffect(()=>{
     if(inspecting)return;
     const down=(e:KeyboardEvent)=>{
@@ -333,7 +343,7 @@ export function StreetView({
     // Clearance for route planning is deliberately separate from contact.
     const solid=(x:number,z:number)=>space.block(x,z,1.9)>ground(x,z)+.5;
     const snapshot = game.update(delta, (fixedDt) => {
-      if(!paused)npcTraffic.step(fixedDt, airborne?null:car,time.current,solid);
+      if(!paused)npcTraffic.step(fixedDt, airborne?null:car,time.current,solid,hour,rain);
       if(coastal&&!inspecting){
         const before=previous.current;
         const p=car.position;
@@ -401,7 +411,17 @@ export function StreetView({
           const t=THREE.MathUtils.clamp(((p.x-s.x1)*dx+(p.z-s.z1)*dz)/(dx*dx+dz*dz||1),0,1);
           return (s.x1+dx*t-p.x)**2+(s.z1+dz*t-p.z)**2<(s.width*.5)**2;
         });
-        game.vehicle.traction=road?1-wet.value*.28:urban(p.x,p.z)<0?.65:base>80?.52:.42;
+        const netSurface = nearestNetworkRoad(p.x, p.z);
+        const onNetRoad = netSurface.distance < netSurface.width * 0.55 + 1.5;
+        game.vehicle.traction = onNetRoad
+          ? roadClassGrip(netSurface.roadClass, wet.value)
+          : road
+            ? 1 - wet.value * 0.28
+            : urban(p.x, p.z) < 0
+              ? 0.65
+              : base > 80
+                ? 0.52
+                : 0.42;
         before.copy(p);
       }
     }, inspecting);
@@ -492,7 +512,7 @@ export function StreetView({
         <spotLight color="#ffe0ae" target={beamTarget} distance={59} angle={.44} penumbra={.76} intensity={1750} position={[0,.1,-5]} />
         <pointLight color="#ff3937" distance={9} intensity={27} position={[0,1,5]} />
       </group>}
-      <group visible={!airborne} ref={carRef}><Motor id={carVariant} damage={damage} brake={braking}/>{damage>0&&!inspecting&&!airborne&&!walking&&<Html position={[0,4,0]} center style={{whiteSpace:'nowrap',pointerEvents:'none',color:'#ffd475',background:'#132332',padding:5}}>Damage {damage}% · Stop + Y repair</Html>}</group>
+      <group visible={!airborne} ref={carRef}><Motor id={carVariant} damage={damage} brake={braking}/></group>
       {localPlayerName&&<group ref={localLabelRef} position={[spawnConfig.pos.x, 10.5, spawnConfig.pos.z]}>
         <VehicleLabel name={localPlayerName} color={localPlayerColor} />
       </group>}
