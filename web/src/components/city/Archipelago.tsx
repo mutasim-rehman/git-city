@@ -160,15 +160,6 @@ export function Archipelago({
   );
 }
 
-export function Arrival() {
-  useFrame(({ camera, clock }) => {
-    const a = clock.elapsedTime * 0.018;
-    camera.position.set(970 + Math.sin(a) * 390, 700 + Math.sin(a) * 85, 2260);
-    camera.lookAt(-135, 35, -380);
-  });
-  return null;
-}
-
 function PortLife({ mask }: { mask: number }) {
   const minute = useRef<T.Group>(null),
     boats = useRef<T.Group>(null);

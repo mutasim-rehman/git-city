@@ -113,7 +113,7 @@ function RemoteStreetCar({ player }: { player: NetPlayerState }) {
 }
 
 export function StreetView({
-  onExit,space,airborne,time,paused,walking,
+  onExit,space,airborne,time,paused,walking,onWear,
   inspecting = false,warp,coastal=false,headlights=false,
   focusBuilding,
   carVariant,
@@ -127,6 +127,7 @@ export function StreetView({
   localPlayerColor,
   defaultSpawn,
 }: {
+  onWear:(n:number)=>void;
   onExit: () => void;space:Space;airborne:boolean;time:{current:number};paused:boolean;walking:boolean;
   inspecting?:boolean;headlights?:boolean;coastal?:boolean;warp?:{x:number;z:number;yaw:number}|null;
   focusBuilding: PositionedBuilding | null;
@@ -275,8 +276,9 @@ export function StreetView({
   });
   const suspension=useRef({roll:0,pitch:0,speed:0});
   useEffect(()=>{
+    onWear(damage);
     try{localStorage.setItem("wear."+carVariant,String(damage))}catch{}
-  },[damage,carVariant]);
+  },[damage,carVariant,onWear]);
   useEffect(()=>{
     if(inspecting)return;
     const down=(e:KeyboardEvent)=>{
@@ -492,7 +494,7 @@ export function StreetView({
         <spotLight color="#ffe0ae" target={beamTarget} distance={59} angle={.44} penumbra={.76} intensity={1750} position={[0,.1,-5]} />
         <pointLight color="#ff3937" distance={9} intensity={27} position={[0,1,5]} />
       </group>}
-      <group visible={!airborne} ref={carRef}><Motor id={carVariant} damage={damage} brake={braking}/>{damage>0&&!inspecting&&!airborne&&!walking&&<Html position={[0,4,0]} center style={{whiteSpace:'nowrap',pointerEvents:'none',color:'#ffd475',background:'#132332',padding:5}}>Damage {damage}% · Stop + Y repair</Html>}</group>
+      <group visible={!airborne} ref={carRef}><Motor id={carVariant} damage={damage} brake={braking}/></group>
       {localPlayerName&&<group ref={localLabelRef} position={[spawnConfig.pos.x, 10.5, spawnConfig.pos.z]}>
         <VehicleLabel name={localPlayerName} color={localPlayerColor} />
       </group>}

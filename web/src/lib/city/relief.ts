@@ -217,6 +217,17 @@ export function land(x: number, z: number) {
         65 * smooth(420, 220, basin),
     );
   }
+  // A hanging valley narrows to a notch above Azure. The same surface
+  // feeds render meshes, ground contact, flight clearance and both maps.
+  if(z < -2400 && z > -2780 && abs(x+898)<242){
+    const side=x+898-13*sin((z+2496)*.032);
+    const rim=-2498+7*sin(side*.058)+fine*12;
+    const channel=smooth(13,48,abs(side));
+    const wall=142+.037*(-2496-z)+channel*(18+rough*.41+fine*22);
+    const gorge=wall-(112+channel*6)*smooth(rim-8,rim+27,z);
+    const blend=smooth(242,125,abs(side))*smooth(-2400,-2465,z)*smooth(-2780,-2680,z);
+    h+=(gorge-h)*blend;
+  }
   // River terraces meet the existing quay at street level.
   const delta = smooth(0, 125, edge);
   h = min(h, -0.64 + max(0, edge) * (0.04 + delta * 0.46) + smooth(-2100, -3000, z) * crag * 0.6);

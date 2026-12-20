@@ -184,6 +184,14 @@ export class NpcTraffic {
         car.wait=0;
         continue;
       }
+      // Yield on approach when our paths intersect within braking distance.
+      // Once inside the junction, clear it instead of stopping across a lane.
+      if(player&&!nearBlock&&dist>11&&dist<36&&Math.abs(player.speed)>4){
+        const t=dist/Math.max(5,v.speed);
+        const px=player.position.x+player.velocity.x*t;
+        const pz=player.position.z+player.velocity.z*t;
+        if(t<2.8&&Math.hypot(px-wp.x,pz-wp.z)<18)nearBlock=true;
+      }
       const speed = clamp(v.speed + (nearBlock ? -16 : 4)*dt,0,car.targetSpeed);
       const move = Math.min(dist, speed*dt);
       const x = v.position.x + dx/dist*move, z = v.position.z + dz/dist*move;

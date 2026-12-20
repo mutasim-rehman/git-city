@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { boughs, foliageMask } from "./Boughs";
-import { grain, seconds } from "./Surfaces";
+import { grain, seconds,windStrength } from "./Surfaces";
 
 export type Plant = [
   number,
@@ -146,9 +146,9 @@ function material(kind: Kind, cutout = false) {
   });
   m.customProgramCacheKey = () => "plant-" + kind + Number(cutout);
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { grain, seconds });
+    Object.assign(shader.uniforms, { grain, seconds,windStrength });
     shader.vertexShader =
-      "uniform float seconds; varying vec3 canopy; varying float topLight;\n" +
+      "uniform float seconds,windStrength; varying vec3 canopy; varying float topLight;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -159,7 +159,7 @@ function material(kind: Kind, cutout = false) {
           kind === "trunk"
             ? ""
             : `
-          float sway=sin(seconds*1.27+shift)+.36*sin(seconds*2.42+shift*.52);
+          float sway=(1.+windStrength*1.3)*(sin(seconds*1.27+shift)+.36*sin(seconds*2.42+shift*.52));
           transformed.x+=${kind === "grass" ? ".125" : ".028"}*sway*max(0.,position.y+.36);
           transformed.y+=.035*sin(shift+position.z*15.)*cos(9.*position.x);
           transformed.xz*=1.+.057*sin(shift+position.y*18.+position.z*14.);

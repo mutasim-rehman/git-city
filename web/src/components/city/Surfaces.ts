@@ -45,14 +45,14 @@ function surfaceAtlas() {
   return map;
 }
 export const grain = { value: surfaceAtlas() };
-export const wet = { value: 0 },
+export const rainfall={value:0},windStrength={value:0},wet = { value: 0 },
   seconds = { value: 0 },
   daylight = { value: 1 };
 export const sunVector = { value: new T.Vector3(1, 1, -1).normalize() };
 
 type Shader = T.WebGLProgramParametersWithUniforms;
 export function groundFinish(shader: Shader) {
-  Object.assign(shader.uniforms, { grain, wet, seconds });
+  Object.assign(shader.uniforms, { grain, wet, seconds,rainfall });
   shader.vertexShader =
     `varying vec3 site; varying vec3 stripInfo;
 ` +
@@ -72,7 +72,7 @@ export function groundFinish(shader: Shader) {
     );
   shader.fragmentShader =
     `uniform sampler2D grain;
- uniform float wet,seconds;
+ uniform float wet,seconds,rainfall;
  varying vec3 site; varying vec3 stripInfo;
 ` +
     shader.fragmentShader
@@ -97,13 +97,40 @@ export function groundFinish(shader: Shader) {
    diffuseColor.rgb=mix(vec3(.067,.077,.094),vec3(.138,.13,.117),edge);
    diffuseColor.rgb*=1.+fleck.b*.52+fleck.a*.25+patchy.a*.48+wear*.28
                       -tire*(.135+.14*patchy.a)-repairs*.106-.29*edge;
+   // Asphalt seams and utility hardware are visual only. Fade the small
+   // patterns before a pixel spans a whole grate.
+   float detail=1.-smoothstep(.048,.23,max(fwidth(p.x),fwidth(p.y)));
+   float run=p.x+p.y-stripInfo.x;
+   vec2 tile=vec2(stripInfo.x,run);
+   vec2 repair=abs(mod(tile+vec2(6.,13.),vec2(13.,37.))-vec2(3.,9.));
+   float cut=max(repair.x-1.68,repair.y-2.34)+.09*patchy.a;
+   float fill=1.-smoothstep(-.09,.05,cut);
+   float seam=1.-smoothstep(.02,.092,abs(cut));
+   float crack=abs(sin(.56*p.x+.3*p.y+patchy.a*1.35+wear*6.+fleck.a*.2));
+   diffuseColor.rgb*=1.-.18*fill-.34*detail*seam-.31*detail*repairs*(1.-smoothstep(.01,.054,crack));
+   #ifdef USE_INSTANCING
+    float industrial=smoothstep(320.,600.,p.y);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(1.21,1.07,.92),industrial);
+    vec2 man=vec2(stripInfo.x-2.7,mod(run+6.,57.)-23.);
+    float r=length(man);
+    float hatch=(1.-smoothstep(.55,.64,r))*detail;
+    float grid=step(.56,fract(man.x*7.))*step(.56,fract(man.y*7.));
+    float slots=step(.57,fract(run*6.));
+    float drain=detail*(1.-smoothstep(.34,.44,abs(gutter-.56)))*(1.-smoothstep(.68,.78,abs(mod(run,29.)-8.)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.04+.045*grid+.08*step(.49,r)),hatch);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.019+.109*slots),drain);
+    coat=max(coat,.58*max(drain,hatch));
+   #else
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.153,.097),.68*(1.-smoothstep(.08,1.84,gutter+.52*patchy.a)));
+    diffuseColor.rgb*=vec3(1.14,1.09,1.);
+   #endif
    diffuseColor.rgb*=1.-.36*wet-.29*coat;
    slope=(fleck.rg*.155+.032*patchy.rg)*(1.-.92*coat);
-   if(wet>.02){
+   if(rainfall>.02){
      vec2 cell=fract(p*1.42)-.5;
      float phase=fract(seconds*1.9+texture2D(grain,(floor(p*1.42)+.5)/256.).b);
      float ring=length(cell)-.43*phase;
-     slope+=coat*cell*.36*(1.-phase)*exp(-850.*ring*ring);
+     slope+=rainfall*coat*cell*.36*(1.-phase)*exp(-850.*ring*ring);
    }
  }
  #ifndef USE_INSTANCING

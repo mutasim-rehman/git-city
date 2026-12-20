@@ -227,9 +227,9 @@ export function Minimap({
             {playerArrow && (
               <polygon
                 points={playerArrow}
-                fill="rgba(250,204,21,0.95)"
+                fill="#95ffea"
                 stroke="rgba(15,23,42,0.9)"
-                strokeWidth={1.2}
+                strokeWidth={1.9}
                 strokeLinejoin="round"
               />
             )}

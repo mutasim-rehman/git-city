@@ -1,5 +1,6 @@
 "use client";
 
+import {approachCue} from "@/game/frequency";
 import {Print,type Quality} from "./city/Print";
 import {PostHUD,usePost} from "./city/Post";
 import {PostScene,WalkerRig} from "./city/PostScene";
@@ -11,6 +12,8 @@ import {snapToDrivingLane} from "@/game/world/RoadGraph";
 import { Festival, FestivalSky, DuskReflections } from "./city/Festival";
 import { FlightScene, FlightHUD, session } from "./city/Skyline";
 import { makeCourse } from "@/game/skyline";
+import { Marina } from "./city/Marina";
+import { Fireflies } from "./city/Listening";
 import { Arc } from "./city/Frequency";
 import { Archipelago, SignalPath } from "./city/Archipelago";
 import { useRelay, RelayHUD } from "./city/Relay";
@@ -636,7 +639,7 @@ export function CityCanvas({
   const hasPromptedReview = useRef(false);
 
   useEffect(() => {
-    if (!cityActive || !legacy) return;
+    if (!cityActive || !legacy || !supabase) return;
 
     const handleMouseLeave = (e: MouseEvent) => {
       if (e.clientY < 15 && !hasPromptedReview.current) {
@@ -667,7 +670,7 @@ export function CityCanvas({
   }, [cityActive,legacy]);
 
   const submitReview = async () => {
-    if (rating === 0) return;
+    if (!supabase || rating === 0) return;
     setSubmittingReview(true);
     try {
       const { error } = await supabase.from("reviews").insert({
@@ -771,7 +774,7 @@ export function CityCanvas({
   const [localPlayerColor, setLocalPlayerColor] = useState<string>("#ec4899");
   const lastPoseSentAtRef = useRef(0);
   const posesRef = useRef<Record<string, { x: number; z: number; yaw: number; speed: number }>>({});
-  const channelRef = useRef<ReturnType<typeof supabase.channel>|null>(null);
+  const channelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]>|null>(null);
 
   // Generate a unique persistent ID for this local session
   const myId = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`, []);
@@ -789,13 +792,14 @@ export function CityCanvas({
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    if (!supabaseUrl || !supabaseAnonKey) {
+    if (!supabase || !supabaseUrl || !supabaseAnonKey) {
       console.log("Supabase credentials not configured. Multiplayer disabled.");
       return;
     }
 
     const channelName = `city-room-${city}`;
-    const channel = supabase.channel(channelName, {
+    const client=supabase;
+    const channel = client.channel(channelName, {
       config: {
         broadcast: { self: false },
         presence: {
@@ -895,8 +899,7 @@ export function CityCanvas({
         });
 
         // Backup player registry in database
-        supabase
-          .from("players")
+        supabase?.from("players")
           .upsert({
             id: myId,
             username: playerName,
@@ -916,8 +919,7 @@ export function CityCanvas({
     return () => {
       channel.unsubscribe();
       channelRef.current = null;
-      supabase
-        .from("players")
+      client.from("players")
         .delete()
         .eq("id", myId)
         .then(({ error }) => {
@@ -951,9 +953,8 @@ export function CityCanvas({
       });
 
       // Update player position tracking/heartbeat in database every ~5 seconds
-      if (tickCount % 50 === 0 && channelRef.current && myId) {
-        supabase
-          .from("players")
+      if (supabase && tickCount % 50 === 0 && channelRef.current && myId) {
+        supabase?.from("players")
           .upsert({
             id: myId,
             username: playerName,
@@ -1138,10 +1139,12 @@ export function CityCanvas({
   const checkpoint = stops[life.j.from];
   const resumed=useRef(false);
   useEffect(()=>{
-    if(!cityActive||resumed.current||life.sandbox||destinationUsername)return;
+    if(resumed.current)return;
     resumed.current=true;
-    if(life.profile.done||life.profile.carrying)relay.setWarp({x:checkpoint.x-11,z:checkpoint.z,yaw:0});
-  },[cityActive,checkpoint,life.profile,life.sandbox,destinationUsername,relay.setWarp]);
+    if(life.sandbox||legacy||destinationUsername)return;
+    if(life.cue){if(life.index)relay.setWarp(approachCue(life.index))}
+    else if(life.profile.done||life.profile.carrying)relay.setWarp({x:checkpoint.x-11,z:checkpoint.z,yaw:0});
+  },[legacy,life.cue,life.index,checkpoint,life.profile,life.sandbox,destinationUsername,relay.setWarp]);
   const relayRoute=useMemo(()=>{
     if(mail&&uiPose)return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,mail.x,mail.z));
     if(ship||legacy||!uiPose||(!objective&&!relay.tour))return [];
@@ -1221,12 +1224,18 @@ export function CityCanvas({
     setNavRoute(curb?aStar(roadGraph,nearestRoadNode(roadGraph,p.x,p.z),nearestRoadNode(roadGraph,curb.x,curb.z)):[])
   }
   const [travelTarget,setTravelTarget]=useState<Place|null>(null);
+  const [wear,showWear]=useState(0);
   const [prepared,setPrepared]=useState(false);
   function travel(place:Place){
     if(!legacy){setTravelTarget(place);return}
     completeTravel(place)
   }
   function completeTravel(place:Place){
+    if(place.yaw!==undefined){
+      relay.setWarp({x:place.x,z:place.z,yaw:place.yaw});
+      navigate(null);
+      return;
+    }
     const stop = stops.find(s => s.x === place.x && s.z === place.z);
     if (stop) {
       // All nine counters sit eleven metres east of their avenue centreline.
@@ -1296,6 +1305,8 @@ export function CityCanvas({
         {/* Ground */}
         {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
 
+        {!legacy&&<Marina space={space} restored={!!(life.echoes&16)}/>}
+        {live&&life.site>=0&&<Fireflies index={life.site} solved={!!(life.echoes&(1<<life.site))}/>}
         {live&&!ship&&life.cue&&<Arc point={life.cue.point}/>}
         {live&&!ship&&goal&&<SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget}/>}
         {(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!goal&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={mail?.x??relay.x} z={mail?.z??relay.z} stop={!mail&&!!relay.task}/>}
@@ -1353,7 +1364,7 @@ export function CityCanvas({
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
             {!legacy&&<PostScene space={space} l={life} night={night} pose={uiPose}/>}
             {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
-            <StreetView key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
+            <StreetView onWear={showWear} key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
               onExit={() => setStreetMode(false)}
               warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={!cityActive||paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
@@ -1623,7 +1634,7 @@ export function CityCanvas({
             />
           </div>
 
-          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md"><b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s</div>}
+          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md">{wear>0&&!foot&&<div className="ns-wear">{wear}% damage · Stop + Y</div>}<b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s</div>}
           {legacy&&navigation&&<div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
               Navigation

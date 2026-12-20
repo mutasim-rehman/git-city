@@ -87,7 +87,7 @@ export function airspace(buildings: PositionedBuilding[]) {
   add(-76, -56, 12, 11, 19);
   add(69, -44, 13, 11, 15);
   add(56, 62, 5, 4, 4);
-  add(-898, -2550, 150, 66, 139);
+
   for (const p of pads) add(p.x, p.z, 10, 10, p.y);
   function block(x: number, z: number, r = 0) {
     let h = -Infinity;

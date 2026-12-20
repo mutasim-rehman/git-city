@@ -651,7 +651,7 @@ export function PostScene({
           key={i}
           i={i}
           open={i <= l.profile.done}
-          goal={i === l.target}
+          goal={!l.cue&&i === l.target}
         />
       ))}
       <group ref={bus}>

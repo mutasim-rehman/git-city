@@ -1,4 +1,4 @@
-import {harbors} from "./relief";
+import {harbors,onPier} from "./relief";
 import {shores,crossings} from "./sound";
 import type {CityLayoutResult} from "./layout";
 type Part = [
@@ -21,6 +21,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
   const rails: [number,number,number,number,number][]=[];
   const trunks: [number,number,number][]=[];
   const tree = (x: number, z: number, i: number, k: number) => {
+    if(onPier(x,z))return;
     const h = 6.5 + ((((k * 17) % 7) + 7) % 7);
     trunks.push([x,z,h]);
 
@@ -131,6 +132,9 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       if (i === 0 || i === 3 || (i === 6 && sign === 1)) continue;
       for (let j = -3; j <= 3; j++)
         if (j !== 0) {
+          // The outer wharves of Prism Quay and Red Hook now carry the coast road.
+          // Keep the warehouses and their foundations out of both approaches.
+          if(Math.abs(j)===3 && harbors.some(port=>port.sign===sign && port.z===z && Math.abs(x+sign*w/2-port.x)<35))continue;
           const len = 38 + Math.abs(31 * Math.sin(j * 13 + i));
           stone.push([
             x + sign * (w / 2 + len / 2 - 4),
