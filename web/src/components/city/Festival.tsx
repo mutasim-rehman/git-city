@@ -283,7 +283,7 @@ export function DuskReflections({
       data = new Uint16Array(w * h * 4);
     const zenith = new T.Color(
       studio
-        ? "#101622"
+        ? "#2a3038"
         : night
           ? "#0b142a"
           : storm
@@ -292,7 +292,7 @@ export function DuskReflections({
     );
     const horizon = new T.Color(
       studio
-        ? "#2a3342"
+        ? "#525a65"
         : night
           ? "#2a3b5c"
           : storm
@@ -300,7 +300,7 @@ export function DuskReflections({
             : "#e4c2a3",
     );
     const street = new T.Color(
-      studio ? "#0d1118" : night ? "#0b0e1c" : "#2c2826",
+      studio ? "#2c3138" : night ? "#0b0e1c" : "#2c2826",
     );
     const c = new T.Color();
     for (let x = 0; x < w; x++) {
@@ -310,9 +310,9 @@ export function DuskReflections({
       for (let y = 0; y < h; y++) {
         const a = (y / h - 0.5) * Math.PI;
         if (a >= 0) {
-          c.copy(horizon).lerp(zenith, Math.pow(Math.min(1, a * 1.15), 1.4));
+          c.copy(horizon).lerp(zenith, Math.pow(Math.min(1, a * 1.1), 1.25));
         } else {
-          c.copy(street).multiplyScalar(0.55 + 0.35 * Math.cos(a));
+          c.copy(street).multiplyScalar(0.68 + 0.28 * Math.cos(a));
         }
         if (!studio && a >= 0 && a < roof && tower % 4 !== 1) {
           c.copy(zenith).multiplyScalar(0.2 + 0.2 * Math.sin(32 * tower));
@@ -320,32 +320,34 @@ export function DuskReflections({
             c.setRGB(1.1, 0.64, 0.28);
         }
         if (studio) {
-          // Overhead dual architectural softboxes for crisp automotive body lines
-          const overheadBand =
-            Math.exp(-Math.pow((a - 1.18) / 0.14, 2)) *
-            (0.35 + 0.65 * Math.pow(Math.max(0, Math.cos(u * Math.PI * 4)), 4));
-          c.r += overheadBand * 5.2;
-          c.g += overheadBand * 5.0;
-          c.b += overheadBand * 4.8;
-          // Long horizontal side reflection strip (highlights shoulder crease!)
-          const sideStrip =
-            Math.exp(-Math.pow((a - 0.24) / 0.045, 2)) *
-            (Math.sin(u * Math.PI * 2) > -0.3 ? 1.0 : 0.25);
-          c.r += sideStrip * 3.8;
-          c.g += sideStrip * 3.6;
-          c.b += sideStrip * 3.4;
-          // Warm architectural rim accent on one side
-          const warmAccent =
-            Math.exp(-Math.pow((a - 0.12) / 0.09, 2)) *
-            Math.exp(-Math.pow((u - 0.72) / 0.07, 2));
-          c.r += warmAccent * 4.4;
-          c.g += warmAccent * 2.8;
-          c.b += warmAccent * 1.4;
+          // Broad overhead photography softbox canopy (reveals hood/roof/fender planes with crisp sheen)
+          const overheadCore = Math.exp(-Math.pow((a - 1.2) / 0.24, 2));
+          const overheadPattern = 0.68 + 0.32 * Math.cos(u * Math.PI * 2);
+          const overheadBand = overheadCore * overheadPattern;
+          c.r += overheadBand * 2.15;
+          c.g += overheadBand * 2.12;
+          c.b += overheadBand * 2.08;
+
+          // Long rectangular diffused studio side light strips (traces body character line & bevels)
+          const stripVertical = Math.exp(-Math.pow((a - 0.25) / 0.062, 2));
+          const stripSides = Math.pow(Math.abs(Math.sin(u * Math.PI * 2)), 1.5);
+          const sideStrip = stripVertical * (0.3 + 0.7 * stripSides);
+          c.r += sideStrip * 1.32;
+          c.g += sideStrip * 1.3;
+          c.b += sideStrip * 1.28;
+
+          // Subtle architectural clerestory bounce (gentle warm/cool gallery contrast)
+          const softFill =
+            Math.exp(-Math.pow((a - 0.14) / 0.16, 2)) *
+            Math.exp(-Math.pow((u - 0.72) / 0.18, 2));
+          c.r += softFill * 0.56;
+          c.g += softFill * 0.51;
+          c.b += softFill * 0.45;
         } else if (!night && !storm) {
-          // Crisp solar reflection lobe + warm golden horizon band
+          // Controlled solar reflection lobe + warm golden horizon band
           const sunDist = Math.hypot((u - 0.75) * 3.2, a - 0.44);
-          const sunCore = Math.exp(-sunDist * sunDist * 140) * 6.5;
-          const sunHalo = Math.exp(-sunDist * 4.5) * 0.9;
+          const sunCore = Math.exp(-sunDist * sunDist * 110) * 3.6;
+          const sunHalo = Math.exp(-sunDist * 4.2) * 0.75;
           c.r += sunCore * 1.0 + sunHalo * 0.95;
           c.g += sunCore * 0.88 + sunHalo * 0.68;
           c.b += sunCore * 0.68 + sunHalo * 0.42;

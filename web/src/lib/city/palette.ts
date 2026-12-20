@@ -148,28 +148,28 @@ export const PALETTE = {
 /** Shared PBR surface descriptors for consistent material light response */
 export const MATERIAL_PRESETS = {
   carPaint: {
-    roughness: 0.22,
-    metalness: 0.56,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.065,
-    envMapIntensity: 1.55,
+    roughness: 0.29,
+    metalness: 0.24,
+    clearcoat: 0.78,
+    clearcoatRoughness: 0.135,
+    envMapIntensity: 0.9,
   },
   carGlass: {
-    roughness: 0.06,
-    metalness: 0.15,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.85,
+    roughness: 0.08,
+    metalness: 0.06,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.07,
+    envMapIntensity: 1.08,
   },
   chrome: {
-    roughness: 0.12,
-    metalness: 0.94,
-    envMapIntensity: 1.6,
+    roughness: 0.1,
+    metalness: 0.96,
+    envMapIntensity: 1.15,
   },
   rubber: {
-    roughness: 0.88,
+    roughness: 0.9,
     metalness: 0.02,
-    envMapIntensity: 0.45,
+    envMapIntensity: 0.3,
   },
   timber: {
     roughness: 0.82,

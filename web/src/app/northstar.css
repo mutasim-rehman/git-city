@@ -225,8 +225,8 @@
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #031529f7, #05192fd1 22%, transparent 53%),
-    linear-gradient(#071727bc, transparent 25%, transparent 70%, #04162aec);
+    linear-gradient(90deg, #0d1117e6, #0d11179c 25%, transparent 48%),
+    linear-gradient(#0d111788, transparent 20%, transparent 78%, #0d1117b0);
 }
 .ns-bay header,
 .ns-bay section,

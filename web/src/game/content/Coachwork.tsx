@@ -3,16 +3,25 @@ import { profiles, fleet } from "./vehicleShapes";
 import {
   buildVehicleCoach,
   buildGreenhouseGlass,
-  evaluateBodyProfile,
+  buildLampCovers,
+  getVehicleLightRig,
 } from "./vehicleBuilder";
+import {
+  getAutomotiveMaterials,
+  getGlazingMaterial,
+  getLampCoverMaterial,
+  type PaintFinishMode,
+} from "./automotiveMaterials";
+import { computeCreasedNormals } from "./autoGeometry";
 import { PALETTE } from "@/lib/city/palette";
 import * as T from "three";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { CarVariant } from "./cars";
 import type { NpcTraffic } from "../ai/NpcTraffic";
 
 export const paints = [...PALETTE.carPaints];
+export type { PaintFinishMode };
 
 export function paintOf(id: CarVariant) {
   try {
@@ -25,38 +34,7 @@ export function paintOf(id: CarVariant) {
   }
 }
 
-const finish = new T.MeshPhysicalMaterial({
-  vertexColors: true,
-  clearcoat: 1,
-  clearcoatRoughness: 0.065,
-  envMapIntensity: 1.55,
-});
-
-finish.onBeforeCompile = (shader) => {
-  shader.vertexShader =
-    "attribute vec3 finish; varying vec3 surfaceFinish;\n" +
-    shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n surfaceFinish=finish;",
-    );
-  shader.fragmentShader =
-    "varying vec3 surfaceFinish;\n" +
-    shader.fragmentShader
-      .replace(
-        "#include <roughnessmap_fragment>",
-        "float roughnessFactor=surfaceFinish.x;",
-      )
-      .replace(
-        "#include <metalnessmap_fragment>",
-        "float metalnessFactor=surfaceFinish.y;",
-      )
-      .replace(
-        "#include <lights_physical_fragment>",
-        "#include <lights_physical_fragment>\n material.clearcoat*=surfaceFinish.z;",
-      );
-};
-
-// Soft radial ground ambient-occlusion shadow texture (shared once)
+// Soft elliptical ground ambient-occlusion contact shadow texture (shared once)
 let shadowTexture: T.CanvasTexture | null = null;
 function getContactShadowTexture() {
   if (shadowTexture) return shadowTexture;
@@ -65,11 +43,11 @@ function getContactShadowTexture() {
   c.width = 128;
   c.height = 128;
   const ctx = c.getContext("2d")!;
-  const grad = ctx.createRadialGradient(64, 64, 14, 64, 64, 62);
-  grad.addColorStop(0, "rgba(8, 10, 16, 0.78)");
-  grad.addColorStop(0.55, "rgba(8, 10, 16, 0.48)");
-  grad.addColorStop(0.85, "rgba(8, 10, 16, 0.14)");
-  grad.addColorStop(1, "rgba(8, 10, 16, 0.0)");
+  const grad = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+  grad.addColorStop(0, "rgba(8, 10, 14, 0.72)");
+  grad.addColorStop(0.5, "rgba(8, 10, 14, 0.44)");
+  grad.addColorStop(0.82, "rgba(8, 10, 14, 0.12)");
+  grad.addColorStop(1, "rgba(8, 10, 14, 0.0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
   shadowTexture = new T.CanvasTexture(c);
@@ -77,42 +55,10 @@ function getContactShadowTexture() {
   return shadowTexture;
 }
 
-const NOSE_DROP: Record<CarVariant, number> = {
-  cm1: 0.72,
-  cm3: 0.61,
-  cm4: 0.78,
-  cm5: 0.76,
-  cm6: 0.86,
-  cm7: 0.8,
-};
-const FRONT_TAPER: Record<CarVariant, number> = {
-  cm1: 0.86,
-  cm3: 0.82,
-  cm4: 0.89,
-  cm5: 0.88,
-  cm6: 0.93,
-  cm7: 0.87,
-};
-const TAIL_HEIGHT: Record<CarVariant, number> = {
-  cm1: 0.94,
-  cm3: 1.03,
-  cm4: 0.95,
-  cm5: 0.98,
-  cm6: 0.99,
-  cm7: 0.92,
-};
-const REAR_TAPER: Record<CarVariant, number> = {
-  cm1: 0.92,
-  cm3: 0.96,
-  cm4: 0.93,
-  cm5: 0.94,
-  cm6: 0.96,
-  cm7: 0.89,
-};
-
 export function Motor({
   id,
   color,
+  finishMode = "gloss",
   brake,
   damage = 0,
   lightsOn = true,
@@ -120,17 +66,21 @@ export function Motor({
   damage?: number;
   id: CarVariant;
   color?: string;
+  finishMode?: PaintFinishMode;
   brake?: React.RefObject<boolean>;
   lightsOn?: boolean;
 }) {
   const paint = color ?? paintOf(id);
+  const coachMaterials = useMemo(() => getAutomotiveMaterials(), []);
+  const glazingMat = useMemo(() => getGlazingMaterial(), []);
+  const lampCoverMat = useMemo(() => getLampCoverMaterial(), []);
 
   const body = useMemo(() => {
-    const geometry = buildVehicleCoach(id, paint, 0);
+    const geometry = buildVehicleCoach(id, paint, 0, finishMode);
     if (damage > 0) {
       const vertices = geometry.getAttribute("position");
+      const colors = geometry.getAttribute("color");
       const length = profiles[id][1];
-      const fAttr = geometry.getAttribute("finish");
       for (let i = 0; i < vertices.count; i++) {
         const z = vertices.getZ(i);
         if (z < -length * 0.74) {
@@ -139,122 +89,232 @@ export function Motor({
           const dent = (-z - length * 0.74) * damage * 0.004;
           vertices.setZ(i, z + dent * (1 + 0.24 * Math.sin(x * 5 + y * 4)));
           vertices.setY(i, y + dent * 0.31 * Math.sin(x * 4 - y));
-          fAttr.setX(i, Math.min(1, fAttr.getX(i) + dent));
-          fAttr.setZ(i, fAttr.getZ(i) * 0.23);
+          const scuff = Math.max(0.55, 1 - dent * 0.7);
+          colors.setXYZ(
+            i,
+            colors.getX(i) * scuff,
+            colors.getY(i) * scuff,
+            colors.getZ(i) * scuff,
+          );
         }
       }
-      geometry.computeVertexNormals();
+      computeCreasedNormals(geometry, 32);
     }
     return geometry;
-  }, [id, paint, damage]);
+  }, [id, paint, finishMode, damage]);
 
   const windows = useMemo(() => buildGreenhouseGlass(id), [id]);
+  const lampCovers = useMemo(() => buildLampCovers(id), [id]);
+  const lightRig = useMemo(() => getVehicleLightRig(id), [id]);
   const contactMap = useMemo(() => getContactShadowTexture(), []);
 
-  const [w, l] = profiles[id];
-  const noseEnv = useMemo(() => evaluateBodyProfile(id, -l * 0.975), [id, l]);
-  const tailEnv = useMemo(() => evaluateBodyProfile(id, l * 0.985), [id, l]);
-  const noseHalfW = noseEnv.planW;
-  const grilleY =
-    noseEnv.bottomCenterY + (noseEnv.beltY - noseEnv.bottomCenterY) * 0.42;
-  const hlY = grilleY + (noseEnv.beltY - grilleY) * 0.64;
-  const hlX = noseHalfW * 0.63;
-  const hlW = noseHalfW * 0.42;
-  const rearHalfW = tailEnv.planW;
-  const tailY =
-    tailEnv.bottomCenterY + (tailEnv.beltY - tailEnv.bottomCenterY) * 0.62;
+  useEffect(
+    () => () => {
+      body.dispose();
+    },
+    [body],
+  );
+  useEffect(
+    () => () => {
+      windows.dispose();
+    },
+    [windows],
+  );
+  useEffect(
+    () => () => {
+      lampCovers?.dispose();
+    },
+    [lampCovers],
+  );
 
-  const tail = useRef<T.MeshBasicMaterial>(null);
+  const [w, l] = profiles[id];
+
+  const tailMats = useRef<T.MeshBasicMaterial[]>([]);
   useFrame(() => {
-    if (tail.current) {
-      tail.current.color
-        .set(brake?.current ? "#ff5b45" : "#c81820")
-        .multiplyScalar(brake?.current ? 2.8 : 1.35);
+    const isBraking = !!brake?.current;
+    const baseHex = isBraking ? "#ff4e3b" : "#b81d22";
+    const mult = isBraking ? 2.4 : lightsOn ? 1.25 : 0.45;
+    for (const mat of tailMats.current) {
+      if (mat) mat.color.set(baseHex).multiplyScalar(mult);
     }
   });
 
-  const drlColor =
-    damage > 65 ? "#4a4340" : lightsOn ? "#fff2d6" : "#8b96a3";
+  const headOn = lightsOn && damage <= 65;
 
   return (
     <group>
-      {/* Child 0: Curved tinted automotive glass */}
-      <mesh geometry={windows}>
-        <meshPhysicalMaterial
-          color="#13222e"
-          metalness={0.14}
-          roughness={0.055}
-          clearcoat={1.0}
-          clearcoatRoughness={0.04}
-          envMapIntensity={1.95}
-          transparent
-          depthWrite={false}
-          opacity={0.74}
-        />
-      </mesh>
+      {/* Child 0: Contoured tinted automotive glazing (preserved for cinema/lens.js) */}
+      <mesh geometry={windows} material={glazingMat} />
 
-      {/* Child 1: Sculpted coachwork + wheels + interior */}
-      <mesh geometry={body} material={finish} castShadow receiveShadow />
+      {/* Child 1: Multi-material hard-surface coachwork + wheels + interior */}
+      <mesh
+        geometry={body}
+        material={coachMaterials}
+        castShadow
+        receiveShadow
+      />
+
+      {/* Flush transparent headlight optical cover lenses */}
+      {lampCovers && <mesh geometry={lampCovers} material={lampCoverMat} />}
 
       {/* Soft grounded ambient-occlusion contact shadow */}
       <mesh
         rotation-x={-Math.PI / 2}
-        position={[0, 0.045, 0]}
-        scale={[w * 2.45, l * 2.15, 1]}
+        position={[0, 0.025, 0]}
+        scale={[w * 2.28, l * 2.08, 1]}
       >
         <planeGeometry args={[1, 1]} />
         <meshBasicMaterial
           map={contactMap}
-          color="#0a0c12"
+          color="#0a0c10"
           transparent
-          opacity={0.82}
+          opacity={0.68}
           depthWrite={false}
         />
       </mesh>
 
-      {/* Recessed sleek LED rear light bar + twin brake elements */}
-      <mesh position={[0, tailY, l + 0.042]}>
-        <boxGeometry args={[rearHalfW * 1.44, 0.048, 0.022]} />
-        <meshBasicMaterial ref={tail} toneMapped={false} />
-      </mesh>
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          {/* Sculpted LED DRL signature blade + recessed projector lenses */}
-          <group
-            position={[s * hlX, hlY, -l - 0.052 + damage * 0.001 * l]}
-            rotation-x={-0.1}
-            rotation-y={s * -0.1}
-          >
-            <mesh position={[0, -0.068, -0.006]}>
-              <boxGeometry args={[hlW * 0.88, 0.024, 0.014]} />
+      {/* Recessed Headlight Emissive Optics */}
+      {lightRig.headlights.map((hl, idx) => (
+        <group
+          key={`hl-${idx}`}
+          position={[hl.x, hl.y, hl.z + damage * 0.001 * l]}
+          rotation={[hl.pitch ?? -0.06, hl.yaw ?? 0, 0]}
+        >
+          {hl.style === "twinRound" && (
+            <>
+              {[-0.14, 0.11].map((off, bi) => (
+                <mesh
+                  key={bi}
+                  position={[Math.sign(hl.x || 1) * off, 0, -0.04]}
+                  rotation-y={Math.PI}
+                >
+                  <circleGeometry args={[0.056, 16]} />
+                  <meshBasicMaterial
+                    color={headOn ? "#fff1d4" : "#5e6872"}
+                    toneMapped={!headOn}
+                  />
+                </mesh>
+              ))}
+            </>
+          )}
+          {hl.style === "angularBlade" && (
+            <mesh position={[0, 0, -0.02]}>
+              <boxGeometry args={[hl.w * 0.92, 0.028, 0.018]} />
               <meshBasicMaterial
-                color={drlColor}
-                toneMapped={!lightsOn || damage > 65}
+                color={headOn ? "#eef6ff" : "#5f6c78"}
+                toneMapped={!headOn}
               />
             </mesh>
-            {lightsOn && damage <= 65 && (
-              <>
-                <mesh position={[-hlW * 0.24, 0.008, -0.004]}>
-                  <circleGeometry args={[0.042, 14]} />
-                  <meshBasicMaterial color="#fff3d6" toneMapped={false} />
+          )}
+          {hl.style === "rectClassic" && (
+            <mesh position={[0, 0, -0.03]}>
+              <boxGeometry args={[hl.w * 0.78, hl.h * 0.62, 0.018]} />
+              <meshBasicMaterial
+                color={headOn ? "#ffedd0" : "#6c7278"}
+                toneMapped={!headOn}
+              />
+            </mesh>
+          )}
+          {(hl.style === "rallyRound" || hl.style === "suvRound") && (
+            <mesh position={[0, 0, -0.03]} rotation-y={Math.PI}>
+              <circleGeometry args={[hl.h * 0.42, 18]} />
+              <meshBasicMaterial
+                color={headOn ? "#fff0cf" : "#6a7178"}
+                toneMapped={!headOn}
+              />
+            </mesh>
+          )}
+          {hl.style === "quadChrome" && (
+            <>
+              {[-0.15, 0.15].map((off, bi) => (
+                <mesh
+                  key={bi}
+                  position={[off, 0, -0.03]}
+                  rotation-y={Math.PI}
+                >
+                  <circleGeometry args={[0.072, 16]} />
+                  <meshBasicMaterial
+                    color={headOn ? "#ffe9c2" : "#6c7076"}
+                    toneMapped={!headOn}
+                  />
                 </mesh>
-                <mesh position={[hlW * 0.19, 0.008, -0.004]}>
-                  <circleGeometry args={[0.042, 14]} />
-                  <meshBasicMaterial color="#fff3d6" toneMapped={false} />
-                </mesh>
-              </>
-            )}
-          </group>
+              ))}
+            </>
+          )}
+        </group>
+      ))}
 
-          {/* Subtle recessed clear reverse light slit in rear cluster */}
-          <mesh position={[s * (rearHalfW * 0.42), tailY - 0.062, l + 0.04]}>
-            <boxGeometry args={[rearHalfW * 0.2, 0.026, 0.02]} />
-            <meshStandardMaterial
-              color="#cfd6dc"
-              roughness={0.18}
-              metalness={0.4}
-            />
-          </mesh>
+      {/* Variant-Specific Recessed Taillight Elements */}
+      {lightRig.taillights.map((tl, idx) => (
+        <group key={`tl-${idx}`} position={[tl.x, tl.y, tl.z]}>
+          {tl.style === "twinBar" && (
+            <>
+              {/* Classic JDM twin sculpted tail lamp bars + outer round accent */}
+              {[-1, 1].map((s, si) => (
+                <group key={s}>
+                  <mesh position={[s * (tl.w * 0.28), 0.025, 0.025]}>
+                    <boxGeometry args={[tl.w * 0.34, 0.055, 0.022]} />
+                    <meshBasicMaterial
+                      ref={(m) => {
+                        if (m) tailMats.current[idx * 4 + si] = m;
+                      }}
+                      color="#b81d22"
+                      toneMapped={false}
+                    />
+                  </mesh>
+                  <mesh position={[s * (tl.w * 0.28), -0.048, 0.025]}>
+                    <boxGeometry args={[tl.w * 0.34, 0.036, 0.022]} />
+                    <meshBasicMaterial
+                      ref={(m) => {
+                        if (m) tailMats.current[idx * 4 + 2 + si] = m;
+                      }}
+                      color="#b81d22"
+                      toneMapped={false}
+                    />
+                  </mesh>
+                  <mesh position={[s * (tl.w * 0.07), -0.048, 0.026]}>
+                    <boxGeometry args={[0.14, 0.032, 0.02]} />
+                    <meshStandardMaterial
+                      color="#cfd6dc"
+                      roughness={0.2}
+                      metalness={0.2}
+                    />
+                  </mesh>
+                </group>
+              ))}
+            </>
+          )}
+          {tl.style === "supercarLed" && (
+            <>
+              {[-1, 1].map((s, si) => (
+                <mesh key={s} position={[s * (tl.w * 0.33), 0, 0.02]}>
+                  <boxGeometry args={[tl.w * 0.28, 0.045, 0.02]} />
+                  <meshBasicMaterial
+                    ref={(m) => {
+                      if (m) tailMats.current[idx * 2 + si] = m;
+                    }}
+                    color="#c82026"
+                    toneMapped={false}
+                  />
+                </mesh>
+              ))}
+            </>
+          )}
+          {(tl.style === "rectSedan" ||
+            tl.style === "hatchBlock" ||
+            tl.style === "suvVertical" ||
+            tl.style === "finRocket") && (
+            <mesh position={[0, 0, 0.02]}>
+              <boxGeometry args={[tl.w, tl.h, 0.025]} />
+              <meshBasicMaterial
+                ref={(m) => {
+                  if (m) tailMats.current[idx] = m;
+                }}
+                color="#b81d22"
+                toneMapped={false}
+              />
+            </mesh>
+          )}
         </group>
       ))}
     </group>
@@ -268,12 +328,13 @@ export function Fleet({
   traffic: NpcTraffic;
   radius: number;
 }) {
+  const coachMaterials = useMemo(() => getAutomotiveMaterials(), []);
   const models = useMemo(
     () => fleet.map((id) => buildVehicleCoach(id, paints[profiles[id][9]], 1)),
     [],
   );
-  // A fixed fleet of at most 20 cars shares six geometries. The same pose is
-  // used by the narrow phase, avoidance, camera clipping and presentation.
+  useEffect(() => () => models.forEach((m) => m.dispose()), [models]);
+
   const group = useRef<T.Group>(null);
   useFrame(({ camera }) => {
     traffic.getCars().forEach(({ vehicle: v }, i) => {
@@ -290,7 +351,7 @@ export function Fleet({
         <mesh
           key={id}
           geometry={models[id % fleet.length]}
-          material={finish}
+          material={coachMaterials}
           castShadow
           receiveShadow
         />

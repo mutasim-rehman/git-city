@@ -2,7 +2,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
-import { Motor, paints, paintOf } from "@/game/content/Coachwork";
+import {
+  Motor,
+  paints,
+  paintOf,
+  type PaintFinishMode,
+} from "@/game/content/Coachwork";
+import { getVehicleLightRig } from "@/game/content/vehicleBuilder";
 import { DuskReflections } from "@/components/city/Festival";
 import { profiles } from "@/game/content/vehicleShapes";
 import {
@@ -12,7 +18,7 @@ import {
   type CarVariant,
 } from "@/game/content/cars";
 
-const notes = {
+const notes: Record<CarVariant, string> = {
   cm1: "A tight turn and a quick getaway. Built for threading the old market lanes.",
   cm3: "Long gears and a wide turning circle. Give it the whole waterfront.",
   cm4: "Room for the night shift. A steady hand through stop-and-go traffic.",
@@ -21,9 +27,10 @@ const notes = {
   cm7: "Chrome fins and a low rumble. Take the coast road at sundown.",
 };
 const views = ["Exterior", "Wheels", "Cockpit", "Tail"];
+const FINISH_MODES: PaintFinishMode[] = ["gloss", "satin", "matte"];
 
-/** Procedural honed architectural concrete floor texture with expansion joints & subtle aggregate */
-function createConcreteFloorMaps() {
+/** Procedural honed architectural terrazzo/concrete floor with expansion joints & subtle aggregate */
+function createStudioConcreteMaps() {
   const size = 512;
   const albedo = document.createElement("canvas");
   albedo.width = albedo.height = size;
@@ -33,46 +40,46 @@ function createConcreteFloorMaps() {
   rough.width = rough.height = size;
   const rctx = rough.getContext("2d")!;
 
-  ctx.fillStyle = "#262b33";
+  ctx.fillStyle = "#525861";
   ctx.fillRect(0, 0, size, size);
-  rctx.fillStyle = "#787878";
+  rctx.fillStyle = "#cecece";
   rctx.fillRect(0, 0, size, size);
 
-  // Subtle concrete mottling & stone aggregate
   let seed = 4219;
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 
-  for (let i = 0; i < 420; i++) {
+  // Soft honed trowel clouds & stone variation
+  for (let i = 0; i < 380; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const rad = 14 + rand() * 54;
-    const v = 34 + Math.floor(rand() * 16);
-    ctx.fillStyle = `rgba(${v},${v + 3},${v + 7},0.16)`;
+    const rad = 18 + rand() * 64;
+    const v = 72 + Math.floor(rand() * 24);
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.14)`;
     ctx.beginPath();
     ctx.arc(x, y, rad, 0, Math.PI * 2);
     ctx.fill();
 
-    const rv = 88 + Math.floor(rand() * 68);
+    const rv = 182 + Math.floor(rand() * 48);
     rctx.fillStyle = `rgba(${rv},${rv},${rv},0.22)`;
     rctx.beginPath();
-    rctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
     rctx.fill();
   }
 
-  // Fine mineral grain
-  for (let i = 0; i < 2400; i++) {
+  // Fine mineral terrazzo flecks
+  for (let i = 0; i < 2600; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const l = 24 + Math.floor(rand() * 34);
-    ctx.fillStyle = `rgba(${l},${l + 2},${l + 5},0.35)`;
+    const l = 64 + Math.floor(rand() * 42);
+    ctx.fillStyle = `rgba(${l},${l + 1},${l + 3},0.28)`;
     ctx.fillRect(x, y, 2, 2);
   }
 
-  // Crisp architectural expansion joints (2x2 large honed slabs)
-  ctx.strokeStyle = "rgba(12, 14, 18, 0.72)";
+  // Precision architectural slab expansion joints
+  ctx.strokeStyle = "rgba(28, 32, 38, 0.68)";
   ctx.lineWidth = 3;
-  rctx.strokeStyle = "#e0e0e0";
+  rctx.strokeStyle = "#f2f2f2";
   rctx.lineWidth = 4;
   for (const pos of [0, size / 2]) {
     ctx.beginPath();
@@ -93,18 +100,162 @@ function createConcreteFloorMaps() {
   const colorMap = new T.CanvasTexture(albedo);
   colorMap.colorSpace = T.SRGBColorSpace;
   colorMap.wrapS = colorMap.wrapT = T.RepeatWrapping;
-  colorMap.repeat.set(6, 6);
+  colorMap.repeat.set(7, 7);
   colorMap.anisotropy = 8;
 
   const roughMap = new T.CanvasTexture(rough);
   roughMap.wrapS = roughMap.wrapT = T.RepeatWrapping;
-  roughMap.repeat.set(6, 6);
+  roughMap.repeat.set(7, 7);
   roughMap.anisotropy = 4;
 
   return { colorMap, roughMap };
 }
 
-/** Architectural backdrop panorama outside the atelier glass curtain wall */
+/** Branded architectural signage texture for the Northstar Motor Club gallery wall */
+function createClubSignageTexture() {
+  const w = 1024,
+    h = 256;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+
+  ctx.fillStyle = "#1d222a";
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle brushed anodized framing border
+  ctx.strokeStyle = "rgba(196, 158, 98, 0.55)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+
+  // Four-point Northstar compass star emblem
+  ctx.fillStyle = "#d9b06a";
+  const cx = 112,
+    cy = 128;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 42);
+  ctx.lineTo(cx + 11, cy - 11);
+  ctx.lineTo(cx + 42, cy);
+  ctx.lineTo(cx + 11, cy + 11);
+  ctx.lineTo(cx, cy + 42);
+  ctx.lineTo(cx - 11, cy + 11);
+  ctx.lineTo(cx - 42, cy);
+  ctx.lineTo(cx - 11, cy - 11);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp architectural typography
+  ctx.fillStyle = "#f2ece1";
+  ctx.font = "700 58px Arial, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.fillText("NORTHSTAR MOTOR CLUB", 180, 108);
+
+  ctx.fillStyle = "#c8a464";
+  ctx.font = "600 24px monospace";
+  ctx.fillText("COACHWORK ATELIER  ·  ISLAMABAD  ·  EST. 1958", 184, 168);
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** Architectural automotive technical blueprint board texture for gallery frames */
+function createBlueprintTexture(variant: "coupe" | "chassis") {
+  const w = 512,
+    h = 320;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+
+  ctx.fillStyle = "#1b2430";
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine technical drafting grid
+  ctx.strokeStyle = "rgba(165, 194, 222, 0.12)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= w; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= h; y += 24) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(228, 214, 188, 0.78)";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(16, 16, w - 32, h - 32);
+
+  if (variant === "coupe") {
+    // Crisp side-elevation coupe silhouette drawing
+    ctx.beginPath();
+    ctx.moveTo(64, 206);
+    ctx.lineTo(94, 166);
+    ctx.lineTo(188, 154);
+    ctx.lineTo(248, 108);
+    ctx.lineTo(346, 108);
+    ctx.lineTo(408, 152);
+    ctx.lineTo(448, 158);
+    ctx.lineTo(448, 206);
+    ctx.closePath();
+    ctx.stroke();
+    // Wheels & dimension callout lines
+    for (const wx of [146, 368]) {
+      ctx.beginPath();
+      ctx.arc(wx, 206, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(wx, 206, 19, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(217, 176, 106, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(146, 258);
+    ctx.lineTo(368, 258);
+    ctx.stroke();
+  } else {
+    // Plan-view chassis & suspension layout
+    ctx.strokeRect(108, 86, 296, 148);
+    ctx.strokeStyle = "rgba(217, 176, 106, 0.75)";
+    ctx.beginPath();
+    ctx.moveTo(154, 72);
+    ctx.lineTo(154, 248);
+    ctx.moveTo(358, 72);
+    ctx.lineTo(358, 248);
+    ctx.moveTo(154, 160);
+    ctx.lineTo(358, 160);
+    ctx.stroke();
+    for (const wx of [154, 358]) {
+      for (const wy of [74, 246]) {
+        ctx.strokeRect(wx - 22, wy - 10, 44, 20);
+      }
+    }
+  }
+
+  ctx.fillStyle = "rgba(230, 218, 194, 0.72)";
+  ctx.font = "600 13px monospace";
+  ctx.fillText(
+    variant === "coupe"
+      ? "FIG 01 · COACHWORK ELEVATION · SCALE 1:18"
+      : "FIG 02 · CHASSIS & TRACK GEOMETRY · MARGALLA SPEC",
+    28,
+    42,
+  );
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Subtle architectural horizon vista outside the studio clerestory curtain wall */
 function createVistaTexture() {
   const w = 1024,
     h = 384;
@@ -113,21 +264,19 @@ function createVistaTexture() {
   c.height = h;
   const ctx = c.getContext("2d")!;
 
-  // Dusk twilight sky gradient
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "#0b1424");
-  grad.addColorStop(0.45, "#192942");
-  grad.addColorStop(0.75, "#424152");
-  grad.addColorStop(0.92, "#7d5b49");
-  grad.addColorStop(1, "#2a2325");
+  grad.addColorStop(0, "#2f3c4e");
+  grad.addColorStop(0.45, "#556478");
+  grad.addColorStop(0.76, "#88919c");
+  grad.addColorStop(0.92, "#b89c82");
+  grad.addColorStop(1, "#4e535b");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Layered Margalla mountain silhouettes
   const layers = [
-    { base: 235, amp: 58, freq: 0.008, color: "#1d2638" },
-    { base: 270, amp: 38, freq: 0.013, color: "#151c29" },
-    { base: 305, amp: 22, freq: 0.019, color: "#0f141e" },
+    { base: 238, amp: 54, freq: 0.008, color: "#445060" },
+    { base: 274, amp: 34, freq: 0.013, color: "#343e4b" },
+    { base: 308, amp: 20, freq: 0.019, color: "#272e38" },
   ];
   for (const L of layers) {
     ctx.fillStyle = L.color;
@@ -145,574 +294,584 @@ function createVistaTexture() {
     ctx.fill();
   }
 
-  // Distant warm city lights along the valley floor
-  let seed = 9012;
-  const rand = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  for (let i = 0; i < 180; i++) {
-    const x = rand() * w;
-    const y = 305 + rand() * 58;
-    const r = 1 + rand() * 2.2;
-    ctx.fillStyle =
-      rand() > 0.25 ? "rgba(255, 206, 138, 0.7)" : "rgba(155, 210, 238, 0.55)";
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   const tex = new T.CanvasTexture(c);
   tex.colorSpace = T.SRGBColorSpace;
   return tex;
 }
 
-/** Architectural Garage & Workshop Environment — "Northstar Atelier" */
+/** Structural Steel H-Column (flanges + web + bolted anchor base plate) */
+function SteelHColumn({
+  position,
+  height = 10.2,
+}: {
+  position: [number, number, number];
+  height?: number;
+}) {
+  const steel = "#232830";
+  return (
+    <group position={position}>
+      <mesh position={[0, height * 0.5, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.14, height, 0.54]} />
+        <meshStandardMaterial color={steel} roughness={0.54} metalness={0.72} />
+      </mesh>
+      {[-0.27, 0.27].map((fz) => (
+        <mesh key={fz} position={[0, height * 0.5, fz]} castShadow receiveShadow>
+          <boxGeometry args={[0.48, height, 0.08]} />
+          <meshStandardMaterial color={steel} roughness={0.48} metalness={0.76} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.14, 0]}>
+        <boxGeometry args={[0.72, 0.28, 0.8]} />
+        <meshStandardMaterial color="#1a1e24" roughness={0.6} metalness={0.68} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Northstar Motor Club — Cinema-Ready Architectural Showroom & Coachwork Atelier
+ * Features:
+ * - Honed terrazzo/concrete flooring with flush basalt turntable, brass & steel rings
+ * - Branded "NORTHSTAR MOTOR CLUB" architectural gallery signage & technical blueprints
+ * - Glazed architectural Design Lounge partition (left wing) for multi-room depth
+ * - Cantilevered rear mezzanine gallery overlooking the Margalla twilight curtain wall
+ * - Precision Italian workshop cabinet bank, two-post hydraulic lift & alloy stand (right wing)
+ * - Exposed structural steel Pratt ceiling trusses, acoustic oak baffles & overhead softbox rig
+ */
 function AtelierArchitecture() {
-  const floorMaps = useMemo(() => createConcreteFloorMaps(), []);
+  const floorMaps = useMemo(() => createStudioConcreteMaps(), []);
   const vistaMap = useMemo(() => createVistaTexture(), []);
+  const signMap = useMemo(() => createClubSignageTexture(), []);
+  const bpCoupe = useMemo(() => createBlueprintTexture("coupe"), []);
+  const bpChassis = useMemo(() => createBlueprintTexture("chassis"), []);
 
   useEffect(
     () => () => {
       floorMaps.colorMap.dispose();
       floorMaps.roughMap.dispose();
       vistaMap.dispose();
+      signMap.dispose();
+      bpCoupe.dispose();
+      bpChassis.dispose();
     },
-    [floorMaps, vistaMap],
+    [floorMaps, vistaMap, signMap, bpCoupe, bpChassis],
   );
 
-  const concrete = "#30363f";
-  const concreteLight = "#454c56";
-  const steel = "#1d2229";
-  const walnut = "#5c3f2b";
-  const brass = "#b88d54";
-  const toolRed = "#8f2b24";
+  const wallConcrete = "#4d545e";
+  const panelConcrete = "#5c6470";
+  const revealDark = "#1f232a";
+  const steel = "#242931";
+  const aluminum = "#9aa3ad";
+  const brass = "#be985e";
+  const oak = "#73563d";
 
   return (
     <group>
-      {/* ── Honed Architectural Concrete Floor ── */}
+      {/* ── Honed Matte Architectural Concrete & Terrazzo Floor ── */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[52, 52]} />
+        <planeGeometry args={[68, 68]} />
         <meshStandardMaterial
           map={floorMaps.colorMap}
           roughnessMap={floorMaps.roughMap}
-          roughness={0.44}
-          metalness={0.14}
-          envMapIntensity={0.85}
+          roughness={0.84}
+          metalness={0.04}
+          envMapIntensity={0.38}
         />
       </mesh>
 
-      {/* ── Recessed Display Turntable Plinth ── */}
-      <group position={[0, 0.015, 0]}>
-        {/* Outer brushed brass inlaid bezel ring */}
-        <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
-          <ringGeometry args={[6.18, 6.32, 96]} />
+      {/* ── Flush Precision Basalt Turntable Plinth with Inlaid Brass/Steel Rings & Degree Ticks ── */}
+      <group position={[0, 0.004, 0]}>
+        <mesh rotation-x={-Math.PI / 2} receiveShadow>
+          <circleGeometry args={[6.15, 96]} />
           <meshStandardMaterial
-            color={brass}
-            roughness={0.28}
-            metalness={0.88}
+            color="#3f454e"
+            roughnessMap={floorMaps.roughMap}
+            roughness={0.86}
+            metalness={0.04}
+            envMapIntensity={0.32}
           />
         </mesh>
-        {/* Subtle inner architectural reference ring */}
-        <mesh rotation-x={-Math.PI / 2} position-y={0.014}>
-          <ringGeometry args={[5.78, 5.83, 96]} />
-          <meshStandardMaterial
-            color="#586370"
-            roughness={0.35}
-            metalness={0.75}
-          />
+        {/* Outer inlaid brushed-brass gallery ring */}
+        <mesh rotation-x={-Math.PI / 2} position-y={0.004}>
+          <ringGeometry args={[6.13, 6.23, 96]} />
+          <meshStandardMaterial color={brass} roughness={0.34} metalness={0.85} />
         </mesh>
-        {/* Dark matte slate turntable deck */}
-        <mesh receiveShadow position-y={-0.01}>
-          <cylinderGeometry args={[6.18, 6.24, 0.04, 96]} />
-          <meshStandardMaterial
-            color="#20252d"
-            roughness={0.38}
-            metalness={0.22}
-          />
+        {/* Inner brushed-steel precision index ring */}
+        <mesh rotation-x={-Math.PI / 2} position-y={0.003}>
+          <ringGeometry args={[5.78, 5.82, 96]} />
+          <meshStandardMaterial color={aluminum} roughness={0.4} metalness={0.8} />
         </mesh>
+        {/* 24 subtle architectural degree tick inlays around the turntable perimeter */}
+        {Array.from({ length: 24 }, (_, k) => {
+          const ang = (k * Math.PI * 2) / 24;
+          const major = k % 6 === 0;
+          return (
+            <mesh
+              key={k}
+              position={[Math.sin(ang) * 5.97, 0.004, Math.cos(ang) * 5.97]}
+              rotation={[-Math.PI / 2, 0, -ang]}
+            >
+              <planeGeometry args={[major ? 0.055 : 0.024, major ? 0.24 : 0.14]} />
+              <meshStandardMaterial
+                color={major ? brass : aluminum}
+                roughness={0.38}
+                metalness={0.82}
+              />
+            </mesh>
+          );
+        })}
       </group>
 
-      {/* ── Stainless Floor Drainage Channels flanking the turntable ── */}
-      {[-8.4, 8.4].map((x) => (
-        <group key={x} position={[x, 0.008, 0]}>
+      {/* ── Flush Stainless Studio Drainage Trenches & Recessed Floor Power Boxes ── */}
+      {[-9.6, 9.6].map((x) => (
+        <group key={x} position={[x, 0.004, 0]}>
           <mesh rotation-x={-Math.PI / 2}>
-            <planeGeometry args={[0.36, 28]} />
-            <meshStandardMaterial
-              color="#15181e"
-              roughness={0.5}
-              metalness={0.8}
-            />
+            <planeGeometry args={[0.28, 34]} />
+            <meshStandardMaterial color="#1e2229" roughness={0.68} metalness={0.5} />
           </mesh>
-          {Array.from({ length: 24 }, (_, k) => (
-            <mesh key={k} position={[0, 0.006, -11.5 + k * 1.0]}>
-              <boxGeometry args={[0.32, 0.015, 0.14]} />
-              <meshStandardMaterial
-                color="#6f7882"
-                roughness={0.32}
-                metalness={0.86}
-              />
+          {Array.from({ length: 30 }, (_, k) => (
+            <mesh key={k} position={[0, 0.004, -14.5 + k * 1.0]}>
+              <boxGeometry args={[0.24, 0.01, 0.12]} />
+              <meshStandardMaterial color="#808892" roughness={0.4} metalness={0.8} />
             </mesh>
           ))}
         </group>
       ))}
 
-      {/* ── Structural Perimeter Columns, Concrete Bays & Fluted Walnut Slats ── */}
-      {[-15.5, 15.5].map((wallX, sideIdx) => {
-        const s = sideIdx === 0 ? -1 : 1;
-        return (
-          <group key={wallX}>
-            {/* Continuous architectural back wall behind columns */}
-            <mesh position={[wallX + s * 0.45, 5.2, 0]} receiveShadow>
-              <boxGeometry args={[0.6, 10.6, 36]} />
-              <meshStandardMaterial
-                color={concrete}
-                roughness={0.82}
-                metalness={0.05}
-              />
-            </mesh>
-            {/* Lower dark steel wainscoting dado band */}
-            <mesh position={[wallX + s * 0.05, 0.9, 0]}>
-              <boxGeometry args={[0.25, 1.8, 36]} />
-              <meshStandardMaterial
-                color={steel}
-                roughness={0.52}
-                metalness={0.62}
-              />
-            </mesh>
-            {/* Warm brass horizontal architectural reveal strip */}
-            <mesh position={[wallX - s * 0.08, 1.82, 0]}>
-              <boxGeometry args={[0.06, 0.07, 35.5]} />
-              <meshStandardMaterial
-                color={brass}
-                roughness={0.3}
-                metalness={0.85}
-              />
-            </mesh>
+      {/* ── RIGHT WING (+X = 16.5): Branded Feature Wall, Oak Acoustic Slats, Workshop Cabinets & Hydraulic Lift ── */}
+      <group>
+        {/* Backing wall creating shadow-gap reveals */}
+        <mesh position={[16.82, 5.2, 0]} receiveShadow>
+          <boxGeometry args={[0.4, 10.6, 38]} />
+          <meshStandardMaterial color={revealDark} roughness={0.88} />
+        </mesh>
+        {/* Lower concrete plinth & brushed aluminum datum rail */}
+        <mesh position={[16.54, 0.65, 0]} receiveShadow>
+          <boxGeometry args={[0.22, 1.3, 37.5]} />
+          <meshStandardMaterial color="#383e47" roughness={0.82} />
+        </mesh>
+        <mesh position={[16.41, 1.32, 0]}>
+          <boxGeometry args={[0.04, 0.055, 37.2]} />
+          <meshStandardMaterial color={brass} roughness={0.34} metalness={0.84} />
+        </mesh>
 
-            {/* 5 Structural concrete piers + recessed fluted walnut acoustic bays */}
-            {[-12, -6, 0, 6, 12].map((z, bayIdx) => (
-              <group key={z}>
-                {/* Chamfered structural concrete pier */}
-                <mesh
-                  position={[wallX - s * 0.35, 5.2, z]}
-                  castShadow
-                  receiveShadow
-                >
-                  <boxGeometry args={[1.05, 10.4, 0.95]} />
-                  <meshStandardMaterial
-                    color={concreteLight}
-                    roughness={0.78}
-                    metalness={0.06}
-                  />
-                </mesh>
-                {/* Steel base collar */}
-                <mesh position={[wallX - s * 0.35, 0.25, z]}>
-                  <boxGeometry args={[1.15, 0.5, 1.05]} />
-                  <meshStandardMaterial
-                    color={steel}
-                    roughness={0.45}
-                    metalness={0.72}
-                  />
-                </mesh>
-                {/* Warm architectural wall sconce fixture on each pier */}
-                <mesh position={[wallX - s * 0.92, 3.6, z]}>
-                  <boxGeometry args={[0.14, 0.58, 0.18]} />
-                  <meshStandardMaterial
-                    color={steel}
-                    roughness={0.4}
-                    metalness={0.8}
-                  />
-                </mesh>
-                <mesh position={[wallX - s * 0.96, 3.6, z]}>
-                  <boxGeometry args={[0.06, 0.44, 0.12]} />
-                  <meshBasicMaterial color="#ffe0ad" />
-                </mesh>
+        {/* Modular precast architectural concrete panels */}
+        {[-14, -9.5, -5, -0.5, 4, 8.5, 13].map((pz, idx) => (
+          <mesh key={pz} position={[16.55, 5.8, pz]} receiveShadow>
+            <boxGeometry args={[0.18, 8.8, 4.28]} />
+            <meshStandardMaterial
+              color={idx % 2 === 0 ? panelConcrete : wallConcrete}
+              roughness={0.84}
+              metalness={0.04}
+            />
+          </mesh>
+        ))}
 
-                {/* Fluted walnut timber acoustic slat panels between piers */}
-                {bayIdx < 4 &&
-                  Array.from({ length: 9 }, (_, sl) => (
-                    <mesh
-                      key={sl}
-                      position={[
-                        wallX + s * 0.08,
-                        5.2,
-                        z + 1.05 + sl * 0.49,
-                      ]}
-                    >
-                      <boxGeometry args={[0.14, 6.4, 0.22]} />
-                      <meshStandardMaterial
-                        color={walnut}
-                        roughness={0.68}
-                        metalness={0.04}
-                      />
-                    </mesh>
-                  ))}
-              </group>
-            ))}
+        {/* Fluted Warm Oak Acoustic Feature Bay + Branded NORTHSTAR MOTOR CLUB Signage Plaque */}
+        <group position={[16.36, 4.8, 0]}>
+          <mesh position={[0.08, 0, 0]}>
+            <boxGeometry args={[0.08, 7.0, 9.6]} />
+            <meshStandardMaterial color="#1d2128" roughness={0.9} />
+          </mesh>
+          {Array.from({ length: 20 }, (_, sl) => (
+            <mesh key={sl} position={[-0.02, 0, -4.56 + sl * 0.48]}>
+              <boxGeometry args={[0.14, 6.8, 0.2]} />
+              <meshStandardMaterial color={oak} roughness={0.72} metalness={0.04} />
+            </mesh>
+          ))}
+          {/* Illuminated Branded Northstar Motor Club Architectural Wall Sign */}
+          <mesh position={[-0.14, 1.15, 0]} rotation-y={-Math.PI / 2}>
+            <boxGeometry args={[7.2, 1.8, 0.1]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+          <mesh position={[-0.2, 1.15, 0]} rotation-y={-Math.PI / 2}>
+            <planeGeometry args={[7.0, 1.72]} />
+            <meshStandardMaterial
+              map={signMap}
+              emissiveMap={signMap}
+              emissive="#ffffff"
+              emissiveIntensity={0.28}
+              roughness={0.42}
+              metalness={0.25}
+            />
+          </mesh>
+          {/* Warm linear architectural wall-washer bar above signage */}
+          <mesh position={[-0.24, 2.28, 0]}>
+            <boxGeometry args={[0.12, 0.06, 7.2]} />
+            <meshStandardMaterial color={steel} roughness={0.45} metalness={0.75} />
+          </mesh>
+          <mesh position={[-0.24, 2.24, 0]} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[0.08, 7.0]} />
+            <meshBasicMaterial color="#ffe8c4" />
+          </mesh>
+        </group>
+
+        {/* Modular Italian Atelier Workshop Cabinet Bank & Oak Workbench (Right Front Bay) */}
+        <group position={[14.9, 0, -6.2]}>
+          {/* Lower matte charcoal drawer modules */}
+          <mesh position={[0, 0.58, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.15, 1.16, 6.4]} />
+            <meshStandardMaterial color="#242931" roughness={0.52} metalness={0.48} />
+          </mesh>
+          {/* Warm oak butcher-block worktop */}
+          <mesh position={[0, 1.2, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.24, 0.08, 6.52]} />
+            <meshStandardMaterial color="#9e7852" roughness={0.62} metalness={0.04} />
+          </mesh>
+          {/* Brushed aluminum drawer handles across 3 cabinet bays */}
+          {[-2.1, 0, 2.1].map((bz) =>
+            [0.32, 0.56, 0.8, 1.0].map((by) => (
+              <mesh key={`${bz}-${by}`} position={[-0.59, by, bz]}>
+                <boxGeometry args={[0.04, 0.032, 1.68]} />
+                <meshStandardMaterial color={aluminum} roughness={0.28} metalness={0.86} />
+              </mesh>
+            )),
+          )}
+          {/* Upper wall-mounted matte charcoal storage cabinets + under-cabinet LED task strip */}
+          <mesh position={[0.22, 3.0, 0]}>
+            <boxGeometry args={[0.72, 0.96, 6.4]} />
+            <meshStandardMaterial color="#242931" roughness={0.52} metalness={0.48} />
+          </mesh>
+          <mesh position={[0.08, 2.51, 0]} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[0.14, 6.1]} />
+            <meshBasicMaterial color="#fff0d6" />
+          </mesh>
+          {/* Brushed steel backsplash & precision tool bar */}
+          <mesh position={[0.52, 1.88, 0]}>
+            <boxGeometry args={[0.04, 1.24, 6.2]} />
+            <meshStandardMaterial color="#606872" roughness={0.42} metalness={0.78} />
+          </mesh>
+        </group>
+
+        {/* Precision Asymmetric Two-Post Hydraulic Lift (Right Rear Service Bay) */}
+        <group position={[12.8, 0, 8.2]}>
+          {[-2.6, 2.6].map((lz) => (
+            <group key={lz} position={[0, 0, lz]}>
+              <mesh position={[0, 2.55, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.42, 5.1, 0.44]} />
+                <meshStandardMaterial color="#2a313c" roughness={0.46} metalness={0.68} />
+              </mesh>
+              {/* Bolted steel floor anchor plate */}
+              <mesh position={[0, 0.06, 0]}>
+                <boxGeometry args={[0.84, 0.12, 0.84]} />
+                <meshStandardMaterial color={steel} roughness={0.5} metalness={0.74} />
+              </mesh>
+              {/* Brass-accented hydraulic lift carriage & telescoping swing arm */}
+              <mesh position={[-0.32, 0.72, 0]}>
+                <boxGeometry args={[0.52, 0.62, 0.5]} />
+                <meshStandardMaterial color={brass} roughness={0.38} metalness={0.76} />
+              </mesh>
+              <mesh position={[-1.08, 0.44, 0]}>
+                <boxGeometry args={[1.42, 0.13, 0.16]} />
+                <meshStandardMaterial color={steel} roughness={0.44} metalness={0.72} />
+              </mesh>
+              {/* Rubber contact pad */}
+              <mesh position={[-1.68, 0.54, 0]}>
+                <cylinderGeometry args={[0.14, 0.14, 0.08, 14]} />
+                <meshStandardMaterial color="#181a1f" roughness={0.9} />
+              </mesh>
+            </group>
+          ))}
+          {/* Overhead hydraulic equalizer gantry beam */}
+          <mesh position={[0, 5.05, 0]}>
+            <boxGeometry args={[0.36, 0.3, 5.65]} />
+            <meshStandardMaterial color="#2a313c" roughness={0.46} metalness={0.68} />
+          </mesh>
+        </group>
+
+        {/* Structural H-Columns along right bay */}
+        {[-12, -4, 4, 12].map((cz) => (
+          <SteelHColumn key={`r-${cz}`} position={[16.05, 0, cz]} height={10.2} />
+        ))}
+      </group>
+
+      {/* ── LEFT WING (-X = -15.6): Glazed Architectural Design Lounge Partition & Technical Blueprints ── */}
+      <group>
+        {/* Inner architectural Design Lounge back wall behind glass partition (creates real depth!) */}
+        <mesh position={[-20.8, 5.2, 0]} receiveShadow>
+          <boxGeometry args={[0.4, 10.6, 38]} />
+          <meshStandardMaterial color="#3c424b" roughness={0.86} />
+        </mesh>
+        {/* Warm walnut architectural lounge accent wall panel behind glass */}
+        <mesh position={[-20.52, 4.4, 0]}>
+          <boxGeometry args={[0.14, 6.2, 16]} />
+          <meshStandardMaterial color="#58412f" roughness={0.74} />
+        </mesh>
+        {/* Warm recessed ceiling cove glow illuminating the Design Lounge behind the glass! */}
+        <mesh position={[-18.2, 8.8, 0]} rotation-x={Math.PI / 2}>
+          <planeGeometry args={[3.4, 18]} />
+          <meshBasicMaterial color="#f5e2c2" />
+        </mesh>
+        {/* Framed Technical Automotive Elevation Blueprints inside the Design Lounge */}
+        {[
+          { z: -4.2, map: bpCoupe },
+          { z: 4.2, map: bpChassis },
+        ].map(({ z, map }) => (
+          <group key={z} position={[-20.38, 3.6, z]} rotation-y={Math.PI / 2}>
+            <mesh>
+              <boxGeometry args={[4.4, 2.75, 0.08]} />
+              <meshStandardMaterial color={aluminum} roughness={0.34} metalness={0.82} />
+            </mesh>
+            <mesh position={[0, 0, 0.05]}>
+              <planeGeometry args={[4.2, 2.55]} />
+              <meshStandardMaterial
+                map={map}
+                emissiveMap={map}
+                emissive="#ffffff"
+                emissiveIntensity={0.22}
+                roughness={0.5}
+              />
+            </mesh>
           </group>
-        );
-      })}
+        ))}
+        {/* Architectural walnut credenza & minimalist lounge bench inside glass lounge */}
+        <mesh position={[-19.6, 0.55, 0]}>
+          <boxGeometry args={[1.1, 1.1, 8.4]} />
+          <meshStandardMaterial color={oak} roughness={0.68} />
+        </mesh>
+        <mesh position={[-17.6, 0.42, 0]}>
+          <boxGeometry args={[1.2, 0.24, 5.2]} />
+          <meshStandardMaterial color="#3a2c24" roughness={0.72} />
+        </mesh>
 
-      {/* ── Rear Glass Curtain Wall overlooking Twilight Mountain Skyline (+Z) ── */}
-      <group position={[0, 0, 17.5]}>
-        {/* Twilight mountain & city vista backdrop behind glass */}
-        <mesh position={[0, 4.9, 1.8]}>
-          <planeGeometry args={[38, 13.5]} />
+        {/* Floor-to-Ceiling Blackened Steel & Glass Interior Partition Wall separating Showroom & Lounge */}
+        <mesh position={[-15.6, 0.55, 0]} receiveShadow>
+          <boxGeometry args={[0.32, 1.1, 36]} />
+          <meshStandardMaterial color="#363c44" roughness={0.82} />
+        </mesh>
+        <mesh position={[-15.6, 9.4, 0]}>
+          <boxGeometry args={[0.38, 1.6, 36]} />
+          <meshStandardMaterial color={wallConcrete} roughness={0.84} />
+        </mesh>
+        {[-12, -8, -4, 0, 4, 8, 12].map((mz) => (
+          <mesh key={mz} position={[-15.6, 5.1, mz]}>
+            <boxGeometry args={[0.24, 8.8, 0.16]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+        ))}
+        {[3.8, 6.8].map((my) => (
+          <mesh key={my} position={[-15.6, my, 0]}>
+            <boxGeometry args={[0.2, 0.12, 35]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+        ))}
+        <mesh position={[-15.52, 5.0, 0]} rotation-y={Math.PI / 2}>
+          <planeGeometry args={[34, 7.6]} />
+          <meshPhysicalMaterial
+            color="#9cb0c2"
+            roughness={0.1}
+            metalness={0.08}
+            transparent
+            opacity={0.14}
+            depthWrite={false}
+          />
+        </mesh>
+
+        {/* Structural H-Columns along left bay */}
+        {[-12, -4, 4, 12].map((cz) => (
+          <SteelHColumn key={`l-${cz}`} position={[-15.1, 0, cz]} height={10.2} />
+        ))}
+      </group>
+
+      {/* ── REAR GALLERY (+Z = 18.2): Clerestory Curtain Wall & Cantilevered Mezzanine Walkway ── */}
+      <group position={[0, 0, 18.2]}>
+        {/* Twilight mountain vista outside glass */}
+        <mesh position={[0, 5.2, 2.6]}>
+          <planeGeometry args={[44, 14]} />
           <meshBasicMaterial map={vistaMap} />
         </mesh>
-        {/* Low architectural concrete parapet sill */}
-        <mesh position={[0, 0.75, 0]} receiveShadow>
-          <boxGeometry args={[32, 1.5, 0.75]} />
-          <meshStandardMaterial color={concreteLight} roughness={0.78} />
+        {/* Concrete parapet bench wall */}
+        <mesh position={[0, 0.85, 0]} receiveShadow>
+          <boxGeometry args={[34, 1.7, 0.7]} />
+          <meshStandardMaterial color={panelConcrete} roughness={0.82} />
         </mesh>
-        {/* Upper concrete lintel beam */}
+        {/* Upper concrete lintel */}
         <mesh position={[0, 9.5, 0]}>
-          <boxGeometry args={[32, 1.6, 0.9]} />
-          <meshStandardMaterial color={concrete} roughness={0.8} />
+          <boxGeometry args={[34, 1.6, 0.85]} />
+          <meshStandardMaterial color={wallConcrete} roughness={0.84} />
         </mesh>
-        {/* Blackened steel vertical curtain-wall mullions */}
+        {/* Cantilevered Architectural Mezzanine Viewing Deck & Glass Balustrade */}
+        <group position={[0, 5.4, -2.0]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[32, 0.34, 3.6]} />
+            <meshStandardMaterial color="#3c424b" roughness={0.78} metalness={0.12} />
+          </mesh>
+          {/* Steel fascia edge beam + warm linear soffit accent */}
+          <mesh position={[0, 0, -1.82]}>
+            <boxGeometry args={[32, 0.38, 0.1]} />
+            <meshStandardMaterial color={steel} roughness={0.46} metalness={0.75} />
+          </mesh>
+          <mesh position={[0, -0.18, -1.45]} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[30, 0.14]} />
+            <meshBasicMaterial color="#ffe5be" />
+          </mesh>
+          {/* Glass balustrade & brushed-steel handrail */}
+          <mesh position={[0, 0.78, -1.78]}>
+            <planeGeometry args={[31.5, 1.15]} />
+            <meshPhysicalMaterial
+              color="#a4b6c8"
+              roughness={0.1}
+              transparent
+              opacity={0.18}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh position={[0, 1.38, -1.78]}>
+            <boxGeometry args={[31.6, 0.06, 0.08]} />
+            <meshStandardMaterial color={aluminum} roughness={0.32} metalness={0.86} />
+          </mesh>
+        </group>
+
+        {/* Curtain wall mullions & transoms */}
         {[-12, -8, -4, 0, 4, 8, 12].map((mx) => (
-          <mesh key={mx} position={[mx, 5.1, 0]}>
-            <boxGeometry args={[0.22, 8.8, 0.34]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.38}
-              metalness={0.78}
-            />
+          <mesh key={mx} position={[mx, 5.2, 0]}>
+            <boxGeometry args={[0.18, 8.6, 0.32]} />
+            <meshStandardMaterial color={steel} roughness={0.42} metalness={0.76} />
           </mesh>
         ))}
-        {/* Horizontal transoms */}
-        {[3.8, 6.6].map((my) => (
+        {[4.2, 7.2].map((my) => (
           <mesh key={my} position={[0, my, 0]}>
-            <boxGeometry args={[31, 0.16, 0.26]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.38}
-              metalness={0.78}
-            />
+            <boxGeometry args={[33, 0.14, 0.24]} />
+            <meshStandardMaterial color={steel} roughness={0.42} metalness={0.76} />
           </mesh>
         ))}
-        {/* Subtle reflective architectural glass pane */}
-        <mesh position={[0, 5.1, 0.08]}>
-          <planeGeometry args={[30.5, 7.6]} />
+        <mesh position={[0, 5.2, 0.08]}>
+          <planeGeometry args={[32.5, 7.2]} />
           <meshPhysicalMaterial
-            color="#1a2c3e"
-            roughness={0.08}
-            metalness={0.12}
+            color="#8ea0b2"
+            roughness={0.14}
+            metalness={0.08}
             transparent
-            opacity={0.28}
+            opacity={0.14}
             depthWrite={false}
           />
         </mesh>
       </group>
 
-      {/* ── Front Architectural Entrance Wall (-Z, seen in Tail & Cockpit views) ── */}
-      <group position={[0, 0, -17.5]}>
+      {/* ── FRONT BAY ENTRANCE WALL (-Z = -18.2, framed in Tail & Cockpit views) ── */}
+      <group position={[0, 0, -18.2]}>
         <mesh position={[0, 5.2, 0]} receiveShadow>
-          <boxGeometry args={[32, 10.6, 0.7]} />
-          <meshStandardMaterial color={concrete} roughness={0.82} />
+          <boxGeometry args={[34, 10.6, 0.65]} />
+          <meshStandardMaterial color={wallConcrete} roughness={0.84} />
         </mesh>
-        {/* Recessed dark aluminum motorized garage roller door */}
-        <mesh position={[0, 3.1, 0.42]}>
-          <boxGeometry args={[12.8, 6.2, 0.24]} />
+        {/* Branded NORTHSTAR MOTOR CLUB Entrance Header Plaque above Motorized Bay Door */}
+        <mesh position={[0, 8.65, 0.44]}>
+          <planeGeometry args={[8.2, 1.4]} />
           <meshStandardMaterial
-            color="#232830"
-            roughness={0.46}
-            metalness={0.55}
+            map={signMap}
+            emissiveMap={signMap}
+            emissive="#ffffff"
+            emissiveIntensity={0.25}
+            roughness={0.42}
+            metalness={0.25}
           />
         </mesh>
-        {/* Horizontal door panel ribs */}
-        {Array.from({ length: 8 }, (_, k) => (
-          <mesh key={k} position={[0, 0.65 + k * 0.74, 0.56]}>
-            <boxGeometry args={[12.6, 0.07, 0.08]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.4}
-              metalness={0.7}
-            />
+        {/* Architectural anodized-aluminum motorized studio bay door */}
+        <mesh position={[0, 3.0, 0.38]}>
+          <boxGeometry args={[13.2, 6.0, 0.22]} />
+          <meshStandardMaterial color="#313740" roughness={0.56} metalness={0.48} />
+        </mesh>
+        {Array.from({ length: 7 }, (_, k) => (
+          <mesh key={k} position={[0, 0.72 + k * 0.76, 0.51]}>
+            <boxGeometry args={[13.0, 0.045, 0.05]} />
+            <meshStandardMaterial color={revealDark} roughness={0.7} />
           </mesh>
         ))}
-        {/* Steel portal frame around garage door */}
-        {[-6.55, 6.55].map((px) => (
-          <mesh key={px} position={[px, 3.2, 0.52]}>
-            <boxGeometry args={[0.36, 6.4, 0.42]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.38}
-              metalness={0.78}
-            />
-          </mesh>
-        ))}
-        <mesh position={[0, 6.35, 0.52]}>
-          <boxGeometry args={[13.5, 0.36, 0.42]} />
+        {/* Frosted architectural transom clerestory above bay door */}
+        <mesh position={[0, 6.9, 0.44]}>
+          <boxGeometry args={[13.2, 1.25, 0.12]} />
           <meshStandardMaterial
-            color={steel}
+            color="#a2aebc"
+            emissive="#8e9cae"
+            emissiveIntensity={0.32}
             roughness={0.38}
-            metalness={0.78}
           />
         </mesh>
-        {/* Warm linear welcome header strip above door */}
-        <mesh position={[0, 6.62, 0.56]}>
-          <boxGeometry args={[11.2, 0.07, 0.07]} />
-          <meshBasicMaterial color="#ffdca8" />
+        {[-6.78, 6.78].map((px) => (
+          <mesh key={px} position={[px, 3.8, 0.48]}>
+            <boxGeometry args={[0.36, 7.6, 0.38]} />
+            <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+          </mesh>
+        ))}
+        <mesh position={[0, 6.1, 0.48]}>
+          <boxGeometry args={[13.9, 0.28, 0.38]} />
+          <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
+        </mesh>
+        <mesh position={[0, 7.65, 0.48]}>
+          <boxGeometry args={[13.9, 0.28, 0.38]} />
+          <meshStandardMaterial color={steel} roughness={0.44} metalness={0.76} />
         </mesh>
       </group>
 
-      {/* ── Ceiling Structure: Dark Roof Deck, Steel I-Beam Trusses, HVAC Ducts & Studio Softboxes ── */}
-      <mesh position={[0, 10.35, 0]}>
-        <boxGeometry args={[34, 0.4, 37]} />
-        <meshStandardMaterial color="#181c22" roughness={0.9} />
+      {/* ── ARCHITECTURAL CEILING: Structural Steel Trusses, Oak Acoustic Baffles & Photography Softbox Rig ── */}
+      <mesh position={[0, 10.4, 0]}>
+        <boxGeometry args={[42, 0.35, 38]} />
+        <meshStandardMaterial color="#21262d" roughness={0.92} />
       </mesh>
-      {[-12, -6, 0, 6, 12].map((z) => (
-        <group key={z} position={[0, 9.65, z]}>
-          {/* Main transverse steel I-beam */}
-          <mesh>
-            <boxGeometry args={[31.5, 0.52, 0.28]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.46}
-              metalness={0.72}
-            />
+      {/* Structural steel roof trusses with upper/lower chords and diagonal web struts */}
+      {[-12, -4, 4, 12].map((z) => (
+        <group key={z} position={[0, 9.5, z]}>
+          <mesh position-y={0.35}>
+            <boxGeometry args={[32.5, 0.16, 0.24]} />
+            <meshStandardMaterial color={steel} roughness={0.5} metalness={0.74} />
           </mesh>
-          <mesh position-y={-0.28}>
-            <boxGeometry args={[31.5, 0.09, 0.48]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.46}
-              metalness={0.72}
-            />
+          <mesh position-y={-0.32}>
+            <boxGeometry args={[32.5, 0.14, 0.36]} />
+            <meshStandardMaterial color={steel} roughness={0.5} metalness={0.74} />
           </mesh>
+          {[-12, -8, -4, 0, 4, 8, 12].map((tx) => (
+            <mesh key={tx} position={[tx, 0.02, 0]}>
+              <boxGeometry args={[0.1, 0.62, 0.16]} />
+              <meshStandardMaterial color={steel} roughness={0.52} metalness={0.72} />
+            </mesh>
+          ))}
         </group>
       ))}
-      {/* Brushed steel ceiling HVAC ventilation ducts */}
-      {[-10.5, 10.5].map((dx) => (
-        <mesh
-          key={dx}
-          position={[dx, 8.95, 0]}
-          rotation-x={Math.PI / 2}
-        >
-          <cylinderGeometry args={[0.42, 0.42, 34, 16]} />
-          <meshStandardMaterial
-            color="#5b636e"
-            roughness={0.38}
-            metalness={0.75}
-          />
-        </mesh>
-      ))}
+      {/* Warm suspended oak acoustic ceiling baffles flanking the photography light rig */}
+      {[-11.8, 11.8].map((bx) =>
+        Array.from({ length: 12 }, (_, k) => (
+          <mesh key={`${bx}-${k}`} position={[bx, 8.65, -13.2 + k * 2.4]}>
+            <boxGeometry args={[4.2, 0.32, 0.12]} />
+            <meshStandardMaterial color={oak} roughness={0.74} metalness={0.04} />
+          </mesh>
+        )),
+      )}
 
-      {/* Suspended Automotive Studio Softbox Light Banks directly above the car */}
+      {/* Hero Suspended Automotive Photography Softbox Light Canopy (Center Grid + Flanking Angled Strips) */}
       {[
-        [0, 7.6, 0, 6.2, 11.4],
-        [-6.6, 7.4, 0, 2.2, 9.6],
-        [6.6, 7.4, 0, 2.2, 9.6],
-      ].map(([lx, ly, lz, lw, ld], idx) => (
-        <group key={idx} position={[lx, ly, lz]}>
-          {/* Matte black aluminum housing frame */}
+        { x: 0, y: 7.45, z: 0, w: 7.4, d: 12.8, rx: 0, rz: 0, tint: "#f7f5f0" },
+        { x: -6.3, y: 7.1, z: 0, w: 2.1, d: 11.6, rx: 0, rz: -0.24, tint: "#eef3f8" },
+        { x: 6.3, y: 7.1, z: 0, w: 2.1, d: 11.6, rx: 0, rz: 0.24, tint: "#eef3f8" },
+      ].map((sb, idx) => (
+        <group key={idx} position={[sb.x, sb.y, sb.z]} rotation={[sb.rx, 0, sb.rz]}>
           <mesh position-y={0.14}>
-            <boxGeometry args={[lw + 0.28, 0.22, ld + 0.28]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.45}
-              metalness={0.75}
-            />
+            <boxGeometry args={[sb.w + 0.28, 0.22, sb.d + 0.28]} />
+            <meshStandardMaterial color={steel} roughness={0.46} metalness={0.74} />
           </mesh>
-          {/* Diffused softbox emissive panel */}
-          <mesh position-y={0.01} rotation-x={Math.PI / 2}>
-            <planeGeometry args={[lw, ld]} />
-            <meshBasicMaterial color={idx === 0 ? "#f7f3ea" : "#e3ecf5"} />
+          {/* Louvered photography grid baffles */}
+          {idx === 0 &&
+            [-3.2, 0, 3.2].map((gz) => (
+              <mesh key={gz} position={[0, 0.003, gz]}>
+                <boxGeometry args={[sb.w, 0.055, 0.07]} />
+                <meshStandardMaterial color={steel} roughness={0.5} metalness={0.72} />
+              </mesh>
+            ))}
+          <mesh position-y={0.02} rotation-x={Math.PI / 2}>
+            <planeGeometry args={[sb.w, sb.d]} />
+            <meshBasicMaterial color={sb.tint} />
           </mesh>
-          {/* Suspension cables to roof trusses */}
+          {/* Brushed steel suspension rods to roof trusses */}
           {[-1, 1].map((sx) =>
             [-1, 1].map((sz) => (
               <mesh
                 key={`${sx}-${sz}`}
-                position={[sx * (lw * 0.45), 1.35, sz * (ld * 0.45)]}
+                position={[sx * (sb.w * 0.44), 1.5, sz * (sb.d * 0.42)]}
               >
-                <cylinderGeometry args={[0.02, 0.02, 2.5, 6]} />
-                <meshStandardMaterial
-                  color="#4a525c"
-                  roughness={0.4}
-                  metalness={0.8}
-                />
+                <cylinderGeometry args={[0.022, 0.022, 2.8, 8]} />
+                <meshStandardMaterial color="#626b75" roughness={0.44} metalness={0.8} />
               </mesh>
             )),
           )}
-        </group>
-      ))}
-
-      {/* ── Workshop & Showroom Equipment (Left Bay: -X) ── */}
-      {/* Rolling Mechanic's Tool Chest */}
-      <group position={[-12.6, 0, -3.6]} rotation-y={Math.PI / 2}>
-        <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-          <boxGeometry args={[2.4, 1.18, 0.85]} />
-          <meshStandardMaterial
-            color={toolRed}
-            roughness={0.34}
-            metalness={0.45}
-          />
-        </mesh>
-        {/* Maple butcher-block worktop */}
-        <mesh position={[0, 1.34, 0]}>
-          <boxGeometry args={[2.48, 0.09, 0.92]} />
-          <meshStandardMaterial color="#b3885a" roughness={0.62} />
-        </mesh>
-        {/* Brushed aluminum drawer handles */}
-        {[0.38, 0.62, 0.84, 1.06].map((dy) => (
-          <mesh key={dy} position={[0, dy, 0.44]}>
-            <boxGeometry args={[2.1, 0.045, 0.04]} />
-            <meshStandardMaterial
-              color="#c8cfd6"
-              roughness={0.25}
-              metalness={0.88}
-            />
-          </mesh>
-        ))}
-        {/* Casters */}
-        {[-0.95, 0.95].map((cx) =>
-          [-0.3, 0.3].map((cz) => (
-            <mesh
-              key={`${cx}-${cz}`}
-              position={[cx, 0.09, cz]}
-              rotation-z={Math.PI / 2}
-            >
-              <cylinderGeometry args={[0.09, 0.09, 0.07, 12]} />
-              <meshStandardMaterial color="#181a1f" roughness={0.85} />
-            </mesh>
-          )),
-        )}
-      </group>
-
-      {/* Wall-Mounted Spare Alloy Wheel Display Rack (Left Wall) */}
-      <group position={[-14.5, 2.8, 3.2]}>
-        <mesh>
-          <boxGeometry args={[0.25, 0.14, 5.4]} />
-          <meshStandardMaterial
-            color={steel}
-            roughness={0.4}
-            metalness={0.78}
-          />
-        </mesh>
-        {[-1.95, -0.65, 0.65, 1.95].map((wz, wi) => (
-          <group key={wz} position={[0.35, 0.1, wz]} rotation-z={Math.PI / 2}>
-            <mesh castShadow>
-              <cylinderGeometry args={[0.48, 0.48, 0.34, 20]} />
-              <meshStandardMaterial
-                color="#1c1e24"
-                roughness={0.86}
-                metalness={0.05}
-              />
-            </mesh>
-            <mesh position-y={0.14}>
-              <cylinderGeometry args={[0.33, 0.33, 0.09, 20]} />
-              <meshStandardMaterial
-                color={wi % 2 === 0 ? "#b8c0c8" : "#666e78"}
-                roughness={0.22}
-                metalness={0.9}
-              />
-            </mesh>
-          </group>
-        ))}
-      </group>
-
-      {/* ── Service Bay Equipment (Right Bay: +X) ── */}
-      {/* Two-Post Hydraulic Lift Columns */}
-      {[-3.2, 3.2].map((lz) => (
-        <group key={lz} position={[12.4, 0, lz]}>
-          <mesh position={[0, 2.6, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.46, 5.2, 0.48]} />
-            <meshStandardMaterial
-              color="#28313d"
-              roughness={0.42}
-              metalness={0.65}
-            />
-          </mesh>
-          <mesh position={[0, 0.08, 0]}>
-            <boxGeometry args={[0.88, 0.16, 0.88]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.48}
-              metalness={0.75}
-            />
-          </mesh>
-          {/* Lift carriage & articulated swing arm */}
-          <mesh position={[-0.36, 0.65, 0]}>
-            <boxGeometry args={[0.56, 0.58, 0.54]} />
-            <meshStandardMaterial
-              color={brass}
-              roughness={0.38}
-              metalness={0.7}
-            />
-          </mesh>
-          <mesh position={[-1.1, 0.42, 0]}>
-            <boxGeometry args={[1.4, 0.14, 0.18]} />
-            <meshStandardMaterial
-              color={steel}
-              roughness={0.42}
-              metalness={0.72}
-            />
-          </mesh>
-        </group>
-      ))}
-      {/* Overhead lift equalizer bridge */}
-      <mesh position={[12.4, 5.15, 0]}>
-        <boxGeometry args={[0.38, 0.34, 6.8]} />
-        <meshStandardMaterial
-          color="#28313d"
-          roughness={0.42}
-          metalness={0.65}
-        />
-      </mesh>
-
-      {/* Stacked Performance Tires near right rear corner */}
-      <group position={[12.2, 0, 10.6]}>
-        {[0, 1, 2, 3].map((k) => (
-          <mesh
-            key={k}
-            position={[k === 3 ? 0.08 : 0, 0.24 + k * 0.46, k === 2 ? -0.05 : 0]}
-            castShadow
-            receiveShadow
-          >
-            <cylinderGeometry args={[0.56, 0.56, 0.44, 22]} />
-            <meshStandardMaterial
-              color="#1c1e24"
-              roughness={0.88}
-              metalness={0.04}
-            />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Architectural Concrete Planters with Sculpted Indoor Trees */}
-      {[
-        [-11.8, 12.2],
-        [11.8, 13.6],
-      ].map(([px, pz], idx) => (
-        <group key={idx} position={[px, 0, pz]}>
-          <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.55, 1.1, 1.55]} />
-            <meshStandardMaterial color={concreteLight} roughness={0.82} />
-          </mesh>
-          <mesh position={[0, 1.06, 0]}>
-            <boxGeometry args={[1.38, 0.1, 1.38]} />
-            <meshStandardMaterial color="#3b2f26" roughness={0.95} />
-          </mesh>
-          <mesh position={[0, 2.0, 0]} castShadow>
-            <cylinderGeometry args={[0.07, 0.11, 1.9, 8]} />
-            <meshStandardMaterial color="#523f32" roughness={0.88} />
-          </mesh>
-          {[
-            [0, 3.05, 0, 0.72],
-            [0.42, 2.75, 0.28, 0.52],
-            [-0.38, 2.8, -0.24, 0.56],
-            [0.12, 3.45, -0.18, 0.48],
-          ].map(([fx, fy, fz, fr], fi) => (
-            <mesh key={fi} position={[fx, fy, fz]} castShadow>
-              <dodecahedronGeometry args={[fr, 1]} />
-              <meshStandardMaterial
-                color={fi % 2 ? "#3d573a" : "#4b6643"}
-                roughness={0.85}
-              />
-            </mesh>
-          ))}
         </group>
       ))}
     </group>
@@ -723,6 +882,7 @@ export function Bay({
   cinematic = false,
   id,
   paint,
+  finishMode = "gloss",
   view,
   lights,
   angle,
@@ -730,12 +890,14 @@ export function Bay({
   cinematic?: boolean;
   id: CarVariant;
   paint: string;
+  finishMode?: PaintFinishMode;
   view: number;
   lights: boolean;
   angle: React.RefObject<number>;
 }) {
   const { size } = useThree();
   const [w, l, h, H, , , , , R] = profiles[id];
+  const lightRig = useMemo(() => getVehicleLightRig(id), [id]);
   const eye = useMemo(() => new T.Vector3(), []),
     look = useMemo(() => new T.Vector3(0, 1, 0), []),
     aim = useMemo(() => new T.Vector3(), []);
@@ -744,20 +906,22 @@ export function Bay({
     if (cinematic) return;
     if (!(camera instanceof T.PerspectiveCamera)) return;
     const slim = size.width < 740 && size.height > 510,
-      theta = angle.current + 0.1 * Math.sin(clock.elapsedTime * 0.26);
-    const desired = Math.max(14.5, (slim ? 19 : 24) / camera.aspect);
-    const d = Math.min(14.6, desired);
-    eye.set(d * Math.sin(theta), 3.4, -d * Math.cos(theta));
-    aim.set(0, 1.25, 0);
+      theta = angle.current + 0.05 * Math.sin(clock.elapsedTime * 0.22);
+    const desired = Math.max(14.0, (slim ? 18.5 : 23.2) / camera.aspect);
+    const d = Math.min(14.2, desired);
+    eye.set(d * Math.sin(theta), 3.05, -d * Math.cos(theta));
+    aim.set(0, 1.15, 0);
     if (view === 1) {
-      eye.set(w + 4.2, 1.2, -l * 0.85);
-      aim.set(w, R, -l * 0.615);
+      eye.set(w + 3.85, 1.08, -l * 0.62 - 0.55);
+      aim.set(w * 0.9, R * 0.92, -l * 0.61);
     }
     if (view === 2) {
-      eye.set(-0.62, Math.min(H - 0.3, h + 0.68), -0.35);
-      aim.set(-0.48, h + 0.3, -1.45);
+      eye.set(-w * 0.34, Math.min(H - 0.34, h + 0.56), -0.02);
+      aim.set(-w * 0.24, h + 0.08, -1.65);
     }
-    if (view === 3) eye.set(-d * 0.56, 2.75, d * 0.84);
+    if (view === 3) {
+      eye.set(-d * 0.58, 2.6, d * 0.82);
+    }
     const f = 1 - Math.exp(-dt * 5);
     camera.position.lerp(eye, f);
     look.lerp(aim, f);
@@ -765,7 +929,7 @@ export function Bay({
     const exterior = T.MathUtils.radToDeg(
       2 * Math.atan((Math.tan(Math.PI / 10) * desired) / d),
     );
-    camera.fov = view === 2 ? 78 : view === 1 ? (slim ? 66 : 34) : exterior;
+    camera.fov = view === 2 ? 72 : view === 1 ? (slim ? 62 : 33) : exterior;
     camera.setViewOffset(
       size.width,
       size.height,
@@ -776,74 +940,69 @@ export function Bay({
     );
   });
 
-  // Subtle projected headlamp floor pools (only when lights are toggled on)
   const beamTargetL = useMemo(() => new T.Object3D(), []);
   const beamTargetR = useMemo(() => new T.Object3D(), []);
+  const [bx, by, bz] = lightRig.beamOrigin;
 
   return (
     <>
-      <color attach="background" args={["#121720"]} />
-      <fog attach="fog" args={["#141922", 18, 56]} />
+      <color attach="background" args={["#292f37"]} />
+      <fog attach="fog" args={["#292f37", 26, 72]} />
       <DuskReflections studio />
 
-      {/* Controlled, sculpted studio lighting — crisp highlights & grounded contact shadows */}
-      <hemisphereLight args={["#c5d8eb", "#3b322b", 0.48]} />
-      {/* Overhead softbox primary key */}
+      {/* Professional Automotive Photography Studio Lighting */}
+      <hemisphereLight args={["#e2e8f0", "#4f545c", 0.82]} />
+
+      {/* Primary overhead softbox key — crisp bevel highlights & grounded soft contact shadows */}
       <directionalLight
-        position={[4.5, 11.5, -5.5]}
-        intensity={2.6}
-        color="#fff6e8"
+        position={[5.8, 13.5, -7.8]}
+        intensity={1.68}
+        color="#faf7f2"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-near={1}
-        shadow-camera-far={34}
-        shadow-camera-left={-11}
-        shadow-camera-right={11}
-        shadow-camera-top={11}
-        shadow-camera-bottom={-11}
+        shadow-camera-near={2}
+        shadow-camera-far={38}
+        shadow-camera-left={-12}
+        shadow-camera-right={12}
+        shadow-camera-top={12}
+        shadow-camera-bottom={-12}
         shadow-bias={-0.0002}
-        shadow-normalBias={0.03}
+        shadow-normalBias={0.025}
       />
-      {/* Warm architectural golden rim light */}
-      <directionalLight
-        position={[-9.5, 4.8, 7.5]}
-        intensity={1.15}
-        color="#ffca94"
-      />
-      {/* Cool studio side fill */}
-      <directionalLight
-        position={[10, 4, 4]}
-        intensity={0.55}
-        color="#9ec3e6"
-      />
+
+      {/* Diffused cool-neutral studio side fill */}
+      <directionalLight position={[-11, 6.5, -4]} intensity={0.72} color="#dce6f2" />
+
+      {/* Clean architectural rim light separating roofline and haunches */}
+      <directionalLight position={[-6.5, 5.5, 11.5]} intensity={0.65} color="#f0f4f8" />
 
       <AtelierArchitecture />
 
-      <Motor id={id} color={paint} lightsOn={lights} />
+      <Motor id={id} color={paint} finishMode={finishMode} lightsOn={lights} />
 
-      {/* Realistic projected headlamp beams on the studio floor when lights are on */}
+      {/* Subtle forward headlamp projection far ahead of nose (zero under-car hotspot) */}
       {lights && (
         <>
-          <primitive object={beamTargetL} position={[-w * 0.65, 0, -l - 10.5]} />
-          <primitive object={beamTargetR} position={[w * 0.65, 0, -l - 10.5]} />
+          <primitive object={beamTargetL} position={[-bx * 1.15, 0.05, bz - 16]} />
+          <primitive object={beamTargetR} position={[bx * 1.15, 0.05, bz - 16]} />
           <spotLight
-            position={[-w * 0.58, h * 0.62, -l - 0.05]}
+            position={[-bx, by, bz - 0.15]}
             target={beamTargetL}
-            color="#fff0d4"
-            intensity={8.5}
-            distance={18}
-            angle={0.42}
-            penumbra={0.9}
+            color="#fff1d8"
+            intensity={2.4}
+            distance={22}
+            angle={0.34}
+            penumbra={1}
           />
           <spotLight
-            position={[w * 0.58, h * 0.62, -l - 0.05]}
+            position={[bx, by, bz - 0.15]}
             target={beamTargetR}
-            color="#fff0d4"
-            intensity={8.5}
-            distance={18}
-            angle={0.42}
-            penumbra={0.9}
+            color="#fff1d8"
+            intensity={2.4}
+            distance={22}
+            angle={0.34}
+            penumbra={1}
           />
         </>
       )}
@@ -890,6 +1049,7 @@ export function CarShowroom({
 }) {
   const [id, choose] = useState(initialCar),
     [paint, dye] = useState(() => paintOf(initialCar)),
+    [finishMode, setFinishMode] = useState<PaintFinishMode>("gloss"),
     [view, show] = useState(0),
     [lights, light] = useState(true);
   const angle = useRef(0.82),
@@ -902,6 +1062,10 @@ export function CarShowroom({
     choose(next);
     dye(paintOf(next));
     angle.current = 0.82;
+  }
+  function cycleFinish() {
+    const nextIdx = (FINISH_MODES.indexOf(finishMode) + 1) % FINISH_MODES.length;
+    setFinishMode(FINISH_MODES[nextIdx]);
   }
   useEffect(() => {
     function down(e: KeyboardEvent) {
@@ -939,9 +1103,14 @@ export function CarShowroom({
         <Canvas
           shadows
           dpr={[1, 1.5]}
-          camera={{ position: [12, 4, -13], near: 0.04, far: 80, fov: 35 }}
+          gl={{
+            antialias: true,
+            toneMapping: T.ACESFilmicToneMapping,
+            toneMappingExposure: 1.0,
+          }}
+          camera={{ position: [12, 4, -13], near: 0.04, far: 90, fov: 35 }}
         >
-          <Bay {...{ id, paint, view, lights, angle }} />
+          <Bay {...{ id, paint, finishMode, view, lights, angle }} />
         </Canvas>
       </div>
       <header>
@@ -988,6 +1157,7 @@ export function CarShowroom({
           <button onClick={() => light(!lights)}>
             Lights {lights ? "on" : "off"}
           </button>
+          <button onClick={cycleFinish}>Finish: {finishMode}</button>
           <button onClick={() => rev(id)}>Rev engine</button>
         </div>
         <div className="ns-shift">
