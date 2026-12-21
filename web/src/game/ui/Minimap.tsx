@@ -76,7 +76,7 @@ export function Minimap({
     const ctx=canvas.getContext("2d")!;
     for(let z=bounds.minZ;z<bounds.maxZ;z+=air?80:32)for(let x=bounds.minX;x<bounds.maxX;x+=air?80:32){
       const p=project(bounds,x,z,size),h=land(x,z);
-      ctx.fillStyle=h<surface(x,z)?"#1f7897":h>290?"#8f9987":h>110?"#396756":"#234d45";
+      ctx.fillStyle=h<surface(x,z)?"#346A78":h>290?"#86A9A7":h>110?"#497D69":"#347D65";
       const cell=Math.ceil((air?80:32)*size/Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ))+1;ctx.fillRect(p.x,p.y,cell,cell)
     }
     return canvas.toDataURL()

@@ -7,6 +7,7 @@ import type {Space} from "@/game/airspace";
 import {FabricCity} from "./Fabric";
 import {HighStreet,lettering} from "./HighStreet";
 import {cell,shops,shell,prepare,buffers,type Block} from "./blocks";
+import {painterlyCompile} from "./painterly";
 
 type Point={x:number;z:number};
 type Pose=Point & {speed?:number;yaw?:number;vx?:number;vz?:number};
@@ -25,7 +26,7 @@ function ShopShells(){
     mesh.computeBoundingSphere();
   },[]);
   return <instancedMesh castShadow receiveShadow ref={ref} args={[undefined,undefined,stores.length]}>
-    <boxGeometry/><meshStandardMaterial/>
+    <boxGeometry/><meshStandardMaterial roughness={0.88} metalness={0.02} onBeforeCompile={(shader)=>painterlyCompile(shader,0.2,0.16)} customProgramCacheKey={()=>"shop-paint"} />
   </instancedMesh>
 }
 function manifest(buildings:PositionedBuilding[]){

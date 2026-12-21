@@ -17,18 +17,18 @@ import {
 
 /** Colors used in our New York-style park */
 export const PARK_COLORS = {
-  ground: "#4d7c0f", // lush dark park green
-  path: "#94a3b8", // gravel gray paths
-  concrete: "#cbd5e1", // concrete railings and deck
-  rails: "#f8fafc", // white metal railings
-  water: "#0284c7", // sky blue reservoir water
+  ground: "#83AD52",
+  path: "#C18C61",
+  concrete: "#E8D5A5",
+  rails: "#E8D5A5",
+  water: "#346A78",
   rinkIce: "#bae6fd", // light blue ice rink surface
   rinkBoards: "#1e293b", // dark dasher boards
   bench: "#854d0e", // wood bench slats
   lantern: "#fef08a", // glowing yellow lanterns
   baseballSand: "#fef08a", // sandy baseball diamonds
-  rock: "#475569", // dark slate gray for Belvedere Castle hill
-  stone: "#cbd5e1", // castle stone masonry
+  rock: "#465D83",
+  stone: "#C18C61",
   obelisk: "#d4a96a", // warm granite/sandstone for Cleopatra's Needle
   carouselRoof: "#dc2626", // red carousel roof
   carouselPole: "#fbbf24", // gold carousel center pole

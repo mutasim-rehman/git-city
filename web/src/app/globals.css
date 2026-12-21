@@ -2,8 +2,8 @@
 @source not "../../public";
 
 :root {
-  --background: #020617;
-  --foreground: #e5e7eb;
+  --background: #14243D;
+  --foreground: #E8D5A5;
 }
 
 @theme inline {
@@ -14,7 +14,7 @@
 }
 
 body {
-  background: radial-gradient(circle at top, #022c22 0, #020617 40%, #020617 100%);
+  background: radial-gradient(circle at top, #263E59 0, #14243D 42%, #14243D 100%);
   color: var(--foreground);
 }
 

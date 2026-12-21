@@ -9,10 +9,30 @@ import {
   daylight,
   sunVector,
 } from "./Surfaces";
+import { atmosphere } from "@/lib/city/artDirection";
 export function useClimate(run: boolean) {
   const [hour, set] = useState(17.35),
     [auto, play] = useState(true),
     [sky, change] = useState(0);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const hourParam = q.get("hour");
+    if (hourParam !== null && hourParam !== "") {
+      const previewHour = Number(hourParam);
+      if (Number.isFinite(previewHour)) {
+        set(((previewHour % 24) + 24) % 24);
+        play(false);
+      }
+    }
+    const weatherParam = q.get("weather");
+    if (weatherParam !== null && weatherParam !== "") {
+      const previewSky = Number(weatherParam);
+      if (Number.isInteger(previewSky) && previewSky >= 0 && previewSky <= 4) {
+        change(previewSky);
+        cycle(false);
+      }
+    }
+  }, []);
   useEffect(() => {
     if (!auto || !run) return;
     const timer = setInterval(() => set((h) => (h + 0.003) % 24), 500);
@@ -165,7 +185,7 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
       Math.min(dt, 0.2),
     );
     m.visible = a.rain + a.snow > 0.01;
-    m.material.opacity = a.rain * 0.37 + a.snow * 0.8;
+    m.material.opacity = a.rain * 0.62 + a.snow * 0.8;
     m.position.copy(camera.position);
     m.position.y -= 26;
     if (m.visible) {
@@ -190,25 +210,13 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
       pos.needsUpdate = true;
     }
     if (scene.fog instanceof T.Fog && street) {
-      fog
-        .set("#c8b2a0")
-        .lerp(new T.Color("#a8bfd1"), a.high)
-        .lerp(new T.Color("#8a98a6"), a.cloud)
-        .lerp(new T.Color("#151f33"), 1 - a.day);
+      const look = atmosphere(a);
+      fog.set(look.fog);
       scene.fog.color.lerp(fog, Math.min(1, dt * 3));
-      scene.fog.near = T.MathUtils.damp(
-        scene.fog.near,
-        140 - 95 * a.mist,
-        3,
-        dt,
-      );
+      scene.fog.near = T.MathUtils.damp(scene.fog.near, look.fogNear, 3, dt);
       scene.fog.far = T.MathUtils.damp(
         scene.fog.far,
-        Math.max(
-          520,
-          2900 - 1100 * a.cloud - 260 * a.rain - 900 * a.mist - 350 * a.snow,
-        ) +
-          Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud),
+        look.fogFar + Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud),
         2,
         dt,
       );
@@ -219,7 +227,7 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[points, 3]} />
       </bufferGeometry>
-      <lineBasicMaterial transparent depthWrite={false} color="#cfedff" />
+      <lineBasicMaterial transparent depthWrite={false} color="#E9D4AD" />
     </lineSegments>
   );
 }

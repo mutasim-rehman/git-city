@@ -123,7 +123,7 @@ function Parts({batch}:{batch:Block["batches"][number]}){
       ) : kind === "bulb" ? (
         <meshBasicMaterial onBeforeCompile={fade} color={new T.Color(1.78,1.49,1.23)} toneMapped={false} />
       ) : (
-        <meshStandardMaterial onBeforeCompile={(s,r)=>{fade(s,r);masonry(s)}} roughness={0.8} />
+        <meshStandardMaterial onBeforeCompile={(s,r)=>{fade(s,r);masonry(s)}} roughness={0.86} metalness={0.02} />
       )}
     </instancedMesh>
   );

@@ -36,17 +36,17 @@ interface PedAgent {
 const SKIN_TONES = ["#e7b18a", "#c98b63", "#a86b49", "#f0c4a0"];
 const HAIR_COLORS = ["#1b1d22", "#2e241d", "#4a382c", "#5e5c5a"];
 const CASUAL_TOPS = [
-  "#2e6b62",
-  "#c4533a",
-  "#38598b",
-  "#d99a38",
-  "#7b3f5e",
-  "#4f774d",
-  "#d6ccb8",
-  "#3c4756",
+  "#347D65",
+  "#BF7051",
+  "#465D83",
+  "#E9AD65",
+  "#89658F",
+  "#83AD52",
+  "#E8D5A5",
+  "#263E59",
 ];
-const BOTTOMS = ["#1f2630", "#2f3a47", "#4a433b", "#26333d", "#e3dac8"];
-const UMBRELLAS = ["#d64538", "#2c7a7b", "#e6a825", "#3b5998", "#7c3aed", "#1f2937"];
+const BOTTOMS = ["#14243D", "#263E59", "#344C5C", "#497D69", "#E8D5A5"];
+const UMBRELLAS = ["#D77C75", "#346A78", "#E9AD65", "#465D83", "#89658F", "#273C58"];
 
 function seeded(n: number) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;

@@ -22,50 +22,70 @@ void main(){
  vec3 sun=normalize(vec3(570.*sin((hour-12.)*.261799),245.+445.*high,-280.));
  float sunAmt=max(dot(d,sun),0.);
 
- // Sophisticated Rayleigh + Mie twilight/golden-hour sky (Firewatch / Forza Horizon clarity)
- vec3 goldenHorizon=vec3(.88,.64,.47);
- vec3 goldenMid=vec3(.34,.48,.67);
- vec3 goldenZenith=vec3(.09,.19,.36);
- vec3 col=mix(goldenHorizon,goldenMid,smoothstep(.0,.26,h));
- col=mix(col,goldenZenith,smoothstep(.18,.82,h));
+ // Exact look palettes: morning, afternoon, sunset, night, rain.
+ vec3 mornH=vec3(.965,.863,.639);
+ vec3 mornM=vec3(.737,.867,.878);
+ vec3 mornZ=vec3(.286,.490,.412);
+ vec3 noonH=vec3(.953,.812,.514);
+ vec3 noonM=vec3(.459,.725,.855);
+ vec3 noonZ=vec3(.204,.490,.396);
+ vec3 duskH=vec3(.957,.706,.467);
+ vec3 duskM=vec3(.843,.486,.459);
+ vec3 duskZ=vec3(.275,.365,.514);
+ vec3 duskD=vec3(.153,.235,.345);
+ vec3 nightH=vec3(.204,.416,.471);
+ vec3 nightM=vec3(.149,.243,.349);
+ vec3 nightZ=vec3(.078,.141,.239);
+ vec3 rainH=vec3(.525,.663,.655);
+ vec3 rainM=vec3(.345,.498,.522);
+ vec3 rainZ=vec3(.204,.298,.361);
 
- // Subtle cool morning shift before noon
- vec3 morn=mix(vec3(.84,.72,.61),vec3(.24,.46,.71),smoothstep(.0,.34,h));
- morn=mix(morn,vec3(.08,.21,.44),smoothstep(.24,.84,h));
- col=mix(col,morn,1.-smoothstep(9.5,14.5,hour));
+ float morning=smoothstep(5.2,7.2,hour)*(1.-smoothstep(9.4,11.2,hour));
+ float afternoon=smoothstep(10.0,12.0,hour)*(1.-smoothstep(15.4,17.0,hour));
+ float sunset=smoothstep(16.0,17.4,hour)*(1.-smoothstep(19.0,20.4,hour));
+ float nightAmt=1.-day;
 
- // Crisp alpine midday sky
- vec3 noon=mix(vec3(.68,.79,.88),vec3(.22,.45,.72),smoothstep(.0,.34,h));
- noon=mix(noon,vec3(.07,.20,.46),smoothstep(.24,.85,h));
- col=mix(col,noon,high);
+ vec3 col=mix(noonH,noonM,smoothstep(.0,.28,h));
+ col=mix(col,noonZ,smoothstep(.18,.86,h));
+ vec3 morn=mix(mornH,mornM,smoothstep(.0,.30,h));
+ morn=mix(morn,mornZ,smoothstep(.22,.88,h));
+ col=mix(col,morn,morning);
+ vec3 dusk=mix(duskH,duskM,smoothstep(.0,.24,h));
+ dusk=mix(dusk,duskZ,smoothstep(.16,.62,h));
+ dusk=mix(dusk,duskD,smoothstep(.48,.92,h));
+ col=mix(col,dusk,sunset);
+ vec3 nightSky=mix(nightH,nightM,smoothstep(.0,.34,h));
+ nightSky=mix(nightSky,nightZ,smoothstep(.22,.82,h));
+ col=mix(col,nightSky,nightAmt);
 
- // Atmospheric Mie sun glow & clean solar disc
+ // Painterly sun disc, halo, and cheap godray streaks
  float r=length(d-sun);
- col+=mix(vec3(.95,.56,.26),vec3(.95,.85,.68),high)*pow(sunAmt,7.)*.42;
- col+=vec3(1.,.91,.72)*smoothstep(.045,.022,r)*1.4;
+ vec3 sunWarm=mix(vec3(.957,.706,.467),vec3(.953,.812,.514),high);
+ col+=sunWarm*pow(sunAmt,6.5)*.48*day;
+ col+=mix(vec3(.910,.835,.647),vec3(1.,.93,.78),high)*smoothstep(.048,.02,r)*1.35*day;
+ float rays=pow(sunAmt,14.)*smoothstep(.0,.22,h)*day*(1.-cloud*.7);
+ rays*=.55+.45*sin(atan(d.z,d.x)*16.+t*.15);
+ col+=sunWarm*rays*.28;
 
- // Multi-layer volumetric-feeling clouds with lit tops and cool undersides
+ // Illustrated cloud masses with warm tops and cool undersides
  vec2 uv=d.xz/(h+.075)*vec2(1.45,1.95)+vec2(t*.007,t*.002);
  float n=fbm(uv);
  float nSun=fbm(uv+sun.xz*.075);
  float density=smoothstep(.52-cloud*.22,.74-cloud*.18,n)*smoothstep(.02,.18,h);
  float lightLit=clamp(.45+(n-nSun)*2.6+pow(sunAmt,3.)*.45,0.,1.);
- vec3 cloudDark=mix(vec3(.42,.39,.48),vec3(.46,.54,.63),high);
- vec3 cloudBright=mix(vec3(.96,.80,.66),vec3(.96,.95,.93),high);
+ vec3 cloudDark=mix(nightM,mix(duskZ,noonZ,high),day);
+ vec3 cloudBright=mix(vec3(.910,.835,.647),mix(duskH,noonH,high),day);
  vec3 cloudCol=mix(cloudDark,cloudBright,lightLit);
  col=mix(col,cloudCol,density*(.62+.25*cloud));
 
- // Overcast veil
- vec3 stormSky=mix(vec3(.50,.55,.61),vec3(.20,.26,.34),smoothstep(.03,.68,h))+.14*n;
- col=mix(col,stormSky,cloud*.78);
-
- // Deep clear night sky with faint zenith-horizon atmospheric gradient
- vec3 nightSky=mix(vec3(.055,.082,.15),vec3(.009,.016,.038),smoothstep(.0,.58,h))+.012*n;
- col=mix(nightSky,col,day);
+ // Rain / mist veil using the atmospheric rain palette
+ vec3 stormSky=mix(rainH,rainM,smoothstep(.02,.36,h));
+ stormSky=mix(stormSky,rainZ,smoothstep(.28,.86,h))+.08*n;
+ col=mix(col,stormSky,cloud*.72);
 
  // Horizon aerial blend below horizon line
  float below=smoothstep(.0,-.12,d.y);
- vec3 groundBounce=mix(vec3(.03,.04,.07),mix(vec3(.44,.38,.34),vec3(.52,.60,.66),high),day);
+ vec3 groundBounce=mix(nightZ,mix(mornZ,noonM,high),day);
  col=mix(col,groundBounce,below);
 
  gl_FragColor=vec4(col,1.);
@@ -283,24 +303,24 @@ export function DuskReflections({
       data = new Uint16Array(w * h * 4);
     const zenith = new T.Color(
       studio
-        ? "#2a3038"
+        ? "#273C58"
         : night
-          ? "#0b142a"
+          ? "#14243D"
           : storm
-            ? "#556478"
-            : "#2a5796",
+            ? "#344C5C"
+            : "#75B9DA",
     );
     const horizon = new T.Color(
       studio
-        ? "#525a65"
+        ? "#89658F"
         : night
-          ? "#2a3b5c"
+          ? "#346A78"
           : storm
-            ? "#98a9b8"
-            : "#e4c2a3",
+            ? "#86A9A7"
+            : "#F4B477",
     );
     const street = new T.Color(
-      studio ? "#2c3138" : night ? "#0b0e1c" : "#2c2826",
+      studio ? "#263E59" : night ? "#14243D" : "#347D65",
     );
     const c = new T.Color();
     for (let x = 0; x < w; x++) {

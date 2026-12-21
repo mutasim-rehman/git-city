@@ -1,4 +1,5 @@
 import * as T from "three";
+import { painterlyCompile } from "./painterly";
 
 // Linear data, common to the road, masonry, terrain, water and wind shaders.
 // RG = independent slopes, B = aggregate, A = periodic multi-scale wear.
@@ -94,7 +95,7 @@ export function groundFinish(shader: Shader) {
    float repairs=smoothstep(.09,.13,wear+.29*patchy.a);
    float puddle=smoothstep(.015,.14,patchy.a+.55*wear+.13*fleck.a+.105*edge-.045*tire);
    coat=wet*(.21+.78*puddle);
-   diffuseColor.rgb=mix(vec3(.067,.077,.094),vec3(.138,.13,.117),edge);
+   diffuseColor.rgb=mix(vec3(.149,.196,.227),vec3(.227,.255,.247),edge);
    diffuseColor.rgb*=1.+fleck.b*.52+fleck.a*.25+patchy.a*.48+wear*.28
                       -tire*(.135+.14*patchy.a)-repairs*.106-.29*edge;
    // Asphalt seams and utility hardware are visual only. Fade the small
@@ -143,8 +144,8 @@ export function groundFinish(shader: Shader) {
  #ifndef USE_INSTANCING
  else if(abs(stripInfo.x)>9.99){
     float verge=smoothstep(10.1,12.2,abs(stripInfo.x)+patchy.a+.45*fleck.a);
-    vec3 gravel=mix(vec3(.24,.186,.138),vec3(.42,.356,.245),.53+wear+patchy.a);
-    diffuseColor.rgb=mix(gravel,vec3(.142,.167,.071),verge*.85);
+    vec3 gravel=mix(vec3(.757,.549,.380),vec3(.953,.812,.514),.42+wear+patchy.a);
+    diffuseColor.rgb=mix(gravel,vec3(.286,.490,.412),verge*.85);
     diffuseColor.rgb*=1.+.72*fleck.b+.66*fleck.a+.39*patchy.a-.28*wet;
     slope=.14*fleck.rg;
  }
@@ -176,6 +177,7 @@ export function groundFinish(shader: Shader) {
         `#include <normal_fragment_maps>
  normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));`,
       );
+  painterlyCompile(shader, 0.12, 0.12);
 }
 
 export function masonry(shader: Shader) {
@@ -209,6 +211,9 @@ export function masonry(shader: Shader) {
       diffuseColor.rgb*=.75+.46*fibre;
     }
     diffuseColor.rgb*=.72+.28*smoothstep(.12,1.26,courses.y);
+    float wash=texture2D(grain,st*.041).a;
+    diffuseColor.rgb*=.92+.16*wash;
+    diffuseColor.rgb+=vec3(.045,.028,.012)*smoothstep(.4,.9,wash);
     float trim=step(diffuseColor.g*1.1,diffuseColor.b)*step(diffuseColor.r,.085);`,
       )
       .replace(
@@ -221,6 +226,7 @@ export function masonry(shader: Shader) {
         `#include <metalnessmap_fragment>
     metalnessFactor=trim*.36;`,
       );
+  painterlyCompile(shader, 0.2, 0.16);
 }
 
 export function terrainFinish(shader: Shader) {
@@ -270,15 +276,19 @@ export function terrainFinish(shader: Shader) {
     // Organic soil & scree patches interrupting uniform grass meadows
     float grass = smoothstep(0.012, 0.085, diffuseColor.g - diffuseColor.r);
     float earth = grass * smoothstep(0.08, 0.38, clumps + 0.48 * macro);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.28, 0.22, 0.155), earth * 0.58);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.265, 0.225), scree * 0.62);
+    vec3 meadow = mix(vec3(0.204, 0.490, 0.396), vec3(0.514, 0.678, 0.322), 0.45 + 0.4 * macro);
+    meadow = mix(meadow, vec3(0.569, 0.722, 0.424), smoothstep(0.1, 0.7, worldNormal.y));
+    diffuseColor.rgb = mix(diffuseColor.rgb, meadow, grass * 0.78);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.757, 0.549, 0.380), earth * 0.48);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.345, 0.498, 0.522), scree * 0.42);
     diffuseColor.rgb = mix(diffuseColor.rgb, rockCol, cliff * 0.94);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.80, 0.85), snow * 0.88);
-    diffuseColor.rgb *= 1.0 + 0.26 * macro + 0.22 * clumps + 0.18 * fine.a - 0.22 * wet;`,
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.910, 0.835, 0.647), snow * 0.72);
+    diffuseColor.rgb *= 1.0 + 0.22 * macro + 0.18 * clumps + 0.16 * fine.a - 0.18 * wet;`,
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
     normal=normalize(normal+mat3(viewMatrix)*vec3(fine.x+micro*0.35,0.,fine.y-micro*0.25)*mix(0.09,0.22,cliff));`,
       );
+  painterlyCompile(shader, 0.1, 0.1);
 }

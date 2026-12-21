@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import * as T from "three";
 import type { PositionedBuilding } from "@/lib/types";
 import {daylight,grain} from "./Surfaces";
+import {painterlyCompile} from "./painterly";
 import { parcels } from "@/lib/city/sound";
 
 type Point = [number, number];
@@ -354,7 +355,8 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
    glass+=vec3(.19,.12,.052)*(shelf+.36*step(.8,p.y));
    frame=max(frame,step(.944,fract(p.x*2.)));
  }
- glass=mix(glass,vec3(1.,.58,.21),lit*.68)*(1.-frame*.77);
+ glass=mix(glass,vec3(.914,.678,.396),lit*.74)*(1.-frame*.77);
+ glass=mix(glass,vec3(.910,.835,.647),lit*.22);
  glow=lit*pane*(1.-frame)*(1.-smoothstep(170.,680.,distance(cameraPosition,site))*.85);
  vec2 course=wall*vec2(1.83,4.7);
  course.x+=.5*mod(floor(course.y),2.);
@@ -390,8 +392,9 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
- totalEmissiveRadiance+=vec3(.59,.28,.075)*glow;`,
+ totalEmissiveRadiance+=vec3(.914,.678,.396)*glow*1.18;`,
         );
+    painterlyCompile(shader, 0.22, 0.14);
   };
 }
 export function FabricCity({
@@ -430,7 +433,7 @@ export function FabricCity({
               key={Number(lit)}
               vertexColors
               roughness={0.72}
-              customProgramCacheKey={() => "fabric" + Number(lit)}
+              customProgramCacheKey={() => "fabric-paint" + Number(lit)}
               onBeforeCompile={facade(lit)}
             />
           </mesh>

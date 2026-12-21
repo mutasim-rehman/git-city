@@ -12,13 +12,13 @@
 export const PALETTE = {
   // ── Automotive Coachwork Finishes ──────────────────────────────────────────
   carPaints: [
-    "#9e261d", // 0: Rosso Scuderia (deep lacquered crimson)
-    "#c98a2c", // 1: Saffron Ochre (warm metallic gold)
-    "#1c4d44", // 2: Alpine British Racing Green
-    "#203e68", // 3: Midnight Cobalt Metallic
-    "#d8d0c1", // 4: Warm Limestone Chalk
-    "#232730", // 5: Obsidian Graphite Metallic
-    "#63283d", // 6: Deep Mulberry Metallic
+    "#BF7051",
+    "#C18C61",
+    "#347D65",
+    "#465D83",
+    "#E8D5A5",
+    "#273C58",
+    "#D77C75",
   ] as const,
 
   carMaterials: {
@@ -38,17 +38,17 @@ export const PALETTE = {
 
   // ── Atmospheric & Sky Palette ──────────────────────────────────────────────
   atmosphere: {
-    fogGolden: "#c8b3a2",
-    fogMidday: "#a8bfd1",
-    fogOvercast: "#8e9ba6",
-    fogNight: "#141d30",
-    sunGolden: "#ffd9ad",
-    sunMidday: "#fff3e0",
-    moonLight: "#7c98cc",
-    hemiSkyDay: "#9bc0e0",
-    hemiGroundDay: "#6e5d4e",
-    hemiSkyNight: "#4e6796",
-    hemiGroundNight: "#221e2b",
+    fogGolden: "#F4B477",
+    fogMidday: "#75B9DA",
+    fogOvercast: "#86A9A7",
+    fogNight: "#14243D",
+    sunGolden: "#F4B477",
+    sunMidday: "#F3CF83",
+    moonLight: "#E8D5A5",
+    hemiSkyDay: "#BCDDE0",
+    hemiGroundDay: "#497D69",
+    hemiSkyNight: "#346A78",
+    hemiGroundNight: "#14243D",
   },
 
   // ── Water Bodies (Linear/sRGB tuned — zero neon cyan) ─────────────────────
@@ -70,10 +70,10 @@ export const PALETTE = {
     cliffMid: "#6f6d6c",
     limestoneWarm: "#8f8578",
     sandShore: "#bfb096",
-    alpineMeadow: "#69754c",
-    valleyLush: "#3e5c3b",
-    foothillDry: "#76824e",
-    meadowBase: "#546e42",
+    alpineMeadow: "#83AD52",
+    valleyLush: "#347D65",
+    foothillDry: "#91B86C",
+    meadowBase: "#497D69",
     wetRock: "#2c343a",
     screeWarm: "#7a7064",
     screeCool: "#595c63",
@@ -81,20 +81,20 @@ export const PALETTE = {
 
   // ── Botanical & Vegetation ────────────────────────────────────────────────
   foliage: {
-    deodarDark: "#1d3d33",
-    deodarMid: "#294e3e",
-    deodarLight: "#375e47",
-    chinarGreen: "#3b5e39",
-    oliveGreen: "#5c6f42",
-    sageGreen: "#4a6345",
+    deodarDark: "#263E59",
+    deodarMid: "#347D65",
+    deodarLight: "#497D69",
+    chinarGreen: "#83AD52",
+    oliveGreen: "#91B86C",
+    sageGreen: "#497D69",
     autumnAmber: "#a86834",
     autumnGold: "#bd8d46",
     blossomMuted: "#b87473",
     blossomCream: "#d9c8b4",
     barkDark: "#47372e",
     barkWarm: "#5c4639",
-    grassLush: "#4f6838",
-    grassDry: "#85804c",
+    grassLush: "#83AD52",
+    grassDry: "#C18C61",
   },
 
   // ── Urban Architecture & Infrastructure ───────────────────────────────────
@@ -110,8 +110,8 @@ export const PALETTE = {
     curtainBlue: "#365063",
     curtainSlate: "#465866",
     curtainBronze: "#5d5a54",
-    asphalt: "#2e333c",
-    sidewalk: "#9e988e",
+    asphalt: "#344C5C",
+    sidewalk: "#C18C61",
     quayStone: "#78726a",
     roadStripe: "#d9ceb6",
     roadYellow: "#c79a4a",

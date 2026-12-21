@@ -10,9 +10,9 @@
 .post-cover article {
   position: absolute;
   z-index: 42;
-  background: #10222df2;
-  border: 1px solid #ffffff29;
-  border-radius: 16px;
+  background: #14243Df2;
+  border: 1px solid #E9AD6544;
+  border-radius: 14px;
   padding: 14px 19px;
   box-shadow: 0 10px 30px #12233526;
 }
@@ -23,7 +23,7 @@
   font-size: 12px;
 }
 .post small {
-  color: #ffce82;
+  color: #E9AD65;
   letter-spacing: 1.4px;
   font: bold 10px monospace;
 }
@@ -46,7 +46,7 @@
   position: absolute;
   inset: 0;
   z-index: 90;
-  background: #091825de;
+  background: #14243Dde;
   backdrop-filter: blur(9px);
   display: flex;
   align-items: center;
