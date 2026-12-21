@@ -1,7 +1,6 @@
-// Project Canvas — Fundamental Artistic Reconstruction QA & Benchmark Harness
-// Captures real-time gameplay screenshots across all 4 connected illustrated zones
-// at driving height, pedestrian height, and aerial/helicopter height across
-// daytime, sunset, twilight/night, and rain — and measures performance!
+// Project Canvas — Art Direction Reset: Vertical Slice Live Gameplay QA & Benchmark
+// Captures real gameplay screenshots across Morning, Afternoon, Sunset, and Night
+// from driving, walking, street-level, and helicopter/aerial cameras, and measures GPU/CPU performance.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -12,30 +11,100 @@ try {
   ({ chromium } = require(path.join(__dirname, "../cinema/node_modules/playwright-core")));
 }
 
-const [, , port = "3180", outDir = path.join(__dirname, "../../qa/canvas-v2")] = process.argv;
+const [, , port = "3182", outDir = path.join(__dirname, "../../qa/canvas-slice")] = process.argv;
 
+// Ordered by mode (Drive -> Walk -> Helicopter) so vehicle/walker transitions never miss the car door radius!
+// Forward vector for yaw is (-sin(yaw), -cos(yaw)):
+// yaw = 0 -> North (-Z); yaw = PI/2 -> West (-X); yaw = PI -> South (+Z); yaw = -PI/2 -> East (+X).
 const SHOTS = [
-  // 1. Lively Illustrated Commercial Street (Driving + Walking + Rainy Night!)
-  { id: "01-bazaar-day-drive", x: 42, z: 144, hour: 15.1, rain: 0, yaw: Math.PI * 0.48, mode: "drive", bench: "commercial_day" },
-  { id: "02-bazaar-day-walk", x: 30, z: 142, hour: 15.1, rain: 0, yaw: Math.PI * 0.5, mode: "walk" },
-  { id: "03-bazaar-rain-night-drive", x: 24, z: 142, hour: 21.4, rain: 3, yaw: Math.PI * 0.5, mode: "drive", bench: "commercial_rain_night" },
+  // --- DRIVING PERSPECTIVES (Afternoon, Morning, Sunset, Night) ---
+  {
+    id: "01-bazaar-afternoon-drive",
+    x: 43,
+    z: 65.5,
+    hour: 14.6,
+    rain: 0,
+    yaw: Math.PI * 0.48,
+    mode: "drive",
+    bench: "bazaar_afternoon_drive",
+  },
+  {
+    id: "03-bridge-morning-drive",
+    x: 70.5,
+    z: -4,
+    hour: 8.8,
+    rain: 0,
+    yaw: Math.PI - 0.19,
+    driveMs: 900,
+    mode: "drive",
+    bench: "bridge_morning_drive",
+  },
+  {
+    id: "05-forest-sunset-drive",
+    x: -44,
+    z: -81,
+    hour: 17.25,
+    rain: 0,
+    yaw: -1.42,
+    mode: "drive",
+    bench: "forest_sunset_drive",
+  },
+  {
+    id: "07-bazaar-night-drive",
+    x: 35,
+    z: 67.5,
+    hour: 21.25,
+    rain: 0,
+    yaw: Math.PI * 0.50,
+    mode: "drive",
+    bench: "bazaar_night_drive",
+  },
 
-  // 2. Illustrated Residential Village (Morning Driving + Walking)
-  { id: "04-village-morning-drive", x: -182, z: 88, hour: 9.0, rain: 0, yaw: 0.22, mode: "drive", bench: "village_morning" },
-  { id: "05-village-morning-walk", x: -186, z: 66, hour: 9.0, rain: 0, yaw: 0.35, mode: "walk" },
+  // --- WALKING / STREET-LEVEL PERSPECTIVES (Morning, Afternoon, Sunset) ---
+  {
+    id: "02-chowk-morning-walk",
+    x: -14,
+    z: 60,
+    hour: 8.6,
+    rain: 0,
+    yaw: 0.05,
+    walkMs: 1450,
+    mode: "walk",
+    bench: "chowk_morning_walk",
+  },
+  {
+    id: "04-terraces-afternoon-walk",
+    x: -55,
+    z: 54,
+    hour: 15.1,
+    rain: 0,
+    yaw: 0.72,
+    walkMs: 1500,
+    mode: "walk",
+  },
+  {
+    id: "06-stream-sunset-walk",
+    x: 52,
+    z: 36,
+    hour: 17.25,
+    rain: 0,
+    yaw: 0.78,
+    walkMs: 2600, // Walk down toward the Millpond, Watermill & 3-Arch Stone Bridge at sunset!
+    mode: "walk",
+  },
 
-  // 3. Winding Road Entering Dense Ancient Atmospheric Forest (Sunset + Golden Morning)
-  { id: "06-forest-sunset-drive", x: -158, z: -158, hour: 17.55, rain: 0, yaw: -0.58, mode: "drive", bench: "forest_sunset" },
-  { id: "07-forest-ruins-walk", x: -118, z: -178, hour: 16.4, rain: 0, yaw: -1.42, mode: "walk" },
-
-  // 4. Lakeside Lighthouse, Cozy Cabin, Campfire Cove & Pastel Harbor Village (Twilight Night + Afternoon + Aerial)
-  { id: "08-lighthouse-twilight-drive", x: 168, z: -64, hour: 20.8, rain: 0, yaw: -1.12, mode: "drive", bench: "lighthouse_twilight" },
-  { id: "09-lighthouse-pier-walk", x: 190, z: -84, hour: 20.8, rain: 0, yaw: -1.32, mode: "walk" },
-  { id: "10-harbor-village-day-drive", x: 162, z: 32, hour: 14.8, rain: 0, yaw: 0.16, mode: "drive", bench: "harbor_day" },
-
-  // Aerial & Helicopter perspectives over the connected 4-zone illustrated world
-  { id: "11-aerial-harbor-lighthouse", x: 162, z: -30, hour: 15.0, rain: 0, yaw: 0, mode: "aerial_harbor" },
-  { id: "12-helicopter-valley-sunset", x: -40, z: 40, hour: 17.45, rain: 0, yaw: 0.6, mode: "heli" },
+  // --- HELICOPTER / AERIAL PERSPECTIVE ---
+  {
+    id: "08-helicopter-aerial-afternoon",
+    x: 64,
+    z: 52,
+    hour: 15.0,
+    rain: 0,
+    yaw: 0.72,
+    heliMs: 1650,
+    mode: "heli",
+    bench: "helicopter_aerial",
+  },
 ];
 
 async function run() {
@@ -46,8 +115,8 @@ async function run() {
   });
 
   try {
-    const page = await browser.newPage({ viewport: { width: 1200, height: 675 } });
-    page.setDefaultTimeout(70000);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.setDefaultTimeout(75000);
     const errors = [];
     const shaderErrors = [];
     page.on("pageerror", (e) => {
@@ -73,7 +142,7 @@ async function run() {
     await page.goto(`http://127.0.0.1:${port}/?garage=1&sandbox=1`, {
       waitUntil: "domcontentloaded",
     });
-    await page.getByPlaceholder("Your name").fill("River");
+    await page.getByPlaceholder("Your name").fill("Zain");
     await page.getByText(/Choose your car/).first().click();
     await page.getByText(/^Drive$/).first().click();
     await page.waitForFunction(() => !!window.northstarSet);
@@ -117,48 +186,58 @@ async function run() {
     console.log("GPU:", metrics.gpu, "| Load time:", loadingMs, "ms");
 
     let walking = false;
+    let lastWalkMs = 0;
 
     for (const s of SHOTS) {
-      if (walking && s.mode !== "walk") {
+      if (walking) {
+        // Walk back to the car door so F reliably re-enters driving mode!
+        await page.keyboard.down("s");
+        await tick(lastWalkMs + 250);
+        await page.keyboard.up("s");
+        await tick(250);
         await page.keyboard.press("f");
-        await tick(700);
+        await tick(750);
         walking = false;
       }
 
       await page.evaluate(
-        ([x, z, hour, rain, yaw, mode]) => {
-          window.northstarView =
-            mode === "aerial_harbor"
-              ? [235, 36, 48, 152, 6, -42]
-              : null;
-          window.northstarSet(x, z, hour, rain, "medium", yaw);
+        ([x, z, hour, rain, yaw]) => {
+          window.northstarView = null;
+          window.northstarSet(x, z, hour, rain, "high", yaw);
         },
-        [s.x, s.z, s.hour, s.rain, s.yaw, s.mode],
+        [s.x, s.z, s.hour, s.rain, s.yaw],
       );
-      await tick(s.rain ? 5500 : 2000);
+      await tick(1650);
 
-      if (s.mode === "walk") {
-        if (!walking) {
-          await page.keyboard.press("f");
-          await tick(1100);
-          walking = true;
-        }
+      if (s.mode === "drive" && s.driveMs) {
         await page.keyboard.down("w");
-        await tick(500);
+        await tick(s.driveMs);
         await page.keyboard.up("w");
-        await tick(700);
+        await page.keyboard.down(" ");
+        await tick(400);
+        await page.keyboard.up(" ");
+        await tick(350);
+      } else if (s.mode === "walk") {
+        await page.keyboard.press("f");
+        await tick(850);
+        walking = true;
+        lastWalkMs = s.walkMs || 1450;
+        await page.keyboard.down("w");
+        await tick(lastWalkMs);
+        await page.keyboard.up("w");
+        await tick(500);
       } else if (s.mode === "heli") {
         await page.keyboard.press("h");
         await tick(1300);
         await page.keyboard.down("w");
-        await tick(3800);
+        await tick(s.heliMs || 1650);
         await page.keyboard.up("w");
         await tick(900);
       }
 
       if (s.bench) {
         await page.evaluate(() => (window.samples.length = 0));
-        await tick(2800);
+        await tick(2300);
         metrics[s.bench] = await page.evaluate(() => {
           const rows = window.samples;
           const r = window.northstarRenderer;
@@ -170,6 +249,7 @@ async function run() {
             Math.round(rows.reduce((sum, a) => sum + a[idx], 0) / Math.max(1, rows.length));
           return {
             frames: rows.length,
+            fps: Number((1000 / Math.max(1, ms[Math.floor(ms.length * 0.5)] ?? 16.67)).toFixed(1)),
             ms50: Number((ms[Math.floor(ms.length * 0.5)] ?? 0).toFixed(2)),
             ms95: Number((ms[Math.floor(ms.length * 0.95)] ?? 0).toFixed(2)),
             calls: mean(1),
@@ -181,7 +261,7 @@ async function run() {
           };
         });
         console.log(
-          `[bench:${s.bench}] ms50=${metrics[s.bench].ms50} ms95=${metrics[s.bench].ms95} calls=${metrics[s.bench].calls} tris=${metrics[s.bench].triangles} heap=${metrics[s.bench].heapMiB}MiB`,
+          `[bench:${s.bench}] fps=${metrics[s.bench].fps} ms50=${metrics[s.bench].ms50} ms95=${metrics[s.bench].ms95} calls=${metrics[s.bench].calls} tris=${metrics[s.bench].triangles} heap=${metrics[s.bench].heapMiB}MiB`,
         );
       }
 
@@ -198,7 +278,7 @@ async function run() {
     if (errors.length) {
       throw new Error("Runtime page errors detected:\n" + errors.join("\n"));
     }
-    console.log("Canvas v2 QA & benchmark completed cleanly!");
+    console.log("Canvas vertical slice QA & benchmark completed!");
   } finally {
     await browser.close();
   }

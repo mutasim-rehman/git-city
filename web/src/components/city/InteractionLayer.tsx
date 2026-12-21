@@ -8,10 +8,15 @@ const dummy=new T.Object3D(),tint=new T.Color();
 export function InteractionLayer({space}:{space:Space}){
   const pool=space.motion, props=useRef<T.InstancedMesh>(null), fx=useRef<T.InstancedMesh>(null);
   const parked=useRef<T.Group>(null);
+  const cache=useRef({pool,revision:-1,x:0,z:0});
   useFrame(({camera})=>{
     const m=props.current!,particles=fx.current!;
+    // Sleeping sites need no matrix rebuild or GPU upload between cell crossings.
+    const cx=Math.floor(camera.position.x/16),cz=Math.floor(camera.position.z/16);
+    const last=cache.current;
+    const dirty=last.pool!==pool||last.revision!==pool.revision||last.x!==cx||last.z!==cz;
     let n=0,j=0,k=0;
-    for(const p of pool.props){
+    if(dirty)for(const p of pool.props){
       const b=p.body;
       if(p.model){
         const car=parked.current!.children[k++];
@@ -19,7 +24,7 @@ export function InteractionLayer({space}:{space:Space}){
         car.rotation.y=b.yaw;
         continue;
       }
-      if(p.broken || (b.x-camera.position.x)**2+(b.z-camera.position.z)**2>320**2)continue;
+      if(p.broken || (b.x-cx*16-8)**2+(b.z-cz*16-8)**2>332**2)continue;
       const c=Math.cos(b.yaw),s=Math.sin(b.yaw),ct=Math.cos(p.tilt),st=Math.sin(p.tilt);
       const piece=(x:number,y:number,z:number,w:number,h:number,d:number,color:number)=>{
         const u=ct*x-st*y+st*p.home.h*.5;
@@ -55,6 +60,12 @@ export function InteractionLayer({space}:{space:Space}){
           for(let i=-4;i<=4;i++)piece(i*.387,1.02,0,.39,.42,.16,i%2?0xf1ebda:0xe55924);
       }
     }
+    if(dirty){
+      last.pool=pool;last.revision=pool.revision;last.x=cx;last.z=cz;
+      m.count=n;
+      m.instanceMatrix.needsUpdate=true;
+      if(m.instanceColor)m.instanceColor.needsUpdate=true;
+    }
     for(const q of pool.pieces){
       if(q.life<=0)continue;
       const size=q.size*(q.mode==="puff"?1.8-q.life/q.duration:Math.min(1,q.life*6));
@@ -63,10 +74,10 @@ export function InteractionLayer({space}:{space:Space}){
       dummy.scale.set(size,q.mode==="mark" ? .012:size*.67,q.mode==="mark"?1.1:size*(q.mode==="chip"?2.9:1));
       dummy.updateMatrix();particles.setMatrixAt(j,dummy.matrix);particles.setColorAt(j++,tint.setHex(q.color));
     }
-    m.count=n;particles.count=j;
-    for(const batch of [m,particles])if(batch.count){
-      batch.instanceMatrix.needsUpdate=true;
-      if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
+    particles.count=j;
+    if(j){
+      particles.instanceMatrix.needsUpdate=true;
+      if(particles.instanceColor)particles.instanceColor.needsUpdate=true;
     }
   });
   return <>

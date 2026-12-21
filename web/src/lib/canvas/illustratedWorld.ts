@@ -2,22 +2,45 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { PositionedBuilding } from "@/lib/types";
 import {
+  addCharpai,
+  type ArchBuildContext,
+  type BuildingConfig,
+  composeVillageBuilding,
+} from "./architectureFamily";
+import {
   CANVAS_LOOP,
-  CANVAS_WATER_Y,
+  CANVAS_STREAM,
   canvasGround,
+  canvasVisualTerrainGround,
+  FOOTBRIDGE,
   nearestCanvasRoad,
+  nearestCanvasStream,
+  smooth,
+  vnoise,
 } from "./canvasTerrain";
+import {
+  placeGrandChinar,
+  placeHimalayanDeodar,
+  placeOrchardTree,
+  placeStreamsideWillow,
+  type TreeBuildContext,
+} from "./foliageFamily";
+import {
+  type ColliderItem,
+  GeoBatch,
+  type InstPart,
+  seeded,
+  SignBatch,
+  WindowBatch,
+} from "./geoBatch";
 
 /**
- * NORTHSTAR — Project Canvas
- * Sculptural 3D Illustrated World Builder
+ * NORTHSTAR — Project Canvas Playable Vertical Slice (~200 × 200 m)
+ * "Kohsar Chinar Valley"
  *
- * Replaces realistic boxes & cones with expressive hand-crafted 3D illustrated
- * architecture, bowed overhanging shingle roofs, cantilevered balconies,
- * scalloped striped awnings, glowing lantern clusters, gnarled rooted broadleaf
- * trees, 36m cathedral forest pines, moss curtains, mossy stone ruins,
- * cozy red-white lighthouse & fisherman's cabin on a braced timber pier,
- * crackling campfire cove, fishing boats, and terraced pastel harbor houses.
+ * Composes every structure, path, tree, boulder, stone wall, stream bank,
+ * bridge, garden, villager, and mountain ridge into one coherent animated-film
+ * world with intentional foreground, middle-ground, and background layers.
  */
 
 export interface ShowcaseAnchor {
@@ -33,84 +56,58 @@ export interface ShowcaseAnchor {
 
 export const CANVAS_PROTO_STOPS: ShowcaseAnchor[] = [
   {
-    id: "commercial",
-    label: "1. Illustrated Bazaar Street",
-    subtitle: "Chinar Commercial Lane · Afternoon",
+    id: "bazaar",
+    label: "1. Qissa Bazaar",
+    subtitle: "Chai Khana, Guild Turret & Shops · Afternoon",
     x: 42,
-    z: 144,
+    z: 66,
     yaw: Math.PI * 0.48,
-    hour: 15.1,
+    hour: 14.6,
+    rain: 0,
+  },
+  {
+    id: "bridge",
+    label: "2. Nullah Stone Bridge",
+    subtitle: "3-Arch Bridge, Watermill & Stream · Morning",
+    x: 69,
+    z: -4,
+    yaw: Math.PI - 0.16,
+    hour: 8.7,
     rain: 0,
   },
   {
     id: "village",
-    label: "2. Illustrated Village",
-    subtitle: "Margalla Hillside Cottages · Morning",
-    x: -182,
-    z: 84,
-    yaw: 0.25,
-    hour: 9.0,
+    label: "3. Chinar Terraces",
+    subtitle: "Hillside Cottages & Stone Gardens · Morning",
+    x: -74,
+    z: 38,
+    yaw: -0.45,
+    hour: 9.2,
     rain: 0,
   },
   {
     id: "forest",
-    label: "3. Ancient Forest Road",
-    subtitle: "Cathedral Pines & Mossy Ruins · Sunset",
-    x: -158,
-    z: -162,
-    yaw: -0.58,
-    hour: 17.5,
+    label: "4. Deodar Forest Pass",
+    subtitle: "Himalayan Cedars & Cascade Culvert · Sunset",
+    x: -58,
+    z: -74,
+    yaw: -1.25,
+    hour: 17.55,
     rain: 0,
   },
   {
-    id: "lighthouse",
-    label: "4. Lighthouse & Harbor Cove",
-    subtitle: "Saffron Bay Cabin, Pier & Campfire · Twilight",
-    x: 158,
-    z: -86,
-    yaw: -1.62,
-    hour: 20.6,
+    id: "night",
+    label: "5. Lantern Bazaar Night",
+    subtitle: "Warm Chai Veranda & Glowing Windows · Night",
+    x: 28,
+    z: 69,
+    yaw: Math.PI * 0.52,
+    hour: 21.2,
     rain: 0,
   },
-  {
-    id: "rain_bazaar",
-    label: "5. Rainy Night Bazaar",
-    subtitle: "Glowing Lantern Street & Puddles · Rainy Night",
-    x: 24,
-    z: 142,
-    yaw: Math.PI * 0.5,
-    hour: 21.4,
-    rain: 3,
-  },
 ];
-
-export type InstPart = [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  string,
-  number?,
-  number?,
-  number?,
-];
-
-export interface ColliderItem {
-  x: number;
-  z: number;
-  hw: number;
-  hd: number;
-  h: number;
-  y: number;
-  yaw: number;
-  kind: "building" | "trunk" | "rail";
-  label: string;
-}
 
 export interface IllustratedWorldData {
-  /** Merged geometry per hand-painted material batch (minimal draw calls!) */
   plasterGeo: T.BufferGeometry;
   timberGeo: T.BufferGeometry;
   shingleGeo: T.BufferGeometry;
@@ -118,326 +115,246 @@ export interface IllustratedWorldData {
   cobbleGeo: T.BufferGeometry;
   barkGeo: T.BufferGeometry;
   accentGeo: T.BufferGeometry;
-  glowGeo: T.BufferGeometry;
+  windowGeo: T.BufferGeometry;
   signGeo: T.BufferGeometry;
   terrainGeo: T.BufferGeometry;
+  mountainGeo: T.BufferGeometry;
   waterGeo: T.BufferGeometry;
-  sunbeamGeo: T.BufferGeometry;
-  lighthouseBeamGeo: T.BufferGeometry;
-  mossCurtainGeo: T.BufferGeometry;
-  /** GPU-instanced botanical batches */
-  leafClusters: InstPart[];
-  pineClusters: InstPart[];
+  /** Botanical & prop GPU instancing batches */
+  chinarLeafs: InstPart[];
+  willowLeafs: InstPart[];
+  deodarShelves: InstPart[];
+  shrubClusters: InstPart[];
   grassTufts: InstPart[];
   fernTufts: InstPart[];
-  flowers: InstPart[];
+  reedTufts: InstPart[];
   lanternOrbs: InstPart[];
-  /** Animated props / lights */
-  campfirePos: [number, number, number];
-  lighthouseTop: [number, number, number];
+  villagerParts: InstPart[];
+  /** Animated & lighting anchors */
+  waterwheelAnchor: [number, number, number, number];
   warmLightPos: Array<[number, number, number, string, number]>;
-  /** Exact collision footprints */
+  helipad: { name: string; x: number; z: number; y: number; base: number };
   colliders: ColliderItem[];
-  /** Remapped developer buildings inside the illustrated commercial & village zones */
   developerBuildings: PositionedBuilding[];
 }
 
-function seeded(seedInit: number) {
-  let s = seedInit >>> 0;
-  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+// Footpath polylines for terrain soil-path blending & stepping stones
+const FOOTPATHS: Array<Array<[number, number]>> = [
+  // Bazaar West -> Village Chinar Chowk -> Pedestrian Footbridge -> Forest Shrine Trail
+  [
+    [-16, 65],
+    [-14, 48],
+    [-12, 36],
+    [-12, 16],
+    [-11, -3.2],
+    [-13, -18],
+    [-22, -34],
+  ],
+  // Village Chinar Chowk -> Old Watermill & Stream Tea Terrace -> East Bazaar
+  [
+    [-12, 36],
+    [4, 29],
+    [22, 23],
+    [40, 38],
+    [46, 58],
+  ],
+  // West Cottage Garden Lanes
+  [
+    [-60, 50],
+    [-68, 46],
+    [-76, 44],
+  ],
+  [
+    [-81, 24],
+    [-91, 20],
+  ],
+];
+
+function distToPolyline(x: number, z: number, poly: Array<[number, number]>): number {
+  let best = Infinity;
+  for (let i = 0; i < poly.length - 1; i++) {
+    const [ax, az] = poly[i];
+    const [bx, bz] = poly[i + 1];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    const d = Math.hypot(x - (ax + t * dx), z - (az + t * dz));
+    if (d < best) best = d;
+  }
+  return best;
 }
 
-const _c = new T.Color();
-const _m = new T.Matrix4();
-const _q = new T.Quaternion();
-const _e = new T.Euler();
-const _p = new T.Vector3();
-const _s = new T.Vector3();
-
-class GeoBatch {
-  parts: T.BufferGeometry[] = [];
-
-  push(
-    geo: T.BufferGeometry,
-    x: number,
-    y: number,
-    z: number,
-    col: string,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    uvScale = 0.25,
-  ) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    if (!g.attributes.normal) g.computeVertexNormals();
-
-    // Triplanar-like world/box UV scaling so hand-painted bricks, planks & shingles never stretch!
-    const pos = g.attributes.position;
-    const norm = g.attributes.normal;
-    if (!g.attributes.uv) {
-      g.setAttribute("uv", new T.BufferAttribute(new Float32Array(pos.count * 2), 2));
-    }
-    const uv = g.attributes.uv;
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i);
-      const py = pos.getY(i);
-      const pz = pos.getZ(i);
-      const nx = Math.abs(norm.getX(i));
-      const ny = Math.abs(norm.getY(i));
-      const nz = Math.abs(norm.getZ(i));
-      if (ny >= nx && ny >= nz) {
-        uv.setXY(i, px * uvScale, pz * uvScale);
-      } else if (nx >= nz) {
-        uv.setXY(i, pz * uvScale, py * uvScale);
-      } else {
-        uv.setXY(i, px * uvScale, py * uvScale);
-      }
-    }
-
-    _e.set(rx, ry, rz, "YXZ");
-    _q.setFromEuler(_e);
-    _p.set(x, y, z);
-    _s.set(1, 1, 1);
-    _m.compose(_p, _q, _s);
-    g.applyMatrix4(_m);
-
-    _c.set(col);
-    const colors = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) {
-      // Subtle vertical painted AO gradient inside each piece
-      const shade = 0.92 + 0.08 * Math.max(-1, Math.min(1, norm.getY(i)));
-      colors[i * 3] = _c.r * shade;
-      colors[i * 3 + 1] = _c.g * shade;
-      colors[i * 3 + 2] = _c.b * shade;
-    }
-    g.setAttribute("color", new T.BufferAttribute(colors, 3));
-    this.parts.push(g);
-    geo.dispose();
+function minFootpathDist(x: number, z: number): number {
+  let best = Infinity;
+  for (const p of FOOTPATHS) {
+    const d = distToPolyline(x, z, p);
+    if (d < best) best = d;
   }
+  return best;
+}
 
-  box(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    col: string,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    uvScale = 0.28,
-  ) {
-    this.push(new T.BoxGeometry(w, h, d), x, y, z, col, rx, ry, rz, uvScale);
-  }
+/**
+ * Builds the 3-layer sculpted Margalla / Karakoram mountain ridge backdrop.
+ * Uses asymmetric geological dip-and-scarp ridges with crisp folded crests
+ * and progressive atmospheric color perspective (NEVER rounded blobs!).
+ */
+function buildLayeredMountainBackdrop(): T.BufferGeometry {
+  const rings = [
+    // Layer 1: Near Wooded Foothill Spurs (tucks seamlessly into valley edge at r=215m)
+    { rInner: 210, rOuter: 420, baseH: -2, peakH: 74, segsR: 180, segsW: 12, colBase: "#475c4a", colMid: "#526859", colCrest: "#6c7d68", seed: 1.3 },
+    // Layer 2: Mid Craggy Limestone & Slate Arêtes (Margalla escarpments with folded sub-ridges)
+    { rInner: 410, rOuter: 860, baseH: 14, peakH: 178, segsR: 200, segsW: 14, colBase: "#4a6070", colMid: "#627687", colCrest: "#8e99a1", seed: 3.7 },
+    // Layer 3: Distant High Alpine / Karakoram Horizon Massifs (multi-shouldered serrated peaks)
+    { rInner: 850, rOuter: 1780, baseH: 36, peakH: 335, segsR: 220, segsW: 14, colBase: "#688296", colMid: "#859db0", colCrest: "#d5dfe3", seed: 7.1 },
+  ];
 
-  cyl(
-    x: number,
-    y: number,
-    z: number,
-    rt: number,
-    rb: number,
-    h: number,
-    seg: number,
-    col: string,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    uvScale = 0.35,
-    openEnded = false,
-  ) {
-    const g = new T.CylinderGeometry(rt, rb, h, seg, 1, openEnded);
-    if (openEnded) {
-      // Preserve vertical UV 0..1 cleanly for soft volumetric beam end-fade!
-      const pos = g.attributes.position;
-      const gNon = g.index ? g.toNonIndexed() : g;
-      if (!gNon.attributes.normal) gNon.computeVertexNormals();
-      _e.set(rx, ry, rz, "YXZ");
-      _q.setFromEuler(_e);
-      _p.set(x, y, z);
-      _s.set(1, 1, 1);
-      _m.compose(_p, _q, _s);
-      gNon.applyMatrix4(_m);
-      _c.set(col);
-      const colors = new Float32Array(gNon.attributes.position.count * 3);
-      for (let i = 0; i < gNon.attributes.position.count; i++) {
-        colors[i * 3] = _c.r;
-        colors[i * 3 + 1] = _c.g;
-        colors[i * 3 + 2] = _c.b;
-      }
-      gNon.setAttribute("color", new T.BufferAttribute(colors, 3));
-      this.parts.push(gNon);
-      if (gNon !== g) g.dispose();
-      void pos;
-      return;
-    }
-    this.push(g, x, y, z, col, rx, ry, rz, uvScale);
-  }
+  const parts: T.BufferGeometry[] = [];
+  const cBase = new T.Color();
+  const cMid = new T.Color();
+  const cCrest = new T.Color();
+  const cRock = new T.Color("#737982");
+  const cTmp = new T.Color();
 
-  /**
-   * Sculptural bowed/swooped overhanging pitched roof (Image 2 & Image 6!).
-   * Two curved slopes flaring gently at the eaves + solid gable end triangles.
-   */
-  swoopRoof(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    col: string,
-    ry = 0,
-    swoop = 0.24,
-  ) {
-    const hw = w * 0.5;
-    const hd = d * 0.5;
+  for (const ring of rings) {
+    cBase.set(ring.colBase);
+    cMid.set(ring.colMid);
+    cCrest.set(ring.colCrest);
+
     const verts: number[] = [];
-    const segs = 4;
-    // Left and right bowed slopes (running along Z, sloping along X)
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < segs; i++) {
-        const t0 = i / segs;
-        const t1 = (i + 1) / segs;
-        const x0 = side * hw * t0;
-        const x1 = side * hw * t1;
-        // Graceful upturned eave curve
-        const y0 = h * (1 - t0) + swoop * h * t0 * (1 - t0) * -1.4 + (t0 > 0.7 ? swoop * 0.35 * (t0 - 0.7) : 0);
-        const y1 = h * (1 - t1) + swoop * h * t1 * (1 - t1) * -1.4 + (t1 > 0.7 ? swoop * 0.35 * (t1 - 0.7) : 0);
-        const thick = 0.22;
-        if (side === 1) {
-          verts.push(x0, y0, -hd, x1, y1, -hd, x1, y1, hd);
-          verts.push(x0, y0, -hd, x1, y1, hd, x0, y0, hd);
-          // Underside eaves thickness
-          verts.push(x0, y0 - thick, hd, x1, y1 - thick, hd, x1, y1 - thick, -hd);
-          verts.push(x0, y0 - thick, hd, x1, y1 - thick, -hd, x0, y0 - thick, -hd);
+    const uvs: number[] = [];
+    const cols: number[] = [];
+    const idxs: number[] = [];
+
+    for (let ia = 0; ia <= ring.segsR; ia++) {
+      const a = (ia / ring.segsR) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+
+      // River-valley saddle opening to the south-east
+      const seAlign = Math.max(0, Math.cos(a - 0.62));
+      const valleyNotch = 1 - Math.pow(seAlign, 4) * 0.56;
+
+      // Multi-octave craggy arête silhouette (broad massif + shoulder steps + fine rocky crags -> ZERO simple triangular cones!)
+      const massif = 0.52 + 0.48 * Math.sin(a * 3.0 + ring.seed * 1.1 + 0.4 * Math.cos(a * 2.0));
+      const ridge1 = 1 - Math.abs(Math.sin(a * 6.0 + ring.seed * 1.7 + 0.45 * Math.sin(a * 4.0)));
+      const shoulder = 1 - Math.abs(Math.cos(a * 13.0 - ring.seed * 2.3));
+      const crag = 1 - Math.abs(Math.sin(a * 27.0 + ring.seed * 3.4));
+      const fine = 1 - Math.abs(Math.cos(a * 43.0 - ring.seed * 1.9));
+      const crestProfile =
+        (0.24 +
+          0.34 * massif * (0.55 + 0.45 * Math.pow(ridge1, 1.25)) +
+          0.22 * Math.pow(shoulder, 1.35) +
+          0.13 * Math.pow(crag, 1.5) +
+          0.07 * fine) *
+        valleyNotch;
+
+      for (let iw = 0; iw <= ring.segsW; iw++) {
+        const t = iw / ring.segsW;
+        const rad = ring.rInner + (ring.rOuter - ring.rInner) * t;
+        const px = ca * rad;
+        const pz = sa * rad;
+
+        // Wandering 3D ridge spine + lateral geological rock ledges
+        const crestPos = 0.44 + 0.10 * Math.sin(a * 5 + ring.seed) + 0.04 * Math.cos(a * 14);
+        let env = 0;
+        if (t <= crestPos) {
+          const u = t / crestPos;
+          // Stepped escarpment strata benches on the inner mountain face
+          const bench = u + 0.035 * Math.sin(u * Math.PI * 5 + a * 7);
+          env = Math.pow(Math.max(0, bench), 1.32);
         } else {
-          verts.push(x0, y0, hd, x1, y1, hd, x1, y1, -hd);
-          verts.push(x0, y0, hd, x1, y1, -hd, x0, y0, -hd);
-          verts.push(x0, y0 - thick, -hd, x1, y1 - thick, -hd, x1, y1 - thick, hd);
-          verts.push(x0, y0 - thick, -hd, x1, y1 - thick, hd, x0, y0 - thick, hd);
+          const u = (t - crestPos) / (1 - crestPos);
+          env = 1 - Math.pow(u, 1.12) * 0.84;
         }
+
+        const spur = (1 - Math.abs(vnoise(px * 0.85 + pz * 0.35, pz * 0.85 - px * 0.35, 72) * 2)) * 0.30;
+        const gully = vnoise(px * 1.3, pz * 1.3, 38) * 0.12;
+        const py =
+          ring.baseH +
+          env * (ring.peakH * crestProfile + (spur + gully) * ring.peakH * 0.40) -
+          (t === 0 ? 10 : 0);
+
+        verts.push(px, py, pz);
+        uvs.push(px * 0.012, pz * 0.012);
+
+        const hFrac = T.MathUtils.clamp((py - ring.baseH) / (ring.peakH * 0.92), 0, 1);
+        if (hFrac < 0.52) {
+          cTmp.copy(cBase).lerp(cMid, hFrac / 0.52);
+        } else {
+          cTmp.copy(cMid).lerp(cCrest, (hFrac - 0.52) / 0.48);
+        }
+        // Subtle exposed limestone cliff rib variation along spurs
+        if (spur > 0.18 && hFrac > 0.25 && hFrac < 0.82) {
+          cTmp.lerp(cRock, (spur - 0.18) * 1.4);
+        }
+        cols.push(cTmp.r, cTmp.g, cTmp.b);
       }
     }
-    // Solid front & back gable triangles
-    verts.push(-hw * 0.88, 0, hd - 0.15, hw * 0.88, 0, hd - 0.15, 0, h, hd - 0.15);
-    verts.push(hw * 0.88, 0, -hd + 0.15, -hw * 0.88, 0, -hd + 0.15, 0, h, -hd + 0.15);
+
+    const stride = ring.segsW + 1;
+    for (let ia = 0; ia < ring.segsR; ia++) {
+      for (let iw = 0; iw < ring.segsW; iw++) {
+        const i0 = ia * stride + iw;
+        const i1 = i0 + 1;
+        const i2 = (ia + 1) * stride + iw;
+        const i3 = i2 + 1;
+        idxs.push(i0, i2, i1, i1, i2, i3);
+      }
+    }
 
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+    g.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
+    g.setIndex(idxs);
     g.computeVertexNormals();
-    this.push(g, x, y, z, col, 0, ry, 0, 0.36);
+    parts.push(g);
   }
 
-  /** Sculpted faceted rock outcrop / coastal boulder (Image 1, 2, 4!) */
-  rock(
-    x: number,
-    y: number,
-    z: number,
-    sx: number,
-    sy: number,
-    sz: number,
-    col: string,
-    seedVal: number,
-  ) {
-    const g = new T.DodecahedronGeometry(1, 1);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i);
-      const py = pos.getY(i);
-      const pz = pos.getZ(i);
-      const bump = 0.82 + 0.24 * Math.sin(px * 4.7 + seedVal) * Math.cos(pz * 3.9 - seedVal);
-      const flatTop = py > 0.35 ? 0.35 + (py - 0.35) * 0.45 : py;
-      pos.setXYZ(i, px * sx * bump, flatTop * sy * bump, pz * sz * bump);
-    }
-    g.computeVertexNormals();
-    this.push(g, x, y, z, col, 0, seedVal * 2.1, 0, 0.22);
-  }
-
-  finish(): T.BufferGeometry {
-    if (!this.parts.length) {
-      const empty = new T.BoxGeometry(0.01, 0.01, 0.01);
-      empty.setAttribute(
-        "color",
-        new T.BufferAttribute(new Float32Array(empty.attributes.position.count * 3).fill(1), 3),
-      );
-      return empty;
-    }
-    const merged = mergeGeometries(this.parts, false)!;
-    this.parts.forEach((p) => p.dispose());
-    this.parts = [];
-    merged.computeBoundingSphere();
-    return merged;
-  }
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((p) => p.dispose());
+  merged.computeBoundingSphere();
+  return merged;
 }
 
-/** Sign quad builder mapped to the 4x4 painted `shopSigns` atlas */
-class SignBatch {
-  pos: number[] = [];
-  uv: number[] = [];
-  idx: number[] = [];
-
-  addSign(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    ry: number,
-    atlasIdx: number,
-  ) {
-    const col = atlasIdx % 4;
-    const row = Math.floor(atlasIdx / 4) % 4;
-    const u0 = col * 0.25 + 0.005;
-    const u1 = (col + 1) * 0.25 - 0.005;
-    const v1 = 1 - row * 0.25 - 0.005;
-    const v0 = 1 - (row + 1) * 0.25 + 0.005;
-
-    const c = Math.cos(ry);
-    const s = Math.sin(ry);
-    const hw = w * 0.5;
-    const hh = h * 0.5;
-
-    // Front + Back faces so hanging vertical banners read from both directions down the street!
-    for (const face of [1, -1]) {
-      const base = this.pos.length / 3;
-      const off = face * 0.06;
-      const corners: Array<[number, number, number, number]> =
-        face === 1
-          ? [
-              [-hw, -hh, u0, v0],
-              [hw, -hh, u1, v0],
-              [hw, hh, u1, v1],
-              [-hw, hh, u0, v1],
-            ]
-          : [
-              [hw, -hh, u0, v0],
-              [-hw, -hh, u1, v0],
-              [-hw, hh, u1, v1],
-              [hw, hh, u0, v1],
-            ];
-      for (const [lx, ly, u, v] of corners) {
-        this.pos.push(x + lx * c + off * s, y + ly, z - lx * s + off * c);
-        this.uv.push(u, v);
-      }
-      this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-    }
+/** Composes stylized Pakistani villagers strolling/sitting at exact ground elevations */
+function placeVillager(
+  out: InstPart[],
+  x: number,
+  z: number,
+  yaw: number,
+  tunicCol: string,
+  shawlCol: string,
+  seated = false,
+  seatYOffset = 0,
+) {
+  const y = canvasGround(x, z) + seatYOffset;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const pt = (lx: number, ly: number, lz: number): [number, number, number] => [
+    x + lx * c + lz * s,
+    y + ly,
+    z - lx * s + lz * c,
+  ];
+  const baseLift = seated ? -0.34 : 0;
+  if (!seated) {
+    out.push([...pt(-0.12, 0.38, 0.02), 0.17, 0.74, 0.18, "#dfd5c3", 0, 0, yaw]);
+    out.push([...pt(0.12, 0.38, -0.02), 0.17, 0.74, 0.18, "#dfd5c3", 0, 0, yaw]);
   }
-
-  finish(): T.BufferGeometry {
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute("uv", new T.Float32BufferAttribute(this.uv, 2));
-    g.setIndex(this.idx);
-    g.computeVertexNormals();
-    g.computeBoundingSphere();
-    return g;
-  }
+  // Full-proportioned kameez tunic + draped shawl + arms + head & pakol/dupatta
+  out.push([...pt(0, 0.92 + baseLift, 0), 0.46, 0.78, 0.30, tunicCol, 0, 0, yaw]);
+  out.push([...pt(0, 1.06 + baseLift, 0.01), 0.50, 0.46, 0.33, shawlCol, 0, 0, yaw]);
+  out.push([...pt(-0.28, 0.98 + baseLift, 0.02), 0.14, 0.56, 0.15, tunicCol, 0.08, 0, yaw]);
+  out.push([...pt(0.28, 0.98 + baseLift, -0.02), 0.14, 0.56, 0.15, tunicCol, -0.08, 0, yaw]);
+  out.push([...pt(0, 1.48 + baseLift, 0), 0.27, 0.27, 0.27, "#c98f6b", 0, 0, yaw]);
+  out.push([...pt(0, 1.61 + baseLift, -0.01), 0.31, 0.12, 0.31, shawlCol, 0.06, 0, yaw]);
 }
 
 export function buildIllustratedWorld(
   sourceDevelopers: PositionedBuilding[] = [],
 ): IllustratedWorldData {
-  const rand = seeded(20261221);
+  const rand = seeded(20261225);
   const plaster = new GeoBatch();
   const timber = new GeoBatch();
   const shingles = new GeoBatch();
@@ -446,433 +363,53 @@ export function buildIllustratedWorld(
   const bark = new GeoBatch();
   const accent = new GeoBatch();
   const glow = new GeoBatch();
+  const windows = new WindowBatch();
   const signs = new SignBatch();
-  const sunbeams = new GeoBatch();
-  const lighthouseBeams = new GeoBatch();
-  const mossCurtains = new GeoBatch();
 
-  const leafClusters: InstPart[] = [];
-  const pineClusters: InstPart[] = [];
+  const chinarLeafs: InstPart[] = [];
+  const willowLeafs: InstPart[] = [];
+  const deodarShelves: InstPart[] = [];
+  const shrubClusters: InstPart[] = [];
   const grassTufts: InstPart[] = [];
   const fernTufts: InstPart[] = [];
-  const flowers: InstPart[] = [];
+  const reedTufts: InstPart[] = [];
   const lanternOrbs: InstPart[] = [];
+  const villagerParts: InstPart[] = [];
   const warmLightPos: Array<[number, number, number, string, number]> = [];
   const colliders: ColliderItem[] = [];
   const developerBuildings: PositionedBuilding[] = [];
 
-  // Helper to transform local building coordinates into world space
-  const localHelper = (ax: number, ay: number, az: number, yaw: number) => {
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
-    return (lx: number, ly: number, lz: number): [number, number, number] => [
-      ax + lx * c + lz * s,
-      ay + ly,
-      az - lx * s + lz * c,
-    ];
+  const treeCtx: TreeBuildContext = {
+    bark,
+    chinarLeafs,
+    willowLeafs,
+    deodarShelves,
+    shrubClusters,
+    colliders,
+    rand,
+  };
+
+  const archCtx: ArchBuildContext = {
+    plaster,
+    timber,
+    shingles,
+    stone,
+    cobble,
+    accent,
+    glow,
+    windows,
+    signs,
+    shrubClusters,
+    lanternOrbs,
+    warmLights: warmLightPos,
+    colliders,
+    sourceDevelopers,
+    developerBuildings,
+    rand,
   };
 
   // =========================================================================
-  // HELPER 1: EXPRESSIVE ILLUSTRATED BUILDING (Commercial Shop / Village Cottage / Harbor House)
-  // Inspired directly by Target Images 2, 5, and 6!
-  // =========================================================================
-  function addIllustratedBuilding(cfg: {
-    x: number;
-    z: number;
-    yaw: number;
-    w: number;
-    d: number;
-    floors: number;
-    wallCol: string;
-    upperCol?: string;
-    roofCol: string;
-    trimCol: string;
-    awningCol?: string;
-    signIdx?: number;
-    verticalBanner?: boolean;
-    flowerBoxes?: boolean;
-    stoneBase?: boolean;
-    label?: string;
-    devIdx?: number;
-  }) {
-    const {
-      x,
-      z,
-      yaw,
-      w,
-      d,
-      floors,
-      wallCol,
-      upperCol = wallCol,
-      roofCol,
-      trimCol,
-      awningCol,
-      signIdx,
-      verticalBanner,
-      flowerBoxes = true,
-      stoneBase = true,
-      label = "Illustrated Building",
-      devIdx,
-    } = cfg;
-
-    const baseY = canvasGround(x, z);
-    const pt = localHelper(x, baseY, z, yaw);
-    const floorH = 3.5;
-    const totalH = floors * floorH;
-
-    // 1. Stepped stone foundation plinth & carved front stairs (buried 2m into slope)
-    if (stoneBase) {
-      const [fx, fy, fz] = pt(0, -0.75, 0);
-      stone.box(fx, fy, fz, w + 0.7, 2.3, d + 0.7, "#9c9488", 0, yaw, 0, 0.34);
-      // Carved stone entry steps at front (+Z local)
-      for (let st = 0; st < 3; st++) {
-        const [sx, sy, sz] = pt(0, 0.15 + st * 0.18, d * 0.5 + 0.9 - st * 0.32);
-        stone.box(sx, sy, sz, Math.min(3.4, w * 0.42), 0.24, 0.48, "#b8ae9c", 0, yaw, 0, 0.45);
-      }
-    }
-
-    // 2. Ground story walls + corner dark-timber posts + wooden doorway + warm glowing shop windows
-    const [gx, gy, gz] = pt(0, floorH * 0.5 + 0.35, 0);
-    plaster.box(gx, gy, gz, w, floorH, d, wallCol, 0, yaw, 0, 0.25);
-
-    // Timber corner posts & lintel beam
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        const [px, py, pz] = pt(sx * (w * 0.5 - 0.1), floorH * 0.5 + 0.35, sz * (d * 0.5 - 0.1));
-        timber.box(px, py, pz, 0.36, floorH + 0.2, 0.36, "#4f372b", 0, yaw);
-      }
-    }
-    const [bmx, bmy, bmz] = pt(0, floorH + 0.32, d * 0.5 + 0.08);
-    timber.box(bmx, bmy, bmz, w + 0.45, 0.34, 0.34, "#4a3328", 0, yaw);
-
-    // Front wooden doorway + glowing ground shop windows
-    const [dx, dy, dz] = pt(-w * 0.22, 1.55, d * 0.5 + 0.05);
-    timber.box(dx, dy, dz, 1.55, 2.45, 0.22, trimCol, 0, yaw);
-    const [dpx, dpy, dpz] = pt(-w * 0.22, 1.95, d * 0.5 + 0.14);
-    glow.box(dpx, dpy, dpz, 0.85, 0.9, 0.12, "#ffd990", 0, yaw);
-
-    const [wx, wy, wz] = pt(w * 0.2, 1.9, d * 0.5 + 0.05);
-    timber.box(wx, wy, wz, Math.min(3.4, w * 0.42), 1.95, 0.24, "#4a3328", 0, yaw);
-    const [wgx, wgy, wgz] = pt(w * 0.2, 1.9, d * 0.5 + 0.12);
-    glow.box(wgx, wgy, wgz, Math.min(3.0, w * 0.37), 1.6, 0.14, "#ffda8e", 0, yaw);
-
-    // 3. Cantilevered upper stories with timber balconies, recessed shuttered windows & flower boxes!
-    for (let f = 1; f < floors; f++) {
-      const overhang = f === 1 ? 0.55 : 0.35;
-      const uw = w + overhang;
-      const ud = d + overhang;
-      const fyCenter = 0.35 + f * floorH + floorH * 0.5;
-      const [ux, uy, uz] = pt(0, fyCenter, 0);
-      plaster.box(ux, uy, uz, uw, floorH, ud, f % 2 === 1 ? upperCol : wallCol, 0, yaw, 0, 0.25);
-
-      // Timber support brackets beneath cantilevered upper story
-      for (const bx of [-w * 0.38, 0, w * 0.38]) {
-        const [kx, ky, kz] = pt(bx, 0.35 + f * floorH - 0.22, d * 0.5 + 0.18);
-        timber.box(kx, ky, kz, 0.26, 0.52, 0.65, "#4a3328", 0.35, yaw);
-      }
-
-      // Expressive shuttered recessed windows across front & sides
-      const winCount = Math.max(2, Math.floor(uw / 3.2));
-      for (let wi = 0; wi < winCount; wi++) {
-        const wxLocal = ((wi + 0.5) / winCount - 0.5) * (uw - 1.6);
-        const [fpx, fpy, fpz] = pt(wxLocal, fyCenter + 0.15, ud * 0.5 + 0.06);
-        timber.box(fpx, fpy, fpz, 1.55, 1.85, 0.24, "#f2e6cf", 0, yaw);
-        const [glx, gly, glz] = pt(wxLocal, fyCenter + 0.15, ud * 0.5 + 0.13);
-        glow.box(glx, gly, glz, 1.22, 1.48, 0.12, "#ffdf96", 0, yaw);
-        // Painted side wooden shutters flanking every upper window (Image 5!)
-        for (const shSide of [-1, 1]) {
-          const [shx, shy, shz] = pt(wxLocal + shSide * 0.96, fyCenter + 0.15, ud * 0.5 + 0.14);
-          timber.box(shx, shy, shz, 0.42, 1.75, 0.12, trimCol, 0, yaw);
-        }
-        // Cascading lush flower box tucked beneath upper windows (Image 6!)
-        if (flowerBoxes && f === 1) {
-          const [fbx, fby, fbz] = pt(wxLocal, fyCenter - 0.9, ud * 0.5 + 0.32);
-          timber.box(fbx, fby, fbz, 1.65, 0.34, 0.44, "#6e4733", 0, yaw);
-          leafClusters.push([fbx, fby + 0.32, fbz + Math.cos(yaw) * 0.08, 1.25, 0.72, 0.85, "#599e58"]);
-          flowers.push([
-            fbx,
-            fby + 0.52,
-            fbz,
-            0.95,
-            0.46,
-            0.65,
-            wi % 2 === 0 ? "#e85d75" : "#f5b841",
-          ]);
-        }
-      }
-
-      // Projecting timber balcony on story 2 for multi-story bazaar buildings (Image 6!)
-      if (f === 1 && floors >= 2) {
-        const balY = 0.35 + f * floorH + 0.1;
-        const [blx, bly, blz] = pt(0, balY, ud * 0.5 + 0.65);
-        timber.box(blx, bly, blz, uw * 0.78, 0.24, 1.35, "#6b4735", 0, yaw);
-        const [rlx, rly, rlz] = pt(0, balY + 0.92, ud * 0.5 + 1.24);
-        timber.box(rlx, rly, rlz, uw * 0.78, 0.16, 0.16, "#4a3226", 0, yaw);
-        for (let bi = -3; bi <= 3; bi++) {
-          const [px, py, pz] = pt((bi / 3) * (uw * 0.36), balY + 0.48, ud * 0.5 + 1.24);
-          timber.box(px, py, pz, 0.14, 0.88, 0.14, "#5c3d2e", 0, yaw);
-        }
-      }
-    }
-
-    // 4. Bowed overhanging pitched shingle roof + thick dark bargeboards + stone chimney!
-    const roofY = 0.35 + totalH;
-    const roofW = w + (floors > 1 ? 2.5 : 2.1);
-    const roofD = d + (floors > 1 ? 2.4 : 2.0);
-    const roofH = Math.max(2.6, Math.min(4.8, w * 0.34));
-    const [rx, ry, rz] = pt(0, roofY, 0);
-    shingles.swoopRoof(rx, ry, rz, roofW, roofH, roofD, roofCol, yaw, 0.26);
-    // Bold wooden ridge beam cap along the roof crest
-    const [rgx, rgy, rgz] = pt(0, roofY + roofH + 0.08, 0);
-    timber.box(rgx, rgy, rgz, 0.42, 0.38, roofD + 0.5, "#3a2822", 0, yaw);
-    // Tapered stone chimney poking through roof slope
-    const [chx, chy, chz] = pt(w * 0.28, roofY + roofH * 0.65, -d * 0.2);
-    stone.box(chx, chy, chz, 1.15, 2.8, 1.15, "#a89886", 0, yaw);
-    stone.box(chx, chy + 1.48, chz, 1.42, 0.24, 1.42, "#594842", 0, yaw);
-
-    // 5. Scalloped striped canvas awning + glowing lantern clusters + painted shop sign (Image 6!)
-    if (awningCol) {
-      const awY = 3.35;
-      const awW = w * 0.88;
-      const stripes = 6;
-      const sw = awW / stripes;
-      for (let si = 0; si < stripes; si++) {
-        const sxLocal = -awW * 0.5 + (si + 0.5) * sw;
-        const [ax, ay, az] = pt(sxLocal, awY, d * 0.5 + 1.15);
-        const col = si % 2 === 0 ? awningCol : "#f6ead2";
-        accent.box(ax, ay, az, sw - 0.02, 0.14, 2.35, col, 0.32, yaw);
-        // Front scalloped valance drop
-        const [vx, vy, vz] = pt(sxLocal, awY - 0.42, d * 0.5 + 2.22);
-        accent.box(vx, vy, vz, sw - 0.04, 0.38, 0.1, col, 0, yaw);
-      }
-      // Colorful glowing paper lantern cluster tucked beneath awning eaves (Image 6!)
-      const lCols = ["#ffbe55", "#ff7754", "#66d1c6", "#ffe394"];
-      for (let li = -2; li <= 2; li++) {
-        const [lx, ly, lz] = pt(li * (awW * 0.18), awY - 0.68 - Math.abs(li % 2) * 0.14, d * 0.5 + 1.85);
-        lanternOrbs.push([lx, ly, lz, 0.42, 0.48, 0.42, lCols[(Math.abs(li) + Math.floor(x)) % 4]]);
-      }
-    }
-
-    // 6. Hand-painted Pakistani wooden signboard & tall vertical street banner
-    if (signIdx !== undefined) {
-      const [sgx, sgy, sgz] = pt(0, 3.85, d * 0.5 + 0.52);
-      signs.addSign(sgx, sgy, sgz, Math.min(3.8, w * 0.44), 1.45, yaw, signIdx);
-      if (verticalBanner && floors >= 2) {
-        const [bx, by, bz] = pt(w * 0.5 + 0.95, 4.8 + totalH * 0.25, d * 0.5 + 0.2);
-        timber.box(bx - Math.cos(yaw) * 0.65, by + 2.3, bz + Math.sin(yaw) * 0.65, 1.6, 0.14, 0.14, "#3b2a22", 0, yaw);
-        signs.addSign(bx, by, bz, 1.35, 4.4, yaw + Math.PI * 0.5, (signIdx + 5) % 16);
-      }
-    }
-
-    colliders.push({
-      x,
-      z,
-      hw: w * 0.52,
-      hd: d * 0.52,
-      h: totalH + roofH,
-      y: baseY,
-      yaw,
-      kind: "building",
-      label,
-    });
-
-    // Bind real GitHub developer building metadata if available so player inspection works!
-    if (devIdx !== undefined && sourceDevelopers.length > 0) {
-      const src = sourceDevelopers[devIdx % sourceDevelopers.length];
-      developerBuildings.push({
-        ...src,
-        id: `canvas-${devIdx}-${src.id}`,
-        x,
-        z,
-        width: w,
-        depth: d,
-        height: totalH + roofH,
-        floors,
-      });
-    }
-  }
-
-  // =========================================================================
-  // HELPER 2: ENORMOUS GNARLED ROOTED BROADLEAF TREE (Image 2 & Image 4!)
-  // =========================================================================
-  function addAncientBroadleaf(
-    x: number,
-    z: number,
-    scale: number,
-    canopyPalette: string[],
-    registerCollider = true,
-  ) {
-    const y = canvasGround(x, z);
-    const trunkH = 5.4 * scale;
-    const baseR = 0.72 * scale;
-    const topR = 0.34 * scale;
-    // Slight expressive organic lean
-    const leanX = (rand() - 0.5) * 0.18;
-    const leanZ = (rand() - 0.5) * 0.18;
-    bark.cyl(x, y + trunkH * 0.44, z, topR, baseR, trunkH, 8, "#5c3f31", leanX, rand() * 6, leanZ, 0.45);
-
-    // 5-6 thick sprawling buttress roots gripping the earth (exact Image 2 & 4 motif!)
-    const rootCount = 5 + Math.floor(rand() * 2);
-    for (let r = 0; r < rootCount; r++) {
-      const a = (r / rootCount) * Math.PI * 2 + (rand() - 0.5) * 0.4;
-      const reach = (1.15 + rand() * 0.65) * scale;
-      const rx = x + Math.cos(a) * reach * 0.55;
-      const rz = z + Math.sin(a) * reach * 0.55;
-      const ry = canvasGround(rx, rz);
-      bark.cyl(
-        rx,
-        Math.min(y + 0.55 * scale, ry + 0.35 * scale),
-        rz,
-        0.12 * scale,
-        0.38 * scale,
-        reach * 1.15,
-        6,
-        "#52382c",
-        0,
-        -a,
-        1.12,
-        0.45,
-      );
-    }
-
-    // 4 gnarled forked limbs + lush billowing multi-layered leaf cluster clouds!
-    const limbs = 4;
-    for (let i = 0; i < limbs; i++) {
-      const a = (i / limbs) * Math.PI * 2 + rand() * 0.5;
-      const lLen = (2.6 + rand() * 1.4) * scale;
-      const bx = x + Math.cos(a) * lLen * 0.45;
-      const bz = z + Math.sin(a) * lLen * 0.45;
-      const by = y + trunkH * 0.78 + rand() * 0.6 * scale;
-      bark.cyl(bx, by, bz, 0.12 * scale, 0.26 * scale, lLen, 6, "#5c3f31", 0, -a, -0.78, 0.45);
-
-      const cx = x + Math.cos(a) * lLen * 0.85;
-      const cz = z + Math.sin(a) * lLen * 0.85;
-      const cy = by + lLen * 0.48;
-      const col = canopyPalette[i % canopyPalette.length];
-      const puffR = (3.4 + rand() * 1.3) * scale;
-      leafClusters.push([cx, cy, cz, puffR, puffR * 0.78, puffR, col, 0, 0, rand() * 6]);
-    }
-    // Bright sunlit crown topper puff
-    leafClusters.push([
-      x,
-      y + trunkH + 1.45 * scale,
-      z,
-      4.2 * scale,
-      3.1 * scale,
-      4.2 * scale,
-      canopyPalette[0],
-      0,
-      0,
-      rand() * 6,
-    ]);
-
-    if (registerCollider) {
-      colliders.push({
-        x,
-        z,
-        hw: baseR * 0.9,
-        hd: baseR * 0.9,
-        h: trunkH,
-        y,
-        yaw: 0,
-        kind: "trunk",
-        label: "Ancient Broadleaf",
-      });
-    }
-  }
-
-  // =========================================================================
-  // HELPER 3: CATHEDRAL 24m-40m FOREST PINE (Image 3 & Image 4!)
-  // Tall dramatic trunks letting volumetric light & teal mist stream underneath!
-  // =========================================================================
-  function addCathedralPine(
-    x: number,
-    z: number,
-    height: number,
-    boughCol: string,
-    withMossCurtain = false,
-  ) {
-    const y = canvasGround(x, z);
-    const rBase = Math.max(0.45, height * 0.032);
-    const leanX = (rand() - 0.5) * 0.06;
-    const leanZ = (rand() - 0.5) * 0.06;
-    bark.cyl(x, y + height * 0.48, z, rBase * 0.22, rBase, height, 7, "#3a2e38", leanX, rand() * 6, leanZ, 0.35);
-
-    // Flared mossy root spurs at base
-    for (let r = 0; r < 4; r++) {
-      const a = r * 1.57 + rand() * 0.5;
-      bark.cyl(
-        x + Math.cos(a) * rBase * 1.1,
-        y + rBase * 0.4,
-        z + Math.sin(a) * rBase * 1.1,
-        rBase * 0.18,
-        rBase * 0.48,
-        rBase * 2.2,
-        5,
-        "#352932",
-        0,
-        -a,
-        1.05,
-      );
-    }
-
-    // Layered jagged evergreen canopy tiers on upper 60% of trunk (high Cathedral silhouette!)
-    const tiers = 5;
-    for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1);
-      const ty = y + height * (0.42 + f * 0.54);
-      const span = height * (0.28 - f * 0.16) * (0.9 + rand() * 0.25);
-      pineClusters.push([
-        x + (rand() - 0.5) * 1.2,
-        ty,
-        z + (rand() - 0.5) * 1.2,
-        span,
-        span * 0.65,
-        span,
-        boughCol,
-        0,
-        0,
-        rand() * 6.28,
-      ]);
-    }
-
-    // Hanging mossy forest curtains draping down from lower cathedral boughs (Image 4!)
-    if (withMossCurtain) {
-      for (let m = 0; m < 2; m++) {
-        const a = rand() * Math.PI * 2;
-        const dist = 2.6 + rand() * 2.5;
-        const mx = x + Math.cos(a) * dist;
-        const mz = z + Math.sin(a) * dist;
-        const mLen = 4.5 + rand() * 4.2;
-        mossCurtains.box(
-          mx,
-          y + height * 0.44 - mLen * 0.45,
-          mz,
-          1.35 + rand() * 0.8,
-          mLen,
-          0.14,
-          "#4a8c58",
-          0,
-          rand() * Math.PI,
-        );
-      }
-    }
-
-    colliders.push({
-      x,
-      z,
-      hw: rBase * 0.9,
-      hd: rBase * 0.9,
-      h: height,
-      y,
-      yaw: 0,
-      kind: "trunk",
-      label: "Cathedral Pine",
-    });
-  }
-
-  // =========================================================================
-  // 0. ORGANIC CURVED ILLUSTRATED ROAD RIBBON (Warm Cobblestone -> Woodland Lane)
+  // 1. WINDING CONNECTED ROAD, BAZAAR SIDEWALKS & VILLAGE COURTYARD PATHS
   // =========================================================================
   {
     const verts: number[] = [];
@@ -881,6 +418,7 @@ export function buildIllustratedWorld(
     const idxs: number[] = [];
     const n = CANVAS_LOOP.length;
     let runDist = 0;
+    const cTmp = new T.Color();
 
     for (let i = 0; i <= n; i++) {
       const p = CANVAS_LOOP[i % n];
@@ -890,714 +428,1108 @@ export function buildIllustratedWorld(
       const nx = -p.tz;
       const nz = p.tx;
       const hw = p.width * 0.5;
-      // Warm illustrated street tint per zone (Image 6 peach-ochre cobble, Image 2 sandy village path, cool twilight forest lane)
-      const colHex =
-        p.zone === "commercial"
-          ? "#e6cca6"
-          : p.zone === "village"
-            ? "#dfc496"
-            : p.zone === "lakeside"
-              ? "#d9cbb0"
-              : "#8c9c92";
-      _c.set(colHex);
+      const onBridge = Math.hypot(p.x - 66.5, p.z - 20) < 11.5;
+      const camber = onBridge ? 0.28 * Math.max(0, 1 - (Math.hypot(p.x - 66.5, p.z - 20) / 11.5) ** 2) : 0;
 
-      // Left verge -> warm illustrated road deck (raised cleanly above terrain triangles!) -> right verge
+      // Harmonious warm sandstone pavers in bazaar/bridge -> warm ochre macadam in village/forest
+      const colHex =
+        p.zone === "bazaar" || p.zone === "bridge"
+          ? "#ccb899"
+          : p.zone === "village"
+            ? "#bfa886"
+            : p.zone === "meadow"
+              ? "#b8a383"
+              : "#9c8e78";
+      cTmp.set(colHex);
+
       const baseV = verts.length / 3;
-      const offsets = [-hw - 1.8, -hw, 0, hw, hw + 1.8];
-      const lifts = [-0.26, 0.24, 0.30, 0.24, -0.26];
+      const shoulder = onBridge ? 0.2 : 1.45;
+      const offsets = [-hw - shoulder, -hw, 0, hw, hw + shoulder];
+      const lifts = [onBridge ? 0.08 : -0.14, 0.11, 0.15, 0.11, onBridge ? 0.08 : -0.14];
+
       for (let k = 0; k < offsets.length; k++) {
         const px = p.x + nx * offsets[k];
         const pz = p.z + nz * offsets[k];
-        const py = p.y + lifts[k];
+        const py = p.y + camber + lifts[k];
         verts.push(px, py, pz);
-        uvs.push(offsets[k] * 0.28, runDist * 0.26);
-        const edgeShade = k === 0 || k === 4 ? 0.80 : k === 2 ? 1.05 : 0.96;
-        cols.push(_c.r * edgeShade, _c.g * edgeShade, _c.b * edgeShade);
+        uvs.push(offsets[k] * 0.32, runDist * 0.30);
+        const shade = k === 0 || k === 4 ? 0.82 : k === 2 ? 1.03 : 0.96;
+        cols.push(cTmp.r * shade, cTmp.g * shade, cTmp.b * shade);
       }
 
       if (i > 0) {
         const prevBase = baseV - 5;
         for (let k = 0; k < 4; k++) {
-          // Upward-facing (+Y) CCW winding so warm illustrated cobblestones render crisply & catch shadows!
-          idxs.push(prevBase + k, baseV + k + 1, baseV + k);
-          idxs.push(prevBase + k, prevBase + k + 1, baseV + k + 1);
+          idxs.push(prevBase + k, baseV + k, baseV + k + 1);
+          idxs.push(prevBase + k, baseV + k + 1, prevBase + k + 1);
+        }
+      }
+
+      // Cut-stone raised curbs & drainage edge stones along Bazaar & Village segments
+      if (!onBridge && (p.zone === "bazaar" || p.zone === "village") && i % 2 === 0 && i < n) {
+        const next2 = CANVAS_LOOP[(i + 2) % n];
+        const segLen = Math.hypot(next2.x - p.x, next2.z - p.z);
+        const mx = (p.x + next2.x) * 0.5;
+        const mz = (p.z + next2.z) * 0.5;
+        const my = (p.y + next2.y) * 0.5;
+        for (const side of [-1, 1]) {
+          stone.box(
+            mx + nx * side * (hw + 0.28),
+            my + 0.14,
+            mz + nz * side * (hw + 0.28),
+            0.46,
+            0.24,
+            segLen * 1.02,
+            "#a89e8c",
+            0,
+            p.yaw,
+          );
+          if (p.zone === "bazaar") {
+            // Wide stone-flagged bazaar sidewalk promenade
+            cobble.box(
+              mx + nx * side * (hw + 1.85),
+              my + 0.08,
+              mz + nz * side * (hw + 1.85),
+              2.8,
+              0.22,
+              segLen * 1.04,
+              "#bfb097",
+              0,
+              p.yaw,
+            );
+          }
         }
       }
     }
+
     const roadGeo = new T.BufferGeometry();
     roadGeo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
     roadGeo.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
     roadGeo.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
     roadGeo.setIndex(idxs);
-    roadGeo.computeVertexNormals();
-    cobble.parts.push(roadGeo);
+    const nonIdxRoad = roadGeo.toNonIndexed();
+    nonIdxRoad.computeVertexNormals();
+    roadGeo.dispose();
+    cobble.parts.push(nonIdxRoad);
   }
 
-  // =========================================================================
-  // ZONE 1: LIVELY ILLUSTRATED COMMERCIAL STREET (Center x = -80..85, z ≈ 144)
-  // Directly evokes Target Image 6 + Pakistani Bazaar Identity!
-  // =========================================================================
-  const bazaarWalls = ["#f2dfd0", "#e8c49a", "#d98f79", "#c2dcd6", "#f0d494", "#c79e92"];
-  const bazaarRoofs = ["#3d4a5c", "#9c473b", "#2d606b", "#5c423d", "#b55b43"];
-  const bazaarAwnings = ["#1c9aa0", "#e65a37", "#d98e2b", "#2e6d94", "#c9465c"];
-  const bazaarTrim = ["#246b73", "#a83c32", "#475975", "#7a4435", "#2d6e58"];
-
-  let devCounter = 0;
-  // Walk along the commercial street segment of CANVAS_LOOP and line both sides with asymmetrical handcrafted shops!
-  const commIndices = [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33];
-  for (let ci = 0; ci < commIndices.length; ci++) {
-    const sp = CANVAS_LOOP[commIndices[ci]];
-    const nx = -sp.tz;
-    const nz = sp.tx;
-    for (const side of [-1, 1]) {
-      const w = 8.4 + ((ci * 7 + (side > 0 ? 3 : 0)) % 4) * 1.2;
-      const d = 8.8 + (ci % 3) * 1.1;
-      const floors = ci % 4 === 0 ? 3 : ci % 3 === 1 ? 2 : 2 + ((ci + (side > 0 ? 1 : 0)) % 2);
-      const setback = sp.width * 0.5 + d * 0.5 + 2.4 + (ci % 2) * 0.7;
-      const bx = sp.x + nx * side * setback;
-      const bz = sp.z + nz * side * setback;
-      // Face directly toward the curved cobblestone street!
-      const faceYaw = Math.atan2(-nx * side, -nz * side);
-
-      addIllustratedBuilding({
-        x: bx,
-        z: bz,
-        yaw: faceYaw,
-        w,
-        d,
-        floors,
-        wallCol: bazaarWalls[(ci * 2 + (side > 0 ? 1 : 0)) % bazaarWalls.length],
-        upperCol: bazaarWalls[(ci * 2 + 3) % bazaarWalls.length],
-        roofCol: bazaarRoofs[(ci + (side > 0 ? 2 : 0)) % bazaarRoofs.length],
-        trimCol: bazaarTrim[(ci + (side > 0 ? 1 : 0)) % bazaarTrim.length],
-        awningCol: bazaarAwnings[(ci * 3 + (side > 0 ? 1 : 0)) % bazaarAwnings.length],
-        signIdx: (ci * 2 + (side > 0 ? 1 : 0)) % 16,
-        verticalBanner: ci % 2 === 0,
-        flowerBoxes: true,
-        label: `Chinar Bazaar Shop ${ci + 1}`,
-        devIdx: devCounter++,
-      });
-
-      // Outdoor wooden café tables, stools & tea crates tucked beside the sidewalk (Image 6!)
-      if (ci % 2 === 0) {
-        const tx = sp.x + nx * side * (sp.width * 0.5 + 1.5);
-        const tz = sp.z + nz * side * (sp.width * 0.5 + 1.5);
-        const ty = canvasGround(tx, tz);
-        timber.cyl(tx, ty + 0.78, tz, 0.75, 0.75, 0.12, 8, "#8f5e3e");
-        timber.cyl(tx, ty + 0.38, tz, 0.12, 0.16, 0.76, 6, "#4d3326");
-        for (const sOff of [-0.95, 0.95]) {
-          timber.cyl(tx + sp.tx * sOff, ty + 0.28, tz + sp.tz * sOff, 0.28, 0.28, 0.52, 6, "#754b32");
-        }
-      }
-    }
-
-    // Overhead draped cables + glowing warm lantern garlands crossing the commercial street!
-    if (ci % 2 === 1) {
-      const hWire = 9.4 + (ci % 2) * 1.1;
-      // Visible dark overhead catenary wire connecting shop roofs across the bazaar lane
-      for (let k = -4; k < 4; k++) {
-        const f0 = k / 4.5;
-        const f1 = (k + 1) / 4.5;
-        const s0 = 1.05 * (1 - f0 * f0);
-        const s1 = 1.05 * (1 - f1 * f1);
-        const mx = sp.x + nx * ((k + 0.5) * 2.1);
-        const mz = sp.z + nz * ((k + 0.5) * 2.1);
-        const my = sp.y + hWire - (s0 + s1) * 0.5;
-        timber.box(mx, my, mz, 2.2, 0.07, 0.07, "#24222c", 0, Math.atan2(-nx, -nz) + Math.PI * 0.5, (s0 - s1) * 0.45);
-      }
-      for (let k = -4; k <= 4; k++) {
-        const frac = k / 4.5;
-        const sag = 1.05 * (1 - frac * frac);
-        const lx = sp.x + nx * (k * 2.1);
-        const lz = sp.z + nz * (k * 2.1);
-        const ly = sp.y + hWire - sag;
-        if (k % 2 === 0) {
-          lanternOrbs.push([
-            lx,
-            ly - 0.34,
-            lz,
-            0.46,
-            0.54,
-            0.46,
-            Math.abs(k) === 2 ? "#ff7c52" : "#ffcf6e",
-          ]);
-        }
-      }
-      if (ci === 3 || ci === 7 || ci === 11) {
-        warmLightPos.push([sp.x, sp.y + 6.2, sp.z, "#ffba66", 34]);
-      }
-      // Soft open-ended golden sunlight shaft slicing diagonally across the commercial street (Image 6!)
-      if (ci === 5 || ci === 9) {
-        sunbeams.cyl(sp.x, sp.y + 12, sp.z, 2.2, 6.2, 26, 12, "#ffdf99", 0.32, 0.4, -0.35, 1, true);
-      }
-    }
-  }
-
-  // Lush broadleaf street shade trees framing both ends of the commercial street
-  addAncientBroadleaf(82, 132, 1.05, ["#8bc44f", "#4c9658", "#2d6f5c"]);
-  addAncientBroadleaf(-102, 134, 1.15, ["#96cc56", "#549e58", "#32755c"]);
-
-  // =========================================================================
-  // ZONE 2: ILLUSTRATED RESIDENTIAL VILLAGE (West Hillside x = -255..-140, z = -35..125)
-  // Directly evokes Target Image 2 (timber cottages, crooked shingle roofs,
-  // stone garden walls, enormous rooted broadleaf trees, wooden cart, wildflowers!)
-  // =========================================================================
-  const villageHomes: Array<{
-    x: number;
-    z: number;
-    yaw: number;
-    w: number;
-    d: number;
-    wall: string;
-    roof: string;
-    trim: string;
-    awning?: string;
-    signIdx?: number;
-  }> = [
-    { x: -162, z: 98, yaw: -2.2, w: 9.2, d: 8.2, wall: "#e8d2ae", roof: "#6e564a", trim: "#386b82", awning: "#d95b3c", signIdx: 0 },
-    { x: -214, z: 86, yaw: 1.35, w: 10.4, d: 8.6, wall: "#dfbe8f", roof: "#785a4a", trim: "#2d6e62" },
-    { x: -222, z: 46, yaw: 1.55, w: 9.6, d: 8.4, wall: "#f0e2c6", roof: "#9c4d3e", trim: "#3a5e78", awning: "#229699", signIdx: 5 },
-    { x: -166, z: 42, yaw: -1.55, w: 9.0, d: 7.8, wall: "#e5a688", roof: "#664e44", trim: "#2d6e62" },
-    { x: -226, z: 4, yaw: 1.75, w: 10.2, d: 8.8, wall: "#d4dfb8", roof: "#8c4a3c", trim: "#465d83" },
-    { x: -172, z: -12, yaw: -1.6, w: 8.8, d: 7.8, wall: "#edd6a4", roof: "#594842", trim: "#a84438" },
-    { x: -246, z: 64, yaw: 1.25, w: 9.2, d: 8.0, wall: "#f2e5cc", roof: "#7d5848", trim: "#2e6d8a" },
-    { x: -242, z: 24, yaw: 1.5, w: 9.8, d: 8.4, wall: "#e2b886", roof: "#994c3d", trim: "#2d6e58" },
-  ];
-
-  villageHomes.forEach((vh, idx) => {
-    addIllustratedBuilding({
-      x: vh.x,
-      z: vh.z,
-      yaw: vh.yaw,
-      w: vh.w,
-      d: vh.d,
-      floors: idx % 3 === 0 ? 2 : 1,
-      wallCol: vh.wall,
-      roofCol: vh.roof,
-      trimCol: vh.trim,
-      awningCol: vh.awning,
-      signIdx: vh.signIdx,
-      flowerBoxes: true,
-      label: `Village Cottage ${idx + 1}`,
-      devIdx: devCounter++,
-    });
-  });
-
-  // Chunky dry-stone retaining walls & wooden gates lining the village meadows (Image 2!)
-  const stoneWalls: Array<[number, number, number, number, number]> = [
-    [-204, 72, 16, 1.35, 0.12],
-    [-206, 26, 18, 1.4, -0.08],
-    [-174, 64, 14, 1.3, 0.2],
-    [-232, 48, 15, 1.5, 1.5],
-    [-208, -16, 16, 1.35, 0.15],
-  ];
-  for (const [wx, wz, len, h, ry] of stoneWalls) {
-    const wy = canvasGround(wx, wz);
-    stone.box(wx, wy + h * 0.45, wz, len, h, 0.85, "#a69c8e", 0, ry, 0, 0.42);
-    // Mossy capping stones & wooden fence posts
-    stone.box(wx, wy + h * 0.94, wz, len + 0.3, 0.22, 1.02, "#7da362", 0, ry, 0, 0.45);
-    for (const end of [-len * 0.48, len * 0.48]) {
-      const px = wx + Math.cos(ry) * end;
-      const pz = wz - Math.sin(ry) * end;
-      timber.cyl(px, wy + h * 0.65, pz, 0.22, 0.24, h + 0.6, 6, "#664533");
-    }
-    colliders.push({ x: wx, z: wz, hw: len * 0.5, hd: 0.5, h, y: wy, yaw: ry, kind: "rail", label: "Stone Garden Wall" });
-  }
-
-  // Charming wooden village handcart & signpost parked on the sunlit green (exact Image 2 detail!)
+  // Central Village Chinar Chowk (Paved Flagstone Courtyard Square, Chabutra Plinth & Stone Fountain)
   {
-    const cx = -196;
-    const cz = 58;
+    const cx = -12;
+    const cz = 37;
     const cy = canvasGround(cx, cz);
-    timber.box(cx, cy + 0.85, cz, 2.2, 0.62, 1.35, "#c4743c", 0, 0.4);
-    timber.box(cx + 1.4, cy + 0.72, cz - 0.5, 1.4, 0.14, 0.14, "#66402a", 0, 0.4);
-    for (const s of [-0.72, 0.72]) {
-      timber.cyl(cx - 0.2, cy + 0.42, cz + s, 0.42, 0.42, 0.16, 10, "#4a2f22", Math.PI * 0.5, 0.4);
-    }
-    // Warm village lantern post at intersection
-    const lx = -182;
-    const lz = 68;
-    const ly = canvasGround(lx, lz);
-    timber.cyl(lx, ly + 2.4, lz, 0.16, 0.22, 4.8, 6, "#54392c");
-    lanternOrbs.push([lx + 0.55, ly + 4.3, lz, 0.52, 0.62, 0.52, "#ffd980"]);
-    warmLightPos.push([lx + 0.55, ly + 4.2, lz, "#ffcf78", 26]);
+    cobble.cyl(cx, cy - 0.08, cz, 12.8, 13.4, 0.32, 16, "#bfb199", 0, 0.2, 0, 0.34);
+    stone.cyl(cx, cy - 0.04, cz, 13.3, 13.6, 0.28, 16, "#9e9484", 0, 0.2, 0, 0.4);
+
+    // Octagonal carved stone Chabutra tree seat under the ancient Grand Chinar!
+    stone.cyl(cx - 2.2, cy + 0.34, cz - 1.2, 3.1, 3.35, 0.72, 8, "#a69b8a");
+    stone.cyl(cx - 2.2, cy + 0.72, cz - 1.2, 3.3, 3.25, 0.14, 8, "#bab09e");
+
+    // Carved Pakistani village stone water trough / fountain & brass spout on east side of Chowk
+    const wx = cx + 4.8;
+    const wz = cz + 1.6;
+    stone.cyl(wx, cy + 0.42, wz, 1.45, 1.6, 0.85, 10, "#998f80");
+    accent.cyl(wx, cy + 0.78, wz, 1.18, 1.18, 0.16, 10, "#356e73"); // cool spring water basin
+    stone.box(wx, cy + 1.25, wz - 1.05, 0.75, 1.75, 0.55, "#a69c8b", 0, 0.3);
+    accent.cyl(wx, cy + 1.38, wz - 0.68, 0.05, 0.06, 0.42, 6, "#c9964a", Math.PI * 0.5, 0.3);
+    colliders.push({ x: cx - 2.2, z: cz - 1.2, hw: 3.1, hd: 3.1, h: 1.2, y: cy, yaw: 0, kind: "rail", label: "Chinar Chabutra" });
+    colliders.push({ x: wx, z: wz, hw: 1.5, hd: 1.5, h: 1.6, y: cy, yaw: 0, kind: "rail", label: "Village Stone Well" });
   }
 
-  // Enormous gnarled rooted broadleaf trees towering around the village green (Image 2!)
-  const villageTreeSpots: Array<[number, number, number]> = [
-    [-205, 104, 1.35],
-    [-236, 82, 1.45],
-    [-168, 76, 1.15],
-    [-212, 34, 1.4],
-    [-248, 40, 1.55],
-    [-162, 14, 1.25],
-    [-216, -24, 1.35],
-    [-156, 108, 1.1],
-    [-244, -6, 1.4],
-    [-142, 62, 1.25],
-  ];
-  const villageCanopy = ["#89cc52", "#47995c", "#266e5c", "#6eb854"];
-  for (const [tx, tz, sc] of villageTreeSpots) {
-    addAncientBroadleaf(tx, tz, sc, villageCanopy);
-  }
-
-  // Lush meadow grass tufts & colorful wildflower patches carpeting the village (Image 2!)
-  for (let i = 0; i < 420; i++) {
-    const gx = -265 + rand() * 145;
-    const gz = -35 + rand() * 165;
-    if (nearestCanvasRoad(gx, gz).distance < 7.2) continue;
-    const gy = canvasGround(gx, gz);
-    grassTufts.push([gx, gy + 0.28, gz, 0.9 + rand() * 0.9, 0.55 + rand() * 0.65, 0.9 + rand() * 0.9, i % 2 ? "#7ec252" : "#539e5c", 0, 0, rand() * 6]);
-    if (i % 3 === 0) {
-      const fCols = ["#ffe055", "#f2798f", "#fff6d6", "#87c2ff", "#ff9e59"];
-      flowers.push([gx + 0.3, gy + 0.38, gz - 0.2, 0.55 + rand() * 0.5, 0.38, 0.55 + rand() * 0.5, fCols[i % fCols.length]]);
-    }
-  }
-
-  // =========================================================================
-  // ZONE 3: DENSE ANCIENT ATMOSPHERIC FOREST & WOODED VALLEY (Image 3 & Image 4!)
-  // =========================================================================
-  const forestPinCols = ["#1c424a", "#255956", "#1d4c54", "#2e6b58", "#183947"];
-  // Dense ecological forest flanking the north mountain road AND filling the central valley hills
-  // so aerial, village, and harbor views are richly wooded instead of empty flat grass!
-  for (let i = 0; i < 265; i++) {
-    const inCentralWood = i >= 185;
-    const fx = inCentralWood ? -125 + rand() * 230 : -245 + rand() * 380;
-    const fz = inCentralWood ? -115 + rand() * 195 : -330 + rand() * 235;
-    const rd = nearestCanvasRoad(fx, fz);
-    if (rd.distance < rd.width * 0.5 + 4.8) continue;
-    // Keep sunlit glade around ancient stone ruins (-95, -182)
-    if (Math.hypot(fx + 95, fz + 182) < 18) continue;
-    if (inCentralWood && i % 2 === 0) {
-      addAncientBroadleaf(fx, fz, 1.1 + rand() * 0.65, ["#6cb852", "#3e8c58", "#236358"], false);
-    } else {
-      const h = inCentralWood ? 15 + rand() * 14 : 22 + rand() * 21;
-      const col = forestPinCols[i % forestPinCols.length];
-      addCathedralPine(fx, fz, h, col, !inCentralWood && i % 4 === 0);
-    }
-  }
-
-  // Enormous ancient buttress-rooted guardian trees framing the forest entrance & clearing (Image 4!)
-  const ancientGuardians: Array<[number, number, number]> = [
-    [-132, -162, 1.85],
-    [-112, -196, 1.95],
-    [-76, -168, 1.8],
-    [-146, -218, 1.75],
-    [-58, -222, 1.9],
-    [16, -206, 1.7],
-  ];
-  for (const [gx, gz, sc] of ancientGuardians) {
-    addAncientBroadleaf(gx, gz, sc, ["#5ea856", "#317a5c", "#205954"]);
-  }
-
-  // Moss-blanketed Ancient Stone Ruin Archway & Watchtower in the sunlit forest glade (-95, -182) (Image 4!)
-  {
-    const rx = -95;
-    const rz = -182;
-    const ry = canvasGround(rx, rz);
-    // Stepped mossy terrace foundation
-    stone.box(rx, ry + 1.1, rz, 14, 2.8, 12, "#87948d", 0, 0.32, 0, 0.35);
-    stone.box(rx - 0.6, ry + 3.4, rz - 0.8, 9.6, 2.6, 8.8, "#8e9a92", 0, 0.32, 0, 0.35);
-    // Crumbling overgrown ruin tower rising into golden sunbeams!
-    stone.box(rx - 1.5, ry + 7.6, rz - 1.8, 5.2, 7.2, 5.2, "#9aa396", 0, 0.32, 0, 0.35);
-    stone.box(rx - 2.6, ry + 11.6, rz - 2.4, 2.4, 2.2, 2.6, "#88968a", 0, 0.32, 0, 0.35);
-    // Weathered stone portal pillars
-    stone.box(rx + 4.2, ry + 4.4, rz + 3.2, 1.8, 5.8, 1.8, "#909990", 0, 0.32);
-    stone.box(rx + 0.4, ry + 4.8, rz + 4.4, 1.8, 6.4, 1.8, "#909990", 0, 0.32);
-    stone.box(rx + 2.3, ry + 7.6, rz + 3.8, 6.4, 1.3, 2.0, "#7c8e82", 0.06, 0.32, -0.05);
-    // Mossy stone boulders & fallen ancient hollow log in the clearing (Image 3 & 4!)
-    stone.rock(rx + 8, canvasGround(rx + 8, rz + 6) + 0.8, rz + 6, 3.2, 1.8, 2.6, "#83968e", 11);
-    stone.rock(rx - 9, canvasGround(rx - 9, rz + 9) + 0.6, rz + 9, 2.6, 1.5, 2.2, "#7c8c88", 23);
-    // Fallen moss-covered pine trunk leaning across a stump near the road (Image 3!)
-    const lx = -142;
-    const lz = -176;
-    const ly = canvasGround(lx, lz);
-    bark.cyl(lx, ly + 0.8, lz, 0.62, 0.72, 1.8, 7, "#3a2d36");
-    bark.cyl(lx + 4.2, ly + 2.1, lz - 2.2, 0.42, 0.58, 11.5, 7, "#3d313a", 0.25, 0.5, 1.24);
-    colliders.push({ x: rx, z: rz, hw: 7.2, hd: 6.2, h: 12, y: ry, yaw: 0.32, kind: "building", label: "Ancient Forest Ruins" });
-  }
-
-  // Soft open-ended volumetric sunbeam shafts (god rays) slicing down into the ancient forest! (Image 3 & 4!)
-  const raySpots: Array<[number, number, number]> = [
-    [-95, -182, 7.6],
-    [-132, -198, 6.0],
-    [-148, -158, 5.4],
-    [-64, -225, 6.8],
-    [-112, -224, 5.8],
-    [-18, -214, 6.0],
-  ];
-  for (const [rx, rz, rad] of raySpots) {
-    const ry = canvasGround(rx, rz);
-    sunbeams.cyl(rx, ry + 17, rz, rad * 0.36, rad, 40, 14, "#ffeaad", 0.28, 0.42, -0.34, 1, true);
-  }
-
-  // Stylized woodland deer silhouettes standing quietly in the misty forest glade (Image 3!)
-  for (const [dx, dz, yaw] of [
-    [-108, -172, 0.8],
-    [-102, -167, 1.3],
-    [-82, -196, -0.9],
-  ]) {
-    const dy = canvasGround(dx, dz);
-    const p = localHelper(dx, dy, dz, yaw);
-    const deerCol = "#8a5c46";
-    // Sculpted body, slender neck, head, legs & glowing pale antlers
-    accent.box(...p(0, 1.18, 0), 0.48, 0.56, 1.32, deerCol, 0, yaw);
-    accent.box(...p(0, 1.68, 0.56), 0.24, 0.72, 0.28, deerCol, -0.32, yaw);
-    accent.box(...p(0, 2.02, 0.76), 0.24, 0.24, 0.46, deerCol, 0.12, yaw);
-    for (const sx of [-0.15, 0.15]) {
-      for (const sz of [-0.46, 0.46]) {
-        accent.box(...p(sx, 0.52, sz), 0.1, 1.04, 0.1, "#5c3c32", 0, yaw);
+  // Natural stepping stones laid along every pedestrian garden & stream footpath
+  for (const poly of FOOTPATHS) {
+    for (let i = 0; i < poly.length - 1; i++) {
+      const [x0, z0] = poly[i];
+      const [x1, z1] = poly[i + 1];
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const steps = Math.floor(len / 1.45);
+      const yaw = Math.atan2(x1 - x0, z1 - z0);
+      for (let s = 0; s <= steps; s++) {
+        const t = s / Math.max(1, steps);
+        const sx = x0 + (x1 - x0) * t + (rand() - 0.5) * 0.28;
+        const sz = z0 + (z1 - z0) * t + (rand() - 0.5) * 0.28;
+        // Skip stepping stones across the open footbridge span
+        if (Math.hypot(sx - FOOTBRIDGE.cx, sz - FOOTBRIDGE.cz) < FOOTBRIDGE.halfLen + 0.6) continue;
+        if (nearestCanvasRoad(sx, sz).distance < 5.4) continue;
+        const sy = canvasVisualTerrainGround(sx, sz);
+        cobble.cyl(sx, sy + 0.03, sz, 0.62 + rand() * 0.22, 0.68 + rand() * 0.2, 0.12, 7, "#b8aa92", 0, yaw + rand());
       }
-      // Pale luminous stag antlers catching forest mist light (Image 3!)
-      glow.box(...p(sx * 1.4, 2.38, 0.72), 0.06, 0.58, 0.06, "#fff0cc", -0.25, yaw, sx * -2.2);
-      glow.box(...p(sx * 2.1, 2.55, 0.8), 0.05, 0.34, 0.05, "#fff0cc", 0.2, yaw, sx * -1.4);
     }
   }
 
-  // Dense luminous forest floor grass blades & vivid scarlet/rust woodland ferns (Image 3!)
-  for (let i = 0; i < 1250; i++) {
-    const gx = -230 + rand() * 355;
-    const gz = -300 + rand() * 205;
-    const rd = nearestCanvasRoad(gx, gz);
-    if (rd.distance < rd.width * 0.5 + 1.4) continue;
-    const gy = canvasGround(gx, gz);
-    grassTufts.push([
-      gx,
-      gy + 0.42,
-      gz,
-      1.15 + rand() * 1.1,
-      0.85 + rand() * 0.95,
-      1.15 + rand() * 1.1,
-      i % 3 === 0 ? "#48b8a8" : i % 2 === 0 ? "#389c78" : "#67b862",
-      0,
-      0,
-      rand() * 6,
-    ]);
-    if (i % 3 === 0) {
-      fernTufts.push([
-        gx + (rand() - 0.5) * 2,
-        gy + 0.52,
-        gz + (rand() - 0.5) * 2,
-        1.15 + rand() * 0.95,
-        0.98 + rand() * 0.85,
-        1.15 + rand() * 0.95,
-        i % 6 === 0 ? "#e04f48" : "#cf6b42",
-        0,
-        0,
-        rand() * 6,
-      ]);
+  // =========================================================================
+  // 2. CENTERPIECE 3-ARCH STONE BRIDGE, FOREST CULVERT & TIMBER FOOTBRIDGE
+  // =========================================================================
+  // 2A. Main 3-Arch Carved Stone & Deodar Bridge at (66.5, 20)
+  {
+    const bx = 66.5;
+    const bz = 20.0;
+    const rd = nearestCanvasRoad(bx, bz);
+    const bridgeYaw = rd.sample.yaw + Math.PI * 0.5; // local X runs along the road span; local Z across bridge width!
+    const deckW = rd.width + 0.9;
+    const deckY = rd.y + 0.26;
+    const waterY = -0.38;
+    const c = Math.cos(bridgeYaw);
+    const s = Math.sin(bridgeYaw);
+    const bPt = (lx: number, ly: number, lz: number): [number, number, number] => [
+      bx + lx * c + lz * s,
+      ly,
+      bz - lx * s + lz * c,
+    ];
+
+    // Central main stone arch (span 8.2m) + two flanking side arches (span 4.0m)
+    stone.stoneArch(...bPt(0, waterY + 0.15, 0), 8.2, 2.25, 0.56, deckW + 0.5, 13, "#a89d8c", bridgeYaw);
+    for (const side of [-1, 1]) {
+      stone.stoneArch(...bPt(side * 7.2, waterY + 0.35, 0), 3.8, 1.55, 0.46, deckW + 0.4, 9, "#9e9383", bridgeYaw);
+      // Cutwater river masonry piers between main & side arches (sunk deep into riverbed!)
+      stone.box(...bPt(side * 4.65, waterY + 0.65, 0), 1.35, 3.4, deckW + 0.85, "#8c8376", 0, bridgeYaw);
+      stone.cyl(...bPt(side * 4.65, waterY + 0.5, (deckW * 0.5 + 0.45)), 0.65, 0.78, 3.1, 3, "#877e71", 0, bridgeYaw);
+      stone.cyl(...bPt(side * 4.65, waterY + 0.5, -(deckW * 0.5 + 0.45)), 0.65, 0.78, 3.1, 3, "#877e71", 0, bridgeYaw + Math.PI);
+      // Outer abutment retaining wing walls anchored into riverbanks
+      stone.box(...bPt(side * 10.6, waterY + 1.15, 0), 3.2, 3.5, deckW + 1.3, "#918779", 0, bridgeYaw);
+    }
+
+    // Spandrel stone fascia walls + overhanging deodar deck cornice timbers
+    for (const zSide of [-1, 1]) {
+      const zOff = zSide * (deckW * 0.5 + 0.12);
+      // Crown spandrel band under parapet
+      stone.box(...bPt(0, deckY - 0.24, zOff), 22.8, 0.58, 0.52, "#9e9484", 0, bridgeYaw);
+      // Arched stone bridge parapet walls (0.86m tall above road deck!) + sandstone coping cap
+      stone.box(...bPt(0, deckY + 0.46, zOff), 22.4, 0.84, 0.48, "#a89e8e", 0, bridgeYaw);
+      stone.box(...bPt(0, deckY + 0.92, zOff), 22.8, 0.16, 0.62, "#bfb5a2", 0, bridgeYaw);
+
+      // 4 Carved stone bridge piers & wrought-iron warm brass lanterns
+      for (const lx of [-10.6, -4.65, 4.65, 10.6]) {
+        stone.box(...bPt(lx, deckY + 0.62, zOff), 0.74, 1.24, 0.74, "#b5aa97", 0, bridgeYaw);
+        if (Math.abs(lx) < 6) {
+          timber.cyl(...bPt(lx, deckY + 1.72, zOff), 0.06, 0.08, 1.05, 6, "#2e2a2e");
+          lanternOrbs.push([...bPt(lx, deckY + 2.28, zOff), 0.3, 0.38, 0.3, "#f7ca74"]);
+        }
+      }
+
+      // Physics rail collider along each bridge parapet so driving/walking is safely guarded!
+      const [rx, , rz] = bPt(0, deckY, zOff);
+      colliders.push({
+        x: rx,
+        z: rz,
+        hw: 11.2,
+        hd: 0.35,
+        h: 1.05,
+        y: deckY - 0.1,
+        yaw: bridgeYaw,
+        kind: "rail",
+        label: "Nullah Stone Bridge Parapet",
+      });
+    }
+    warmLightPos.push([bx, deckY + 2.6, bz, "#ffca75", 26]);
+  }
+
+  // 2B. Upper Forest Cascade Mossy Stone Culvert at (-74, -56)
+  {
+    const cx = -74;
+    const cz = -56;
+    const rd = nearestCanvasRoad(cx, cz);
+    const culYaw = rd.sample.yaw + Math.PI * 0.5;
+    const deckW = rd.width + 1.2;
+    stone.stoneArch(cx, 3.25, cz, 5.4, 2.55, 0.55, deckW, 11, "#82857b", culYaw);
+    const c = Math.cos(culYaw);
+    const s = Math.sin(culYaw);
+    for (const side of [-1, 1]) {
+      stone.box(cx + side * 3.8 * c, 4.4, cz - side * 3.8 * s, 2.6, 3.8, deckW + 0.6, "#7a7d73", 0, culYaw);
+      // Low mossy stone parapets on the forest culvert edges
+      const zOff = side * (rd.width * 0.5 + 0.45);
+      const px = cx + zOff * s;
+      const pz = cz + zOff * c;
+      stone.box(px, rd.y + 0.45, pz, 10.2, 0.78, 0.5, "#8c8f83", 0, culYaw);
+      colliders.push({ x: px, z: pz, hw: 5.1, hd: 0.35, h: 0.9, y: rd.y, yaw: culYaw, kind: "rail", label: "Forest Culvert Wall" });
     }
   }
 
-  // Timber mountain guardrails along the winding forest road curves
-  for (let i = 60; i < 125; i += 2) {
-    const sp = CANVAS_LOOP[i % CANVAS_LOOP.length];
-    const nxt = CANVAS_LOOP[(i + 2) % CANVAS_LOOP.length];
+  // 2C. Pedestrian Arched Deodar Timber & Stone Footbridge at (-11.0, -3.2)
+  {
+    const { cx, cz, yaw, halfLen, halfWid, deckBaseY } = FOOTBRIDGE;
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const fPt = (across: number, ly: number, along: number): [number, number, number] => [
+      cx + across * c - along * s,
+      ly,
+      cz + across * s + along * c,
+    ];
+    // Stone bank abutments
+    for (const end of [-1, 1]) {
+      stone.box(...fPt(0, deckBaseY - 0.65, end * (halfLen - 0.35)), halfWid * 2 + 0.7, 1.55, 1.6, "#968e80", 0, yaw);
+    }
+    // Arched deodar planks & curved timber handrails
+    const planks = 18;
+    for (let i = 0; i < planks; i++) {
+      const u = ((i + 0.5) / planks) * 2 - 1;
+      const along = u * halfLen;
+      const arch = 0.42 * (1 - u * u);
+      const tilt = Math.atan2(-0.84 * u, halfLen);
+      timber.box(...fPt(0, deckBaseY + arch - 0.06, along), halfWid * 2, 0.14, (halfLen * 2) / planks - 0.04, "#8a6245", tilt, yaw);
+      if (i % 4 === 1) {
+        for (const side of [-1, 1]) {
+          timber.cyl(...fPt(side * (halfWid - 0.08), deckBaseY + arch + 0.48, along), 0.06, 0.07, 0.98, 6, "#543b2c");
+        }
+      }
+    }
+    for (const side of [-1, 1]) {
+      for (let seg = 0; seg < 6; seg++) {
+        const u0 = (seg / 6) * 2 - 1;
+        const u1 = ((seg + 1) / 6) * 2 - 1;
+        const um = (u0 + u1) * 0.5;
+        const ym = deckBaseY + 0.42 * (1 - um * um) + 0.92;
+        const dy = 0.42 * (1 - u1 * u1) - 0.42 * (1 - u0 * u0);
+        const segL = (halfLen * 2) / 6;
+        timber.box(
+          ...fPt(side * (halfWid - 0.08), ym, um * halfLen),
+          0.09,
+          0.09,
+          segL * 1.04,
+          "#634533",
+          -Math.atan2(dy, segL),
+          yaw,
+        );
+      }
+    }
+    // Hanging warm brass lantern on a tall post beside the footbridge
+    timber.cyl(...fPt(halfWid + 0.25, deckBaseY + 1.35, -halfLen * 0.65), 0.07, 0.09, 2.8, 6, "#4a3326");
+    lanternOrbs.push([...fPt(halfWid + 0.25, deckBaseY + 2.82, -halfLen * 0.65), 0.28, 0.34, 0.28, "#f7c976"]);
+  }
+
+  // =========================================================================
+  // 3. DISTINCT MULTI-MASS VILLAGE & BAZAAR ARCHITECTURE (14 Unique Buildings!)
+  // =========================================================================
+  let waterwheelAnchor: [number, number, number, number] = [22, 0.35, 15.2, 0.15];
+
+  const buildingsSpec: BuildingConfig[] = [
+    // --- Qissa Bazaar (South & North sides of curved bazaar street, facing inward toward street!) ---
+    {
+      archetype: "chai_dhaba",
+      x: 42,
+      z: 52,
+      yaw: 0.12, // Faces south onto bazaar entrance, stream & millpond behind!
+      w: 9.8,
+      d: 7.8,
+      floors: 2,
+      wallCol: "#e6dac4",
+      secondaryWallCol: "#d9c49e",
+      roofCol: "#4a5663",
+      trimCol: "#2b5e63",
+      signIdx: 0, // Chinar Chai Khana
+      hangingSign: true,
+      label: "Chinar Chai Khana",
+      devIdx: 0,
+    },
+    {
+      archetype: "bazaar_shop",
+      x: 45,
+      z: 78,
+      yaw: Math.PI - 0.14, // Faces north onto bazaar street
+      w: 8.6,
+      d: 8.2,
+      floors: 2,
+      wallCol: "#d9b78f",
+      secondaryWallCol: "#e6d8c0",
+      roofCol: "#8a4b3d",
+      trimCol: "#6e382b",
+      awningCol: "#a84636",
+      signIdx: 1, // Kohsar Tandoor
+      hangingSign: true,
+      label: "Kohsar Tandoor & Bakery",
+      devIdx: 1,
+    },
+    {
+      archetype: "bazaar_shop",
+      x: 24,
+      z: 56,
+      yaw: 0.08,
+      w: 8.2,
+      d: 7.6,
+      floors: 2,
+      wallCol: "#cbd4be",
+      secondaryWallCol: "#e3dac7",
+      roofCol: "#594840",
+      trimCol: "#2e5752",
+      awningCol: "#2b6e6b",
+      signIdx: 3, // Potohar Spices
+      label: "Potohar Spices & Tea",
+      devIdx: 2,
+    },
+    {
+      archetype: "courtyard_haveli",
+      x: 24,
+      z: 84,
+      yaw: Math.PI - 0.05,
+      w: 9.6,
+      d: 8.4,
+      floors: 3,
+      wallCol: "#cfa38e",
+      secondaryWallCol: "#e8dcc6",
+      roofCol: "#455261",
+      trimCol: "#692e3b",
+      awningCol: "#8a3849",
+      signIdx: 4, // Shalimar Kites & Silk
+      hangingSign: true,
+      label: "Shalimar Silk & Kites Haveli",
+      devIdx: 3,
+    },
+    {
+      archetype: "arcane_guild",
+      x: 3,
+      z: 56,
+      yaw: -0.06, // Corner between Bazaar & Village Chinar Chowk!
+      w: 9.4,
+      d: 8.2,
+      floors: 2,
+      wallCol: "#dfd4c0",
+      secondaryWallCol: "#cfc2ab",
+      roofCol: "#3e4b5c",
+      trimCol: "#2d4c63",
+      signIdx: 6, // Northstar Post
+      hangingSign: true,
+      label: "Northstar Post & Telegraph Guild",
+      devIdx: 4,
+    },
+    {
+      archetype: "bazaar_shop",
+      x: 4,
+      z: 84,
+      yaw: Math.PI + 0.04,
+      w: 8.4,
+      d: 8.0,
+      floors: 2,
+      wallCol: "#e3d2af",
+      secondaryWallCol: "#d4c3a3",
+      roofCol: "#7d493c",
+      trimCol: "#29545c",
+      awningCol: "#2f6178",
+      signIdx: 2, // Margalla Books
+      label: "Margalla Books & Prints",
+      devIdx: 5,
+    },
+    {
+      archetype: "bazaar_shop",
+      x: -16,
+      z: 81,
+      yaw: Math.PI + 0.16,
+      w: 8.8,
+      d: 7.8,
+      floors: 2,
+      wallCol: "#d6bfa2",
+      secondaryWallCol: "#e8ddc9",
+      roofCol: "#57463e",
+      trimCol: "#4a3b59",
+      awningCol: "#bf743b",
+      signIdx: 5, // Hunza Woodcraft
+      hangingSign: true,
+      label: "Hunza Woodcraft & Rubab",
+      devIdx: 6,
+    },
+    {
+      archetype: "bazaar_shop",
+      x: -36,
+      z: 77,
+      yaw: Math.PI + 0.34,
+      w: 8.0,
+      d: 7.4,
+      floors: 2,
+      wallCol: "#e6dbc6",
+      secondaryWallCol: "#cfb295",
+      roofCol: "#874a3d",
+      trimCol: "#34594b",
+      awningCol: "#386b58",
+      signIdx: 13, // Margalla Bakery
+      label: "Margalla Bakery & Halwa",
+      devIdx: 7,
+    },
+
+    // --- Central Village Chinar Chowk & Millpond Stream Edge ---
+    {
+      archetype: "courtyard_haveli",
+      x: -32,
+      z: 44,
+      yaw: 1.25, // Overlooks Village Chinar Chowk & Grand Chinar tree!
+      w: 9.2,
+      d: 8.0,
+      floors: 2,
+      wallCol: "#e3d6be",
+      secondaryWallCol: "#d1be9f",
+      roofCol: "#634e44",
+      trimCol: "#2e5961",
+      signIdx: 15, // Chinar Serai
+      label: "Chinar Serai Courtyard Inn",
+      devIdx: 8,
+    },
+    {
+      archetype: "watermill",
+      x: 22,
+      z: 21.5,
+      yaw: -0.22, // Front door faces streamside path (+Z), turning waterwheel dips into Millpond (-Z)!
+      w: 8.8,
+      d: 7.4,
+      floors: 2,
+      wallCol: "#d6cab6",
+      secondaryWallCol: "#bfa88a",
+      roofCol: "#524943",
+      trimCol: "#4a3b32",
+      signIdx: 7, // Nullah Watermill
+      label: "Nullah Stone Watermill",
+      devIdx: 9,
+    },
+
+    // --- West Hillside Terraced Cottages & Stone Gardens ---
+    {
+      archetype: "hillside_cottage",
+      x: -69,
+      z: 64,
+      yaw: 2.35,
+      w: 8.2,
+      d: 7.2,
+      floors: 1,
+      wallCol: "#e3d4ba",
+      roofCol: "#6b5246",
+      trimCol: "#355e6b",
+      label: "Orchard Terrace Cottage",
+      devIdx: 10,
+    },
+    {
+      archetype: "hillside_cottage",
+      x: -56,
+      z: 32,
+      yaw: -1.15,
+      w: 8.6,
+      d: 7.4,
+      floors: 2,
+      wallCol: "#d8c3a0",
+      secondaryWallCol: "#e6dbc7",
+      roofCol: "#824b3e",
+      trimCol: "#2f5e54",
+      label: "Walnut Walk House",
+      devIdx: 11,
+    },
+    {
+      archetype: "hillside_cottage",
+      x: -96,
+      z: 34,
+      yaw: 1.38,
+      w: 8.4,
+      d: 7.4,
+      floors: 1,
+      wallCol: "#e6dcc8",
+      roofCol: "#574a44",
+      trimCol: "#6e3d34",
+      label: "Upper Deodar Cottage",
+      devIdx: 12,
+    },
+    {
+      archetype: "hillside_cottage",
+      x: -99,
+      z: 2,
+      yaw: 1.58,
+      w: 8.8,
+      d: 7.6,
+      floors: 2,
+      wallCol: "#cfc9b4",
+      secondaryWallCol: "#e3d8c3",
+      roofCol: "#78493d",
+      trimCol: "#36546b",
+      label: "Forest Gate Keeper's House",
+      devIdx: 13,
+    },
+  ];
+
+  for (const b of buildingsSpec) {
+    const res = composeVillageBuilding(archCtx, b);
+    if (res.waterwheelAnchor) waterwheelAnchor = res.waterwheelAnchor;
+  }
+
+  // Overhead catenary wires, brass street lanterns & festive Basant pennants across Qissa Bazaar
+  for (const bx of [36, 16, -6, -24]) {
+    const rd = nearestCanvasRoad(bx, 68);
+    const sp = rd.sample;
     const nx = -sp.tz;
     const nz = sp.tx;
-    const segLen = Math.hypot(nxt.x - sp.x, nxt.z - sp.z);
-    for (const side of [-1, 1]) {
-      const gx = sp.x + nx * side * (sp.width * 0.5 + 0.85);
-      const gz = sp.z + nz * side * (sp.width * 0.5 + 0.85);
-      timber.box(gx, sp.y + 0.45, gz, 0.24, 0.95, 0.24, "#593e32");
-      const mx = (sp.x + nxt.x) * 0.5 + nx * side * (sp.width * 0.5 + 0.85);
-      const mz = (sp.z + nxt.z) * 0.5 + nz * side * (sp.width * 0.5 + 0.85);
-      timber.box(mx, (sp.y + nxt.y) * 0.5 + 0.72, mz, 0.16, 0.2, segLen * 0.98, "#825d44", 0, sp.yaw);
-    }
-  }
-
-  // =========================================================================
-  // ZONE 4: LAKESIDE LIGHTHOUSE, COZY RED CABIN, CAMPFIRE COVE & HARBOR VILLAGE
-  // Directly evokes Target Image 1 (Red-White Lighthouse, Red Cabin on Braced Pier,
-  // String Lights, Crackling Campfire Cove, Moored Trawler) AND Target Image 5
-  // (Terraced Stone Quay, Pastel Harbor Cottages, Wooden Docks & Fishing Boats)!
-  // =========================================================================
-  const lhX = 234;
-  const lhZ = -95;
-  const lhY = canvasGround(lhX, lhZ);
-  const lighthouseTop: [number, number, number] = [lhX, lhY + 23.2, lhZ];
-
-  // 4A. Iconic Tapered Red & Cream Banded Lighthouse (Image 1!)
-  stone.cyl(lhX, lhY + 0.8, lhZ, 4.3, 4.8, 3.2, 12, "#787d85");
-  for (let b = 0; b < 6; b++) {
-    const rBot = 3.9 - b * 0.34;
-    const rTop = 3.9 - (b + 1) * 0.34;
-    const by = lhY + 2.4 + b * 3.1 + 1.55;
-    plaster.cyl(lhX, by, lhZ, rTop, rBot, 3.1, 12, b % 2 === 0 ? "#bd362c" : "#efe5cf");
-  }
-  glow.box(lhX - 3.1, lhY + 12.2, lhZ + 0.2, 0.35, 1.35, 1.1, "#ffe099");
-  timber.cyl(lhX, lhY + 21.1, lhZ, 2.75, 2.3, 0.7, 12, "#bd362c");
-  timber.cyl(lhX, lhY + 21.6, lhZ, 2.85, 2.85, 0.28, 12, "#efe5cf");
-  glow.cyl(lhX, lhY + 23.1, lhZ, 1.95, 1.95, 2.8, 12, "#fff0bd");
-  shingles.cyl(lhX, lhY + 25.6, lhZ, 0.15, 2.65, 2.5, 12, "#bd362c");
-  // Soft twilight-only open-ended conical lighthouse light mist radiating over the bay!
-  lighthouseBeams.cyl(lhX - 24, lhY + 23.1, lhZ + 6, 1.8, 12.5, 48, 14, "#fff2c2", 0, 0.24, Math.PI * 0.5, 1, true);
-  warmLightPos.push([lhX, lhY + 23.5, lhZ, "#ffe59e", 46]);
-  colliders.push({ x: lhX, z: lhZ, hw: 4.5, hd: 4.5, h: 26, y: lhY, yaw: 0, kind: "building", label: "Saffron Point Lighthouse" });
-
-  // Sculpted dark-spruce coastal pines clustering tightly behind the lighthouse (Image 1!)
-  for (const [px, pz, ph] of [
-    [244, -104, 17],
-    [250, -92, 19],
-    [244, -80, 15],
-    [228, -110, 16],
-    [238, -114, 14],
-    [252, -83, 12],
-  ]) {
-    addCathedralPine(px, pz, ph, "#1d3d36", false);
-  }
-
-  // 4B. Cozy Red Timber Fisherman's Cabin + Elevated Braced Timber Pier + String Lights (Image 1!)
-  // Sits cleanly elevated at +1.2m OVER rocks & cove water, 100% clear of the lighthouse hill!
-  const pierY = CANVAS_WATER_Y + 3.4;
-  const cabX = 205;
-  const cabZ = -90;
-  timber.box(202, pierY - 0.18, -89, 28, 0.36, 22, "#a8744c", 0, 0, 0, 0.34);
-  timber.box(181, pierY * 0.5 + 0.45, -89, 15, 0.36, 6.2, "#9e6c45", 0, 0, 0.06, 0.35);
-  for (let px = 190; px <= 214; px += 6) {
-    for (let pz = -98; pz <= -80; pz += 6) {
-      timber.cyl(px, pierY - 3.2, pz, 0.26, 0.3, 6.4, 6, "#573a2b");
-    }
-  }
-  for (let px = 191; px <= 209; px += 6) {
-    timber.box(px + 3, pierY - 2.3, -78.2, 6.6, 0.2, 0.2, "#634231", 0, 0, 0.52);
-    timber.box(px + 3, pierY - 2.3, -78.2, 6.6, 0.2, 0.2, "#634231", 0, 0, -0.52);
-  }
-
-  // Cozy Red Fisherman's Cabin standing proudly on the timber pier (Image 1!)
-  timber.box(cabX, pierY + 2.4, cabZ, 10.6, 4.8, 7.6, "#be3428", 0, 0, 0, 0.42);
-  shingles.swoopRoof(cabX, pierY + 4.8, cabZ, 12.2, 3.6, 9.2, "#2f3a47", 0, 0.08);
-  timber.box(cabX - 1.8, pierY + 1.65, cabZ + 3.85, 1.5, 2.8, 0.22, "#b5ccd6");
-  timber.box(cabX - 1.8, pierY + 0.35, cabZ + 4.45, 2.0, 0.65, 1.1, "#966542");
-  for (const wx of [1.2, 3.3]) {
-    timber.box(cabX + wx, pierY + 2.45, cabZ + 3.85, 1.45, 1.75, 0.22, "#f0e6d2");
-    glow.box(cabX + wx, pierY + 2.45, cabZ + 3.94, 1.15, 1.42, 0.12, "#ffe29c");
-  }
-  timber.box(cabX - 5.36, pierY + 2.15, cabZ, 0.22, 1.6, 2.8, "#f0e6d2");
-  glow.box(cabX - 5.44, pierY + 2.15, cabZ, 0.12, 1.32, 2.45, "#ffe4a3");
-  timber.box(cabX - 6.6, pierY + 0.58, cabZ + 2.8, 3.2, 1.1, 1.2, "#8f603e");
-  timber.cyl(191.5, pierY + 0.65, -81.5, 0.55, 0.55, 1.25, 8, "#8c5234");
-  timber.cyl(193.0, pierY + 0.55, -81.0, 0.48, 0.48, 1.05, 8, "#7a462c");
-  lanternOrbs.push([193.0, pierY + 1.22, -81.0, 0.34, 0.42, 0.34, "#ffda82"]);
-  warmLightPos.push([cabX, pierY + 3.4, cabZ + 5.2, "#ffca78", 28]);
-  colliders.push({ x: cabX, z: cabZ, hw: 5.5, hd: 4.0, h: 8.5, y: pierY, yaw: 0, kind: "building", label: "Fisherman's Cabin" });
-
-  // String-light wooden posts & glowing warm cafe bulbs draped around the pier (Image 1!)
-  const posts: Array<[number, number]> = [
-    [189, -79],
-    [198, -79],
-    [208, -79],
-    [216, -84],
-    [216, -96],
-  ];
-  for (let pi = 0; pi < posts.length; pi++) {
-    const [px, pz] = posts[pi];
-    timber.cyl(px, pierY + 1.65, pz, 0.12, 0.14, 3.3, 6, "#4d3528");
-    if (pi < posts.length - 1) {
-      const [nx, nz] = posts[pi + 1];
-      for (let b = 1; b <= 4; b++) {
-        const f = b / 5;
-        const sag = 0.55 * Math.sin(f * Math.PI);
+    const wireY = sp.y + 8.2;
+    for (let k = -4; k < 4; k++) {
+      const f0 = k / 4.5;
+      const f1 = (k + 1) / 4.5;
+      const s0 = 0.85 * (1 - f0 * f0);
+      const s1 = 0.85 * (1 - f1 * f1);
+      const mx = sp.x + nx * ((k + 0.5) * 1.65);
+      const mz = sp.z + nz * ((k + 0.5) * 1.65);
+      const my = wireY - (s0 + s1) * 0.5;
+      timber.box(mx, my, mz, 1.72, 0.05, 0.05, "#2b2629", 0, sp.yaw + Math.PI * 0.5, (s0 - s1) * 0.45);
+      if (k % 2 === 0) {
         lanternOrbs.push([
-          px + (nx - px) * f,
-          pierY + 3.1 - sag,
-          pz + (nz - pz) * f,
-          0.26,
-          0.28,
-          0.26,
-          "#ffe194",
+          mx,
+          my - 0.28,
+          mz,
+          0.32,
+          0.38,
+          0.32,
+          Math.abs(k) === 2 ? "#e88456" : "#f7ca74",
+        ]);
+      }
+    }
+    if (bx === 36 || bx === -6) {
+      warmLightPos.push([sp.x, sp.y + 5.8, sp.z, "#ffbf6b", 28]);
+    }
+  }
+
+  // =========================================================================
+  // 4. TERRAIN-CONFORMING DRY-STONE WALLS, GARDENS, PROPS & VILLAGE LIFE
+  // =========================================================================
+  const dryStoneWalls: Array<Array<[number, number]>> = [
+    // Village Chowk & Serai garden terrace walls
+    [[-24, 52], [-24, 34], [-18, 22], [-4, 18]],
+    [[2, 46], [8, 36], [14, 28]],
+    // West hillside cottage garden enclosures (hug the slope seamlessly!)
+    [[-82, 54], [-72, 48], [-62, 42]],
+    [[-88, 24], [-88, 44], [-78, 50]],
+    [[-70, 24], [-64, 14], [-50, 12]],
+    [[-92, -10], [-92, 14], [-86, 20]],
+    // Streamside retaining embankment by Watermill & Chai Terrace
+    [[14, 15.5], [26, 17.5], [38, 22]],
+    // East Meadow Overlook dry-stone pasture wall
+    [[54, -48], [58, -32], [65, -18]],
+  ];
+
+  for (const wallPoly of dryStoneWalls) {
+    stone.drapedWall(wallPoly, canvasGround, 1.08, 0.62, "#9c9384", 0.45);
+    stone.drapedWall(wallPoly, canvasGround, 1.16, 0.74, "#afa696", -0.96); // projecting coping capstones
+    // Terminal stone gate piers with warm clay pots or lantern
+    for (const [gx, gz] of [wallPoly[0], wallPoly[wallPoly.length - 1]]) {
+      const gy = canvasGround(gx, gz);
+      stone.box(gx, gy + 0.68, gz, 0.88, 1.45, 0.88, "#a69c8b", 0, 0.2);
+      stone.box(gx, gy + 1.45, gz, 1.04, 0.16, 1.04, "#bdb3a0", 0, 0.2);
+    }
+  }
+
+  // Forest road terrain-conforming timber guardrails along the steep north bend
+  {
+    const railPts: Array<[number, number]> = [];
+    for (let i = 72; i <= 116; i += 2) {
+      const sp = CANVAS_LOOP[i % CANVAS_LOOP.length];
+      const nx = -sp.tz;
+      const nz = sp.tx;
+      railPts.push([sp.x + nx * (sp.width * 0.5 + 0.85), sp.z + nz * (sp.width * 0.5 + 0.85)]);
+    }
+    for (let i = 0; i < railPts.length; i++) {
+      const [px, pz] = railPts[i];
+      const py = canvasGround(px, pz);
+      timber.cyl(px, py + 0.42, pz, 0.11, 0.13, 0.96, 6, "#573f31");
+      if (i < railPts.length - 1) {
+        const [nxP, nzP] = railPts[i + 1];
+        const nyP = canvasGround(nxP, nzP);
+        const segL = Math.hypot(nxP - px, nzP - pz);
+        const pitch = -Math.atan2(nyP - py, segL);
+        const yaw = Math.atan2(nxP - px, nzP - pz);
+        timber.box((px + nxP) * 0.5, (py + nyP) * 0.5 + 0.72, (pz + nzP) * 0.5, 0.1, 0.16, segL * 1.02, "#755540", pitch, yaw);
+      }
+    }
+  }
+
+  // Terraced Kitchen Gardens, Clay Matka Water Pots, Wooden Handcart & Streamside Tea Tables
+  // 1. Kitchen garden raised soil beds behind hillside cottages
+  for (const [gx, gz, gyaw] of [
+    [-78, 38, 0.3],
+    [-64, 22, -0.2],
+    [-22, 30, 0.1],
+  ] as const) {
+    const gy = canvasGround(gx, gz);
+    for (let row = -1; row <= 1; row++) {
+      const rx = gx + Math.cos(gyaw) * row * 1.45;
+      const rz = gz - Math.sin(gyaw) * row * 1.45;
+      const ry = canvasGround(rx, rz);
+      timber.box(rx, ry + 0.14, rz, 1.05, 0.32, 3.8, "#5e4333", 0, gyaw);
+      accent.box(rx, ry + 0.28, rz, 0.88, 0.12, 3.6, "#544335", 0, gyaw);
+      for (let p = -3; p <= 3; p++) {
+        const px = rx + Math.sin(gyaw) * p * 0.48;
+        const pz = rz + Math.cos(gyaw) * p * 0.48;
+        shrubClusters.push([
+          px,
+          canvasGround(px, pz) + 0.42,
+          pz,
+          0.52,
+          0.38,
+          0.52,
+          (p + row) % 2 === 0 ? "#5a8248" : "#d99a3d",
+          0,
+          0,
+          rand() * 6,
         ]);
       }
     }
   }
 
-  // 4C. Crackling Campfire Cove, Log Benches & Coastal Rocks right below pier (Image 1!)
-  const cfX = 205;
-  const cfZ = -73;
-  const cfY = CANVAS_WATER_Y + 0.9;
-  const campfirePos: [number, number, number] = [cfX, cfY + 0.35, cfZ];
-  // Rock-ringed terrace platform + wooden staircase descending from pier to campfire cove
-  stone.cyl(cfX, cfY - 0.5, cfZ, 5.2, 6.2, 1.8, 10, "#757c85");
-  for (let st = 0; st < 6; st++) {
-    timber.box(212, pierY - 0.25 - st * 0.25, -79 + st * 0.72, 2.8, 0.22, 0.75, "#9c6b46");
-  }
-  // Curved log campfire benches
-  timber.box(cfX - 2.6, cfY + 0.55, cfZ - 1.2, 3.4, 0.45, 0.72, "#8f5c3a", 0, 0.55);
-  timber.box(cfX + 2.2, cfY + 0.55, cfZ - 1.6, 3.4, 0.45, 0.72, "#8f5c3a", 0, -0.5);
-  // Sculpted faceted shoreline boulders enclosing the campfire cove (Image 1!)
-  for (let ri = 0; ri < 14; ri++) {
-    const a = -0.3 + ri * 0.45;
-    const dist = 5.4 + (ri % 3) * 1.4;
-    stone.rock(
-      cfX + Math.cos(a) * dist + 4,
-      CANVAS_WATER_Y + 0.5 + (ri % 3) * 0.45,
-      cfZ + Math.sin(a) * dist,
-      1.6 + (ri % 3) * 0.65,
-      1.2 + (ri % 2) * 0.55,
-      1.5 + (ri % 3) * 0.5,
-      ri % 2 === 0 ? "#8e969e" : "#76808a",
-      ri * 7.3,
-    );
-  }
-  warmLightPos.push([cfX, cfY + 1.8, cfZ, "#ff9944", 36]);
-
-  // 4D. Charming Painted Miniature Fishing Trawler & Wooden Rowboats (Image 1 & 5!)
-  function addFishingBoat(bx: number, bz: number, yaw: number, hullCol: string, roofCol: string, scale = 1) {
-    const p = localHelper(bx, CANVAS_WATER_Y + 0.15, bz, yaw);
-    timber.box(...p(0, 0.65 * scale, 0), 3.2 * scale, 1.3 * scale, 6.8 * scale, hullCol, 0, yaw);
-    plaster.box(...p(0, 1.38 * scale, 0), 3.35 * scale, 0.28 * scale, 6.95 * scale, "#f2e8d4", 0, yaw);
-    // Cozy wheelhouse cabin with warm glowing porthole & window!
-    plaster.box(...p(0, 2.25 * scale, -0.4 * scale), 2.1 * scale, 1.65 * scale, 2.5 * scale, "#f0e5d0", 0, yaw);
-    timber.box(...p(0, 3.18 * scale, -0.4 * scale), 2.35 * scale, 0.26 * scale, 2.8 * scale, roofCol, 0, yaw);
-    glow.box(...p(0, 2.35 * scale, 0.88 * scale), 1.45 * scale, 0.85 * scale, 0.14 * scale, "#ffe099", 0, yaw);
-    glow.cyl(...p(1.08 * scale, 2.35 * scale, -0.4 * scale), 0.34 * scale, 0.34 * scale, 0.16 * scale, 8, "#ffe099", 0, yaw, Math.PI * 0.5);
-    // Mast & warm masthead lamp
-    timber.cyl(...p(0, 4.4 * scale, -0.8 * scale), 0.08 * scale, 0.12 * scale, 2.6 * scale, 6, "#573d2e");
-    lanternOrbs.push([...p(0, 5.65 * scale, -0.8 * scale), 0.3, 0.3, 0.3, "#ffdf8c"]);
-  }
-  addFishingBoat(196, -71, 0.72, "#bd3b2e", "#b54c38", 1.05); // Moored right by the campfire & lighthouse pier (Image 1!)
-  addFishingBoat(195, -24, -0.45, "#f0e6d2", "#5a9c54", 1.15); // Green-roof harbor trawler (Image 5!)
-  addFishingBoat(186, 12, 0.35, "#3a6e8c", "#d96846", 0.95);
-  addFishingBoat(202, 28, -0.25, "#e6c678", "#2d6e6e", 0.85);
-
-  // 4E. Terraced Pastel Harbor Village, Carved Stone Quays & Timber Docks (Image 5!)
-  // Ashlar stone harbor seawall & stepped terrace running from z = -62 to z = 48
-  stone.box(168, -0.8, -8, 18, 3.8, 114, "#b8ae9e", 0, 0, 0, 0.32);
-  stone.box(177.2, 1.15, -8, 0.9, 0.35, 114, "#dcd2c0", 0, 0, 0, 0.4);
-  // Three wooden harbor finger docks jutting east into the shimmering emerald-teal bay
-  for (const dz of [-42, -10, 22]) {
-    timber.box(188, CANVAS_WATER_Y + 1.45, dz, 22, 0.36, 5.4, "#a6744c", 0, 0, 0, 0.35);
-    for (let px = 180; px <= 198; px += 4.5) {
-      for (const s of [-2.4, 2.4]) {
-        timber.cyl(px, CANVAS_WATER_Y + 0.2, dz + s, 0.22, 0.26, 4.4, 6, "#573b2c");
-      }
+  // 2. Wooden handcart loaded with clay matka pots & burlap grain sacks in Village Chowk
+  {
+    const hx = -5.5;
+    const hz = 45.5;
+    const hy = canvasGround(hx, hz);
+    const hyaw = 0.48;
+    const c = Math.cos(hyaw);
+    const s = Math.sin(hyaw);
+    const hPt = (lx: number, ly: number, lz: number): [number, number, number] => [
+      hx + lx * c + lz * s,
+      hy + ly,
+      hz - lx * s + lz * c,
+    ];
+    timber.box(...hPt(0, 0.72, 0), 1.35, 0.44, 2.15, "#7d553b", 0, hyaw);
+    for (const side of [-1, 1]) {
+      timber.box(...hPt(side * 0.52, 0.62, 1.48), 0.1, 0.1, 1.1, "#5c3e2c", 0.18, hyaw);
+      // Spoked wooden cart wheel
+      timber.cyl(...hPt(side * 0.76, 0.46, -0.1), 0.46, 0.46, 0.12, 12, "#4d3426", 0, hyaw, Math.PI * 0.5);
     }
-    // Dock crates, rope barrels & warm harbor lantern post
-    timber.box(194, CANVAS_WATER_Y + 2.1, dz - 1.2, 1.2, 1.0, 1.2, "#bf8452");
-    timber.cyl(196, CANVAS_WATER_Y + 2.1, dz + 1.3, 0.45, 0.45, 1.05, 8, "#8c5738");
-    timber.cyl(198, CANVAS_WATER_Y + 3.0, dz, 0.14, 0.16, 3.2, 6, "#3a4959");
-    lanternOrbs.push([198, CANVAS_WATER_Y + 4.7, dz, 0.44, 0.52, 0.44, "#ffe08c"]);
+    accent.cyl(...hPt(-0.25, 1.08, -0.35), 0.24, 0.3, 0.48, 8, "#b56548");
+    accent.cyl(...hPt(0.28, 1.04, 0.25), 0.28, 0.32, 0.42, 8, "#c9a87a");
   }
 
-  // Sun-washed pastel terraced cottages stepping up behind the harbor road (Image 5!)
-  const harborHouses: Array<[number, number, number, number, number, string, string, string, string?]> = [
-    [139, -52, 10, 9.2, 2, "#f0cf78", "#d46a4c", "#3b6582", "#3a89b8"],
-    [138, -32, 9.6, 8.8, 2, "#df7b68", "#c95b42", "#f2e5c9", "#289299"],
-    [140, -12, 10.4, 9.0, 2, "#a3c478", "#d47348", "#3a5e78", "#3a89b8"],
-    [139, 10, 9.8, 9.2, 2, "#6da9c7", "#34728f", "#f2e5c9", "#e06040"],
-    [141, 32, 10.2, 8.8, 2, "#efe3cb", "#cc6247", "#2e6b62", "#3a89b8"],
-    // Higher second tier rising behind for authentic terraced Mediterranean/Ghibli skyline!
-    [122, -44, 10.8, 9.5, 3, "#e8bc72", "#bf5e44", "#3b6582"],
-    [121, -20, 10.2, 9.2, 3, "#d4887a", "#3a6b8a", "#f2e5c9"],
-    [123, 6, 11.0, 9.6, 3, "#c4d8b0", "#c96647", "#465d83"],
+  // 3. Streamside outdoor Chai Garden tables & charpai overlooking the Millpond & Bridge!
+  for (const [tx, tz, tyaw] of [
+    [32, 26, 0.4],
+    [36, 30, -0.3],
+  ] as const) {
+    const ty = canvasGround(tx, tz);
+    timber.cyl(tx, ty + 0.74, tz, 0.68, 0.68, 0.1, 10, "#7a543b");
+    timber.cyl(tx, ty + 0.38, tz, 0.1, 0.14, 0.74, 6, "#4d3427");
+    for (const sOff of [-0.88, 0.88]) {
+      timber.cyl(tx + Math.cos(tyaw) * sOff, canvasGround(tx + Math.cos(tyaw) * sOff, tz) + 0.24, tz - Math.sin(tyaw) * sOff, 0.24, 0.24, 0.48, 8, "#694732");
+    }
+  }
+  addCharpai({ timber, accent }, 28, canvasGround(28, 29), 29, -0.35, "#dfd0b4", "#2f6b66");
+
+  // 4. Scenic Stone-Ringed Meadow Overlook Helicopter Landing Circle at (68, -44)
+  const padX = 68;
+  const padZ = -44;
+  const padY = canvasGround(padX, padZ);
+  cobble.cyl(padX, padY - 0.06, padZ, 6.4, 6.8, 0.22, 16, "#b8a990");
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const sx = padX + Math.cos(a) * 6.8;
+    const sz = padZ + Math.sin(a) * 6.8;
+    stone.rock(sx, canvasGround(sx, sz) + 0.15, sz, 0.55, 0.32, 0.48, "#9c9486", i * 3.1);
+  }
+  timber.cyl(padX + 7.4, padY + 1.8, padZ - 2.2, 0.08, 0.1, 3.6, 6, "#543b2c");
+  accent.box(padX + 8.1, padY + 3.35, padZ - 2.2, 1.35, 0.42, 0.12, "#c95a3c", 0, 0.2, -0.15); // painted windsock vane
+  const helipad = { name: "Kohsar Meadow Overlook", x: padX, z: padZ, y: padY + 0.14, base: padY - 2 };
+
+  // 5. Composed Village Life (Villagers in Pakistani attire grounded strictly on aprons, Chowk & Bridge)
+  const villagersSpec: Array<[number, number, number, string, string, boolean?, number?]> = [
+    [39.6, 55.2, 0.2, "#e8dec8", "#7a3b32", true, 0.48], // Sipping chai on Chai Dhaba veranda charpai
+    [44.2, 55.3, -0.3, "#365e63", "#d49b4b", true, 0.48],
+    [41.5, 57.8, 2.8, "#bf7051", "#efe4ce", false, 0],
+    [25.5, 60.2, 1.4, "#46586e", "#d45d4a", false, 0],
+    [22.0, 78.8, -1.5, "#648f5a", "#f5ebd4", false, 0],
+    [6.5, 60.4, 1.6, "#8f4e6d", "#e5a63e", false, 0],
+    [-4.2, 78.5, 0.2, "#3d6994", "#e8dec8", false, 0],
+    [-18.0, 75.5, -1.4, "#e8dec8", "#2d8f85", false, 0],
+    [-11.2, 39.2, 0.8, "#347d65", "#efe4ce", false, 0], // Chatting in Village Chinar Chowk
+    [-10.0, 38.6, -2.1, "#d9c6a5", "#89658f", false, 0],
+    [-14.2, 33.8, 0.4, "#e5a63e", "#364c5c", true, 0.72], // Seated on Chinar Chabutra stone plinth
+    [28.0, 29.0, -0.3, "#efe4ce", "#9c4d7a", true, 0.48], // Seated by Watermill tea garden
+    [62.2, 18.5, -1.55, "#426a9c", "#d76a5e", false, 0.28], // Looking out over stream from Stone Arch Bridge!
+    [-11.0, -2.8, 0.6, "#786254", "#e8dec8", false, 0.38], // Crossing the Pedestrian Timber Footbridge
   ];
-  harborHouses.forEach(([hx, hz, hw, hd, fl, wall, roof, trim, aw], idx) => {
-    addIllustratedBuilding({
-      x: hx,
-      z: hz,
-      yaw: Math.PI * 0.5,
-      w: hw,
-      d: hd,
-      floors: fl,
-      wallCol: wall,
-      roofCol: roof,
-      trimCol: trim,
-      awningCol: aw,
-      signIdx: idx < 5 ? (idx + 7) % 16 : undefined,
-      flowerBoxes: true,
-      label: `Harbor Village House ${idx + 1}`,
-      devIdx: devCounter++,
-    });
-  });
-
-  // Coastal stone quay wall, carved terrace risers, bollards, wooden dock crane & greenery (Image 5!)
-  stone.box(130, 1.8, -14, 16, 4.2, 92, "#b5aa98", 0, 0, 0, 0.34); // upper village retaining terrace!
-  for (let st = 0; st < 6; st++) {
-    stone.box(139.2 + st * 0.45, 3.4 - st * 0.45, -26, 0.75, 0.45, 4.4, "#cfc4b2", 0, 0, 0, 0.45);
-  }
-  // Wooden dock cargo crane & crates on center pier (exact Image 5 centerpiece!)
-  timber.box(188, CANVAS_WATER_Y + 3.2, -10, 0.45, 3.6, 0.45, "#754c32");
-  timber.box(190.2, CANVAS_WATER_Y + 4.4, -10, 4.4, 0.35, 0.35, "#87583a", 0, 0, 0.25);
-  timber.box(186.8, CANVAS_WATER_Y + 2.15, -11.4, 1.5, 1.2, 1.4, "#c48a54");
-  timber.box(186.8, CANVAS_WATER_Y + 3.2, -11.4, 1.0, 0.9, 1.0, "#b07644");
-  // Lush garden broadleaf trees & coastal cypresses framing the harbor cottages (Image 5!)
-  for (const [tx, tz, sc] of [
-    [146, -64, 0.95],
-    [145, -22, 0.85],
-    [147, 22, 0.9],
-    [116, -54, 1.15],
-    [115, 18, 1.2],
-  ]) {
-    addAncientBroadleaf(tx, tz, sc, ["#7ec252", "#47965c", "#2d6e58"], false);
+  for (const [vx, vz, vyaw, tc, sc, seat, off] of villagersSpec) {
+    placeVillager(villagerParts, vx, vz, vyaw, tc, sc, seat, off);
   }
 
   // =========================================================================
-  // 5. CONTINUOUS ILLUSTRATED VALLEY TERRAIN + DISTANT FIREWATCH PEAKS
+  // 5. STREAM SHORELINES, CASCADE BOULDER CLUSTERS & LAYERED VEGETATION
+  // =========================================================================
+  // 5A. Upper Forest Cascade Ledges & Clustered River Boulders (grouped in natural triads, never isolated!)
+  for (let i = 4; i < CANVAS_STREAM.length - 4; i += 3) {
+    const st = CANVAS_STREAM[i];
+    // Skip right under the center roadway of the bridge
+    if (Math.hypot(st.x - 66.5, st.z - 20) < 4.5) continue;
+    const nx = -st.tz;
+    const nz = st.tx;
+    const isCascade = st.x < -38;
+
+    for (const side of [-1, 1]) {
+      if (!isCascade && rand() > 0.62) continue;
+      const bankDist = st.halfWidth * (0.78 + rand() * 0.45);
+      const rx = st.x + nx * side * bankDist;
+      const rz = st.z + nz * side * bankDist;
+      const ry = canvasVisualTerrainGround(rx, rz);
+      const sBig = (isCascade ? 1.35 : 0.95) + rand() * 0.75;
+      // Anchor boulder + companion medium stone + small river cobble (organic 3-rock grouping!)
+      stone.rock(rx, ry + sBig * 0.24, rz, sBig * 1.2, sBig * 0.72, sBig, "#7c827b", i * 3.7 + side);
+      stone.rock(
+        rx + st.tx * sBig * 0.95,
+        ry + sBig * 0.14,
+        rz + st.tz * sBig * 0.95,
+        sBig * 0.68,
+        sBig * 0.45,
+        sBig * 0.62,
+        "#8c9188",
+        i * 5.1,
+      );
+      stone.rock(
+        rx - nx * side * sBig * 0.7,
+        st.waterY - 0.08,
+        rz - nz * side * sBig * 0.7,
+        sBig * 0.45,
+        sBig * 0.3,
+        sBig * 0.42,
+        "#6f7875",
+        i * 7.9,
+      );
+    }
+
+    // Streamside reeds & sedges tucked into wet gravel bends
+    for (let r = 0; r < 3; r++) {
+      const side = r % 2 === 0 ? 1 : -1;
+      const off = st.halfWidth * (0.88 + rand() * 0.38);
+      const tx = st.x + nx * side * off + (rand() - 0.5) * 1.8;
+      const tz = st.z + nz * side * off + (rand() - 0.5) * 1.8;
+      if (Math.hypot(tx - 66.5, tz - 20) < 9) continue;
+      const ty = canvasVisualTerrainGround(tx, tz);
+      reedTufts.push([
+        tx,
+        ty + 0.02,
+        tz,
+        0.85 + rand() * 0.45,
+        0.9 + rand() * 0.55,
+        0.85 + rand() * 0.45,
+        r === 0 ? "#5f7a52" : "#788a58",
+        0,
+        0,
+        rand() * 6.28,
+      ]);
+    }
+  }
+
+  // 5B. Landmark Village Grand Chinars, Streamside Willows & Courtyard Orchard Trees
+  // Hero 300-year-old Grand Chinar centerpiece in Village Chinar Chowk!
+  placeGrandChinar(treeCtx, -14.2, 35.8, 1.48, ["#35594c", "#587d4e", "#9e8b48"]);
+
+  // Framing Chinars around Bazaar entrances, Bridge approaches & Hillside Cottages
+  const chinarPalettes: Array<[string, string, string]> = [
+    ["#315449", "#52784c", "#7a9655"], // Lush summer olive-sage
+    ["#385748", "#65824d", "#ad8c49"], // Sun-warmed autumn-gold Chinar tips
+    ["#2d4f47", "#486e4b", "#6e8c54"], // Cool mountain emerald-olive
+  ];
+  const villageChinars: Array<[number, number, number, number]> = [
+    [54, 60, 1.15, 0],
+    [-48, 66, 1.22, 1],
+    [-44, 20, 1.18, 0],
+    [-74, 10, 1.25, 2],
+    [52, 36, 1.08, 1],
+    [82, 34, 1.20, 0],
+    [84, -8, 1.15, 2],
+  ];
+  for (const [tx, tz, sc, pIdx] of villageChinars) {
+    placeGrandChinar(treeCtx, tx, tz, sc, chinarPalettes[pIdx]);
+  }
+
+  // Graceful leaning Streamside Willows & Alders overhanging Chinar Nullah & Millpond
+  for (const [wx, wz, wyaw, wsc] of [
+    [-26, -10, -0.5, 1.05],
+    [4, 11, -2.8, 1.12],
+    [35, 8, 0.35, 1.08],
+    [54, 23, -2.6, 0.96],
+    [82, 21, 0.4, 1.05],
+  ] as const) {
+    placeStreamsideWillow(treeCtx, wx, wz, wyaw, wsc);
+  }
+
+  // Intimate crooked Apricot & Blossom Orchard Trees inside cottage gardens
+  for (const [ox, oz, osc, bl] of [
+    [-64, 52, 0.95, true],
+    [-84, 44, 1.0, false],
+    [-88, 14, 0.92, true],
+    [-24, 26, 0.96, false],
+    [12, 32, 0.88, true],
+  ] as const) {
+    placeOrchardTree(treeCtx, ox, oz, osc, bl);
+  }
+
+  // 5C. Dense Layered Himalayan Deodar Cedar & Chinar Forest (North/North-West Ridge & Framing Flanks)
+  const deodarPalettes: Array<[string, string, string]> = [
+    ["#254240", "#375c4e", "#527858"],
+    ["#223b3d", "#31534a", "#496e55"],
+    ["#29453e", "#3d614c", "#5c7d56"],
+  ];
+
+  const placedTrees: Array<[number, number, number]> = [[-14.2, 35.8, 7]];
+  const tryPlaceForestTree = (fx: number, fz: number, minSpacing: number, isNearCore: boolean) => {
+    const rd = nearestCanvasRoad(fx, fz);
+    // Keep 5.4m clearance from road edge so low cedar boughs frame the road without blocking 3rd-person driving cameras!
+    if (rd.distance < rd.width * 0.5 + 5.4) return;
+    const st = nearestCanvasStream(fx, fz);
+    if (st.distance < st.halfWidth + 2.4) return;
+    if (minFootpathDist(fx, fz) < 2.8) return;
+    // Preserve intentional East Meadow Overlook & Helipad negative space!
+    if (Math.hypot(fx - 64, fz + 36) < 25) return;
+    // Preserve Village & Bazaar clearings
+    if (fx > -56 && fx < 54 && fz > 14 && fz < 90) return;
+
+    for (const [px, pz, pr] of placedTrees) {
+      if (Math.hypot(fx - px, fz - pz) < Math.max(minSpacing, pr)) return;
+    }
+    placedTrees.push([fx, fz, minSpacing]);
+
+    if (rand() < 0.24) {
+      placeGrandChinar(
+        treeCtx,
+        fx,
+        fz,
+        0.95 + rand() * 0.45,
+        chinarPalettes[Math.floor(rand() * 3)],
+        isNearCore,
+      );
+    } else {
+      const h = 14.5 + rand() * 12.5;
+      placeHimalayanDeodar(
+        treeCtx,
+        fx,
+        fz,
+        h,
+        deodarPalettes[Math.floor(rand() * 3)],
+        isNearCore,
+      );
+    }
+  };
+
+  // Dense core north-west & north forest stand (x: -130..65, z: -130..-14)
+  for (let i = 0; i < 240; i++) {
+    const fx = -128 + rand() * 195;
+    const fz = -128 + rand() * 116;
+    tryPlaceForestTree(fx, fz, 6.2, Math.abs(fx) < 115 && Math.abs(fz) < 115);
+  }
+  // Framing outer wooded belt wrapping west, south-west & north-east foothill skirts
+  for (let i = 0; i < 190; i++) {
+    const a = rand() * Math.PI * 2;
+    // Leave SE stream valley vista corridor open toward the mid/far craggy mountain peaks!
+    if (Math.cos(a - 0.62) > 0.72) continue;
+    const rad = 108 + rand() * 128;
+    tryPlaceForestTree(Math.cos(a) * rad, Math.sin(a) * rad, 8.8, false);
+  }
+
+  // Understory Shrubs, Woodland Ferns & Natural Olive-Sage Meadow Grass Tufts (ZERO neon spikes!)
+  for (let i = 0; i < 720; i++) {
+    const gx = -122 + rand() * 244;
+    const gz = -118 + rand() * 226;
+    const rd = nearestCanvasRoad(gx, gz);
+    if (rd.distance < rd.width * 0.5 + 1.2) continue;
+    const st = nearestCanvasStream(gx, gz);
+    if (st.distance < st.halfWidth + 0.6) continue;
+    if (minFootpathDist(gx, gz) < 1.3) continue;
+    // Keep paved Bazaar & Village Chowk flagstones clean
+    if (gx > -38 && gx < 50 && gz > 50 && gz < 84) continue;
+    if (Math.hypot(gx + 12, gz - 37) < 13.5) continue;
+    if (Math.hypot(gx - padX, gz - padZ) < 6.8) continue;
+
+    const gy = canvasVisualTerrainGround(gx, gz);
+    const inForest = gz < -16 && gx < 52;
+
+    if (inForest && i % 9 === 0) {
+      shrubClusters.push([
+        gx,
+        gy + 0.55,
+        gz,
+        1.35 + rand() * 0.85,
+        0.95 + rand() * 0.55,
+        1.35 + rand() * 0.85,
+        i % 2 === 0 ? "#3f6349" : "#51734d",
+        0,
+        0,
+        rand() * 6.28,
+      ]);
+    } else if (inForest && i % 2 === 0) {
+      fernTufts.push([
+        gx,
+        gy + 0.04,
+        gz,
+        0.85 + rand() * 0.55,
+        0.75 + rand() * 0.45,
+        0.85 + rand() * 0.55,
+        i % 4 === 0 ? "#6e7a48" : "#43664b",
+        0,
+        0,
+        rand() * 6.28,
+      ]);
+    } else {
+      const grassCol = inForest
+        ? "#486b4f"
+        : i % 5 === 0
+          ? "#948f5c" // sun-warmed golden fescue tuft
+          : i % 2 === 0
+            ? "#688250"
+            : "#577349";
+      grassTufts.push([
+        gx,
+        gy + 0.03,
+        gz,
+        0.75 + rand() * 0.55,
+        0.55 + rand() * 0.45,
+        0.75 + rand() * 0.55,
+        grassCol,
+        0,
+        0,
+        rand() * 6.28,
+      ]);
+    }
+  }
+
+  // =========================================================================
+  // 6. HIGH-RESOLUTION CORE VALLEY TERRAIN + OUTER FOOTHILL SKIRT
   // =========================================================================
   const terrainGeo = (() => {
-    const size = 1850;
-    const segs = 132;
-    const g = new T.PlaneGeometry(size, size, segs, segs);
-    g.rotateX(-Math.PI * 0.5);
-    const pos = g.attributes.position;
-    const uv = g.attributes.uv;
-    const colors = new Float32Array(pos.count * 3);
-
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i);
-      const pz = pos.getZ(i);
-      let py = canvasGround(px, pz);
-      // Depress terrain vertices slightly underneath the road ribbon so warm cobblestones NEVER z-fight or get buried!
+    const paintVertex = (px: number, pz: number, py: number, out: T.Color) => {
       const rd = nearestCanvasRoad(px, pz);
-      if (rd.distance < rd.width * 0.5 + 7) {
-        const sub = 1 - Math.max(0, Math.min(1, (rd.distance - rd.width * 0.45) / 7.5));
-        py -= 0.48 * sub;
-      }
-      pos.setY(i, py);
-      uv.setXY(i, px * 0.045, pz * 0.045);
+      const st = nearestCanvasStream(px, pz);
+      const fp = minFootpathDist(px, pz);
+      const patch = vnoise(px, pz, 26);
+      const fine = vnoise(px * 1.7, pz * 1.7, 11);
 
-      // Rich illustrated painterly biome color (Ghibli sunlit lime meadow -> deep forest teal -> warm sandy shore -> Firewatch purple-blue peaks!)
-      const dist = Math.hypot(px, pz);
-      const inForest = pz < -95 && px < 140;
-      const col = new T.Color();
-      if (py < CANVAS_WATER_Y + 0.9) {
-        col.set("#d9c293"); // warm sandy cove bed
-      } else if (dist > 390) {
-        // Firewatch layered mountain palette (warm ridge ochre -> dusty slate-indigo -> snow peak tips)
-        col.set(py > 165 ? "#cfdbe3" : py > 85 ? "#6d7894" : "#517078");
-      } else if (inForest) {
-        col.set(py > 14 ? "#367862" : "#448c6e"); // atmospheric teal-emerald forest floor
+      // Base natural Kazuo Oga olive-sage & warm fescue meadow palette (never neon!)
+      if (pz < -18 && px < 56) {
+        // Shaded damp forest needle-duff & deep moss floor
+        out.set(patch > 0.08 ? "#4a5c43" : "#3d4d3b");
       } else {
-        // Vibrant sunlit Ghibli meadow greens (Image 2!)
-        const patch = Math.sin(px * 0.032) * Math.cos(pz * 0.028);
-        col.set(patch > 0.15 ? "#8ec958" : patch < -0.25 ? "#57a05a" : "#74ba58");
+        out.set(patch > 0.14 ? "#7d8c56" : patch < -0.14 ? "#566e48" : "#687f4f");
       }
-      colors[i * 3] = col.r;
-      colors[i * 3 + 1] = col.g;
-      colors[i * 3 + 2] = col.b;
-    }
-    g.setAttribute("color", new T.BufferAttribute(colors, 3));
-    g.computeVertexNormals();
-    return g;
+
+      // Subtle dry golden grass warmth on higher open meadow rises
+      if (px > 25 && pz < 15) {
+        out.lerp(new T.Color("#8f8a5b"), smooth(2.8, 5.5, py) * 0.36);
+      }
+
+      // Worn warm ochre earth along footpaths & roadside verges
+      const vergeMix =
+        Math.max(
+          1 - smooth(rd.width * 0.48, rd.width * 0.5 + 3.4, rd.distance),
+          (1 - smooth(0.5, 2.3, fp)) * 0.85,
+        );
+      if (vergeMix > 0.01) {
+        out.lerp(new T.Color(fine > 0 ? "#9e886b" : "#8f7a5e"), vergeMix);
+      }
+
+      // Riverbank pebble shelf & submerged golden-slate streambed
+      if (st.distance < st.halfWidth + 3.6) {
+        const bankMix = 1 - smooth(st.halfWidth + 0.4, st.halfWidth + 3.6, st.distance);
+        out.lerp(new T.Color("#8c8370"), bankMix * 0.88);
+        if (py < st.waterY + 0.08) {
+          out.lerp(new T.Color("#736b5b"), smooth(st.waterY + 0.08, st.waterY - 0.7, py));
+        }
+      }
+    };
+
+    const buildPatch = (size: number, segs: number, holeHalf = 0): T.BufferGeometry => {
+      const g = new T.PlaneGeometry(size, size, segs, segs);
+      g.rotateX(-Math.PI * 0.5);
+      const pos = g.attributes.position;
+      const uv = g.attributes.uv;
+      const colors = new Float32Array(pos.count * 3);
+      const col = new T.Color();
+
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const pz = pos.getZ(i);
+        let py = canvasVisualTerrainGround(px, pz);
+
+        // Gently depress terrain right under the road deck so the 0.11m road ribbon NEVER z-fights!
+        const rd = nearestCanvasRoad(px, pz);
+        const mainBr = Math.hypot(px - 66.5, pz - 20) < 11.5;
+        const upBr = Math.hypot(px + 74, pz + 56) < 7.5;
+        if (!mainBr && !upBr && rd.distance < rd.width * 0.5 + 1.8) {
+          const sub = 1 - smooth(rd.width * 0.36, rd.width * 0.5 + 1.8, rd.distance);
+          py -= 0.16 * sub;
+        }
+        if (holeHalf > 0 && Math.abs(px) < holeHalf && Math.abs(pz) < holeHalf) {
+          py -= 0.35; // Tuck inner skirt seam cleanly underneath high-res core border!
+        }
+
+        pos.setY(i, py);
+        uv.setXY(i, px * 0.052, pz * 0.052);
+        paintVertex(px, pz, py, col);
+        colors[i * 3] = col.r;
+        colors[i * 3 + 1] = col.g;
+        colors[i * 3 + 2] = col.b;
+      }
+      g.setAttribute("color", new T.BufferAttribute(colors, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+
+    // 1.43m precision core mesh (310x310m, 216x216 cells) + outer foothill basin skirt
+    const core = buildPatch(310, 216, 0);
+    const outer = buildPatch(1150, 96, 146);
+    const merged = mergeGeometries([core, outer], false)!;
+    core.dispose();
+    outer.dispose();
+    merged.computeBoundingSphere();
+    return merged;
   })();
 
   // =========================================================================
-  // 6. STYLIZED SHIMMERING BAY & LAKE WATER SURFACE
+  // 7. FLOWING MEANDERING STREAM & MILLPOND RIBBON MESH
   // =========================================================================
   const waterGeo = (() => {
-    const g = new T.PlaneGeometry(1400, 1400, 96, 96);
-    g.rotateX(-Math.PI * 0.5);
-    g.translate(420, CANVAS_WATER_Y, -30);
-    const pos = g.attributes.position;
-    const depthAttr = new Float32Array(pos.count);
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i);
-      const pz = pos.getZ(i);
-      depthAttr[i] = Math.max(0, CANVAS_WATER_Y - canvasGround(px, pz));
+    const verts: number[] = [];
+    const uvs: number[] = [];
+    const depths: number[] = [];
+    const slopes: number[] = [];
+    const idxs: number[] = [];
+    const crossSegs = 12;
+    let flowDist = 0;
+
+    for (let i = 0; i < CANVAS_STREAM.length; i++) {
+      const s = CANVAS_STREAM[i];
+      if (i > 0) {
+        const prev = CANVAS_STREAM[i - 1];
+        flowDist += Math.hypot(s.x - prev.x, s.z - prev.z);
+      }
+      const next = CANVAS_STREAM[Math.min(CANVAS_STREAM.length - 1, i + 1)];
+      const prev = CANVAS_STREAM[Math.max(0, i - 1)];
+      const segD = Math.hypot(next.x - prev.x, next.z - prev.z) || 1;
+      const dropRate = Math.max(0, (prev.waterY - next.waterY) / segD);
+
+      const nx = -s.tz;
+      const nz = s.tx;
+      const span = s.halfWidth + 1.15;
+
+      for (let c = 0; c <= crossSegs; c++) {
+        const u = c / crossSegs;
+        const off = (u * 2 - 1) * span;
+        const px = s.x + nx * off;
+        const pz = s.z + nz * off;
+        const bedY = canvasVisualTerrainGround(px, pz);
+        const wDepth = Math.max(0, s.waterY - bedY);
+
+        verts.push(px, s.waterY, pz);
+        uvs.push(u, flowDist * 0.14);
+        depths.push(wDepth);
+        slopes.push(dropRate);
+      }
+
+      if (i > 0) {
+        const stride = crossSegs + 1;
+        const currBase = i * stride;
+        const prevBase = (i - 1) * stride;
+        for (let c = 0; c < crossSegs; c++) {
+          idxs.push(prevBase + c, currBase + c, currBase + c + 1);
+          idxs.push(prevBase + c, currBase + c + 1, prevBase + c + 1);
+        }
+      }
     }
-    g.setAttribute("aDepth", new T.BufferAttribute(depthAttr, 1));
+
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+    g.setAttribute("aDepth", new T.Float32BufferAttribute(depths, 1));
+    g.setAttribute("aSlope", new T.Float32BufferAttribute(slopes, 1));
+    g.setIndex(idxs);
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
     return g;
   })();
+
+  const mountainGeo = buildLayeredMountainBackdrop();
 
   return {
     plasterGeo: plaster.finish(),
@@ -1607,22 +1539,23 @@ export function buildIllustratedWorld(
     cobbleGeo: cobble.finish(),
     barkGeo: bark.finish(),
     accentGeo: accent.finish(),
-    glowGeo: glow.finish(),
+    windowGeo: windows.finish(),
     signGeo: signs.finish(),
     terrainGeo,
+    mountainGeo,
     waterGeo,
-    sunbeamGeo: sunbeams.finish(),
-    lighthouseBeamGeo: lighthouseBeams.finish(),
-    mossCurtainGeo: mossCurtains.finish(),
-    leafClusters,
-    pineClusters,
+    chinarLeafs,
+    willowLeafs,
+    deodarShelves,
+    shrubClusters,
     grassTufts,
     fernTufts,
-    flowers,
+    reedTufts,
     lanternOrbs,
-    campfirePos,
-    lighthouseTop,
+    villagerParts,
+    waterwheelAnchor,
     warmLightPos,
+    helipad,
     colliders,
     developerBuildings,
   };

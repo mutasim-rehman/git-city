@@ -56,7 +56,29 @@ const {NpcTraffic}=await import("../src/game/ai/NpcTraffic.ts");
 const {createGridRoadGraph}=await import("../src/game/world/RoadGraph.ts");
 const {soundLayout}=await import("../src/lib/city/sound.ts");
 const field=new Momentum(),far={x:1000,z:1000};
+{
+  const site=new Momentum();
+  const cone=site.props.find(p=>p.shape==="cone");
+  const rev=site.revision;
+  site.step(dt,index,flat,cone.home);
+  assert.equal(site.revision,rev);
+  cone.push(0,-24,0);
+  for(let i=0;i<240;i++)site.step(dt,index,flat,cone.home);
+  assert.ok(cone.sleeping && site.revision>rev);
+  assert.ok(Math.abs(cone.body.h-2*cone.home.w)<1e-6);
+  assert.ok(Math.abs(cone.body.w-cone.home.h/2)<1e-6);
+  assert.ok(Math.sin(cone.tilt)*Math.sin(cone.body.yaw)<-.99);
+  const bin=site.props.find(p=>p.shape==="bin");
+  bin.body.x=cone.home.x;bin.body.z=cone.home.z;
+  cone.age=26;
+  site.step(dt,index,flat,far);
+  assert.ok(cone.tip);
+  Object.assign(bin.body,bin.home);
+  site.step(dt,index,flat,far);
+  assert.deepEqual(cone.body,cone.home);
+}
 for(const shape of ["cone","skip","fence","car","glass","barricade"]){
+  const field=new Momentum();
   const p=field.props.find(item=>item.shape===shape),b=p.body;
   const hit=(speed)=>{
     const car=box("player","test",b.x,b.z+b.d+2.1,1,2,2);
@@ -68,6 +90,14 @@ for(const shape of ["cone","skip","fence","car","glass","barricade"]){
     for(let i=0;i<540;i++)field.step(dt,index,flat,far);
     assert.ok(b.z<p.home.z-.2 && p.sleeping,shape);
   }
+}
+{
+  const skip=field.props.find(p=>p.shape==="skip");
+  const bin=field.props.find(p=>p.shape==="bin");
+  bin.body.x=skip.body.x;bin.body.z=skip.body.z-3;
+  skip.push(0,-5100,0);
+  for(let i=0;i<18;i++)field.step(dt,index,flat,skip.home);
+  assert.ok(bin.vz<0&&!bin.sleeping,"sliding skip should wake the bin");
 }
 const pool=field.pieces.length;
 for(let i=0;i<50;i++)field.burst(0,1,0,"steel",16,0);

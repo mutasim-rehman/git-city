@@ -6,7 +6,8 @@ const out="../qa/momentum";
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
   const browser=await chromium.launch({channel:"msedge",args:["--enable-precise-memory-info"]});
-  const p=await browser.newPage({viewport:{width:1200,height:675}});
+  const mobile=process.argv.includes("--touch");
+  const p=await browser.newPage(mobile?{viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:2}:{viewport:{width:1200,height:675}});
   const errors=[];
   const state=()=>p.evaluate(()=>window.northstarPhysics);
   const snap=name=>p.screenshot({path:out+"/"+name+".jpg",quality:92});
@@ -29,22 +30,42 @@ fs.mkdirSync(out,{recursive:true});
       await p.waitForFunction(([x,z])=>Math.hypot(window.northstarPhysics.x-x,window.northstarPhysics.z-z)<1,[x,z],{timeout:7000});
       await p.waitForTimeout(rain?18000:2400);
     }
-    async function measure(){
-      return p.evaluate(()=>new Promise(resolve=>{
+    async function measure(duration=3200){
+      return p.evaluate(duration=>new Promise((resolve,reject)=>{
         const rows=[];
+        const renderer=window.northstarRenderer;
+        let frame=-1,start;
         requestAnimationFrame(function step(t){
+          start??=t;
           const {ms,active}=window.northstarPhysics;
-          rows.push([t,ms,active]);
-          if(t-rows[0][0]<3200)return requestAnimationFrame(step);
+          if(frame!==renderer.info.render.frame){
+            frame=renderer.info.render.frame;
+            rows.push([t,ms,active]);
+          }
+          if(t-start<duration)return requestAnimationFrame(step);
+          if(rows.length<2||t-rows.at(-1)[0]>500||renderer.getContext().isContextLost())
+            return reject(new Error("No live WebGL frames"));
           const durations=rows.slice(1).map(([t],i)=>t-rows[i][0]).sort((a,b)=>a-b);
           const costs=rows.map(r=>r[1]).sort((a,b)=>a-b);
           const q=(a,v)=>+a[Math.floor(a.length*v)].toFixed(3);
           resolve({frames:rows.length,median:q(durations,.5),p95:q(durations,.95),
+            p99:q(durations,.99),over33:durations.filter(v=>v>33.33).length,
             stepMedian:q(costs,.5),step95:q(costs,.95),peak:Math.max(...rows.map(r=>r[2]))});
         });
-      }));
+      }),duration);
     }
     const result={};
+    if(process.argv.includes("--profile")){
+      await place(3,-712);
+      for(const [label,args] of Object.entries({market:[1143,71,0,16],highway:[1004,-1598,1.08,14]})){
+        await place(...args);
+        result[label]=await measure(20000);
+        console.log(label,result[label]);
+      }
+      assert.deepEqual(errors,[]);
+      fs.writeFileSync(out+(mobile?"/touch":"/desktop")+".json",JSON.stringify(result,null,2));
+      return;
+    }
     for(const [label,args] of Object.entries({downtown:[3,-712],market:[1143,71,0,16],highway:[1004,-1598,1.08,14]})){
       await place(...args);
       result[label]=await measure();

@@ -1,0 +1,5 @@
+tmp/
+output/
+node_modules/
+scout/
+__pycache__/

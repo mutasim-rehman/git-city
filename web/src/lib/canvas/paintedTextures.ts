@@ -4,10 +4,16 @@ import * as T from "three";
  * NORTHSTAR — Project Canvas
  * Hand-Painted Procedural Texture Atlases (HTML5 2D Canvas, baked once)
  *
- * Replaces photographic noise and flat untextured boxes with authentic
- * illustrated gouache, ink-lined masonry, wooden planks, overlapping roof
- * shingles, warm cobblestones, gnarled tree bark, leaf clusters, and
- * hand-lettered Pakistani storefront signs.
+ * Designed for genuine Studio Ghibli / Arcane brushwork fidelity:
+ *  - Weathered lime-wash plaster with subtle exposed brick/stone patina
+ *  - Irregular coursed fieldstone & river-cobble masonry (no boxy grid stamps)
+ *  - Hand-hewn deodar cedar timber planks with warm sepia joinery
+ *  - Staggered weathered slate & terracotta roof shingles with moss dabs
+ *  - Stamp-free seamless gouache earth/meadow wash (zero repetitive /// markings!)
+ *  - 4-species botanical foliage spray atlas (Chinar, Willow, Deodar Cedar, Blossom)
+ *    with soft painted leaf silhouettes and ZERO black outline rings
+ *  - 4-panel detailed architectural window atlas (mullions, curtains, jharokha lattice)
+ *  - 16-panel Pakistani heritage village & bazaar signboard atlas (Urdu + English)
  */
 
 function rng(seedInit: number) {
@@ -33,9 +39,27 @@ function makeCanvasTex(
   if (opts?.repeatX || opts?.repeatY) {
     tex.repeat.set(opts.repeatX ?? 1, opts.repeatY ?? 1);
   }
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
+}
+
+/** Wraps drawing across tile edges so repeated textures have zero visible seams */
+function drawWrapped(
+  w: number,
+  h: number,
+  x: number,
+  y: number,
+  pad: number,
+  fn: (ox: number, oy: number) => void,
+) {
+  const xs = [x];
+  const ys = [y];
+  if (x < pad) xs.push(x + w);
+  if (x > w - pad) xs.push(x - w);
+  if (y < pad) ys.push(y + h);
+  if (y > h - pad) ys.push(y - h);
+  for (const ox of xs) for (const oy of ys) fn(ox, oy);
 }
 
 export interface PaintedAtlasSet {
@@ -46,8 +70,8 @@ export interface PaintedAtlasSet {
   cobble: T.CanvasTexture;
   bark: T.CanvasTexture;
   meadow: T.CanvasTexture;
-  leafCluster: T.CanvasTexture;
-  pineFrond: T.CanvasTexture;
+  foliageAtlas: T.CanvasTexture;
+  windowAtlas: T.CanvasTexture;
   shopSigns: T.CanvasTexture;
   dispose: () => void;
 }
@@ -57,408 +81,623 @@ let cachedSet: PaintedAtlasSet | null = null;
 export function getPaintedAtlases(): PaintedAtlasSet {
   if (cachedSet) return cachedSet;
 
-  // 1. Hand-painted gouache plaster (neutral warm base modulated by vertexColors!)
+  // 1. Arcane-inspired weathered lime-wash plaster with subtle gouache brush strokes & faint warm under-masonry
   const plaster = makeCanvasTex(512, 512, (ctx, w, h) => {
-    const rand = rng(101);
-    ctx.fillStyle = "#e8e3d9";
+    const rand = rng(1101);
+    ctx.fillStyle = "#e3ddd2";
     ctx.fillRect(0, 0, w, h);
-    // Broad overlapping painterly gouache brush planes
-    for (let i = 0; i < 420; i++) {
+
+    // Broad layered gouache palette-knife strokes
+    for (let i = 0; i < 620; i++) {
       const x = rand() * w;
       const y = rand() * h;
-      const bw = 24 + rand() * 72;
-      const bh = 8 + rand() * 24;
-      const v = 212 + Math.floor(rand() * 38);
-      const warm = Math.floor((rand() - 0.45) * 14);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate((rand() - 0.5) * 0.35);
-      ctx.fillStyle = `rgba(${v + warm}, ${v}, ${v - warm}, 0.24)`;
-      ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
-      ctx.restore();
+      const bw = 28 + rand() * 88;
+      const bh = 10 + rand() * 32;
+      const v = 204 + Math.floor(rand() * 40);
+      const warm = Math.floor((rand() - 0.45) * 16);
+      const rot = (rand() - 0.5) * 0.28;
+      drawWrapped(w, h, x, y, 95, (ox, oy) => {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(rot);
+        ctx.fillStyle = `rgba(${v + warm}, ${v}, ${v - warm}, 0.22)`;
+        ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      });
     }
-    // Subtle hand-drawn watercolor speckles & subtle ink stucco hairline cracks
-    for (let i = 0; i < 65; i++) {
-      ctx.strokeStyle = "rgba(42, 36, 48, 0.14)";
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
+
+    // Subtle faint worn brick/stone patches showing through aged plaster
+    for (let p = 0; p < 14; p++) {
+      const px = rand() * w;
+      const py = rand() * h;
+      for (let b = 0; b < 5; b++) {
+        const bx = px + (b % 2) * 20 + (rand() - 0.5) * 14;
+        const by = py + Math.floor(b / 2) * 11;
+        drawWrapped(w, h, bx, by, 40, (ox, oy) => {
+          ctx.fillStyle = `rgba(176, 146, 124, ${0.14 + rand() * 0.14})`;
+          ctx.beginPath();
+          ctx.roundRect(ox, oy, 18 + rand() * 8, 8 + rand() * 3, 2);
+          ctx.fill();
+        });
+      }
+    }
+
+    // Vertical rain-wash streaks & delicate hairline plaster cracks
+    for (let i = 0; i < 90; i++) {
       const sx = rand() * w;
       const sy = rand() * h;
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + (rand() - 0.5) * 32, sy + (rand() - 0.5) * 28);
-      ctx.stroke();
+      const len = 30 + rand() * 95;
+      ctx.fillStyle = `rgba(128, 120, 112, ${0.04 + rand() * 0.05})`;
+      ctx.fillRect(sx, sy, 2 + rand() * 5, len);
     }
   });
 
-  // 2. Hand-drawn timber planks (board-and-batten / dock decking with crisp ink seams)
+  // 2. Hand-hewn Deodar Cedar & Walnut Timber Planks (warm umber seams, subtle pegs & woodgrain)
   const timber = makeCanvasTex(512, 512, (ctx, w, h) => {
-    const rand = rng(202);
-    ctx.fillStyle = "#ddd3c3";
+    const rand = rng(2202);
+    ctx.fillStyle = "#d8cbb8";
     ctx.fillRect(0, 0, w, h);
-    const boards = 8;
+    const boards = 7;
     const bw = w / boards;
     for (let b = 0; b < boards; b++) {
       const x0 = b * bw;
-      const shade = 205 + Math.floor((rand() - 0.5) * 42);
-      ctx.fillStyle = `rgb(${shade + 8}, ${shade}, ${shade - 10})`;
-      ctx.fillRect(x0, 0, bw, h);
-      // Hand-painted woodgrain streaks
-      for (let g = 0; g < 18; g++) {
-        const gx = x0 + 4 + rand() * (bw - 8);
-        ctx.strokeStyle = `rgba(60, 40, 32, ${0.09 + rand() * 0.14})`;
-        ctx.lineWidth = 1.2 + rand() * 1.6;
+      const shade = 196 + Math.floor((rand() - 0.5) * 34);
+      ctx.fillStyle = `rgb(${shade + 9}, ${shade}, ${shade - 11})`;
+      ctx.fillRect(x0, 0, bw + 1, h);
+
+      // Soft painterly woodgrain washes
+      for (let g = 0; g < 26; g++) {
+        const gx = x0 + 3 + rand() * (bw - 6);
+        ctx.strokeStyle = `rgba(88, 62, 46, ${0.06 + rand() * 0.11})`;
+        ctx.lineWidth = 1.2 + rand() * 2.2;
         ctx.beginPath();
         ctx.moveTo(gx, 0);
         ctx.bezierCurveTo(
-          gx + (rand() - 0.5) * 8,
+          gx + (rand() - 0.5) * 9,
           h * 0.33,
-          gx + (rand() - 0.5) * 8,
+          gx + (rand() - 0.5) * 9,
           h * 0.66,
           gx,
           h,
         );
         ctx.stroke();
       }
-      // Subtle board plank horizontal joint & hand-inked nail heads
-      const jointY = Math.floor(rand() * h);
-      ctx.strokeStyle = "rgba(32, 26, 36, 0.52)";
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(x0, jointY);
-      ctx.lineTo(x0 + bw, jointY);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(32, 26, 36, 0.55)";
-      for (const dy of [-10, 10]) {
+      // Sunlit bevel & soft sepia groove between boards (never harsh cartoon black!)
+      ctx.fillStyle = "rgba(255, 248, 236, 0.18)";
+      ctx.fillRect(x0 + 2, 0, 2.5, h);
+      ctx.fillStyle = "rgba(62, 44, 34, 0.42)";
+      ctx.fillRect(x0, 0, 2.2, h);
+
+      const jointY = Math.floor(40 + rand() * (h - 80));
+      ctx.fillStyle = "rgba(62, 44, 34, 0.38)";
+      ctx.fillRect(x0, jointY, bw, 2);
+      ctx.fillStyle = "rgba(58, 40, 32, 0.45)";
+      for (const dy of [-9, 9]) {
         ctx.beginPath();
-        ctx.arc(x0 + 12, (jointY + dy + h) % h, 2.3, 0, Math.PI * 2);
-        ctx.arc(x0 + bw - 12, (jointY + dy + h) % h, 2.3, 0, Math.PI * 2);
+        ctx.arc(x0 + 11, jointY + dy, 2.0, 0, Math.PI * 2);
+        ctx.arc(x0 + bw - 11, jointY + dy, 2.0, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Crisp vertical ink board groove
-      ctx.strokeStyle = "rgba(28, 22, 34, 0.58)";
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(x0, 0);
-      ctx.lineTo(x0, h);
-      ctx.stroke();
     }
   });
 
-  // 3. Hand-illustrated overlapping roof shingles / tiles (Image 2 & 5!)
+  // 3. Hand-split Weathered Slate & Terracotta Roof Shingles with staggered organic lips & moss dabs
   const shingles = makeCanvasTex(512, 512, (ctx, w, h) => {
-    const rand = rng(303);
-    ctx.fillStyle = "#cfc8be";
+    const rand = rng(3303);
+    ctx.fillStyle = "#beb6ab";
     ctx.fillRect(0, 0, w, h);
-    const rows = 10;
-    const cols = 8;
+    const rows = 11;
+    const cols = 9;
     const rh = h / rows;
     const cw = w / cols;
     for (let r = 0; r < rows; r++) {
       const offset = (r % 2) * (cw * 0.5);
+      const y = r * rh;
+      // Soft drop shadow cast onto row below
+      ctx.fillStyle = "rgba(32, 28, 36, 0.24)";
+      ctx.fillRect(0, y + rh - 3, w, 5);
       for (let c = -1; c <= cols; c++) {
         const x = c * cw + offset;
-        const y = r * rh;
-        const v = 192 + Math.floor((rand() - 0.45) * 52);
-        const tilt = (rand() - 0.5) * 2.5;
-        ctx.fillStyle = `rgb(${v + 6}, ${v}, ${v - 4})`;
-        ctx.beginPath();
-        ctx.moveTo(x + 1, y);
-        ctx.lineTo(x + cw - 1, y);
-        ctx.lineTo(x + cw - 2, y + rh - 2 + tilt);
-        ctx.quadraticCurveTo(x + cw * 0.5, y + rh + 4, x + 2, y + rh - 2 - tilt);
-        ctx.closePath();
-        ctx.fill();
-        // Highlight top lip & dark ink bottom lip
-        ctx.strokeStyle = "rgba(255, 250, 238, 0.28)";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(x + 4, y + 4);
-        ctx.lineTo(x + cw - 4, y + 4);
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(26, 22, 34, 0.62)";
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-      }
-    }
-  });
-
-  // 4. Chunky illustrated ashlar & dry-stone masonry with ink seams & subtle moss (Image 2, 4, 5!)
-  const stone = makeCanvasTex(512, 512, (ctx, w, h) => {
-    const rand = rng(404);
-    ctx.fillStyle = "#5c5a62"; // mortar crevices
-    ctx.fillRect(0, 0, w, h);
-    const rows = 8;
-    const rh = h / rows;
-    for (let r = 0; r < rows; r++) {
-      let x = -((r * 47) % 64);
-      const y = r * rh;
-      while (x < w) {
-        const bw = 58 + Math.floor(rand() * 58);
-        const v = 196 + Math.floor((rand() - 0.45) * 48);
-        const warm = Math.floor((rand() - 0.5) * 16);
-        const pad = 3.2;
+        const sw = cw * (0.94 + rand() * 0.12);
+        const drop = (rand() - 0.45) * 4.5;
+        const v = 186 + Math.floor((rand() - 0.48) * 46);
+        const warm = Math.floor((rand() - 0.45) * 14);
         ctx.fillStyle = `rgb(${v + warm}, ${v}, ${v - warm * 0.5})`;
         ctx.beginPath();
-        ctx.roundRect(x + pad, y + pad, bw - pad * 2, rh - pad * 2, 6);
+        ctx.moveTo(x + 1, y);
+        ctx.lineTo(x + sw - 1, y);
+        ctx.lineTo(x + sw - 2.5, y + rh - 1 + drop);
+        ctx.quadraticCurveTo(x + sw * 0.5, y + rh + 2.5 + drop, x + 2.5, y + rh - 1 + drop);
+        ctx.closePath();
         ctx.fill();
-        // Painterly top sunlit bevel on each carved stone
-        ctx.fillStyle = "rgba(255, 248, 232, 0.24)";
-        ctx.fillRect(x + pad + 4, y + pad + 2, bw - pad * 2 - 8, 7);
-        // Subtle hand-drawn stone ink outline
-        ctx.strokeStyle = "rgba(28, 26, 38, 0.64)";
-        ctx.lineWidth = 2.4;
+
+        // Gouache vertical brush variations on tile face
+        ctx.fillStyle = `rgba(255, 250, 238, ${0.08 + rand() * 0.12})`;
+        ctx.fillRect(x + 4, y + rh * 0.45, sw - 8, rh * 0.35);
+
+        // Delicate weathered edge line
+        ctx.strokeStyle = "rgba(44, 38, 46, 0.44)";
+        ctx.lineWidth = 1.6;
         ctx.stroke();
-        // Occasional soft moss smudge tucked in stone corner
-        if (rand() > 0.78) {
-          ctx.fillStyle = "rgba(92, 146, 78, 0.36)";
+
+        if (rand() > 0.84) {
+          ctx.fillStyle = "rgba(116, 146, 84, 0.32)";
           ctx.beginPath();
-          ctx.arc(x + pad + 8, y + rh - pad - 4, 7 + rand() * 8, 0, Math.PI * 2);
+          ctx.ellipse(x + sw * 0.5, y + 6, 8 + rand() * 7, 4 + rand() * 3, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-        x += bw;
       }
     }
   });
 
-  // 5. Warm illustrated cobblestone & flagstone street (Image 5 & 6 — zero sterile grey asphalt!)
-  const cobble = makeCanvasTex(512, 512, (ctx, w, h) => {
-    const rand = rng(505);
-    ctx.fillStyle = "#988d82";
+  // 4. Irregular Hand-Fitted Coursed Rubble & Dry-Stone Masonry (Potohar / Himalayan stonework)
+  const stone = makeCanvasTex(512, 512, (ctx, w, h) => {
+    const rand = rng(4404);
+    ctx.fillStyle = "#7a746c"; // warm lime-earth mortar bed
     ctx.fillRect(0, 0, w, h);
-    const rows = 12;
+    const rows = 9;
     const rh = h / rows;
     for (let r = 0; r < rows; r++) {
-      let x = -((r * 31) % 44);
+      let x = -((r * 53) % 72);
       const y = r * rh;
-      while (x < w) {
-        const bw = 38 + Math.floor(rand() * 34);
-        const v = 212 + Math.floor((rand() - 0.48) * 36);
-        const warm = Math.floor((rand() - 0.35) * 16);
-        ctx.fillStyle = `rgb(${v + warm}, ${v + warm * 0.3}, ${v - warm * 0.6})`;
+      const rowH = rh * (0.88 + (r % 3) * 0.08);
+      while (x < w + 40) {
+        const bw = 42 + Math.floor(rand() * 64);
+        const v = 188 + Math.floor((rand() - 0.48) * 52);
+        const warm = Math.floor((rand() - 0.42) * 22);
+        const pad = 2.8 + rand() * 1.6;
+        const jiggleY = (rand() - 0.5) * 3.5;
+        // Organic 6-point irregular fieldstone polygon
+        const sx = x + pad;
+        const sy = y + pad + jiggleY;
+        const sw = bw - pad * 2;
+        const sh = rowH - pad * 2;
+        ctx.fillStyle = `rgb(${v + warm}, ${v + Math.floor(warm * 0.25)}, ${v - Math.floor(warm * 0.6)})`;
         ctx.beginPath();
-        ctx.roundRect(x + 2.2, y + 2.2, bw - 4.4, rh - 4.4, 5);
+        ctx.moveTo(sx + sw * 0.14, sy);
+        ctx.lineTo(sx + sw * 0.86, sy + (rand() - 0.5) * 2.5);
+        ctx.lineTo(sx + sw, sy + sh * 0.35);
+        ctx.lineTo(sx + sw * 0.9, sy + sh);
+        ctx.lineTo(sx + sw * 0.12, sy + sh + (rand() - 0.5) * 2.5);
+        ctx.lineTo(sx, sy + sh * 0.55);
+        ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = "rgba(52, 46, 58, 0.34)";
+
+        // Upper sunlit stone plane + lower shadow bevel
+        ctx.fillStyle = "rgba(255, 249, 236, 0.22)";
+        ctx.fillRect(sx + 5, sy + 2, Math.max(4, sw - 12), 5);
+        ctx.strokeStyle = "rgba(52, 46, 48, 0.46)";
         ctx.lineWidth = 1.7;
+        ctx.stroke();
+
+        if (rand() > 0.76) {
+          ctx.fillStyle = "rgba(98, 132, 74, 0.32)";
+          ctx.beginPath();
+          ctx.arc(sx + 8 + rand() * 10, sy + sh - 3, 5 + rand() * 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        x += bw;
+      }
+    }
+  });
+
+  // 5. Irregular Flagstone & River-Cobble Village Road Surface (warm ochre/sandstone joints)
+  const cobble = makeCanvasTex(512, 512, (ctx, w, h) => {
+    const rand = rng(5505);
+    ctx.fillStyle = "#a39480"; // compacted sandy mortar between stones
+    ctx.fillRect(0, 0, w, h);
+    const rows = 13;
+    const rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = -((r * 37) % 52);
+      const y = r * rh;
+      while (x < w + 30) {
+        const bw = 30 + Math.floor(rand() * 38);
+        const v = 198 + Math.floor((rand() - 0.48) * 34);
+        const warm = Math.floor((rand() - 0.4) * 18);
+        ctx.fillStyle = `rgb(${v + warm}, ${v + Math.floor(warm * 0.3)}, ${v - Math.floor(warm * 0.5)})`;
+        ctx.beginPath();
+        ctx.roundRect(x + 2.4, y + 2.2 + (rand() - 0.5) * 2, bw - 4.8, rh - 4.4, 7);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(74, 64, 58, 0.28)";
+        ctx.lineWidth = 1.4;
         ctx.stroke();
         x += bw;
       }
     }
-    // Broad painterly sunlight/dust brush sweeps across stones
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = `rgba(248, 232, 205, ${0.06 + rand() * 0.08})`;
-      ctx.fillRect(rand() * w, rand() * h, 40 + rand() * 80, 10 + rand() * 20);
+    // Soft dusty wheel-track & sunlight gouache washes across pavers
+    for (let i = 0; i < 110; i++) {
+      const wx = rand() * w;
+      const wy = rand() * h;
+      drawWrapped(w, h, wx, wy, 70, (ox, oy) => {
+        ctx.fillStyle = `rgba(226, 212, 188, ${0.06 + rand() * 0.08})`;
+        ctx.beginPath();
+        ctx.ellipse(ox, oy, 26 + rand() * 42, 10 + rand() * 16, (rand() - 0.5) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
     }
   });
 
-  // 6. Hand-drawn gnarled tree bark with bold vertical ink furrows (Image 2 & 4!)
+  // 6. Natural Gnarled Chinar & Deodar Tree Bark (soft painterly ridges & lichen dabs)
   const bark = makeCanvasTex(256, 512, (ctx, w, h) => {
-    const rand = rng(606);
-    ctx.fillStyle = "#c9b3a0";
+    const rand = rng(6606);
+    ctx.fillStyle = "#b8a594";
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 85; i++) {
       const x = rand() * w;
-      const shade = 148 + Math.floor(rand() * 68);
-      ctx.fillStyle = `rgba(${shade + 12}, ${shade - 4}, ${shade - 18}, 0.45)`;
-      ctx.fillRect(x, 0, 6 + rand() * 14, h);
+      const shade = 146 + Math.floor(rand() * 68);
+      drawWrapped(w, h, x, h * 0.5, 22, (ox) => {
+        ctx.fillStyle = `rgba(${shade + 10}, ${shade}, ${shade - 12}, 0.38)`;
+        ctx.fillRect(ox, 0, 5 + rand() * 14, h);
+      });
     }
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 54; i++) {
       const x = rand() * w;
       const y = rand() * h;
-      ctx.strokeStyle = "rgba(26, 20, 28, 0.56)";
-      ctx.lineWidth = 1.6 + rand() * 2.2;
+      ctx.strokeStyle = `rgba(48, 36, 34, ${0.26 + rand() * 0.22})`;
+      ctx.lineWidth = 1.4 + rand() * 2.0;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + (rand() - 0.5) * 18, y + 60, x + (rand() - 0.5) * 14, y + 135);
+      ctx.quadraticCurveTo(x + (rand() - 0.5) * 16, y + 55, x + (rand() - 0.5) * 12, y + 120);
       ctx.stroke();
     }
-  });
-
-  // 7. Painterly lush Ghibli meadow / grass ground wash (Image 2!)
-  const meadow = makeCanvasTex(512, 512, (ctx, w, h) => {
-    const rand = rng(707);
-    ctx.fillStyle = "#d9e3cc";
-    ctx.fillRect(0, 0, w, h);
-    // Soft gouache meadow color patches
-    for (let i = 0; i < 260; i++) {
-      const x = rand() * w;
-      const y = rand() * h;
-      const r = 18 + rand() * 54;
-      const g = 205 + Math.floor((rand() - 0.45) * 44);
-      ctx.fillStyle = `rgba(${g - 18}, ${g + 8}, ${g - 24}, 0.24)`;
+    // Subtle pale chinar bark exfoliation / moss patches
+    for (let i = 0; i < 18; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "rgba(218, 210, 194, 0.22)" : "rgba(110, 134, 88, 0.20)";
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.ellipse(rand() * w, rand() * h, 10 + rand() * 14, 18 + rand() * 28, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Delicate hand-drawn grass tuft V-strokes (exact Image 2 texture motif!)
-    for (let i = 0; i < 240; i++) {
+  });
+
+  // 7. Seamless Gouache Earth & Meadow Wash (ZERO repetitive /// grass stamp marks!)
+  const meadow = makeCanvasTex(512, 512, (ctx, w, h) => {
+    const rand = rng(7707);
+    ctx.fillStyle = "#d6d4c4"; // neutral warm paper wash so vertexColors control exact biome hue!
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 520; i++) {
       const x = rand() * w;
       const y = rand() * h;
-      ctx.strokeStyle = "rgba(38, 72, 46, 0.28)";
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(x - 5, y + 5);
-      ctx.lineTo(x - 2, y - 5);
-      ctx.moveTo(x, y + 6);
-      ctx.lineTo(x + 1, y - 7);
-      ctx.moveTo(x + 5, y + 5);
-      ctx.lineTo(x + 7, y - 4);
-      ctx.stroke();
+      const rx = 16 + rand() * 54;
+      const ry = 10 + rand() * 34;
+      const rot = rand() * Math.PI;
+      const v = 194 + Math.floor((rand() - 0.48) * 44);
+      const warm = Math.floor((rand() - 0.45) * 16);
+      drawWrapped(w, h, x, y, 64, (ox, oy) => {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(rot);
+        ctx.fillStyle = `rgba(${v + warm}, ${v + 4}, ${v - warm}, 0.18)`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
     }
   });
 
-  // 8. Illustrated ink-rimmed billowing leaf cluster decal (Image 2!)
-  const leafCluster = makeCanvasTex(
-    256,
-    256,
-    (ctx, w, h) => {
-      const rand = rng(808);
-      ctx.clearRect(0, 0, w, h);
-      const blobs: Array<[number, number, number]> = [
-        [128, 128, 56],
-        [82, 118, 44],
-        [174, 122, 44],
-        [98, 170, 42],
-        [158, 168, 42],
-        [128, 78, 46],
-        [88, 82, 34],
-        [168, 84, 34],
-        [128, 184, 38],
-      ];
-      // Outer dark hand-drawn ink silhouette rim
-      ctx.fillStyle = "#1c2e2c";
-      for (const [cx, cy, r] of blobs) {
+  // 8. 4-Quadrant Botanical Painted Foliage Spray Atlas (512x512, ZERO black rings!)
+  // Q0 (0,0): Chinar/Oak broadleaf gouache spray
+  // Q1 (1,0): Willow/Alder trailing stream foliage spray
+  // Q2 (0,1): Himalayan Deodar Cedar sweeping horizontal needle bough
+  // Q3 (1,1): Flowering garden/wild shrub spray
+  const foliageAtlas = makeCanvasTex(
+    512,
+    512,
+    (ctx) => {
+      ctx.clearRect(0, 0, 512, 512);
+      const paintLeafDab = (
+        x: number,
+        y: number,
+        rx: number,
+        ry: number,
+        ang: number,
+        lum: number,
+        warm = 0,
+      ) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        const r = Math.min(255, Math.max(0, Math.round(lum + warm)));
+        const g = Math.min(255, Math.max(0, Math.round(lum + 5)));
+        const b = Math.min(255, Math.max(0, Math.round(lum - 8 - warm * 0.5)));
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.beginPath();
-        ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+        ctx.moveTo(-rx, 0);
+        ctx.quadraticCurveTo(-rx * 0.2, -ry, rx, 0);
+        ctx.quadraticCurveTo(-rx * 0.2, ry, -rx, 0);
+        ctx.closePath();
         ctx.fill();
+        ctx.restore();
+      };
+
+      // Q0 (top-left 0..256, 0..256): Chinar / Broadleaf Gouache Cloud Spray
+      {
+        const rand = rng(8801);
+        for (let layer = 0; layer < 3; layer++) {
+          const count = layer === 0 ? 52 : layer === 1 ? 64 : 44;
+          for (let i = 0; i < count; i++) {
+            const a = rand() * Math.PI * 2;
+            const rad = (0.12 + Math.pow(rand(), 0.68) * 0.86) * 96;
+            const lx = 128 + Math.cos(a) * rad;
+            const ly = 132 + Math.sin(a) * rad * 0.88 - layer * 6;
+            if (lx < 18 || lx > 238 || ly < 18 || ly > 238) continue;
+            const baseLum = layer === 0 ? 156 : layer === 1 ? 204 : 242;
+            const topLift = Math.max(0, (135 - ly) * 0.22);
+            paintLeafDab(
+              lx,
+              ly,
+              15 + rand() * 14,
+              9 + rand() * 8,
+              a + (rand() - 0.5) * 1.1,
+              baseLum + topLift,
+              layer === 2 ? 8 : -4,
+            );
+          }
+        }
       }
-      // Lush multi-tone painted leaf body (white/light so instanceColor tints cleanly!)
-      for (let i = 0; i < blobs.length; i++) {
-        const [cx, cy, r] = blobs[i];
-        const lift = cy < 120 ? 248 : cy < 155 ? 218 : 178;
-        ctx.fillStyle = `rgb(${lift}, ${Math.min(255, lift + 6)}, ${lift - 10})`;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fill();
+
+      // Q1 (top-right 256..512, 0..256): Streamside Willow / Alder Graceful Leaf Spray
+      {
+        const rand = rng(8802);
+        for (let s = 0; s < 15; s++) {
+          const sx = 384 + (s - 7) * 11 + (rand() - 0.5) * 8;
+          const sy = 44 + Math.abs(s - 7) * 5;
+          const len = 115 + rand() * 55;
+          for (let k = 0; k < 11; k++) {
+            const t = k / 10;
+            const lx = sx + Math.sin(t * 2.4 + s) * 10 + (s - 7) * t * 3.5;
+            const ly = sy + t * len;
+            if (lx < 272 || lx > 496 || ly < 18 || ly > 242) continue;
+            const lum = 172 + (1 - t) * 62 + (rand() - 0.5) * 18;
+            paintLeafDab(lx - 6, ly, 14, 5.5, 1.15 + (rand() - 0.5) * 0.3, lum, 4);
+            paintLeafDab(lx + 6, ly + 3, 14, 5.5, 1.95 + (rand() - 0.5) * 0.3, lum, 4);
+          }
+        }
       }
-      // Individual hand-painted scalloped leaf dabs & tiny ink shadow crescents
-      for (let i = 0; i < 48; i++) {
-        const a = rand() * Math.PI * 2;
-        const dist = rand() * 76;
-        const lx = 128 + Math.cos(a) * dist;
-        const ly = 126 + Math.sin(a) * dist;
-        const lr = 8 + rand() * 11;
-        ctx.fillStyle = ly < 115 ? "rgba(255, 255, 232, 0.55)" : "rgba(44, 72, 66, 0.25)";
+
+      // Q2 (bottom-left 0..256, 256..512): Himalayan Deodar Cedar Sweeping Bough Shelf
+      {
+        const rand = rng(8803);
+        // Subtle woody cedar branchlet spine inside bough
+        ctx.strokeStyle = "rgba(116, 92, 74, 0.72)";
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
-        ctx.arc(lx, ly, lr, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(28, 396);
+        ctx.quadraticCurveTo(128, 376, 224, 392);
+        ctx.stroke();
+
+        for (let layer = 0; layer < 3; layer++) {
+          const n = layer === 0 ? 75 : layer === 1 ? 85 : 55;
+          for (let i = 0; i < n; i++) {
+            const u = (rand() - 0.5) * 186;
+            const arch = (u * u) / (110 * 110) * 24;
+            const lx = 128 + u;
+            const ly = 378 + arch + (rand() - 0.5) * (68 - Math.abs(u) * 0.24) - layer * 7;
+            if (lx < 16 || lx > 240 || ly < 274 || ly > 494) continue;
+            const lum = (layer === 0 ? 148 : layer === 1 ? 196 : 236) + (rand() - 0.5) * 16;
+            paintLeafDab(
+              lx,
+              ly,
+              16 + rand() * 13,
+              5.5 + rand() * 4.5,
+              (u > 0 ? 0.28 : -0.28) + (rand() - 0.5) * 0.55,
+              lum,
+              layer === 2 ? 6 : -6,
+            );
+          }
+        }
+      }
+
+      // Q3 (bottom-right 256..512, 256..512): Lush Shrub & Garden Foliage Tufts
+      {
+        const rand = rng(8804);
+        for (let layer = 0; layer < 3; layer++) {
+          for (let i = 0; i < 58; i++) {
+            const a = rand() * Math.PI * 2;
+            const rad = Math.pow(rand(), 0.65) * 92;
+            const lx = 384 + Math.cos(a) * rad;
+            const ly = 392 + Math.sin(a) * rad * 0.78 - layer * 5;
+            if (lx < 272 || lx > 496 || ly < 274 || ly > 496) continue;
+            const lum = (layer === 0 ? 158 : layer === 1 ? 206 : 244) + (rand() - 0.5) * 14;
+            paintLeafDab(lx, ly, 13 + rand() * 10, 8 + rand() * 6, rand() * Math.PI, lum, 5);
+          }
+        }
       }
     },
     { clamp: true },
   );
 
-  // 9. Sweeping illustrated pine/conifer frond cluster (Image 1 & 3!)
-  const pineFrond = makeCanvasTex(
-    256,
-    256,
-    (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      const drawSweep = (fill: string, pad: number) => {
-        ctx.fillStyle = fill;
-        for (let row = 0; row < 5; row++) {
-          const y = 34 + row * 42;
-          const span = 34 + row * 21;
+  // 9. 4-Quadrant Detailed Architectural Window Atlas (512x512)
+  // Eliminates flat unframed glowing yellow blocks! Shows softly lit hand-painted
+  // interiors (curtains, shelves, hanging brass lamp, timber muntins, jharokha arch).
+  const windowAtlas = makeCanvasTex(
+    512,
+    512,
+    (ctx) => {
+      const panels = [
+        { ox: 0, oy: 0, kind: "casement" },
+        { ox: 256, oy: 0, kind: "jharokha" },
+        { ox: 0, oy: 256, kind: "shopfront" },
+        { ox: 256, oy: 256, kind: "cottage" },
+      ] as const;
+
+      for (const p of panels) {
+        ctx.save();
+        ctx.translate(p.ox, p.oy);
+
+        // Warm atmospheric painted room depth gradient (not flat neon yellow!)
+        const g = ctx.createLinearGradient(0, 16, 0, 240);
+        if (p.kind === "shopfront") {
+          g.addColorStop(0, "#705344");
+          g.addColorStop(0.45, "#c99559");
+          g.addColorStop(1, "#e8be7b");
+        } else {
+          g.addColorStop(0, "#594847");
+          g.addColorStop(0.5, "#a67c58");
+          g.addColorStop(1, "#deb071");
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Soft warm interior lamp pool
+        const rg = ctx.createRadialGradient(128, 124, 8, 128, 132, 118);
+        rg.addColorStop(0, "rgba(255, 234, 178, 0.85)");
+        rg.addColorStop(0.55, "rgba(235, 178, 104, 0.35)");
+        rg.addColorStop(1, "rgba(52, 46, 58, 0.35)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Subtle painted interior silhouettes (draped linen curtains / pottery shelves)
+        ctx.fillStyle = "rgba(68, 52, 48, 0.42)";
+        if (p.kind === "shopfront") {
+          // Shelves with spice jars & brass vessels
+          ctx.fillRect(18, 92, 220, 7);
+          ctx.fillRect(18, 158, 220, 7);
+          for (let j = 0; j < 6; j++) {
+            ctx.beginPath();
+            ctx.roundRect(28 + j * 35, 62 + (j % 2) * 6, 20, 30 - (j % 2) * 6, 5);
+            ctx.roundRect(32 + j * 34, 126, 22, 32, 6);
+            ctx.fill();
+          }
+        } else {
+          // Soft draped side curtains
           ctx.beginPath();
-          ctx.moveTo(128, y - 24 - pad);
-          ctx.quadraticCurveTo(128 + span * 0.65, y - 4, 128 + span + pad, y + 26 + pad);
-          ctx.quadraticCurveTo(128 + span * 0.45, y + 12, 128, y + 20 + pad);
-          ctx.quadraticCurveTo(128 - span * 0.45, y + 12, 128 - span - pad, y + 26 + pad);
-          ctx.quadraticCurveTo(128 - span * 0.65, y - 4, 128, y - 24 - pad);
-          ctx.closePath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(58, 0);
+          ctx.quadraticCurveTo(42, 128, 26, 256);
+          ctx.lineTo(0, 256);
+          ctx.moveTo(256, 0);
+          ctx.lineTo(198, 0);
+          ctx.quadraticCurveTo(214, 128, 230, 256);
+          ctx.lineTo(256, 256);
           ctx.fill();
         }
-      };
-      drawSweep("#182530", 5);
-      drawSweep("#d8e4dc", 0);
+
+        // Subtle diagonal sky glass sheen across upper pane
+        ctx.fillStyle = "rgba(188, 218, 232, 0.22)";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(165, 0);
+        ctx.lineTo(65, 256);
+        ctx.lineTo(0, 256);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dark deodar wood muntins / mullions / Pakistani jharokha cusped arch!
+        ctx.fillStyle = "#3c2b23";
+        ctx.fillRect(0, 0, 256, 14);
+        ctx.fillRect(0, 242, 256, 14);
+        ctx.fillRect(0, 0, 14, 256);
+        ctx.fillRect(242, 0, 14, 256);
+
+        if (p.kind === "jharokha") {
+          // Cusped Mughal/Potohar wooden arch spandrel + lattice transom
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(256, 0);
+          ctx.lineTo(256, 96);
+          ctx.quadraticCurveTo(205, 42, 128, 22);
+          ctx.quadraticCurveTo(51, 42, 0, 96);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillRect(122, 22, 12, 234);
+          ctx.fillRect(14, 136, 228, 10);
+        } else if (p.kind === "shopfront") {
+          ctx.fillRect(82, 14, 9, 228);
+          ctx.fillRect(165, 14, 9, 228);
+          ctx.fillRect(14, 68, 228, 9);
+        } else {
+          ctx.fillRect(123, 14, 10, 228);
+          ctx.fillRect(14, 102, 228, 9);
+          if (p.kind === "cottage") ctx.fillRect(14, 174, 228, 8);
+        }
+
+        ctx.restore();
+      }
     },
     { clamp: true },
   );
 
-  // 10. Hand-painted Pakistani animated-film shop signs & vertical banners (4x4 grid = 16 signs)
+  // 10. Hand-Painted Pakistani Village & Bazaar Heritage Signboards (1024x1024, 4x4 = 16 signs)
   const shopSigns = makeCanvasTex(
     1024,
     1024,
     (ctx) => {
-      const signs: Array<[string, string, string, string, string]> = [
-        ["CHINAR CHAI", "KASHMIRI TEA & PARATHA", "#c84b34", "#fff0cc", "#f2bd58"],
-        ["SHALIMAR", "BOOKS & PRINTS", "#226b73", "#f7ecd2", "#e8a849"],
-        ["ANARKALI", "SILKS & TAILORS", "#8e3452", "#fff1d0", "#f4b477"],
-        ["ZAIQA", "TANDOOR & KARAHI", "#ba5c2c", "#fff2cf", "#f2d16b"],
-        ["KOHSAR", "GRAND CINEMA", "#6e2239", "#ffdf8c", "#f4b477"],
-        ["MARGALLA", "BAKERY & SWEETS", "#2f6b56", "#fff2d4", "#f0b857"],
-        ["POTOHAR", "SPICES & TEA", "#9e442c", "#f8ebd0", "#6cc4b8"],
-        ["SAFFRON", "HARBOR CAFE", "#2a5778", "#fff0cf", "#e9ad65"],
-        ["KHYBER", "MUSIC & SITAR", "#4e396b", "#f8e8c8", "#f09c5a"],
-        ["NOOR", "LANTERN CRAFT", "#b5493a", "#fff3d6", "#72c2bd"],
-        ["RAVI", "GENERAL STORE", "#356e5c", "#f7edd4", "#e8b44c"],
-        ["MEHFIL", "ROOFTOP LOUNGE", "#2a3e5c", "#ffdfa0", "#e3755b"],
-        ["CRESCENT", "APOTHECARY", "#1f6860", "#f2f8ee", "#9be2c8"],
-        ["SADA", "ART & CALLIGRAPHY", "#7a4435", "#fff0cf", "#f0b554"],
-        ["NORTHSTAR", "POST & COURIER", "#274d6e", "#fff2d1", "#e89c4a"],
-        ["BASANT", "KITES & THREAD", "#c95342", "#fff3d4", "#45a69c"],
+      const signs: Array<[string, string, string, string, string, string]> = [
+        ["چنار چائے خانہ", "CHINAR CHAI KHANA", "Kashmiri Tea & Paratha", "#7a3329", "#f5e8ce", "#d9a24e"],
+        ["کوہسار تندور", "KOHSAR TANDOOR", "Clay Oven Naan & Karahi", "#8c462b", "#f7ebd2", "#e0b35a"],
+        ["مرگلہ کتب خانہ", "MARGALLA BOOKS", "Prints, Maps & Folios", "#265259", "#f4e8cf", "#d69c4b"],
+        ["پوٹھوہار مصالحہ", "POTOHAR SPICES", "Saffron, Tea & Dry Fruit", "#6e3b28", "#f6ead0", "#68a89e"],
+        ["شالیمار پتنگ ساز", "SHALIMAR KITES", "Basant Silk & Bamboo", "#782b3e", "#f7ebd4", "#e3a857"],
+        ["ہنزہ دستکاری", "HUNZA WOODCRAFT", "Carved Walnut & Rubab", "#3b4f3f", "#f5ead2", "#d9a354"],
+        ["نارتھ سٹار ڈاک خانہ", "NORTHSTAR POST", "Valley Telegraph & Mail", "#27435c", "#f5e9d0", "#de9b4e"],
+        ["نالہ پن چکی", "NULLAH WATERMILL", "Stone-Ground Flour & Grain", "#4d433a", "#f4e7cd", "#c9964c"],
+        ["انارکلی ریشم", "ANARKALI TEXTILES", "Handloom Shawls & Ajrak", "#6b2d3c", "#f7ebd2", "#dfa65b"],
+        ["سدا خطاطی", "SADA CALLIGRAPHY", "Reed Pens, Ink & Paper", "#334c54", "#f5ead0", "#d49c4e"],
+        ["راوی کریانہ", "RAVI PROVISIONERS", "Mountain Goods & Oil", "#355748", "#f5ebd4", "#d9a652"],
+        ["نور فانوس ساز", "NOOR LANTERNS", "Brass & Stained Glass", "#7a3b2e", "#f7ecd4", "#66aba3"],
+        ["خیبر ساز گھر", "KHYBER LUTHIER", "Sitar, Tabla & Folk Reeds", "#463857", "#f5e8cf", "#de9854"],
+        ["مارگلہ بیکری", "MARGALLA BAKERY", "Rusk, Bakarkhani & Halwa", "#2e5446", "#f7ecd4", "#e0ab55"],
+        ["سوات شہد و میوہ", "SWAT ORCHARD", "Wild Honey, Walnuts & Figs", "#5e422c", "#f6ebd2", "#88b368"],
+        ["مہمان سرائے", "CHINAR SERAI", "Travellers' Courtyard Inn", "#2b3f54", "#f5e8ce", "#d99b52"],
       ];
-      signs.forEach(([title, sub, bg, fg, accent], idx) => {
+      signs.forEach(([urdu, title, sub, bg, fg, accent], idx) => {
         const cx = (idx % 4) * 256;
         const cy = Math.floor(idx / 4) * 256;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, 256, 256);
-        // Subtle painted brushstroke texture on signboard
-        ctx.fillStyle = "rgba(255,244,218,0.08)";
-        ctx.fillRect(10, 10, 236, 118);
-        // Double hand-inked Pakistani decorative frame
-        ctx.strokeStyle = "#1f1d28";
-        ctx.lineWidth = 6;
+
+        // Weathered painted wood plank grain on signboard
+        for (let b = 0; b < 5; b++) {
+          ctx.fillStyle = b % 2 === 0 ? "rgba(255,245,222,0.05)" : "rgba(20,16,18,0.07)";
+          ctx.fillRect(0, b * 51, 256, 51);
+        }
+
+        // Hand-painted heritage border & subtle corner lotus motifs
+        ctx.strokeStyle = "#241d22";
+        ctx.lineWidth = 7;
         ctx.strokeRect(5, 5, 246, 246);
         ctx.strokeStyle = accent;
-        ctx.lineWidth = 5;
-        ctx.strokeRect(13, 13, 230, 230);
-        // Corner truck-art floral diamonds
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(14, 14, 228, 228);
+
         ctx.fillStyle = accent;
         for (const [dx, dy] of [
-          [26, 26],
-          [230, 26],
-          [26, 230],
-          [230, 230],
+          [25, 25],
+          [231, 25],
+          [25, 231],
+          [231, 231],
         ]) {
           ctx.beginPath();
-          ctx.moveTo(dx, dy - 9);
-          ctx.lineTo(dx + 9, dy);
-          ctx.lineTo(dx, dy + 9);
-          ctx.lineTo(dx - 9, dy);
-          ctx.closePath();
+          ctx.arc(dx, dy, 5.5, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Decorative crescent/lantern emblem
-        ctx.fillStyle = fg;
-        ctx.beginPath();
-        ctx.arc(128, 66, 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.arc(135, 62, 16, 0, Math.PI * 2);
-        ctx.fill();
 
-        ctx.fillStyle = fg;
+        // Urdu script header
+        ctx.fillStyle = accent;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = "900 36px Georgia, serif";
-        ctx.fillText(title, 128, 146, 212);
+        ctx.font = "700 30px 'Noto Nastaliq Urdu', 'Segoe UI', Tahoma, serif";
+        ctx.fillText(urdu, 128, 66, 206);
+
+        // Subtle divider rule with diamond
+        ctx.strokeStyle = "rgba(245,232,206,0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(42, 102);
+        ctx.lineTo(214, 102);
+        ctx.stroke();
+
+        // English painted serif title & subtitle
+        ctx.fillStyle = fg;
+        ctx.font = "800 26px Georgia, serif";
+        ctx.fillText(title, 128, 142, 212);
         ctx.fillStyle = accent;
-        ctx.font = "700 18px system-ui, sans-serif";
-        ctx.fillText(sub, 128, 198, 214);
+        ctx.font = "600 15px Georgia, serif";
+        ctx.fillText(sub, 128, 192, 212);
         ctx.restore();
       });
     },
@@ -473,8 +712,8 @@ export function getPaintedAtlases(): PaintedAtlasSet {
     cobble,
     bark,
     meadow,
-    leafCluster,
-    pineFrond,
+    foliageAtlas,
+    windowAtlas,
     shopSigns,
     dispose() {
       plaster.dispose();
@@ -484,8 +723,8 @@ export function getPaintedAtlases(): PaintedAtlasSet {
       cobble.dispose();
       bark.dispose();
       meadow.dispose();
-      leafCluster.dispose();
-      pineFrond.dispose();
+      foliageAtlas.dispose();
+      windowAtlas.dispose();
       shopSigns.dispose();
       cachedSet = null;
     },

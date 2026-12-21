@@ -75,7 +75,7 @@ export function airspace(buildings: PositionedBuilding[]) {
       site(name, b.x, b.z, b.height + 15, b.height - 2);
   }
   type Solid = { x: number; z: number; w: number; d: number; y: number; c: number; s: number };
-  const motion=new Momentum();
+  const motion=new Momentum(ground);
   const physical=new GroundIndex();
   const bins = new Map<number, Solid[]>();
   // Keep the ground, flight and chase camera queries on the same oriented footprint.

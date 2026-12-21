@@ -1,0 +1,22 @@
+{
+  "market": {
+    "frames": 2846,
+    "median": 6.9,
+    "p95": 7.2,
+    "p99": 7.8,
+    "over33": 2,
+    "stepMedian": 0.174,
+    "step95": 0.226,
+    "peak": 1
+  },
+  "highway": {
+    "frames": 2882,
+    "median": 6.9,
+    "p95": 7.3,
+    "p99": 7.7,
+    "over33": 0,
+    "stepMedian": 0.17,
+    "step95": 0.207,
+    "peak": 1
+  }
+}

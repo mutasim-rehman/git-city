@@ -1,4 +1,4 @@
-import {box,moveBody,type Box,type Moving,type GroundIndex,type Material} from "./Footprints";
+import {box,contact,moveBody,type Box,type Moving,type GroundIndex,type Material} from "./Footprints";
 import {parked,profiles} from "../content/vehicleShapes";
 import {streetTuning,type CarVariant} from "../content/cars";
 
@@ -20,9 +20,11 @@ export class Momentum {
     color:0,size:0,angle:0,floor:0,mode:"chip"}));
   cursor=0;
   active=0;
+  revision=0;
   shock={x:0,z:0,radius:0,life:0};
   wash={x:0,z:0,power:0};
-  constructor(){
+  private neighbours:Prop[]=[];
+  constructor(ground:Ground=()=>0){
     for(const p of parked){
       const [w,d,,h]=profiles[p.id];
       this.add("car",p.x,p.z,w,d,h,streetTuning(p.id).mass,"steel",0,p.id);
@@ -36,6 +38,15 @@ export class Momentum {
       this.add("fence",side*15,-479,.14,2,1.48,78,"wood",475);
       for(let i=0;i<3;i++)this.add("crate",1140+side*11.6,54+1.45*i,.47,.5,.84,14,"wood",145);
     }
+    // A tapered work zone, a loading bay and a farm produce stand.
+    for(let i=0;i<6;i++)this.add("cone",-352.9+i*.44,-1170-i*4,.32,.32,1.04,6,"plastic");
+    this.add("barricade",-350,-1195,1.75,.29,1.25,38,"wood",260);
+    this.add("skip",-347,-1199,1.6,1.08,1.7,510,"steel");
+    for(let i=0;i<4;i++){
+      this.add("bin",-1442,-76-i*1.5,.53,.5,1.25,35,"plastic");
+      this.add("crate",1836+i*1.22,549,.47,.5,.84,14,"wood",145);
+    }
+    for(const p of this.props)p.body.y=p.home.y=ground(p.home.x,p.home.z)+.09;
   }
   add(shape:Shape,x:number,z:number,w:number,d:number,h:number,mass:number,material:Material,threshold=0,model?:CarVariant){
     const b=box(model?"npc":"counter",shape+"-"+this.props.length,x,z,w,d,h,.09,model?Math.PI:0);
@@ -46,6 +57,7 @@ export class Momentum {
         const impulse=Math.hypot(jx,jz);
         if(!impulse||p.broken)return;
         if(threshold && impulse>=threshold){
+          this.revision++;
           p.broken=true;
           this.burst(b.x,b.y+.58,b.z,material,Math.min(24,impulse/mass),b.y);
           return;
@@ -56,10 +68,17 @@ export class Momentum {
         p.spin+=cap(3*torque/(mass*(w*w+d*d)),5);
         if(mass<100){
           p.vy=Math.min(4,impulse/mass*.31);
-          if(impulse/mass>1.4)p.tip=Math.sign(jx||jz)*1.52;
+          // Local +X rotates down for a negative roll. Align square bases
+          // with the shove only on the initial tip, never flip a fallen prop.
+          if(!p.tip && impulse/mass>1.4){
+            if(w===d)b.yaw=Math.atan2(-jz,jx);
+            const lateral=jx*Math.cos(b.yaw)-jz*Math.sin(b.yaw);
+            p.tip=lateral<0?Math.PI/2:-Math.PI/2;
+          }
         }
       }};
     this.props.push(p);
+    this.revision++;
     return p;
   }
   top(x:number,z:number,r:number){
@@ -91,7 +110,11 @@ export class Momentum {
     this.active=0;this.shock.life=Math.max(0,this.shock.life-dt);
     for(const p of this.props){
       const b=p.body;
-      if((p.broken||p.age>25)&&Math.hypot(focus.x-b.x,focus.z-b.z)>240&&Math.hypot(focus.x-p.home.x,focus.z-p.home.z)>240){
+      // Count time after settling too. A sleeping prop used to stop ageing forever.
+      if(!p.broken&&(p.age>0||!p.sleeping))p.age+=dt;
+      if((p.broken||(p.sleeping&&p.age>25))&&Math.hypot(focus.x-b.x,focus.z-b.z)>240&&Math.hypot(focus.x-p.home.x,focus.z-p.home.z)>240){
+        if(this.props.some(o=>o!==p&&!o.broken&&contact(p.home,o.body)))continue;
+        this.revision++;
         Object.assign(b,p.home);
         p.broken=false;p.sleeping=true;p.tip=p.tilt=p.age=p.vx=p.vz=p.vy=p.spin=0;
       }
@@ -104,7 +127,8 @@ export class Momentum {
         }
       }
       if(p.sleeping)continue;
-      p.age+=dt;this.active++;
+      this.active++;
+      this.revision++;
       const h=ground(b.x,b.z)+.09;
       p.vy-=9.81*dt;
       b.y+=p.vy*dt;
@@ -120,10 +144,24 @@ export class Momentum {
       }
       const velocity={x:p.vx,z:p.vz};
       const spin={yawVelocity:p.spin};
-      moveBody(b,{x:b.x+p.vx*dt,z:b.z+p.vz*dt,yaw:b.yaw+p.spin*dt},velocity,p.mass,index,[],noop,spin);
+      // Include sleepers so a sliding skip can knock over a line of bins.
+      const near=this.neighbours;
+      near.length=0;
+      const reach=b.w+b.d+Math.hypot(p.vx,p.vz)*dt;
+      for(const o of this.props){
+        if(o===p||o.broken)continue;
+        const range=reach+o.body.w+o.body.d;
+        if(Math.abs(o.body.x-b.x)<range&&Math.abs(o.body.z-b.z)<range)near.push(o);
+      }
+      moveBody(b,{x:b.x+p.vx*dt,z:b.z+p.vz*dt,yaw:b.yaw+p.spin*dt},velocity,p.mass,index,near,noop,spin);
       p.vx=velocity.x;p.vz=velocity.z;p.spin=spin.yawVelocity;
-      p.tilt+=(p.tip-p.tilt)*Math.min(1,dt*8);
-      if(Math.abs(p.tilt)>1.3){b.h=p.home.w*2;b.w=p.home.h/2}
+      if(p.tip){
+        p.tilt+=(p.tip-p.tilt)*Math.min(1,dt*8);
+        if(Math.abs(p.tip-p.tilt)<.03)p.tilt=p.tip;
+        const c=Math.abs(Math.cos(p.tilt)),s=Math.abs(Math.sin(p.tilt));
+        b.h=c*p.home.h+s*p.home.w*2;
+        b.w=c*p.home.w+s*p.home.h/2;
+      }
       if(onGround&&Math.hypot(p.vx,p.vz,p.spin,p.vy)<.04&&Math.abs(p.tip-p.tilt)<.03){
         p.sleeping=true;p.vx=p.vz=p.spin=0;
       }

@@ -113,7 +113,12 @@ export function nearestPass(x: number, z: number) {
     }
   return { distance: Math.sqrt(d), y, pitch, index };
 }
+let pavementOverride: ((x: number, z: number) => number) | null = null;
+export function setPavementOverride(fn: ((x: number, z: number) => number) | null) {
+  pavementOverride = fn;
+}
 export function pavement(x: number, z: number) {
+  if (pavementOverride) return pavementOverride(x, z);
   const p = nearestPass(x, z);
   if (p.distance < 18) return p.y;
   const n = nearestNetworkRoad(x, z);

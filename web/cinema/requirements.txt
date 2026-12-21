@@ -1,0 +1,6 @@
+av==16.1.0
+numpy==2.3.5
+opencv-python>=4.13.0
+pillow==11.3.0
+scipy==1.16.1
+

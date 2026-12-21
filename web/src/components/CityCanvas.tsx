@@ -541,7 +541,7 @@ export function CityCanvas({
 
   const defaultSpawn = useMemo(() => {
     if (canvasProto) {
-      return { x: 42, z: 144 };
+      return { x: 42, z: 66 };
     }
     const cx = (layoutResult.cityBounds.minX + layoutResult.cityBounds.maxX) / 2;
     const cz = (layoutResult.cityBounds.minZ + layoutResult.cityBounds.maxZ) / 2;
@@ -605,7 +605,7 @@ export function CityCanvas({
   const [ship,setShip]=useState<Ship|null>(null);
   // Sample the mutable flight simulation into immutable HUD frames.
   const [instruments,setInstruments]=useState<Ship|null>(null);
-  const [view,setView]=useState(0),[pad,setPad]=useState(1);
+  const [view,setView]=useState(0),[pad,setPad]=useState(()=>canvasProto?0:1);
   const [light,setLight]=useState<boolean|null>(null),[muted,setMuted]=useState(false);
   const [mailAir,setMailAir]=useState(false);
   const [toolsOpen,setToolsOpen]=useState(false);
@@ -1178,7 +1178,7 @@ export function CityCanvas({
     if(canvasProto){
       setPrepared(true);
       onStream?.(100);
-      relay.setWarp({x:42,z:144,yaw:Math.PI*0.48});
+      relay.setWarp({x:42,z:66,yaw:Math.PI*0.48});
       return;
     }
     if(life.sandbox||legacy||destinationUsername)return;
@@ -1407,7 +1407,7 @@ export function CityCanvas({
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
             {!legacy&&!canvasProto&&<PostScene space={space} l={life}/>}
             {!legacy&&!canvasProto&&<LivingDestinations space={space} hour={climate.hour} rain={climate.rain}/>}
-            {!legacy&&<LivingCrowds space={space} roads={roadGraph.segments} pose={uiPose} time={life.time} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused}/>}
+            {!legacy&&!canvasProto&&<LivingCrowds space={space} roads={roadGraph.segments} pose={uiPose} time={life.time} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused}/>}
             {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
             <StreetView onWear={showWear} key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
               hour={climate.hour} rain={climate.rain} snow={climate.snow}
@@ -1436,7 +1436,7 @@ export function CityCanvas({
               }}
               roadGraph={roadGraph}
               defaultSpawn={defaultSpawn}
-              npcMaxCars={qualityConfig.npcMaxCars*2}
+              npcMaxCars={canvasProto?5:qualityConfig.npcMaxCars*2}
               viewRadius={qualityConfig.npcViewRadius}
               moonPosition={moonPosition}
               remotePlayers={otherPlayers}

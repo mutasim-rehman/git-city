@@ -8,17 +8,17 @@ import { PALETTE } from "@/lib/city/palette";
 import { atmosphere } from "@/lib/city/atmosphere";
 import { grain } from "./Surfaces";
 
-// Expressive Studio Ghibli & Arcane illustrated sky dome with sculpted cumulus clouds
-// and multi-stop mood gradients driven directly by `atmosphere.ts`.
+// Expressive Studio Ghibli & Kazuo Oga painted sky dome with layered cumulus banks,
+// soft altocumulus bands, and multi-stop mood gradients driven by `atmosphere.ts`.
 const sky = `
 varying vec3 ray;
 uniform float t,day,high,cloud,sunsetFactor,rainMood;
 uniform vec3 sun,moon,horizon,skyZenith,skyMid,cloudBright,cloudShadow;
 uniform sampler2D grain;
 float field(vec2 p){
-  return .58*texture2D(grain,p).a
-        +.28*texture2D(grain,p*2.15+vec2(.17,-.24)).a
-        +.14*texture2D(grain,p*4.85+vec2(-.31,.19)).a;
+  return .54*texture2D(grain,p).a
+        +.30*texture2D(grain,p*2.07+vec2(.19,-.27)).a
+        +.16*texture2D(grain,p*4.35+vec2(-.33,.21)).a;
 }
 void main(){
   vec3 d=normalize(ray);
@@ -26,60 +26,66 @@ void main(){
   float toward=max(0.,dot(d,sun));
   float lunar=max(0.,dot(d,moon));
 
-  // Crisp 3-stop animated-film sky gradient (horizon -> mid -> zenith)
-  vec3 col=mix(horizon,skyMid,smoothstep(0.0,0.28,h));
-  col=mix(col,skyZenith,smoothstep(0.24,0.82,h));
+  // Painted gouache sky gradient (warm cream/apricot horizon -> soft cerulean mid -> deep azure zenith)
+  vec3 col=mix(horizon,skyMid,smoothstep(0.0,0.26,h));
+  col=mix(col,skyZenith,smoothstep(0.22,0.84,h));
 
-  // Subtle illustrated horizon glow band toward sun
-  vec3 glowCol=mix(vec3(1.0,0.92,0.74),vec3(0.99,0.68,0.44),sunsetFactor);
-  float horizBand=(1.-smoothstep(0.0,0.34,h))*pow(toward,2.4)*(0.32+0.48*sunsetFactor);
+  // Subtle painted gouache brush grain in sky gradient
+  float skyBrush=(texture2D(grain,d.xz*1.8+vec2(d.y*2.4)).b-0.5)*0.024;
+  col*=1.0+skyBrush;
+
+  // Sunward warm horizon wash
+  vec3 glowCol=mix(vec3(1.0,0.92,0.75),vec3(0.98,0.66,0.42),sunsetFactor);
+  float horizBand=(1.-smoothstep(0.0,0.36,h))*pow(toward,2.2)*(0.26+0.44*sunsetFactor);
   col+=glowCol*horizBand*day*(1.-0.78*rainMood);
 
-  // Stylized glowing sun disc with painterly stepped corona
+  // Soft painted sun disc & atmospheric corona
   float sunDist=length(d-sun);
-  float sunDisc=1.-smoothstep(0.017,0.022,sunDist);
-  float sunRing=1.-smoothstep(0.022,0.068,sunDist);
-  float halo=pow(toward,7.)*0.26+pow(toward,64.)*0.52;
-  col+=glowCol*(halo+sunRing*0.42+sunDisc*3.8)*day*(1.-0.88*cloud);
+  float sunDisc=1.-smoothstep(0.015,0.022,sunDist);
+  float sunRing=1.-smoothstep(0.022,0.075,sunDist);
+  float halo=pow(toward,8.)*0.20+pow(toward,48.)*0.38;
+  col+=glowCol*(halo+sunRing*0.34+sunDisc*2.8)*day*(1.-0.88*cloud);
 
-  // Luminous night moon + gentle indigo ring + crisp painted stars
+  // Luminous night moon + gentle indigo halo + delicate painted stars
   float moonDist=length(d-moon);
-  float moonDisc=1.-smoothstep(0.015,0.019,moonDist);
-  float moonRing=1.-smoothstep(0.020,0.062,moonDist);
-  vec3 moonlight=vec3(.82,.90,.98)*(0.06*pow(lunar,16.)+0.24*moonRing+1.55*moonDisc);
-  vec2 starGrid=d.xy*vec2(2.1,2.6)+d.z*vec2(.53,.27);
+  float moonDisc=1.-smoothstep(0.014,0.018,moonDist);
+  float moonRing=1.-smoothstep(0.019,0.058,moonDist);
+  vec3 moonlight=vec3(.84,.91,.98)*(0.05*pow(lunar,16.)+0.20*moonRing+1.45*moonDisc);
+  vec2 starGrid=d.xy*vec2(2.4,2.9)+d.z*vec2(.57,.31);
   vec2 seed=texture2D(grain,starGrid).rg;
-  float star=smoothstep(.91,.985,seed.r)*step(.58,seed.g);
-  col+=(moonlight+vec3(star*0.95)*vec3(0.92,0.95,1.0))*smoothstep(0.04,0.24,h)*(1.-day)*(1.-cloud*0.9);
+  float star=smoothstep(.925,.988,seed.r)*step(.60,seed.g);
+  col+=(moonlight+vec3(star*0.85)*vec3(0.90,0.94,1.0))*smoothstep(0.05,0.26,h)*(1.-day)*(1.-cloud*0.9);
 
-  // Bold Studio Ghibli towering cumulus cloud pillars (Image 6: crisp painted cream/peach crests!)
-  vec2 uv=d.xz/(h+0.12)*vec2(0.095,0.125)+vec2(t*0.00055,t*0.00020);
+  // Far high altocumulus painted wisps (upper background cloud layer)
+  vec2 altoUv=d.xz/(h+0.24)*vec2(0.052,0.14)+vec2(t*0.00045,-t*0.00015);
+  float altoField=field(altoUv);
+  float altoMask=smoothstep(0.54,0.72,altoField)*0.36*(1.-cloud*0.5)*smoothstep(0.12,0.44,h);
+  vec3 altoCol=mix(mix(skyMid,cloudShadow,0.35),cloudBright,smoothstep(0.56,0.76,altoField));
+  col=mix(col,altoCol,altoMask);
+
+  // Primary Ghibli billowing cumulus cloud banks with flat atmospheric bases & 3-tone sunlit crests
+  vec2 uv=d.xz/(h+0.135)*vec2(0.082,0.112)+vec2(t*0.00038,t*0.00014);
   float n=field(uv);
-  float nDetail=texture2D(grain,uv*2.9-vec2(t*0.00035,0.)).a;
-  float puff=n*0.78+nDetail*0.22;
-  float lightStep=puff-field(uv+mix(moon.xz,sun.xz,day)*0.022);
+  float nDetail=texture2D(grain,uv*2.7-vec2(t*0.00022,0.)).a;
+  // Bias cloud puffs upward above a soft horizontal condensation base
+  float puff=n*0.76+nDetail*0.24+smoothstep(0.08,0.30,h)*0.05;
+  float lightStep=puff-field(uv+mix(moon.xz,sun.xz,day)*0.020);
 
-  // Crisp painterly cloud silhouette cutout (reads like hand-painted anime clouds!)
-  float thresh=0.47-0.19*cloud;
-  float density=smoothstep(thresh,thresh+0.048,puff);
+  float thresh=0.485-0.18*cloud;
+  float density=smoothstep(thresh,thresh+0.068,puff);
 
-  // Graphic 3-band painted cloud shading (cool blue/violet belly -> peach mid -> sunlit ivory crest)
-  float litRaw=clamp(0.46+lightStep*5.8+toward*toward*0.32+h*0.20,0.,1.);
-  float litBand=0.12+0.44*smoothstep(0.22,0.40,litRaw)+0.44*smoothstep(0.54,0.72,litRaw);
+  // Soft 3-zone gouache cloud shading (periwinkle belly -> warm mid -> sunlit cream/apricot crest)
+  float litRaw=clamp(0.45+lightStep*5.2+toward*toward*0.28+h*0.22,0.,1.);
+  float litBand=0.14+0.42*smoothstep(0.20,0.44,litRaw)+0.44*smoothstep(0.52,0.76,litRaw);
   vec3 bank=mix(cloudShadow,cloudBright,litBand);
-  float rim=smoothstep(thresh,thresh+0.075,puff)*(1.-smoothstep(thresh+0.075,thresh+0.20,puff));
-  bank+=glowCol*rim*pow(toward,2.2)*0.62*day*(1.-0.72*rainMood);
+  float silverRim=smoothstep(thresh,thresh+0.08,puff)*(1.-smoothstep(thresh+0.08,thresh+0.22,puff));
+  bank+=glowCol*silverRim*pow(toward,2.0)*0.48*day*(1.-0.72*rainMood);
 
-  // High wispy painted cirrus streaks above the cumulus deck
-  vec2 cirrusUv=d.xz/(h+0.22)*vec2(0.055,0.18)+vec2(t*0.0009,-t*0.0002);
-  float cirrus=smoothstep(0.58,0.76,field(cirrusUv))*0.28*(1.-cloud*0.65)*smoothstep(0.15,0.45,h);
-  col=mix(col,mix(skyMid,cloudBright,0.65),cirrus*day);
-
-  float cloudMask=mix(density,clamp(density+0.45*cloud,0.,0.92),cloud*0.85)*smoothstep(0.018,0.135,h);
+  float cloudMask=mix(density,clamp(density+0.42*cloud,0.,0.90),cloud*0.85)*smoothstep(0.032,0.165,h);
   col=mix(col,bank,cloudMask);
 
-  // Ground horizon atmospheric blend
-  col=mix(col,horizon,1.-smoothstep(0.0,0.055,h));
+  // Horizon atmospheric veil tying sky dome cleanly into distant painted mountains
+  col=mix(col,horizon,1.-smoothstep(0.0,0.068,h));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

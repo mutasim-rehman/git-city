@@ -30,4 +30,19 @@ Medium, Edge on AMD Radeon, 1200 × 675 viewport. Frame times in ms, median / p9
 | Cones | — | — | 13.8 / 20.7 | 0.230 / 0.350 | 6 |
 | Rain | 7 / 13.9 | — | 7 / 14 | 0.271 / 0.307 | 5 |
 
-**Next** Profile longer market and highway runs before attributing the variance. Check mobile performance and expand interactive sites beyond the authored streets. Planar collisions omit full tumbling. NPC damage and pedestrian reactions are simplified, and boats remain ambient. The extended drive was simulated. Browser checks cover a subset of scenarios.
+## Follow-up · prop contacts and profiling
+
+Fallen props now track their changing width and height during roll. Cones fall with the shove and stay on that side. Restoring a displaced prop waits for its home to clear of other props. InteractionLayer reuses sleeping instance buffers until motion, breakage, restoration or a camera cell change. Effects still animate independently.
+
+`check-momentum.mjs` passed including isolated thresholds, skip-to-bin transfer, cone orientation, sleeping and blocked restoration. The 10,800-tick traffic and prop run peaked at four nearby bodies with 0.018 / 0.071 ms median / p95.
+
+For 20-second stationary samples run `node scripts/momentum-drive.cjs 3177 --profile` and repeat with `--touch`. The harness checks renderer frame advancement and context loss. These Edge runs used a webpack fixture build after memory pressure interrupted Turbopack.
+
+| Profile | Market frame p50 / p95 ms | Highway frame p50 / p95 ms | Market / highway callback p95 ms |
+|---|---|---|---|
+| [Desktop](qa/momentum/desktop.json) | 6.9 / 7.2 | 6.9 / 7.3 | 0.226 / 0.207 |
+| [Touch emulation](qa/momentum/touch.json), 844 × 390 DPR 2 | 6.9 / 7.3 | 6.9 / 7.3 | 0.171 / 0.165 |
+
+Both profiles peaked at one active body. They do not explain the earlier busy market spike. Touch emulation uses the desktop GPU.
+
+**Next** Add a repeatable moving traffic benchmark with a minimum nearby count, verify on physical mobile hardware and expand interactions beyond authored sites. Planar collisions omit full tumbling. NPC damage and pedestrian reactions are simplified, and boats remain ambient. The extended drive was simulated. Browser checks cover a subset of scenarios.

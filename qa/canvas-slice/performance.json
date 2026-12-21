@@ -1,0 +1,82 @@
+{
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadingMs": 29869,
+  "bazaar_afternoon_drive": {
+    "frames": 324,
+    "fps": 144.9,
+    "ms50": 6.9,
+    "ms95": 7.4,
+    "calls": 151,
+    "triangles": 1067322,
+    "heapMiB": 117,
+    "geometries": 87,
+    "textures": 27,
+    "width": 1278,
+    "height": 718
+  },
+  "bridge_morning_drive": {
+    "frames": 309,
+    "fps": 142.9,
+    "ms50": 7,
+    "ms95": 13.8,
+    "calls": 162,
+    "triangles": 1073786,
+    "heapMiB": 132,
+    "geometries": 87,
+    "textures": 27,
+    "width": 1278,
+    "height": 718
+  },
+  "forest_sunset_drive": {
+    "frames": 223,
+    "fps": 133.3,
+    "ms50": 7.5,
+    "ms95": 14.1,
+    "calls": 97,
+    "triangles": 1058549,
+    "heapMiB": 117,
+    "geometries": 87,
+    "textures": 27,
+    "width": 1278,
+    "height": 718
+  },
+  "bazaar_night_drive": {
+    "frames": 278,
+    "fps": 142.9,
+    "ms50": 7,
+    "ms95": 14,
+    "calls": 153,
+    "triangles": 1067405,
+    "heapMiB": 121,
+    "geometries": 87,
+    "textures": 27,
+    "width": 1278,
+    "height": 718
+  },
+  "chowk_morning_walk": {
+    "frames": 252,
+    "fps": 142.9,
+    "ms50": 7,
+    "ms95": 14.2,
+    "calls": 182,
+    "triangles": 1071499,
+    "heapMiB": 119,
+    "geometries": 91,
+    "textures": 27,
+    "width": 1278,
+    "height": 718
+  },
+  "helicopter_aerial": {
+    "frames": 248,
+    "fps": 140.8,
+    "ms50": 7.1,
+    "ms95": 14.3,
+    "calls": 136,
+    "triangles": 1039239,
+    "heapMiB": 138,
+    "geometries": 107,
+    "textures": 27,
+    "width": 1278,
+    "height": 718
+  }
+}
