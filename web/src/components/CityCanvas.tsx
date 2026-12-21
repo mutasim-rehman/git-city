@@ -16,6 +16,7 @@ import { Festival, FestivalSky, DuskReflections } from "./city/Festival";
 import { FlightScene, FlightHUD, session } from "./city/Skyline";
 import { makeCourse } from "@/game/skyline";
 import { Marina } from "./city/Marina";
+import { CanvasShowcase, CANVAS_SHOWCASE_STOPS } from "./city/CanvasShowcase";
 import { Fireflies } from "./city/Listening";
 import { Arc } from "./city/Frequency";
 import { Archipelago, SignalPath } from "./city/Archipelago";
@@ -1312,6 +1313,7 @@ export function CityCanvas({
         {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
 
         {!legacy&&<Marina space={space} restored={!!(life.echoes&16)}/>}
+        {!legacy&&<CanvasShowcase space={space}/>}
         {live&&life.site>=0&&<Fireflies index={life.site} solved={!!(life.echoes&(1<<life.site))}/>}
         {live&&!ship&&life.cue&&<Arc point={life.cue.point}/>}
         {live&&!ship&&goal&&<SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget}/>}
@@ -1458,6 +1460,25 @@ export function CityCanvas({
         {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
         {!legacy&&<>
           <Almanac a={climate}/>
+          <div className="flex flex-wrap items-center gap-1 rounded bg-slate-950/90 px-2 py-1 text-amber-100">
+            <span className="px-1 font-mono text-[10px] uppercase tracking-wider text-amber-300/80">Canvas</span>
+            {CANVAS_SHOWCASE_STOPS.map((stop) => (
+              <button
+                key={stop.id}
+                title={stop.subtitle}
+                className="rounded border border-amber-400/30 bg-slate-900/90 px-2 py-1 text-[11px] text-amber-100 hover:border-amber-300 hover:bg-amber-950/60"
+                onClick={() => {
+                  relay.setWarp({ x: stop.x, z: stop.z, yaw: stop.yaw });
+                  climate.play(false);
+                  climate.cycle(false);
+                  climate.set(stop.hour);
+                  climate.change(stop.rain);
+                }}
+              >
+                {stop.label}
+              </button>
+            ))}
+          </div>
           <select aria-label="Graphics quality" className="rounded bg-slate-950/90 px-3 py-2 text-white" value={quality}
             onChange={e=>setQuality(e.target.value as Quality)}>
             {["Low","Medium","High","Ultra"].map(q=><option key={q} value={q.toLowerCase()}>{q}</option>)}

@@ -3,19 +3,21 @@ import { useMemo } from "react";
 import * as T from "three";
 import type { PositionedBuilding } from "@/lib/types";
 import {daylight, grain, wet, windStrength} from "./Surfaces";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 import { parcels } from "@/lib/city/sound";
 
 type Point = [number, number];
 type Lot = ReturnType<typeof parcels>[number];
 const styles = ["deco", "gothic", "row", "prism", "loft", "mill", "slab"];
+// Project Canvas district & architectural style palettes (Arcane + Ghibli + Pakistani warmth)
 const materials = [
-  ["#d4b288", "#ead8b8", "#b29778", "#97644c"],
-  ["#9d8b7c", "#c0ad95", "#b9a28c", "#c0b6a3"],
-  ["#934c37", "#613832", "#ac6749", "#773b33"],
-  ["#4a8091", "#7a9ca8", "#34516e", "#568382"],
-  ["#b98058", "#b3a798", "#965548", "#dec5a6"],
-  ["#954631", "#6e4139", "#b97346", "#976947"],
-  ["#a59b8c", "#c1b9a9", "#948d87", "#aa9384"],
+  ["#e0be8a", "#efe0c2", "#c99b72", "#bf7051"], // deco: warm sandstone, cream, ochre, terracotta
+  ["#b8a38c", "#d6c3a8", "#8f9fa3", "#c9b8a1"], // gothic: limestone, slate-sage, parchment
+  ["#bf664b", "#d98c68", "#c8a378", "#9e5044"], // row: warm brick, dusty coral, burnt ochre
+  ["#4d8596", "#6ea0ad", "#3d617a", "#538c82"], // prism: animated-film teal & sky-blue glazing
+  ["#d49b6a", "#dfd1bc", "#b56958", "#e8d2b2"], // loft: warm plaster, saffron, rose-terracotta
+  ["#b55d43", "#8a5248", "#cf8854", "#9e7454"], // mill: warm kiln brick & cedar
+  ["#c2b6a3", "#dfd6c4", "#9eb0aa", "#c9a88d"], // slab: sage-cream, warm travertine
 ];
 // Loft corresponding polygon rings. UV distances follow individual bays in metres.
 class Fabric {
@@ -75,12 +77,16 @@ class Fabric {
     const { x, z, width: w, depth: d, height: h } = b,
       { seed, kind } = l;
     const k = styles.indexOf(kind);
-    const local=b.id.startsWith("lahore-")?["#b46045","#c07d54","#ae543c","#cc9767"]:
-      b.id.startsWith("karachi-")?["#dabe86","#c29c73","#d9cab0","#b39870"]:
-      ["#d3cbb1","#a1b5ac","#dbd4bb","#c7ac84"];
+    const local=b.id.startsWith("lahore-")?["#c96d52","#d99562","#bf5f47","#deb078"]:
+      b.id.startsWith("karachi-")?["#e5cc97","#d4ae82","#e8dbc1","#c7ab82"]:
+      b.sectorId===3?["#e8d7b8","#d68e74","#a2bfab","#e2c48d"]:
+      b.sectorId===2?["#d47a55","#e3b46b","#6d998d","#c76158"]:
+      ["#e0d6bc","#97b8ad","#e8dec4","#d9b88a"];
     const col = k===3||k===5||b.sectorId===1?materials[k][seed%4]:local[seed%4],
-      stone = "#c6b59c",
-      metal = "#364554";
+      stone = "#dcd0ba",
+      metal = "#3a4f61",
+      terracotta = seed % 2 ? "#b85a42" : "#9c4b3d",
+      awningCol = ["#c95342", "#2f756b", "#d9953b", "#45688a", "#9c4c63"][seed % 5];
     const ring = (a: number, c: number, cut = 0, dx = 0, dz = 0): Point[] => {
       const L = x + dx - a / 2,
         R = L + a,
@@ -147,6 +153,37 @@ class Fabric {
     }
     box(0, 5, w, d * 0.85, k === 3 ? metal : col, k);
     box(4.7, 0.52, w + 0.4, d * 0.88, k === 3 ? metal : stone);
+    // Expressive animated-film shopfront awnings & upper projecting balconies
+    if (k !== 3 && w > 8) {
+      // Sloped storefront awning over street facade
+      const awW = w * 0.78;
+      this.shell(
+        ring(awW, 2.2, 0.25, 0, d * 0.44 + 0.9),
+        ring(awW, 0.4, 0.1, 0, d * 0.44),
+        3.55,
+        4.35,
+        awningCol,
+      );
+      // Expressive cantilevered balcony slabs on mid-level stories
+      if (h > 13 && seed % 3 !== 2) {
+        const balY = 8.4 + (seed % 2) * 3.5;
+        if (balY < h - 3) {
+          box(balY, 0.32, w * 0.62, 1.5, stone, -1, (seed % 2 ? 1 : -1) * w * 0.12, d * 0.44 + 0.55);
+          box(balY + 0.32, 0.88, w * 0.60, 0.16, metal, -1, (seed % 2 ? 1 : -1) * w * 0.12, d * 0.44 + 1.22);
+        }
+      }
+    }
+    // Pitched terracotta / slate rooflines on shorter & residential buildings (irregular animated-film skyline!)
+    if ((k === 2 || k === 4 || k === 6) && h < 34) {
+      const roofH = Math.min(5.2, Math.max(2.6, Math.min(w, d) * 0.24));
+      this.shell(
+        ring(w + 0.9, d * 0.92 + 0.9, 0.5),
+        ring(w * 0.56, d * 0.14, 0.1),
+        h,
+        h + roofH,
+        seed % 3 === 0 ? "#486173" : terracotta,
+      );
+    }
     if (k !== 1 && k !== 0 && k !== 3 && k !== 5) {
       for (let j = 0; j < 2; j++) {
         const dx = w * (j ? 0.24 : -0.27),
@@ -337,9 +374,9 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  float shade=fract(sin(dot(floor(grid)+floor(site.xz*.025),vec2(47.7,13.8)))*8961.);
  vec3 V=normalize(cameraPosition-site);
  float refl=clamp(.4-V.y*.55+.08*sin(site.y*.07+site.z*.12),.04,1.);
- vec3 glass=mix(vec3(.012,.032,.058),vec3(.36,.56,.72),refl*refl)*(sheet?1.32:.69);
- glass+=vec3(.43,.24,.12)*pow(refl,5.)*(1.-windStrength)+shade*.03;
- float lit=step(shop?.36:.78,shade)*(1.-daylight)*${power ? "1." : ".26"};
+ vec3 glass=mix(vec3(.07,.16,.24),vec3(.48,.71,.84),refl*refl)*(sheet?1.24:.82);
+ glass+=vec3(.55,.34,.18)*pow(refl,4.2)*(1.-windStrength)+shade*.035;
+ float lit=step(shop?.32:.72,shade)*(1.-daylight*0.85)*${power ? "1." : ".36"};
  // Parallax behind glass with a deep lintel, half-drawn blinds and a warm ceiling.
  vec2 room=p-.13*vec2(V.x+V.z,V.y);
  float blind=step(.935-.34*shade,room.y);
@@ -355,8 +392,8 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
    glass+=vec3(.19,.12,.052)*(shelf+.36*step(.8,p.y));
    frame=max(frame,step(.944,fract(p.x*2.)));
  }
- glass=mix(glass,vec3(1.,.58,.21),lit*.68)*(1.-frame*.77);
- glow=lit*pane*(1.-frame)*(1.-smoothstep(170.,680.,distance(cameraPosition,site))*.85);
+ glass=mix(glass,vec3(.96,.72,.38),lit*.82)*(1.-frame*.72);
+ glow=lit*pane*(1.-frame)*(1.-smoothstep(185.,740.,distance(cameraPosition,site))*.82);
  vec2 course=wall*vec2(1.83,4.7);
  course.x+=.5*mod(floor(course.y),2.);
  vec2 mortar=abs(fract(course)-.5);
@@ -391,8 +428,16 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
- totalEmissiveRadiance+=vec3(.59,.28,.075)*glow;`,
+ totalEmissiveRadiance+=vec3(.88,.58,.24)*glow;`,
         );
+    applyStylizedShader(shader, {
+      rampStrength: 0.84,
+      shadowTintStrength: 0.64,
+      rimStrength: 0.24,
+      brushStrength: 0.17,
+      brushScale: 0.16,
+      specStyle: 0.72,
+    });
   };
 }
 export function FabricCity({

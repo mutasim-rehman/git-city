@@ -43,18 +43,31 @@ export function lettering(city:CityId) {
     const name=markets[city][(i+Math.floor(i/4))%4],type=trades[i];
     const x = (i % 4) * 512,
       y = Math.floor(i / 4) * 288;
+    // Hand-painted Pakistani storefront board with warm double border & truck-art corner pips
     ctx.fillStyle = base;
     ctx.fillRect(x, y, 512, 288);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = accent;
+    ctx.fillStyle = "rgba(255, 240, 205, 0.08)";
+    ctx.fillRect(x + 12, y + 12, 488, 120);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#f4dfba";
     ctx.strokeRect(x + 8, y + 8, 496, 124);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x + 15, y + 15, 482, 110);
     ctx.strokeRect(x + 8, y + 152, 496, 126);
-    ctx.fillStyle = "#ffedc6";
-    ctx.font = i % 3 ? "900 81px Arial" : "italic bold 82px Georgia";
-    ctx.fillText(name, x + 256, y + 99, 464);
+    // Decorative corner rosettes
     ctx.fillStyle = accent;
-    ctx.font = "900 78px Arial";
-    ctx.fillText(type, x + 256, y + 242, 470);
+    for (const [cx, cy] of [[x + 26, y + 26], [x + 486, y + 26], [x + 26, y + 114], [x + 486, y + 114]]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#fff1cf";
+    ctx.font = i % 3 ? "900 78px Georgia, serif" : "italic 900 80px Georgia, serif";
+    ctx.fillText(name, x + 256, y + 98, 444);
+    ctx.fillStyle = accent;
+    ctx.font = "900 74px system-ui, sans-serif";
+    ctx.fillText(type, x + 256, y + 240, 464);
   });
   const t = new T.CanvasTexture(canvas);
   t.colorSpace = T.SRGBColorSpace;

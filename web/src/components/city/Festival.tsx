@@ -8,59 +8,82 @@ import { PALETTE } from "@/lib/city/palette";
 import { atmosphere } from "@/lib/city/atmosphere";
 import { grain } from "./Surfaces";
 
-// Draw the dome after opaque geometry. Cloud detail uses filtered octaves
-// from the shared periodic atlas instead of hashing every corner per pixel.
+// Expressive Studio Ghibli & Arcane illustrated sky dome with sculpted cumulus clouds
+// and multi-stop mood gradients driven directly by `atmosphere.ts`.
 const sky = `
 varying vec3 ray;
-uniform float t,day,high,cloud;
-uniform vec3 sun,moon,horizon;
+uniform float t,day,high,cloud,sunsetFactor,rainMood;
+uniform vec3 sun,moon,horizon,skyZenith,skyMid,cloudBright,cloudShadow;
 uniform sampler2D grain;
 float field(vec2 p){
- return .63*texture2D(grain,p).a+.26*texture2D(grain,p*2.47+.22).a
-       +.11*texture2D(grain,p*6.31-.36).a;
+  return .58*texture2D(grain,p).a
+        +.28*texture2D(grain,p*2.15+vec2(.17,-.24)).a
+        +.14*texture2D(grain,p*4.85+vec2(-.31,.19)).a;
 }
 void main(){
- vec3 d=normalize(ray);
- float h=max(d.y,0.);
- float toward=max(0.,dot(d,sun));
- float lunar=max(0.,dot(d,moon));
- vec3 zenith=mix(vec3(.106,.194,.382),vec3(.042,.168,.434),high);
- vec3 mid=mix(vec3(.388,.441,.635),vec3(.182,.415,.719),high);
- vec3 clear=mix(mid,zenith,smoothstep(.14,.8,h));
- vec3 night=mix(vec3(.014,.026,.059),vec3(.004,.009,.022),smoothstep(.12,.7,h));
- vec3 col=mix(night,clear,day);
- vec3 lightColor=mix(vec3(1.,.47,.155),vec3(1.,.86,.66),high);
- float altitude=smoothstep(.0,.22,h);
- col=mix(horizon,col,altitude);
+  vec3 d=normalize(ray);
+  float h=max(d.y,0.);
+  float toward=max(0.,dot(d,sun));
+  float lunar=max(0.,dot(d,moon));
 
- // Small, direction-locked discs and forward scattering through haze.
- float halo=pow(toward,8.)*.36+pow(toward,124.)*.86;
- float disc=1.-smoothstep(.014,.017,length(d-sun));
- col+=lightColor*(halo+disc*4.6)*day*(1.-.94*cloud);
- float moonDisc=1.-smoothstep(.013,.015,length(d-moon));
- vec3 moonlight=vec3(.62,.78,1.)*(.054*pow(lunar,24.)+.12*pow(lunar,278.)+1.4*moonDisc);
- vec2 stars=d.xy*vec2(1.96,2.4)+d.z*vec2(.49,.23);
- vec2 seed=texture2D(grain,stars).rg;
- float star=smoothstep(.93,.99,seed.r)*step(.63,seed.g);
- col+=(moonlight+vec3(star*.9))*altitude*(1.-day)*(1.-cloud);
+  // Crisp 3-stop animated-film sky gradient (horizon -> mid -> zenith)
+  vec3 col=mix(horizon,skyMid,smoothstep(0.0,0.28,h));
+  col=mix(col,skyZenith,smoothstep(0.24,0.82,h));
 
- // Sample toward the light for a bright windward edge and a cooler base.
- vec2 uv=d.xz/(h+.092)*vec2(.143,.187)+vec2(t*.00075,t*.00032);
- float n=field(uv);
- float slope=n-field(uv+mix(moon.xz,sun.xz,day)*.013);
- float density=smoothstep(.519-.231*cloud,.654-.206*cloud,n);
- float lit=clamp(.42+slope*4.2+toward*toward*.32,0.,1.);
- vec3 bright=mix(vec3(1.22,.725,.411),vec3(1.05,1.03,.99),high);
- vec3 base=mix(vec3(.355,.33,.413),vec3(.43,.53,.65),high);
- vec3 bank=mix(base,bright,lit);
- bank=mix(bank,vec3(.153,.196,.251)+.3*n+.134*lit,cloud);
- vec3 darkBank=vec3(.025,.033,.051)*(.72+.57*n)+moonlight*.2;
- bank=mix(darkBank,bank,day);
- col=mix(col,bank,mix(density,1.,cloud*.89)*smoothstep(.015,.124,h));
- col=mix(col,horizon,1.-smoothstep(0.,.045,h));
- gl_FragColor=vec4(col,1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
+  // Subtle illustrated horizon glow band toward sun
+  vec3 glowCol=mix(vec3(1.0,0.92,0.74),vec3(0.99,0.68,0.44),sunsetFactor);
+  float horizBand=(1.-smoothstep(0.0,0.34,h))*pow(toward,2.4)*(0.32+0.48*sunsetFactor);
+  col+=glowCol*horizBand*day*(1.-0.78*rainMood);
+
+  // Stylized glowing sun disc with painterly stepped corona
+  float sunDist=length(d-sun);
+  float sunDisc=1.-smoothstep(0.017,0.022,sunDist);
+  float sunRing=1.-smoothstep(0.022,0.068,sunDist);
+  float halo=pow(toward,7.)*0.26+pow(toward,64.)*0.52;
+  col+=glowCol*(halo+sunRing*0.42+sunDisc*3.8)*day*(1.-0.88*cloud);
+
+  // Luminous night moon + gentle indigo ring + crisp painted stars
+  float moonDist=length(d-moon);
+  float moonDisc=1.-smoothstep(0.015,0.019,moonDist);
+  float moonRing=1.-smoothstep(0.020,0.062,moonDist);
+  vec3 moonlight=vec3(.82,.90,.98)*(0.06*pow(lunar,16.)+0.24*moonRing+1.55*moonDisc);
+  vec2 starGrid=d.xy*vec2(2.1,2.6)+d.z*vec2(.53,.27);
+  vec2 seed=texture2D(grain,starGrid).rg;
+  float star=smoothstep(.91,.985,seed.r)*step(.58,seed.g);
+  col+=(moonlight+vec3(star*0.95)*vec3(0.92,0.95,1.0))*smoothstep(0.04,0.24,h)*(1.-day)*(1.-cloud*0.9);
+
+  // Sculpted Ghibli cumulus cloud banks (crisp billowing silhouette + 3-step painted shading)
+  vec2 uv=d.xz/(h+0.135)*vec2(0.115,0.145)+vec2(t*0.00062,t*0.00024);
+  float n=field(uv);
+  float nDetail=texture2D(grain,uv*3.4-vec2(t*0.0004,0.)).a;
+  float puff=n*0.82+nDetail*0.18;
+  float lightStep=puff-field(uv+mix(moon.xz,sun.xz,day)*0.019);
+
+  // Crisp painterly cloud edges instead of blurry photoreal fog
+  float thresh=0.515-0.21*cloud;
+  float density=smoothstep(thresh,thresh+0.075,puff);
+
+  // Soft 3-band cel shading inside clouds (cool lavender/slate base -> warm sunlit crest)
+  float litRaw=clamp(0.44+lightStep*5.2+toward*toward*0.28+h*0.18,0.,1.);
+  float litBand=0.18+0.42*smoothstep(0.24,0.48,litRaw)+0.40*smoothstep(0.56,0.78,litRaw);
+  vec3 bank=mix(cloudShadow,cloudBright,litBand);
+  // Warm golden silver-lining along cloud rims facing the sun
+  float rim=smoothstep(thresh,thresh+0.09,puff)*(1.-smoothstep(thresh+0.09,thresh+0.24,puff));
+  bank+=glowCol*rim*pow(toward,3.0)*0.45*day*(1.-0.75*rainMood);
+
+  // High wispy painted cirrus streaks above the cumulus deck
+  vec2 cirrusUv=d.xz/(h+0.22)*vec2(0.055,0.18)+vec2(t*0.0009,-t*0.0002);
+  float cirrus=smoothstep(0.58,0.76,field(cirrusUv))*0.28*(1.-cloud*0.65)*smoothstep(0.15,0.45,h);
+  col=mix(col,mix(skyMid,cloudBright,0.65),cirrus*day);
+
+  float cloudMask=mix(density,clamp(density+0.45*cloud,0.,0.92),cloud*0.85)*smoothstep(0.018,0.135,h);
+  col=mix(col,bank,cloudMask);
+
+  // Ground horizon atmospheric blend
+  col=mix(col,horizon,1.-smoothstep(0.0,0.055,h));
+  gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`;
 export function FestivalSky({
   radius, climate,
@@ -69,27 +92,39 @@ export function FestivalSky({
   radius: number;
 }) {
   const dome = useRef<T.Mesh<T.SphereGeometry, T.ShaderMaterial>>(null);
-  const light = climate.light ?? atmosphere(climate.hour, climate);
   const uniforms = useMemo(
     () => ({
       grain,
       t: { value: 0 },
       day: { value: 1 },
       high: { value: 0 },
+      sunsetFactor: { value: 0 },
+      rainMood: { value: 0 },
       sun: { value: new T.Vector3() },
       moon: { value: new T.Vector3() },
       horizon: { value: new T.Color() },
+      skyZenith: { value: new T.Color() },
+      skyMid: { value: new T.Color() },
+      cloudBright: { value: new T.Color() },
+      cloudShadow: { value: new T.Color() },
       cloud: { value: 0 },
     }),
     [],
   );
   useFrame(({ camera, clock }) => {
+    const l = climate.light ?? atmosphere(climate.hour, climate);
     uniforms.t.value = clock.elapsedTime;
-    uniforms.day.value = climate.day;
-    uniforms.high.value = climate.high;
-    uniforms.sun.value.copy(light.sun);
-    uniforms.moon.value.copy(light.moon);
-    uniforms.horizon.value.copy(light.horizon);
+    uniforms.day.value = l.day;
+    uniforms.high.value = l.high;
+    uniforms.sunsetFactor.value = l.sunsetFactor;
+    uniforms.rainMood.value = l.rainMood;
+    uniforms.sun.value.copy(l.sun);
+    uniforms.moon.value.copy(l.moon);
+    uniforms.horizon.value.copy(l.horizon);
+    uniforms.skyZenith.value.copy(l.skyZenith);
+    uniforms.skyMid.value.copy(l.skyMid);
+    uniforms.cloudBright.value.copy(l.cloudBright);
+    uniforms.cloudShadow.value.copy(l.cloudShadow);
     uniforms.cloud.value = climate.cloud;
     dome.current?.position.copy(camera.position);
   });

@@ -7,6 +7,7 @@ import type { Space } from "@/game/airspace";
 import { WORLD_DESTINATIONS } from "@/lib/city/landUse";
 import { citySchedule, isBusinessOpenFactor } from "@/lib/city/schedule";
 import { masonry, daylight } from "./Surfaces";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 import { Planting } from "./Planting";
 import { venueLayout, type Batch, type Finish, type SignSpec } from "@/lib/city/venues";
 
@@ -75,7 +76,16 @@ function venueAssets() {
   const box = new T.BoxGeometry();
   const stone = new T.MeshStandardMaterial({roughness:.82});
   stone.onBeforeCompile=masonry;
-  const glass = new T.MeshStandardMaterial({roughness:.16,metalness:.28,envMapIntensity:1.4});
+  const glass = new T.MeshStandardMaterial({roughness:.18,metalness:.14,envMapIntensity:1.1});
+  glass.customProgramCacheKey = () => "canvas-venue-glass";
+  glass.onBeforeCompile = (shader) =>
+    applyStylizedShader(shader, {
+      rampStrength: 0.68,
+      shadowTintStrength: 0.44,
+      rimStrength: 0.34,
+      brushStrength: 0,
+      specStyle: 0.86,
+    });
   const geometry = {
     solid:box, glass:box, lit:box,
     round:new T.CylinderGeometry(.5,.5,1,12),

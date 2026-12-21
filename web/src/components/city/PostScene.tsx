@@ -10,6 +10,7 @@ import { civicSignals, signalPhase, walkSignal } from "@/lib/city/civic";
 import { ground, distance, type Space, type Point } from "@/game/airspace";
 import { surface } from "@/lib/city/relief";
 import { useLook, sample, typing } from "@/game/input/FreeLook";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 import type { Life } from "./Post";
 
 function kit() {
@@ -105,7 +106,21 @@ export function Figure({ profile }: { profile: Profile }) {
           }
           castShadow
         >
-          <meshStandardMaterial vertexColors />
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.86}
+            customProgramCacheKey={() => "canvas-walker"}
+            onBeforeCompile={(shader) =>
+              applyStylizedShader(shader, {
+                rampStrength: 0.88,
+                shadowTintStrength: 0.62,
+                rimStrength: 0.34,
+                brushStrength: 0.08,
+                brushScale: 0.85,
+                specStyle: 0.85,
+              })
+            }
+          />
         </mesh>
       ))}
     </>
@@ -596,7 +611,21 @@ export function PostScene({ space, l }: { space: Space; l: Life }) {
       <group ref={bus}>
         <Destination />
         <mesh geometry={geometry} castShadow>
-          <meshStandardMaterial vertexColors />
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.86}
+            customProgramCacheKey={() => "canvas-walker"}
+            onBeforeCompile={(shader) =>
+              applyStylizedShader(shader, {
+                rampStrength: 0.88,
+                shadowTintStrength: 0.62,
+                rimStrength: 0.34,
+                brushStrength: 0.08,
+                brushScale: 0.85,
+                specStyle: 0.85,
+              })
+            }
+          />
         </mesh>
       </group>
       <instancedMesh ref={signal} args={[undefined,undefined,civicSignals.length*4]} frustumCulled={false}>

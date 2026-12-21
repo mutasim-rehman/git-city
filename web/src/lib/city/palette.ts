@@ -1,196 +1,205 @@
 /**
- * Northstar — Project Renaissance
- * Centralized Art Direction Palette & Material System
+ * NORTHSTAR — Project Canvas
+ * Centralized Stylized Animated-Film Palette & Material System
  *
- * Visual Language: "Margalla Dusk & Alpine Meridian"
- * - Sophisticated stylized naturalism with disciplined value hierarchy.
- * - Controlled saturation: avoids neon primaries, pure #ffffff, and pure #000000.
- * - Warm limestone/ochre/terracotta masonry balanced against cool slate-blue
- *   aerial perspective, deep alpine conifers, and rich metallic automotive finishes.
+ * Visual Identity:
+ *  - Arcane: Painterly architecture, dramatic lighting, intentional imperfections
+ *  - Studio Ghibli: Lush nature, expressive clouds, warm sunlit villages
+ *  - Zelda: Real-time soft cel shading, readable foliage clusters, crisp silhouettes
+ *  - Firewatch: Atmospheric depth, layered colored fog, chromatic shadows
+ *  - Pakistani Metropolis: Warm terracotta, travertine, indigo-teal woodwork, vibrant bazaars
  */
 
+export const MOOD_PALETTES = {
+  morning: ["#BCDDE0", "#F6DCA3", "#91B86C", "#497D69", "#C18C61"],
+  afternoon: ["#75B9DA", "#F3CF83", "#83AD52", "#347D65", "#BF7051"],
+  sunset: ["#F4B477", "#D77C75", "#89658F", "#465D83", "#273C58"],
+  night: ["#14243D", "#263E59", "#346A78", "#E9AD65", "#E8D5A5"],
+  rain: ["#344C5C", "#587F85", "#86A9A7", "#CF9764", "#E9D4AD"],
+} as const;
+
 export const PALETTE = {
-  // ── Automotive Coachwork Finishes ──────────────────────────────────────────
+  // ── Stylized Automotive Coachwork Finishes (harmonious animated-film tones) ─
   carPaints: [
-    "#9e261d", // 0: Rosso Scuderia (deep lacquered crimson)
-    "#c98a2c", // 1: Saffron Ochre (warm metallic gold)
-    "#1c4d44", // 2: Alpine British Racing Green
-    "#203e68", // 3: Midnight Cobalt Metallic
-    "#d8d0c1", // 4: Warm Limestone Chalk
-    "#232730", // 5: Obsidian Graphite Metallic
-    "#63283d", // 6: Deep Mulberry Metallic
+    "#c94836", // 0: Vermilion Lacquer (Arcane crimson)
+    "#e5a83b", // 1: Marigold Taxi Yellow (anime city taxi warmth)
+    "#2e7064", // 2: Alpine Teal-Green (Ghibli forest coupe)
+    "#335e8a", // 3: Cerulean Slate Blue
+    "#e8dfd0", // 4: Warm Cream Chalk
+    "#313b4a", // 5: Midnight Indigo Graphite
+    "#82415c", // 6: Dusty Mulberry
   ] as const,
 
   carMaterials: {
-    chrome: "#c4ccd0",
-    satinAlloy: "#9aa4ac",
-    gunmetal: "#414852",
-    trimDark: "#1c2028",
-    rubber: "#1b1d22",
-    glassTint: "#182834",
-    leather: "#5a3929",
-    leatherAccent: "#8b5c3e",
-    headlightWarm: "#f5e8cc",
-    tailRed: "#b81d22",
-    brakeCaliper: "#9e2b20",
-    exhaustSteel: "#899299",
+    chrome: "#d4dce0",
+    satinAlloy: "#a9b4bd",
+    gunmetal: "#424c5c",
+    trimDark: "#242c38",
+    rubber: "#21262e",
+    glassTint: "#29465e",
+    leather: "#6e4632",
+    leatherAccent: "#a46d49",
+    headlightWarm: "#f6dca3",
+    tailRed: "#d63b38",
+    brakeCaliper: "#c44536",
+    exhaustSteel: "#949fa8",
   },
 
   // ── Atmospheric & Sky Palette ──────────────────────────────────────────────
   atmosphere: {
-    fogGolden: "#c8b3a2",
-    fogMidday: "#a8bfd1",
-    fogOvercast: "#8e9ba6",
-    fogNight: "#141d30",
-    sunGolden: "#ffd9ad",
-    sunMidday: "#fff3e0",
-    moonLight: "#7c98cc",
-    hemiSkyDay: "#9bc0e0",
-    hemiGroundDay: "#6e5d4e",
-    hemiSkyNight: "#4e6796",
-    hemiGroundNight: "#221e2b",
+    fogGolden: "#f4b477",
+    fogMidday: "#bcdde0",
+    fogOvercast: "#86a9a7",
+    fogNight: "#263e59",
+    sunGolden: "#f4b477",
+    sunMidday: "#f6dca3",
+    moonLight: "#8cb5cf",
+    hemiSkyDay: "#75b9da",
+    hemiGroundDay: "#c18c61",
+    hemiSkyNight: "#346a78",
+    hemiGroundNight: "#14243d",
   },
 
-  // ── Water Bodies (Linear/sRGB tuned — zero neon cyan) ─────────────────────
+  // ── Water Bodies (Stylized Ghibli / Zelda mineral teal & cerulean) ─────────
   water: {
-    lakeShallow: [0.11, 0.29, 0.30] as const,   // Glacial mineral jade
-    lakeDeep: [0.025, 0.095, 0.14] as const,    // Deep alpine slate-teal
-    marinaShallow: [0.085, 0.21, 0.25] as const,// Sheltered harbor teal-blue
-    marinaDeep: [0.022, 0.078, 0.125] as const, // Deep harbor navy
-    oceanShallow: [0.075, 0.19, 0.24] as const, // Coastal slate blue-green
-    oceanDeep: [0.016, 0.055, 0.105] as const,  // Deep oceanic indigo-slate
-    foam: [0.84, 0.88, 0.89] as const,
-    pond: "#1f4a50",
+    lakeShallow: [0.22, 0.56, 0.56] as const,
+    lakeDeep: [0.09, 0.27, 0.39] as const,
+    marinaShallow: [0.19, 0.49, 0.54] as const,
+    marinaDeep: [0.08, 0.23, 0.35] as const,
+    oceanShallow: [0.18, 0.46, 0.55] as const,
+    oceanDeep: [0.07, 0.20, 0.34] as const,
+    foam: [0.95, 0.94, 0.89] as const,
+    pond: "#3a7d7b",
   },
 
-  // ── Geology & Terrain (Margalla Hills & Northern Pakistan) ────────────────
+  // ── Geology & Terrain (Ghibli meadows + Firewatch terraced stone) ──────────
   terrain: {
-    snow: "#dfe4e8",
-    cliffDark: "#4e5159",
-    cliffMid: "#6f6d6c",
-    limestoneWarm: "#8f8578",
-    sandShore: "#bfb096",
-    alpineMeadow: "#69754c",
-    valleyLush: "#3e5c3b",
-    foothillDry: "#76824e",
-    meadowBase: "#546e42",
-    wetRock: "#2c343a",
-    screeWarm: "#7a7064",
-    screeCool: "#595c63",
+    snow: "#e6eef2",
+    cliffDark: "#475361",
+    cliffMid: "#6a7178",
+    limestoneWarm: "#b59d82",
+    sandShore: "#dfc79e",
+    alpineMeadow: "#83ad52",
+    valleyLush: "#497d69",
+    foothillDry: "#91b86c",
+    meadowBase: "#76a352",
+    wetRock: "#344c5c",
+    screeWarm: "#9c8369",
+    screeCool: "#5b6c75",
   },
 
-  // ── Botanical & Vegetation ────────────────────────────────────────────────
+  // ── Botanical & Vegetation (lush sunlit greens + cool spruce shadows) ──────
   foliage: {
-    deodarDark: "#1d3d33",
-    deodarMid: "#294e3e",
-    deodarLight: "#375e47",
-    chinarGreen: "#3b5e39",
-    oliveGreen: "#5c6f42",
-    sageGreen: "#4a6345",
-    autumnAmber: "#a86834",
-    autumnGold: "#bd8d46",
-    blossomMuted: "#b87473",
-    blossomCream: "#d9c8b4",
-    barkDark: "#47372e",
-    barkWarm: "#5c4639",
-    grassLush: "#4f6838",
-    grassDry: "#85804c",
+    deodarDark: "#2b5c4d",
+    deodarMid: "#347d65",
+    deodarLight: "#497d69",
+    chinarGreen: "#6b994e",
+    oliveGreen: "#83ad52",
+    sageGreen: "#5e8f65",
+    autumnAmber: "#cf8746",
+    autumnGold: "#e2ab55",
+    blossomMuted: "#d77c75",
+    blossomCream: "#f2dfbe",
+    barkDark: "#523d34",
+    barkWarm: "#735340",
+    grassLush: "#83ad52",
+    grassDry: "#b8b064",
   },
 
-  // ── Urban Architecture & Infrastructure ───────────────────────────────────
+  // ── Urban Architecture & Infrastructure (Arcane + Pakistani warmth) ────────
   architecture: {
-    travertine: "#c4b69f",
-    sandstone: "#b59d7f",
-    warmPlaster: "#cfc4b2",
-    terracotta: "#8f4e3a",
-    weatheredBrick: "#784235",
-    slateConcrete: "#6c7075",
-    architecturalMetal: "#313b46",
-    bronzeTrim: "#755a3e",
-    curtainBlue: "#365063",
-    curtainSlate: "#465866",
-    curtainBronze: "#5d5a54",
-    asphalt: "#2e333c",
-    sidewalk: "#9e988e",
-    quayStone: "#78726a",
-    roadStripe: "#d9ceb6",
-    roadYellow: "#c79a4a",
+    travertine: "#dfd2ba",
+    sandstone: "#cfa87e",
+    warmPlaster: "#e6d8c0",
+    terracotta: "#bf7051",
+    weatheredBrick: "#a65540",
+    slateConcrete: "#6c7b88",
+    architecturalMetal: "#334759",
+    bronzeTrim: "#8c6844",
+    curtainBlue: "#48748c",
+    curtainSlate: "#526e82",
+    curtainBronze: "#7a6d5e",
+    asphalt: "#36404d",
+    sidewalk: "#c4b8a4",
+    quayStone: "#948a7e",
+    roadStripe: "#ebe0c7",
+    roadYellow: "#e5a83b",
   },
 
-  // ── Maritime & Waterfront ─────────────────────────────────────────────────
+  // ── Maritime & Waterfront (Stylized coastal village warmth) ────────────────
   maritime: {
-    hullWhite: "#ddd7cb",
-    hullCream: "#d4c8b2",
-    hullNavy: "#1e3448",
-    hullForest: "#1f423a",
-    hullBurgundy: "#6b282b",
-    hullSlate: "#475561",
-    hullOchre: "#a87638",
-    teakDeck: "#8c6545",
-    weatheredTimber: "#6e5642",
-    pilingDark: "#3f362e",
-    sailCream: "#dfd8c8",
-    sailTanbark: "#9e4b33",
-    sailSlate: "#4b5f6e",
-    cleatIron: "#2a3036",
-    fenderRubber: "#1e2126",
-    lanternWarm: "#f2c682",
+    hullWhite: "#ebe2d1",
+    hullCream: "#e5d3b3",
+    hullNavy: "#284763",
+    hullForest: "#2f6b5a",
+    hullBurgundy: "#943b3c",
+    hullSlate: "#547285",
+    hullOchre: "#cf8c42",
+    teakDeck: "#a6754b",
+    weatheredTimber: "#876348",
+    pilingDark: "#4e3e34",
+    sailCream: "#f2e7d0",
+    sailTanbark: "#bf6243",
+    sailSlate: "#587f85",
+    cleatIron: "#344452",
+    fenderRubber: "#262d36",
+    lanternWarm: "#e9ad65",
   },
 
-  // ── Festival & Accents (Refined, never radioactive) ───────────────────────
+  // ── Festival & Accents ─────────────────────────────────────────────────────
   festival: {
-    kiteSilk: ["#b83a3c", "#cf7f32", "#dfd4bc", "#6e2944"] as const,
-    kiteJade: ["#1e4f5c", "#2a8784", "#dfd4bc", "#265f6b"] as const,
-    pennants: ["#b54448", "#c98b36", "#2a7570", "#d9cdb6", "#7a3852"] as const,
+    kiteSilk: ["#cf5648", "#e5a145", "#f2e5c9", "#89658f"] as const,
+    kiteJade: ["#2e6f7a", "#499688", "#f2e5c9", "#346a78"] as const,
+    pennants: ["#d77c75", "#e9ad65", "#497d69", "#f2e5c9", "#89658f"] as const,
   },
 } as const;
 
-/** Shared PBR surface descriptors for consistent material light response */
+/** Shared stylized surface descriptors (soft painted matte-satin response) */
 export const MATERIAL_PRESETS = {
   carPaint: {
-    roughness: 0.29,
-    metalness: 0.24,
-    clearcoat: 0.78,
-    clearcoatRoughness: 0.135,
-    envMapIntensity: 0.9,
+    roughness: 0.36,
+    metalness: 0.14,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.22,
+    envMapIntensity: 0.65,
   },
   carGlass: {
-    roughness: 0.08,
-    metalness: 0.06,
-    clearcoat: 0.68,
-    clearcoatRoughness: 0.07,
-    envMapIntensity: 1.08,
+    roughness: 0.14,
+    metalness: 0.08,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 0.85,
   },
   chrome: {
-    roughness: 0.1,
-    metalness: 0.96,
-    envMapIntensity: 1.15,
+    roughness: 0.22,
+    metalness: 0.78,
+    envMapIntensity: 0.85,
   },
   rubber: {
-    roughness: 0.9,
-    metalness: 0.02,
-    envMapIntensity: 0.3,
+    roughness: 0.92,
+    metalness: 0.0,
+    envMapIntensity: 0.22,
   },
   timber: {
-    roughness: 0.82,
-    metalness: 0.02,
+    roughness: 0.88,
+    metalness: 0.0,
   },
   stone: {
-    roughness: 0.88,
-    metalness: 0.03,
+    roughness: 0.9,
+    metalness: 0.0,
   },
   wetStone: {
-    roughness: 0.24,
-    metalness: 0.08,
+    roughness: 0.34,
+    metalness: 0.04,
   },
   marineGelcoat: {
-    roughness: 0.24,
-    metalness: 0.12,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
+    roughness: 0.34,
+    metalness: 0.08,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.2,
   },
   sailcloth: {
-    roughness: 0.86,
+    roughness: 0.9,
     metalness: 0.0,
   },
 } as const;

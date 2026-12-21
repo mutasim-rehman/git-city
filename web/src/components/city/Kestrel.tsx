@@ -1,4 +1,5 @@
 import * as T from "three";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useMemo } from "react";
 import type { Space } from "@/game/airspace";
@@ -142,10 +143,21 @@ export function Airframe({ cockpit }: { cockpit: boolean }) {
         <meshPhysicalMaterial
           vertexColors
           side={T.DoubleSide}
-          roughness={0.28}
-          metalness={0.22}
-          clearcoat={0.75}
-          clearcoatRoughness={0.14}
+          roughness={0.36}
+          metalness={0.14}
+          clearcoat={0.52}
+          clearcoatRoughness={0.2}
+          customProgramCacheKey={() => "canvas-heli-hull"}
+          onBeforeCompile={(shader) =>
+            applyStylizedShader(shader, {
+              rampStrength: 0.84,
+              shadowTintStrength: 0.6,
+              rimStrength: 0.32,
+              brushStrength: 0.08,
+              brushScale: 0.4,
+              specStyle: 0.86,
+            })
+          }
         />
       </mesh>
       {[-1, 1].map((s) => (

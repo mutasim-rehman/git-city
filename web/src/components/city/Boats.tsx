@@ -6,6 +6,7 @@ import {vessel,floatHull} from "@/game/physics/Hydro";
 import {windStrength} from "./Surfaces";
 import { sea } from "@/lib/city/relief";
 import { PALETTE } from "@/lib/city/palette";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 
 export type VesselKind = "sailboat" | "yacht" | "speedboat" | "trawler" | "ferry";
 
@@ -749,15 +750,29 @@ export function HarborVessel({
   return (
     <group scale={scale}>
       <mesh geometry={solid} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.44} metalness={0.08} />
+        <meshStandardMaterial
+          vertexColors
+          roughness={0.54}
+          metalness={0.04}
+          customProgramCacheKey={() => "canvas-boat-solid"}
+          onBeforeCompile={(shader) =>
+            applyStylizedShader(shader, {
+              rampStrength: 0.84,
+              shadowTintStrength: 0.62,
+              rimStrength: 0.3,
+              brushStrength: 0.12,
+              brushScale: 0.25,
+            })
+          }
+        />
       </mesh>
       <mesh geometry={glass}>
         <meshPhysicalMaterial
-          color="#162836"
-          roughness={0.08}
-          metalness={0.18}
-          clearcoat={1}
-          clearcoatRoughness={0.06}
+          color="#29526b"
+          roughness={0.14}
+          metalness={0.08}
+          clearcoat={0.62}
+          clearcoatRoughness={0.14}
         />
       </mesh>
       {showWake && (
@@ -921,17 +936,27 @@ export function MarinaFleet({
             <mesh geometry={mesh.solid} castShadow receiveShadow>
               <meshStandardMaterial
                 vertexColors
-                roughness={0.42}
-                metalness={0.08}
+                roughness={0.54}
+                metalness={0.04}
+                customProgramCacheKey={() => "canvas-boat-fleet"}
+                onBeforeCompile={(shader) =>
+                  applyStylizedShader(shader, {
+                    rampStrength: 0.84,
+                    shadowTintStrength: 0.62,
+                    rimStrength: 0.3,
+                    brushStrength: 0.12,
+                    brushScale: 0.25,
+                  })
+                }
               />
             </mesh>
             <mesh geometry={mesh.glass}>
               <meshPhysicalMaterial
-                color="#172a39"
-                roughness={0.08}
-                metalness={0.18}
-                clearcoat={1}
-                clearcoatRoughness={0.06}
+                color="#29526b"
+                roughness={0.14}
+                metalness={0.08}
+                clearcoat={0.62}
+                clearcoatRoughness={0.14}
               />
             </mesh>
           </group>

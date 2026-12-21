@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Space } from "@/game/airspace";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { daylight, windStrength } from "./Surfaces";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 import { sea } from "@/lib/city/relief";
 import { PALETTE } from "@/lib/city/palette";
 import { MarinaFleet, type SlipPlacement } from "./Boats";
@@ -543,15 +544,39 @@ export function Marina({
   return (
     <group ref={group} position={[ORIGIN_X, 0, ORIGIN_Z]}>
       <mesh geometry={solid} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.78} metalness={0.06} />
+        <meshStandardMaterial
+          vertexColors
+          roughness={0.86}
+          metalness={0.02}
+          customProgramCacheKey={() => "canvas-marina-solid"}
+          onBeforeCompile={(shader) =>
+            applyStylizedShader(shader, {
+              rampStrength: 0.84,
+              shadowTintStrength: 0.64,
+              rimStrength: 0.25,
+              brushStrength: 0.16,
+              brushScale: 0.16,
+            })
+          }
+        />
       </mesh>
       <mesh geometry={glass}>
         <meshPhysicalMaterial
-          color="#172c3d"
-          roughness={0.09}
-          metalness={0.18}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
+          color="#2c5973"
+          roughness={0.14}
+          metalness={0.08}
+          clearcoat={0.65}
+          clearcoatRoughness={0.14}
+          customProgramCacheKey={() => "canvas-marina-glass"}
+          onBeforeCompile={(shader) =>
+            applyStylizedShader(shader, {
+              rampStrength: 0.65,
+              shadowTintStrength: 0.4,
+              rimStrength: 0.35,
+              brushStrength: 0,
+              specStyle: 0.82,
+            })
+          }
         />
       </mesh>
       <mesh geometry={lamps}>

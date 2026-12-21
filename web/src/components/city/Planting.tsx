@@ -4,6 +4,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { boughs, foliageMask } from "./Boughs";
 import { rotorWash,grain, seconds,windStrength } from "./Surfaces";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 
 export type Plant = [
   number,
@@ -91,52 +92,79 @@ function cedar() {
   return mergeGeometries([heart, boughs(true)])!;
 }
 
-function pine(tiers: number, sides: number) {
-  const fans: T.BufferGeometry[] = [];
+// Expressive irregular Himalayan Deodar / Pine bough pads (zero cone silhouettes!)
+function pine(tiers: number, _sides: number) {
+  const pads: T.BufferGeometry[] = [];
   for (let i = 0; i < tiers; i++) {
     const f = i / Math.max(1, tiers);
-    const h = tiers <= 2 ? 0.58 - 0.16 * f : 0.48 - 0.16 * f;
-    const radius = (0.52 - 0.34 * Math.pow(f, 0.85)) * (1 + 0.08 * Math.sin(i * 2.7));
-    const g = new T.ConeGeometry(radius, h, sides, 1, true);
-    const p = g.attributes.position;
-    for (let j = 0; j < p.count; j++) {
-      const x = p.getX(j);
-      const y = p.getY(j);
-      const z = p.getZ(j);
-      const a = Math.atan2(x, z);
-      const d = Math.hypot(x, z);
-      // Irregular scalloped drooping cedar branches
-      const scallop = 0.88 + 0.22 * Math.cos(5 * a + i * 1.9) + 0.09 * Math.sin(3 * a - i);
-      const droop = -d * d * 0.42;
-      p.setXYZ(
-        j,
-        x * scallop,
-        y - 0.48 + h * 0.5 + f * 0.78 + droop + d * 0.09 * Math.sin(4 * a + i),
-        z * scallop,
-      );
+    const tierY = -0.36 + f * 0.78;
+    const tierR = (0.46 - 0.28 * Math.pow(f, 0.85)) * (0.94 + 0.14 * Math.sin(i * 2.9));
+    // Central billowing crown cap + 3 asymmetric cantilevered evergreen bough lobes per tier
+    const core = new T.IcosahedronGeometry(tierR * 0.68, 0)
+      .scale(1.15, 0.52, 1.08)
+      .translate(0, tierY + 0.08, 0);
+    bendRadialNormals(core, 0.86);
+    pads.push(core);
+    const lobeCount = tiers <= 2 ? 2 : 3;
+    for (let k = 0; k < lobeCount; k++) {
+      const a = i * 2.15 + k * ((Math.PI * 2) / lobeCount) + 0.35 * Math.sin(i * 4.3 + k);
+      const reach = tierR * (0.58 + 0.16 * Math.cos(i * 3.1 + k * 2.4));
+      const lr = tierR * (0.56 + 0.12 * Math.sin(k * 5.1));
+      const lobe = new T.IcosahedronGeometry(lr, 0)
+        .scale(1.24, 0.44, 0.96)
+        .rotateY(a)
+        .translate(Math.cos(a) * reach, tierY - 0.04 * (1 - f), Math.sin(a) * reach);
+      bendRadialNormals(lobe, 0.88);
+      pads.push(lobe);
     }
-    g.rotateY(i * 1.37);
-    g.computeVertexNormals();
-    bendRadialNormals(g, 0.38);
-    fans.push(g);
   }
-  const merged = mergeGeometries(fans)!;
-  fans.forEach((f) => f.dispose());
+  const merged = mergeGeometries(pads)!;
+  pads.forEach((p) => p.dispose());
+  merged.attributes.uv.array.fill(0);
   return merged;
 }
+
+// Expressive crooked tree trunk with exposed buttress roots gripping the earth & irregular branches
 function branches() {
-  const stems = [new T.CylinderGeometry(0.235, 0.5, 1, 8, 1, true)];
-  for (let i = 0; i < 4; i++) {
-    const a = i * 2.4;
-    stems.push(
-      new T.CylinderGeometry(0.078, 0.235, 2.3, 5, 1, true)
-        .rotateZ(-1.01)
-        .scale(1, 0.132, 1)
-        .translate(0.93, 0.26 + i * 0.055, 0)
+  const parts: T.BufferGeometry[] = [];
+  // Slightly leaning organic main trunk
+  const stem = new T.CylinderGeometry(0.21, 0.44, 1.0, 7, 2, true);
+  const sp = stem.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const y = sp.getY(i);
+    const flare = y < -0.25 ? 1.32 : 1.0;
+    const bend = Math.sin((y + 0.5) * 2.2) * 0.11;
+    sp.setXYZ(i, sp.getX(i) * flare + bend, y, sp.getZ(i) * flare + bend * 0.6);
+  }
+  stem.computeVertexNormals();
+  parts.push(stem);
+
+  // Exposed buttress roots flaring outward into the terrain
+  for (let r = 0; r < 4; r++) {
+    const a = r * 1.57 + 0.35 * Math.sin(r * 3.2);
+    parts.push(
+      new T.CylinderGeometry(0.08, 0.22, 0.56, 5, 1, true)
+        .rotateZ(0.88)
+        .translate(0.34, -0.44, 0)
         .rotateY(a),
     );
   }
-  return mergeGeometries(stems)!;
+
+  // Irregular cantilevered upper limbs
+  for (let i = 0; i < 4; i++) {
+    const a = i * 2.28 + 0.3;
+    const tilt = -0.82 - 0.22 * (i % 2);
+    parts.push(
+      new T.CylinderGeometry(0.068, 0.20, 2.35, 5, 1, true)
+        .rotateZ(tilt)
+        .scale(1, 0.145, 1)
+        .translate(0.92, 0.24 + i * 0.062, 0)
+        .rotateY(a),
+    );
+  }
+  const merged = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return merged;
 }
 function tussock() {
   const pos = [];
@@ -225,18 +253,35 @@ function material(kind: Kind, cutout = false) {
       ${
         kind === "trunk"
           ? `
-        diffuseColor.rgb*=.82+.43*texture2D(grain,vec2(canopy.x+canopy.z,canopy.y*.07)).a;
+        diffuseColor.rgb *= 0.84 + 0.36 * texture2D(grain, vec2(canopy.x + canopy.z, canopy.y * 0.08)).a;
       `
-          : `
-        // Natural botanical crown shading: cool canopy interior shadow -> warm sunlit foliage crown
-        diffuseColor.rgb *= mix(vec3(0.46, 0.53, 0.56), vec3(1.18, 1.12, 0.96), topLight);
-        float leaves = texture2D(grain, p * 0.088).b;
-        float dapples = smoothstep(0.46, 0.74, leaves + 0.28 * facets);
-        diffuseColor.rgb *= 0.88 + 0.44 * n.a + 0.12 * n.b + 0.34 * facets + 0.22 * dapples;
-        diffuseColor.rgb += vec3(0.032, 0.042, 0.012) * smoothstep(0.18, 0.42, facets) * topLight;
+          : kind === "grass"
+            ? `
+        // Ghibli sunlit meadow blades with painterly wildflower tips
+        diffuseColor.rgb *= mix(vec3(0.46, 0.62, 0.48), vec3(1.22, 1.18, 0.88), topLight);
+        float bloom = smoothstep(0.76, 0.92, texture2D(grain, canopy.xz * 0.17).b) * smoothstep(0.55, 0.92, topLight);
+        vec3 flowerCol = mix(vec3(0.96, 0.84, 0.36), vec3(0.92, 0.46, 0.48), step(0.5, fract(canopy.x * 0.37 + canopy.z * 0.23)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, flowerCol, bloom * 0.72);
+      `
+            : `
+        // Studio Ghibli / Zelda botanical volume: deep spruce-teal underside -> warm sunlit foliage puff
+        float celTop = smoothstep(0.18, 0.52, topLight) * 0.55 + smoothstep(0.58, 0.88, topLight) * 0.45;
+        diffuseColor.rgb *= mix(vec3(0.38, 0.54, 0.56), vec3(1.26, 1.18, 0.92), celTop);
+        float leaves = texture2D(grain, p * 0.075).b;
+        float dapples = smoothstep(0.42, 0.72, leaves + 0.26 * facets);
+        diffuseColor.rgb *= 0.90 + 0.30 * n.a + 0.24 * dapples;
+        diffuseColor.rgb += vec3(0.06, 0.075, 0.025) * smoothstep(0.15, 0.42, facets) * celTop;
       `
       }`,
       );
+    applyStylizedShader(shader, {
+      rampStrength: 0.86,
+      shadowTintStrength: 0.66,
+      rimStrength: kind === "trunk" ? 0.18 : 0.34,
+      brushStrength: kind === "grass" ? 0.06 : 0.14,
+      brushScale: 0.2,
+      specStyle: 0.85,
+    });
   };
   return m;
 }

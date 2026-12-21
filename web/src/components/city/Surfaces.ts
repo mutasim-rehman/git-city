@@ -1,4 +1,5 @@
 import * as T from "three";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 
 // Linear data, common to the road, masonry, terrain, water and wind shaders.
 // RG = independent slopes, B = aggregate, A = periodic multi-scale wear.
@@ -182,8 +183,16 @@ export function groundFinish(shader: Shader) {
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
- normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));`,
+ normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y)*0.55);`,
       );
+  applyStylizedShader(shader, {
+    rampStrength: 0.72,
+    shadowTintStrength: 0.62,
+    rimStrength: 0.14,
+    brushStrength: 0.15,
+    brushScale: 0.12,
+    specStyle: 0.55,
+  });
 }
 
 export function masonry(shader: Shader) {
@@ -229,8 +238,16 @@ export function masonry(shader: Shader) {
       .replace(
         "#include <metalnessmap_fragment>",
         `#include <metalnessmap_fragment>
-    metalnessFactor=trim*.36;`,
+    metalnessFactor=trim*.22;`,
       );
+  applyStylizedShader(shader, {
+    rampStrength: 0.82,
+    shadowTintStrength: 0.62,
+    rimStrength: 0.24,
+    brushStrength: 0.18,
+    brushScale: 0.19,
+    specStyle: 0.7,
+  });
 }
 
 export function terrainFinish(shader: Shader) {
@@ -261,47 +278,58 @@ export function terrainFinish(shader: Shader) {
     float cliff = smoothstep(0.14, 0.48, steepness + 0.24 * macro + 0.15 * clumps);
     float scree = smoothstep(0.08, 0.28, steepness) * (1.0 - cliff) * smoothstep(-0.15, 0.35, macro + clumps);
 
-    // Multi-tone Margalla limestone + Himalayan dark shale + fractured rock crevices (ZERO periodic horizontal lines!)
-    float fracture = smoothstep(0.18, 0.62, abs(micro * 1.4 + clumps * 0.6));
-    vec3 shaleDark = vec3(0.115, 0.122, 0.135);
-    vec3 limestoneWarm = vec3(0.34, 0.295, 0.248);
-    vec3 graniteMid = vec3(0.225, 0.218, 0.212);
-    vec3 rockCol = mix(shaleDark, graniteMid, smoothstep(-0.35, 0.35, macro + 0.5 * clumps));
-    rockCol = mix(rockCol, limestoneWarm, smoothstep(0.05, 0.55, worldNormal.y * 0.6 + 0.45 * fracture + 0.35 * macro));
-    // Folded beds follow a common strike through adjacent terrain tiles.
-    // Avoid a repeating contour at constant elevation across the ridge.
+    // Stylized Ghibli / Firewatch hillside palette (warm sunlit meadows, terraced ochre limestone, slate-indigo shadows)
+    float fracture = smoothstep(0.18, 0.62, abs(micro * 1.3 + clumps * 0.65));
+    vec3 shaleDark = vec3(0.19, 0.23, 0.29);
+    vec3 limestoneWarm = vec3(0.49, 0.42, 0.34);
+    vec3 graniteMid = vec3(0.32, 0.34, 0.36);
+    vec3 rockCol = mix(shaleDark, graniteMid, smoothstep(-0.28, 0.32, macro + 0.5 * clumps));
+    rockCol = mix(rockCol, limestoneWarm, smoothstep(0.08, 0.52, worldNormal.y * 0.65 + 0.42 * fracture + 0.35 * macro));
+    // Soft stepped geological rock strata (painterly Firewatch ledges)
     vec2 bedding=vec2(dot(st,vec2(.88,.47))*.003,
-       (groundPoint.y+.18*st.x-.32*st.y+18.*wWarp.x+2.4*clumps)*.023);
-    float bed=texture2D(grain,bedding).a;
-    rockCol *= (.78 + .32*fracture + .18*fine.a)*(.68+.79*bed);
-    rockCol *= mix(vec3(.82,.91,1.04),vec3(1.19,1.04,.86),smoothstep(.18,.77,bed));
+       (groundPoint.y+.18*st.x-.32*st.y+18.*wWarp.x+2.4*clumps)*.021);
+    float bed=smoothstep(0.24,0.74,texture2D(grain,bedding).a);
+    rockCol *= (.82 + .24*fracture)*(.78+.48*bed);
+    rockCol *= mix(vec3(.84,.92,1.06),vec3(1.14,1.03,.88),bed);
 
     // Damp darkened gorge rock surrounding the waterfall plunge pool & cliff chute
     float gorgeDist = length(groundPoint.xz - vec2(-898.0, -2492.0));
     float dampGorge = (1.0 - smoothstep(32.0, 128.0, gorgeDist)) * smoothstep(42.0, 165.0, groundPoint.y + 30.0);
-    rockCol = mix(rockCol, rockCol * vec3(0.46, 0.52, 0.55), dampGorge * 0.78);
+    rockCol = mix(rockCol, rockCol * vec3(0.48, 0.58, 0.62), dampGorge * 0.72);
 
     // Alpine snowline clinging naturally to gentler high-elevation ledges & ridges
     float snow = smoothstep(410.0, 540.0, groundPoint.y + macro * 135.0 + clumps * 62.0 - steepness * 175.0);
     snow=max(snow,snowfall*smoothstep(.21,.79,.69+clumps+macro-steepness*2.1));
 
-    // Organic soil & scree patches interrupting uniform grass meadows
+    // Painterly Ghibli sunlit meadow patches & warm ochre earth trails
     float grass = smoothstep(0.012, 0.085, diffuseColor.g - diffuseColor.r);
-    float earth = grass * smoothstep(0.08, 0.38, clumps + 0.48 * macro);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.28, 0.22, 0.155), earth * 0.58);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.265, 0.225), scree * 0.62);
-    diffuseColor.rgb = mix(diffuseColor.rgb, rockCol, cliff * 0.94);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.80, 0.85), snow * 0.88);
-    diffuseColor.rgb *= 1.0 + 0.36 * macro + 0.31 * clumps + 0.18 * fine.a - 0.22 * wet;`,
+    float lushSun = smoothstep(-0.12, 0.32, clumps + 0.55 * macro);
+    vec3 meadowSun = vec3(0.51, 0.68, 0.34);
+    vec3 meadowDeep = vec3(0.24, 0.47, 0.36);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(meadowDeep, meadowSun, lushSun), grass * 0.62);
+    float earth = grass * smoothstep(0.18, 0.44, clumps + 0.42 * macro);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.54, 0.41, 0.28), earth * 0.42);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.39, 0.32), scree * 0.52);
+    diffuseColor.rgb = mix(diffuseColor.rgb, rockCol, cliff * 0.90);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.89, 0.93), snow * 0.88);
+    diffuseColor.rgb *= 1.0 + 0.24 * macro + 0.22 * clumps - 0.16 * wet;`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-    roughnessFactor-=.34*wet*cliff;`,
+    roughnessFactor=mix(0.92,0.52,wet*cliff);`,
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-    normal=normalize(normal+mat3(viewMatrix)*vec3(fine.x+micro*0.35,0.,fine.y-micro*0.25)*mix(0.09,0.22,cliff));`,
+    normal=normalize(normal+mat3(viewMatrix)*vec3(fine.x+micro*0.25,0.,fine.y-micro*0.2)*mix(0.05,0.14,cliff));`,
       );
+  applyStylizedShader(shader, {
+    rampStrength: 0.84,
+    shadowTintStrength: 0.68,
+    rimStrength: 0.18,
+    brushStrength: 0.18,
+    brushScale: 0.06,
+    specStyle: 0.78,
+  });
 }

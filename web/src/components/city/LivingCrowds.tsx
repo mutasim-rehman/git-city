@@ -8,13 +8,15 @@ import { FootTraffic, type Pedestrian } from "@/game/ai/FootTraffic";
 import type { RoadSegment } from "@/lib/city/layout";
 import { citySchedule } from "@/lib/city/schedule";
 import { rainfall } from "./Surfaces";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 
-const skins = ["#c58860", "#bc805a", "#dda482", "#945938", "#e2af83"];
-const hair = ["#201e20", "#392921", "#232531", "#312521", "#322a28", "#66605c"];
-const tops = ["#2e6b62", "#be4d3c", "#30527e", "#df9a2a", "#7b3f5e", "#50744f",
-  "#d6ccb8", "#3c4756", "#92bfc8", "#f3ebd6", "#325369"];
-const bottoms = ["#1e2831", "#34445c", "#655246", "#3a4751", "#e6dbc7"];
-const accents = ["#b9433a", "#22837f", "#efac2a", "#315185", "#85366e", "#283440"];
+const skins = ["#d49870", "#c98b64", "#e6b08c", "#a36846", "#eab991"];
+const hair = ["#26242a", "#45332a", "#2b3040", "#3b2c27", "#3d3330", "#736c66"];
+// Vibrant harmonious animated-film clothing palette (Pakistani kurta/dupatta + contemporary coats)
+const tops = ["#347d65", "#d45d4a", "#3d6994", "#e5a63e", "#8f4e6d", "#648f5a",
+  "#e8dec8", "#46586e", "#7bb4c4", "#f5ebd4", "#bf7051", "#89658f"];
+const bottoms = ["#243342", "#3e536e", "#786254", "#455763", "#efe4ce"];
+const accents = ["#d76a5e", "#2d8f85", "#f0b44c", "#426a9c", "#9c4d7a", "#364c5c"];
 const sides = [-1, 1];
 
 // A shared bevelled octagonal section for clothing, heads and articulated
@@ -244,7 +246,21 @@ export function LivingCrowds({
   return (
     <>
       <instancedMesh ref={people} args={[figure, undefined, capacity]} frustumCulled={false} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors roughness={.89} />
+        <meshStandardMaterial
+          vertexColors
+          roughness={.88}
+          customProgramCacheKey={() => "canvas-crowd"}
+          onBeforeCompile={(shader) =>
+            applyStylizedShader(shader, {
+              rampStrength: 0.88,
+              shadowTintStrength: 0.62,
+              rimStrength: 0.32,
+              brushStrength: 0.08,
+              brushScale: 0.8,
+              specStyle: 0.85,
+            })
+          }
+        />
       </instancedMesh>
       <instancedMesh ref={contacts} args={[shadow, undefined, 96]} frustumCulled={false}>
         <meshBasicMaterial vertexColors transparent depthWrite={false} />

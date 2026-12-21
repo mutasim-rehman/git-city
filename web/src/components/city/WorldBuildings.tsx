@@ -7,6 +7,7 @@ import type {Space} from "@/game/airspace";
 import {FabricCity} from "./Fabric";
 import {HighStreet,lettering} from "./HighStreet";
 import {cell,shops,shell,prepare,buffers,type Block} from "./blocks";
+import { applyStylizedShader } from "@/lib/city/stylizedShader";
 
 type Point={x:number;z:number};
 type Pose=Point & {speed?:number;yaw?:number;vx?:number;vz?:number};
@@ -25,7 +26,20 @@ export function ShopShells(){
     mesh.computeBoundingSphere();
   },[]);
   return <instancedMesh castShadow receiveShadow ref={ref} args={[undefined,undefined,stores.length]}>
-    <boxGeometry/><meshStandardMaterial/>
+    <boxGeometry/>
+    <meshStandardMaterial
+      roughness={0.86}
+      customProgramCacheKey={() => "canvas-shop-shells"}
+      onBeforeCompile={(shader) =>
+        applyStylizedShader(shader, {
+          rampStrength: 0.84,
+          shadowTintStrength: 0.62,
+          rimStrength: 0.22,
+          brushStrength: 0.16,
+          brushScale: 0.18,
+        })
+      }
+    />
   </instancedMesh>
 }
 export function manifest(buildings:PositionedBuilding[]){

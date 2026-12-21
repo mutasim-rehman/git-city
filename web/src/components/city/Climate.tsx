@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { atmosphere } from "@/lib/city/atmosphere";
+import { stylizedUniforms } from "@/lib/city/stylizedShader";
 import {
   rainfall,
   snowfall,
@@ -158,6 +159,14 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
     windStrength.value = a.cloud;
     daylight.value = a.day;
     sunVector.value.copy(light.key);
+    // Sync shared Project Canvas stylized lighting & atmospheric mood uniforms once per frame
+    stylizedUniforms.uShadowTint.value.copy(light.shadowTint);
+    stylizedUniforms.uRimColor.value.copy(light.rimColor);
+    stylizedUniforms.uHazeMid.value.copy(light.hazeMid);
+    stylizedUniforms.uHazeFar.value.copy(light.hazeFar);
+    stylizedUniforms.uSunStrength.value = light.day;
+    stylizedUniforms.uSunsetFactor.value = light.sunsetFactor;
+    stylizedUniforms.uRainMood.value = light.rainMood;
     scene.environmentIntensity = light.reflection;
     if (a.light) gl.toneMappingExposure = street ? light.exposure : 1;
     wet.value = T.MathUtils.damp(
@@ -210,7 +219,8 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
           uniform float daylight;
           varying float opacity;
           void main(){
-            gl_FragColor=vec4(mix(vec3(.24,.33,.49),vec3(.73,.84,.98),daylight),opacity);
+            vec3 rainTint = mix(vec3(.53,.66,.68), vec3(.86,.91,.92), daylight);
+            gl_FragColor=vec4(rainTint, opacity * 0.85);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }

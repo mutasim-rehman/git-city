@@ -1,4 +1,5 @@
 import * as T from "three";
+import { stylizeMaterial } from "@/lib/city/stylizedShader";
 
 /**
  * Northstar — Calibrated PBR Automotive Material System
@@ -149,105 +150,145 @@ export function getAutomotiveMaterials(): T.Material[] {
   const fabricBump = makeMicroTexture(128, 5077, "fabric");
 
   cachedMaterials = [
-    // 0: Gloss Automotive Paint — balanced layered metallic lacquer + controlled clearcoat
-    new T.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.29,
-      metalness: 0.24,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.135,
-      reflectivity: 0.62,
-      envMapIntensity: 0.9,
-    }),
+    // 0: Gloss Stylized Coachwork Paint — Arcane/anime lacquered band + warm rim
+    stylizeMaterial(
+      new T.MeshPhysicalMaterial({
+        vertexColors: true,
+        roughness: 0.34,
+        metalness: 0.16,
+        clearcoat: 0.58,
+        clearcoatRoughness: 0.2,
+        reflectivity: 0.54,
+        envMapIntensity: 0.68,
+      }),
+      "auto-paint-gloss",
+      { rampStrength: 0.84, shadowTintStrength: 0.62, rimStrength: 0.34, brushStrength: 0.07, brushScale: 0.7, specStyle: 0.88 },
+    ),
 
-    // 1: Satin Automotive Paint — refined semi-matte architectural wrap sheen
-    new T.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.44,
-      metalness: 0.18,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.3,
-      reflectivity: 0.46,
-      envMapIntensity: 0.7,
-    }),
+    // 1: Satin Stylized Paint
+    stylizeMaterial(
+      new T.MeshPhysicalMaterial({
+        vertexColors: true,
+        roughness: 0.48,
+        metalness: 0.12,
+        clearcoat: 0.24,
+        clearcoatRoughness: 0.32,
+        reflectivity: 0.42,
+        envMapIntensity: 0.56,
+      }),
+      "auto-paint-satin",
+      { rampStrength: 0.86, shadowTintStrength: 0.64, rimStrength: 0.3, brushStrength: 0.09, brushScale: 0.6, specStyle: 0.85 },
+    ),
 
-    // 2: Matte Automotive Paint — crisp non-gloss finish for stealth/rally accents
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.76,
-      metalness: 0.05,
-      envMapIntensity: 0.38,
-    }),
+    // 2: Matte Stylized Paint
+    stylizeMaterial(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.8,
+        metalness: 0.03,
+        envMapIntensity: 0.32,
+      }),
+      "auto-paint-matte",
+      { rampStrength: 0.88, shadowTintStrength: 0.66, rimStrength: 0.25, brushStrength: 0.1, brushScale: 0.55, specStyle: 0.85 },
+    ),
 
-    // 3: Rubber — treaded tires, window seals, mudflaps, bumper rub strips
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.9,
-      metalness: 0.02,
-      envMapIntensity: 0.3,
-      bumpMap: tireBump ?? undefined,
-      bumpScale: 0.022,
-    }),
+    // 3: Rubber — crisp readable dark tires & window seals
+    stylizeMaterial(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.92,
+        metalness: 0.01,
+        envMapIntensity: 0.24,
+        bumpMap: tireBump ?? undefined,
+        bumpScale: 0.018,
+      }),
+      "auto-rubber",
+      { rampStrength: 0.78, shadowTintStrength: 0.5, rimStrength: 0.18, brushStrength: 0, specStyle: 0.8 },
+    ),
 
-    // 4: Textured Automotive ABS Plastic — grilles, diffusers, lower claddings, trim
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.72,
-      metalness: 0.04,
-      envMapIntensity: 0.4,
-      bumpMap: stippleBump ?? undefined,
-      bumpScale: 0.009,
-    }),
+    // 4: Stylized Trim Plastic
+    stylizeMaterial(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.76,
+        metalness: 0.03,
+        envMapIntensity: 0.32,
+        bumpMap: stippleBump ?? undefined,
+        bumpScale: 0.006,
+      }),
+      "auto-plastic",
+      { rampStrength: 0.8, shadowTintStrength: 0.55, rimStrength: 0.2, brushStrength: 0, specStyle: 0.8 },
+    ),
 
-    // 5: Brushed / Cast Aluminum — alloy wheels, skid plates, brake discs, trim
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.28,
-      metalness: 0.86,
-      envMapIntensity: 0.94,
-      bumpMap: brushedBump ?? undefined,
-      bumpScale: 0.005,
-    }),
+    // 5: Painted / Brushed Alloy Wheels & Trim
+    stylizeMaterial(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.36,
+        metalness: 0.68,
+        envMapIntensity: 0.75,
+        bumpMap: brushedBump ?? undefined,
+        bumpScale: 0.004,
+      }),
+      "auto-alloy",
+      { rampStrength: 0.74, shadowTintStrength: 0.52, rimStrength: 0.28, brushStrength: 0, specStyle: 0.84 },
+    ),
 
-    // 6: Chrome — classic bumpers, window moldings, headlight bowls, badges, exhaust tips
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.1,
-      metalness: 0.96,
-      envMapIntensity: 1.15,
-    }),
+    // 6: Stylized Chrome Accent
+    stylizeMaterial(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.2,
+        metalness: 0.82,
+        envMapIntensity: 0.88,
+      }),
+      "auto-chrome",
+      { rampStrength: 0.65, shadowTintStrength: 0.42, rimStrength: 0.32, brushStrength: 0, specStyle: 0.88 },
+    ),
 
-    // 7: Dark Automotive Glass (opaque backing / LOD1 glazing / cockpit displays)
-    new T.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.1,
-      metalness: 0.08,
-      clearcoat: 0.68,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.0,
-    }),
+    // 7: Stylized Dark Automotive Glass (crisp sky-tinted sheen)
+    stylizeMaterial(
+      new T.MeshPhysicalMaterial({
+        vertexColors: true,
+        roughness: 0.16,
+        metalness: 0.08,
+        clearcoat: 0.56,
+        clearcoatRoughness: 0.12,
+        envMapIntensity: 0.86,
+      }),
+      "auto-glass-dark",
+      { rampStrength: 0.72, shadowTintStrength: 0.45, rimStrength: 0.36, brushStrength: 0, specStyle: 0.9 },
+    ),
 
-    // 8: Leather — seat bolsters, dash cowl, steering wheel rim, armrests
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.62,
-      metalness: 0.02,
-      envMapIntensity: 0.36,
-      bumpMap: leatherBump ?? undefined,
-      bumpScale: 0.011,
-    }),
+    // 8: Leather
+    stylizeMaterial(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.68,
+        metalness: 0.02,
+        envMapIntensity: 0.3,
+        bumpMap: leatherBump ?? undefined,
+        bumpScale: 0.009,
+      }),
+      "auto-leather",
+      { rampStrength: 0.8, shadowTintStrength: 0.55, rimStrength: 0.18, brushStrength: 0, specStyle: 0.75 },
+    ),
 
-    // 9: Fabric — woven seat centers, cabin carpet, headliner
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.92,
-      metalness: 0.0,
-      envMapIntensity: 0.2,
-      bumpMap: fabricBump ?? undefined,
-      bumpScale: 0.015,
-    }),
+    // 9: Fabric
+    stylizeMaterial(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.92,
+        metalness: 0.0,
+        envMapIntensity: 0.2,
+        bumpMap: fabricBump ?? undefined,
+        bumpScale: 0.012,
+      }),
+      "auto-fabric",
+      { rampStrength: 0.82, shadowTintStrength: 0.55, rimStrength: 0.14, brushStrength: 0, specStyle: 0.75 },
+    ),
 
-    // 10: Panel Gap / Cavity — deep recessed body shutlines, radiator & wheel wells
+    // 10: Panel Gap / Cavity
     new T.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.96,
@@ -255,36 +296,40 @@ export function getAutomotiveMaterials(): T.Material[] {
       envMapIntensity: 0.08,
     }),
 
-    // 11: Optical Lamp Lens — amber turn signals, red brake lenses, fluted optics
+    // 11: Optical Lamp Lens
     new T.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.12,
+      roughness: 0.16,
       metalness: 0.04,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.05,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: 0.85,
     }),
   ];
 
   return cachedMaterials;
 }
 
-/** Transparent automotive glazing for windshield, side glass & rear window */
+/** Transparent stylized automotive glazing for windshield, side glass & rear window */
 export function getGlazingMaterial(): T.MeshPhysicalMaterial {
   if (cachedGlazing) return cachedGlazing;
-  cachedGlazing = new T.MeshPhysicalMaterial({
-    color: "#1b2833",
-    roughness: 0.08,
-    metalness: 0.06,
-    clearcoat: 0.68,
-    clearcoatRoughness: 0.07,
-    ior: 1.52,
-    reflectivity: 0.72,
-    envMapIntensity: 1.08,
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false,
-  });
+  cachedGlazing = stylizeMaterial(
+    new T.MeshPhysicalMaterial({
+      color: "#2b4d66",
+      roughness: 0.14,
+      metalness: 0.06,
+      clearcoat: 0.54,
+      clearcoatRoughness: 0.12,
+      ior: 1.5,
+      reflectivity: 0.62,
+      envMapIntensity: 0.88,
+      transparent: true,
+      opacity: 0.76,
+      depthWrite: false,
+    }),
+    "auto-glazing",
+    { rampStrength: 0.7, shadowTintStrength: 0.38, rimStrength: 0.38, brushStrength: 0, specStyle: 0.9 },
+  );
   return cachedGlazing;
 }
 
