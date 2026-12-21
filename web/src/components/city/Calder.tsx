@@ -1,8 +1,8 @@
 "use client";
 import {landscape} from "./terrainCache";
-import type {Grove} from "./terrain";
+import { terrainSolids, type Grove } from "./terrain";
 import {Cascade} from "./Cascade";
-import {wet,groundFinish,grain,sunVector,daylight,terrainFinish} from "./Surfaces"
+import {rotorWash,wet,groundFinish,grain,sunVector,daylight,terrainFinish,rainfall,windStrength} from "./Surfaces"
 import {Planting,type Plant} from "./Planting"
 import { useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -85,7 +85,7 @@ void main(){
   world.y+=smoothstep(0.,5.,d)*swellAmp*(0.16*sin(position.x*0.075+t*1.1)+0.1*sin(position.z*0.145-t*1.45));
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
-const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights,grain;uniform vec3 sunVector;uniform float wet;uniform vec3 veil;uniform vec2 visibility;
+const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights,grain;uniform vec3 sunVector;uniform float wet,rainfall,windStrength;uniform vec3 rotorWash;uniform vec3 veil;uniform vec2 visibility;
 void main(){
   vec3 V=normalize(cameraPosition-world);
   float dist=distance(cameraPosition,world);
@@ -116,7 +116,22 @@ void main(){
   vec2 r1=texture2D(grain,q*0.032+vec2(t*0.007,t*0.003)).rg-0.5;
   vec2 r2=texture2D(grain,q*0.018+vec2(-t*0.004,t*0.006)).gr-0.5;
   vec2 ripple=r1+r2*0.8;
-  float normScale=(0.042+0.075*wet)*mix(1.,0.68,isMarina);
+  // Short concentric waves from actual rain. Wet roads stay dark longer
+  // than the ripples, while cloud cover softens specular glints immediately.
+  if (rainfall>.01 && dist<175.) {
+    vec2 cell=q*1.8;
+    float phase=fract(t*1.85+texture2D(grain,(floor(cell)+.5)*.0125).b*9.);
+    vec2 dir=fract(cell)-.5;
+    float radius=length(dir);
+    float wavefront=1.-smoothstep(.012,.054,abs(radius-.45*phase));
+    ripple+=dir*wavefront*(1.-phase)*rainfall*3.*(1.-smoothstep(40.,175.,dist));
+  }
+  if(rotorWash.z>.01){
+    vec2 offset=world.xz-rotorWash.xy;
+    float radius=length(offset);
+    ripple+=offset/max(.2,radius)*sin(radius*3.1-t*13.)*(1.-smoothstep(4.,19.,radius))*rotorWash.z*2.8;
+  }
+  float normScale=(0.042+0.047*rainfall+0.028*windStrength)*mix(1.,0.68,isMarina);
   vec3 N=normalize(vec3(0.032*wave+ripple.x*normScale,1.,0.022*chop+ripple.y*normScale));
 
   // Physically based Schlick Fresnel (F0 = 0.02 for water)
@@ -129,7 +144,8 @@ void main(){
   vec3 skyHoriz=mix(vec3(0.56,0.65,0.72),vec3(0.76,0.58,0.44),sunWarm*0.75);
   vec3 skyZenith=mix(vec3(0.11,0.21,0.36),vec3(0.18,0.24,0.36),sunWarm*0.4);
   vec3 reflected=mix(skyHoriz,skyZenith,smoothstep(0.,0.55,max(0.,ray.y)));
-  reflected=mix(reflected,vec3(0.28,0.33,0.38),wet*0.72);
+  reflected=mix(reflected,veil,0.38+windStrength*0.37);
+  reflected=mix(reflected,vec3(.14,.19,.25),rainfall*.24);
 
   for(int i=1;i<=12;i++){
     float f=float(i);
@@ -150,7 +166,7 @@ void main(){
   float glint=pow(sunDot,190.);
   float sheen=pow(sunDot,22.)*0.11;
   vec3 sunTint=mix(vec3(1.0,0.92,0.80),vec3(1.0,0.64,0.34),sunWarm);
-  col+=sunTint*(glint*(0.65+0.4*smoothstep(0.15,0.7,wave))+sheen)*(1.-wet*0.75);
+  col+=sunTint*(glint*(0.65+0.4*smoothstep(0.15,0.7,wave))+sheen)*(1.-windStrength*.91);
 
   // Subtle broken shoreline foam (no solid neon white-green bands!)
   float foamNoise=texture2D(grain,q*0.09+vec2(t*0.012,-t*0.008)).r;
@@ -199,20 +215,15 @@ export function Calder({
 }) {
   const {tiles,route}=landscape();
   useLayoutEffect(()=>{
-    const release=route.barriers.map(b=>space.physical.add(b));
-    for(const items of [route.g,...tiles.map(t=>t.g)]){
-      for(const [x,y,z,w,h,d] of items.wood){
-        if(w<14||h<8||d<10)continue;
-        release.push(space.add(x,z,w/2,d/2,y+h/2,"building"));
-      }
-    }
-    return ()=>release.forEach(fn=>fn());
+    const bodies=[...route.barriers,...terrainSolids(route.g)];
+    for(const tile of tiles)bodies.push(...terrainSolids(tile.g));
+    return space.physical.addStatic(bodies);
   },[space,route,tiles]);
   const water = useMemo(
     () =>
       new T.ShaderMaterial({
         uniforms: {
-          heights: { value: atlas(plots) },grain,wet,sunVector,
+          heights: { value: atlas(plots) },rotorWash,grain,wet,sunVector,rainfall,windStrength,
           veil: { value: new T.Color() },
           visibility: { value: new T.Vector2(4250,10000) },
           t: { value: 0 },

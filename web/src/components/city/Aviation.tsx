@@ -3,6 +3,7 @@ import {inputCode} from "@/game/input/bindings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
+import {rotorWash,windStrength} from "./Surfaces";
 import {
   tick,
   distance,
@@ -66,7 +67,7 @@ function rotorAudio() {
     update(s: Ship, volume: number) {
       const set = (v: AudioParam, n: number) =>
         v.setTargetAtTime(n, ctx.currentTime, 0.08);
-      set(beat, 19 * s.rpm);
+      set(beat, 19 * s.rpm + .005*s.damage*Math.sin(s.elapsed*23));
       set(engine, 46 * s.rpm + Math.abs(s.vy) * 0.18);
       set(whine, 220 + 310 * s.rpm);
       set(filter.frequency, 210 + s.speed * 12 + s.rpm * 120);
@@ -167,12 +168,22 @@ export function Helicopter({
       document.removeEventListener("pointerlockchange", clear);
     };
   }, [active, s]);
+  const bank=useRef(0);
+  useEffect(()=>()=>{space.motion.wash.power=0;rotorWash.value.z=0},[space]);
   useFrame(({ camera, clock }, delta) => {
     const dt = Math.min(0.1, delta),
       time = clock.elapsedTime;
-    if (active)
-      for (let left = dt; left > 0; left -= 1 / 90)
-        tick(s, keys.current, space, Math.min(left, 1 / 90), goal);
+    if(active){
+      bank.current+=dt;
+      while(bank.current>=1/90){
+        tick(s,keys.current,space,1/90,goal,windStrength.value);
+        bank.current-=1/90;
+      }
+    }
+    const power=s.rpm>.6?Math.max(0,1-s.agl/16)*s.rpm:0;
+    const wake=space.motion.wash;
+    wake.x=s.x;wake.z=s.z;wake.power=power;
+    rotorWash.value.set(s.x,s.z,power);
     audio.current?.update(
       s,
       !active || muted || !document.hasFocus() ? 0 : view === 1 ? 0.27 : 0.52,
@@ -475,7 +486,7 @@ export function Panel({
           KESTREL　 /　{views[view].toUpperCase()}
         </div>
         <div className="my-1 text-base font-bold">
-          {near && s.landed ? near.name : s.status}
+          {near && s.landed ? near.name : s.status}{s.damage>1?" · Rotor "+Math.round(100-s.damage)+"%":""}
         </div>
         <div className="font-mono text-teal-200">
           {Math.round(s.speed)} m/s　{Math.round(s.agl)} m AGL　

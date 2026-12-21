@@ -45,6 +45,8 @@ function surfaceAtlas() {
   return map;
 }
 export const grain = { value: surfaceAtlas() };
+export const snowfall = { value: 0 }, clockHour = { value: 17.35 };
+export const rotorWash={value:new T.Vector3()};
 export const rainfall={value:0},windStrength={value:0},wet = { value: 0 },
   seconds = { value: 0 },
   daylight = { value: 1 };
@@ -52,7 +54,7 @@ export const sunVector = { value: new T.Vector3(1, 1, -1).normalize() };
 
 type Shader = T.WebGLProgramParametersWithUniforms;
 export function groundFinish(shader: Shader) {
-  Object.assign(shader.uniforms, { grain, wet, seconds,rainfall });
+  Object.assign(shader.uniforms, { grain, wet, seconds, rainfall, snowfall });
   shader.vertexShader =
     `varying vec3 site; varying vec3 stripInfo;
 ` +
@@ -67,12 +69,13 @@ export function groundFinish(shader: Shader) {
    stripInfo=vec3(side*width,width,step(.99,normal.y)*step(14.,width)*step(site.y,.08)*step(.01,site.y));
  #else
    site=position;
-   stripInfo=vec3(uv.x,20.,1.);
+   // UV encodes the signed lateral offset plus 32 on unpaved ribbons.
+   stripInfo=vec3(uv.x-32.*step(20.,uv.x),20.,1.-step(20.,uv.x));
  #endif`,
     );
   shader.fragmentShader =
     `uniform sampler2D grain;
- uniform float wet,seconds,rainfall;
+ uniform float wet,seconds,rainfall,snowfall;
  varying vec3 site; varying vec3 stripInfo;
 ` +
     shader.fragmentShader
@@ -131,7 +134,11 @@ export function groundFinish(shader: Shader) {
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.153,.097),.68*(1.-smoothstep(.08,1.84,gutter+.52*patchy.a)));
     diffuseColor.rgb*=vec3(1.14,1.09,1.);
    #endif
-   diffuseColor.rgb*=1.-.36*wet-.29*coat;
+   diffuseColor.rgb*=1.-.31*wet-.22*coat;
+   // Ploughed lanes clear first. Snow banks up against the gutter.
+   float slush=smoothstep(.21,.68,.51*edge+.37*patchy.a+.5*wear+.36-.46*tire);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.7,.754),snowfall*.88*slush);
+   coat*=1.-snowfall*slush;
    slope=(fleck.rg*.155+.032*patchy.rg)*(1.-.92*coat);
    if(rainfall>.02){
      vec2 cell=fract(p*1.42)-.5;
@@ -141,7 +148,7 @@ export function groundFinish(shader: Shader) {
    }
  }
  #ifndef USE_INSTANCING
- else if(abs(stripInfo.x)>9.99){
+ else if(stripInfo.z<.5 || abs(stripInfo.x)>9.99){
     float verge=smoothstep(10.1,12.2,abs(stripInfo.x)+patchy.a+.45*fleck.a);
     vec3 gravel=mix(vec3(.24,.186,.138),vec3(.42,.356,.245),.53+wear+patchy.a);
     diffuseColor.rgb=mix(gravel,vec3(.142,.167,.071),verge*.85);
@@ -158,6 +165,7 @@ export function groundFinish(shader: Shader) {
      float line=min(joint.x,joint.y);
      float seam=(1.-smoothstep(.003,.011,line))*(1.-smoothstep(.01,.062,fwidth(line)));
      diffuseColor.rgb*=1.-.23*seam-.18*wet;
+     coat=wet*.58*smoothstep(-.18,.14,patchy.a+wear*.6);
    }
    else diffuseColor.rgb*=.86-.21*wet+.16*fleck.b;
    slope=vec2(.07)*fleck.rg;
@@ -179,7 +187,7 @@ export function groundFinish(shader: Shader) {
 }
 
 export function masonry(shader: Shader) {
-  shader.uniforms.grain = grain;
+  Object.assign(shader.uniforms, { grain, wet });
   shader.vertexShader =
     "varying vec3 courses;\n" +
     shader.vertexShader.replace(
@@ -188,7 +196,7 @@ export function masonry(shader: Shader) {
     courses=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;`,
     );
   shader.fragmentShader =
-    "uniform sampler2D grain; varying vec3 courses;\n" +
+    "uniform sampler2D grain; uniform float wet; varying vec3 courses;\n" +
     shader.fragmentShader
       .replace(
         "#include <color_fragment>",
@@ -208,13 +216,15 @@ export function masonry(shader: Shader) {
       float fibre=texture2D(grain,st*vec2(.09,2.5)).a;
       diffuseColor.rgb*=.75+.46*fibre;
     }
-    diffuseColor.rgb*=.72+.28*smoothstep(.12,1.26,courses.y);
+    float foot=1.-smoothstep(.12,1.26,courses.y);
+    float moisture=wet*clamp(.46+.82*finish.a+.42*foot,.06,1.);
+    diffuseColor.rgb*=(1.-.28*foot)*(1.-.27*moisture);
     float trim=step(diffuseColor.g*1.1,diffuseColor.b)*step(diffuseColor.r,.085);`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-    roughnessFactor=mix(.81,.34,trim);`,
+    roughnessFactor=mix(.81,.34,trim)*(1.-.43*moisture);`,
       )
       .replace(
         "#include <metalnessmap_fragment>",
@@ -224,7 +234,7 @@ export function masonry(shader: Shader) {
 }
 
 export function terrainFinish(shader: Shader) {
-  Object.assign(shader.uniforms, { grain, wet });
+  Object.assign(shader.uniforms, { grain, wet, snowfall });
   shader.vertexShader =
     "varying vec3 groundPoint; varying float steepness; varying vec3 worldNormal;\n" +
     shader.vertexShader.replace(
@@ -232,14 +242,16 @@ export function terrainFinish(shader: Shader) {
       "#include <begin_vertex>\n groundPoint=position; steepness=1.-abs(normal.y); worldNormal=normalize(normal);",
     );
   shader.fragmentShader =
-    "uniform sampler2D grain;uniform float wet; varying vec3 groundPoint; varying float steepness; varying vec3 worldNormal;\n" +
+    "uniform sampler2D grain;uniform float wet,snowfall; varying vec3 groundPoint; varying float steepness; varying vec3 worldNormal;\n" +
     shader.fragmentShader
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-    // Domain-warped world-space coordinates — eliminates horizontal repeating strata stripes!
-    vec2 wWarp = texture2D(grain, groundPoint.xz * 0.0028).rg - 0.5;
-    vec2 st = groundPoint.xz + groundPoint.y * vec2(0.38, -0.44) + wWarp * 36.0;
+    // The alpha channel carries continuous landforms. RG holds uncorrelated
+    // micro-normals and would scramble the slope by many metres per texel.
+    vec2 field=groundPoint.xz*.0011;
+    vec2 wWarp=vec2(texture2D(grain,field).a,texture2D(grain,field.yx+.41).a)-.5;
+    vec2 st = groundPoint.xz + groundPoint.y * vec2(0.38, -0.44) + wWarp * 27.0;
     vec4 fine = texture2D(grain, st * 0.14) - 0.5;
     float clumps = texture2D(grain, st * 0.019).a - 0.5;
     float macro = texture2D(grain, groundPoint.xz * 0.0038 + wWarp * 0.45).a - 0.5;
@@ -256,8 +268,13 @@ export function terrainFinish(shader: Shader) {
     vec3 graniteMid = vec3(0.225, 0.218, 0.212);
     vec3 rockCol = mix(shaleDark, graniteMid, smoothstep(-0.35, 0.35, macro + 0.5 * clumps));
     rockCol = mix(rockCol, limestoneWarm, smoothstep(0.05, 0.55, worldNormal.y * 0.6 + 0.45 * fracture + 0.35 * macro));
-    // Deepen rock crevices slightly for crisp relief
-    rockCol *= 0.84 + 0.32 * fracture + 0.18 * fine.a;
+    // Folded beds follow a common strike through adjacent terrain tiles.
+    // Avoid a repeating contour at constant elevation across the ridge.
+    vec2 bedding=vec2(dot(st,vec2(.88,.47))*.003,
+       (groundPoint.y+.18*st.x-.32*st.y+18.*wWarp.x+2.4*clumps)*.023);
+    float bed=texture2D(grain,bedding).a;
+    rockCol *= (.78 + .32*fracture + .18*fine.a)*(.68+.79*bed);
+    rockCol *= mix(vec3(.82,.91,1.04),vec3(1.19,1.04,.86),smoothstep(.18,.77,bed));
 
     // Damp darkened gorge rock surrounding the waterfall plunge pool & cliff chute
     float gorgeDist = length(groundPoint.xz - vec2(-898.0, -2492.0));
@@ -266,6 +283,7 @@ export function terrainFinish(shader: Shader) {
 
     // Alpine snowline clinging naturally to gentler high-elevation ledges & ridges
     float snow = smoothstep(410.0, 540.0, groundPoint.y + macro * 135.0 + clumps * 62.0 - steepness * 175.0);
+    snow=max(snow,snowfall*smoothstep(.21,.79,.69+clumps+macro-steepness*2.1));
 
     // Organic soil & scree patches interrupting uniform grass meadows
     float grass = smoothstep(0.012, 0.085, diffuseColor.g - diffuseColor.r);
@@ -274,7 +292,12 @@ export function terrainFinish(shader: Shader) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.265, 0.225), scree * 0.62);
     diffuseColor.rgb = mix(diffuseColor.rgb, rockCol, cliff * 0.94);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.80, 0.85), snow * 0.88);
-    diffuseColor.rgb *= 1.0 + 0.26 * macro + 0.22 * clumps + 0.18 * fine.a - 0.22 * wet;`,
+    diffuseColor.rgb *= 1.0 + 0.36 * macro + 0.31 * clumps + 0.18 * fine.a - 0.22 * wet;`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+    roughnessFactor-=.34*wet*cliff;`,
       )
       .replace(
         "#include <normal_fragment_maps>",

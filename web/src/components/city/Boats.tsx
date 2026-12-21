@@ -2,6 +2,8 @@ import * as T from "three";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {vessel,floatHull} from "@/game/physics/Hydro";
+import {windStrength} from "./Surfaces";
 import { sea } from "@/lib/city/relief";
 import { PALETTE } from "@/lib/city/palette";
 
@@ -759,7 +761,7 @@ export function HarborVessel({
         />
       </mesh>
       {showWake && (
-        <group position={[0, 0.18, -14.5]}>
+        <group name="wake" position={[0, 0.18, -14.5]}>
           {[-1, 1].map((s) => (
             <mesh
               key={s}
@@ -888,18 +890,17 @@ export function MarinaFleet({
     [],
   );
   const refs = useRef<(T.Group | null)[]>([]);
-
-  useFrame(({ clock }) => {
+  const motion=useMemo(()=>slips.map(s=>vessel(s.phase,true)),[slips]);
+  useFrame(({ clock },dt) => {
     const t = clock.elapsedTime;
     for (let i = 0; i < slips.length; i++) {
       const g = refs.current[i];
       if (!g) continue;
       const s = slips[i];
-      const wave = Math.sin(t * 1.15 + s.phase);
-      const swell = Math.cos(t * 0.82 + s.phase * 1.37);
-      g.position.y = sea + 0.05 + wave * 0.14;
-      g.rotation.z = swell * 0.028;
-      g.rotation.x = wave * 0.016;
+      const b=motion[i];
+      floatHull(b,t,dt,windStrength.value);
+      g.position.set(s.x-originX+b.x*Math.cos(s.yaw),sea+.05+b.heave,s.z-originZ-b.x*Math.sin(s.yaw));
+      g.rotation.set(b.pitch,s.yaw+b.yaw,b.roll,"YXZ");
     }
   });
 

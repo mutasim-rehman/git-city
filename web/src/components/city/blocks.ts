@@ -1,7 +1,7 @@
 import {shopPaint,streetHouse,storefrontShade} from "./Frontage";
 import type {CityId} from "../../lib/types";
 import * as T from "three";
-import { shores } from "../../lib/city/sound";
+import { shores, streetX } from "../../lib/city/sound";
 import type {PositionedBuilding} from "../../lib/types";
 import {hash} from "../../lib/district/architecture";
 export const venues = [
@@ -747,7 +747,7 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean,
     }
     for (const side of [-1, 1]) {
       const x = b.x + (side * b.width) / 2;
-      const street = s.x + Math.round((x - s.x) / s.w) * s.w;
+      const street = streetX(id,Math.round((x-s.x)/s.w),Math.floor((b.z-s.z)/s.d));
       if (Math.abs(x - street) > 18 || Math.sign(street - x) !== side) continue;
       const venue =
         [0,4,20,8,12,16,24][id] +

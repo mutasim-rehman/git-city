@@ -1,12 +1,14 @@
 "use client";
 
-import {land,surface} from "@/lib/city/relief";
+import { drawChart } from "@/components/city/cartography";
+import type { PositionedBuilding } from "@/lib/types";
 import * as React from "react";
 import type { RoadGraph, RoadNodeId } from "../world/RoadGraph";
 import type { LayoutRect } from "@/lib/city/layout";
 
 type Props = {
   graph: RoadGraph;air?:boolean;
+  buildings?: PositionedBuilding[];
   playerXZ: { x: number; z: number } | null;
   playerYaw?: number | null;
   playerColor?: string;
@@ -44,19 +46,19 @@ function rectToSvg(
   bounds: LayoutRect,
   rect: LayoutRect,
   size: number,
-): { x: number; y: number; w: number; h: number } {
+): { x: number; y: number; width: number; height: number } {
   const tl = project(bounds, rect.minX, rect.minZ, size);
   const br = project(bounds, rect.maxX, rect.maxZ, size);
   return {
     x: Math.min(tl.x, br.x),
     y: Math.min(tl.y, br.y),
-    w: Math.abs(br.x - tl.x),
-    h: Math.abs(br.y - tl.y),
+    width: Math.abs(br.x - tl.x),
+    height: Math.abs(br.y - tl.y),
   };
 }
 
 export function Minimap({
-  mask,graph,air,
+  mask,graph,air,buildings,
   playerXZ,
   playerYaw = null,
   playerColor = "rgba(236,72,153,0.95)",
@@ -70,18 +72,18 @@ export function Minimap({
 }: Props) {
   const bounds = React.useMemo(()=>air?{minX:-4350,maxX:4350,minZ:-4350,maxZ:4350}:graph.bounds,[air,graph]);
   const follow=!!playerXZ&&mask!==undefined
-  const terrain=React.useMemo(()=>{
-    if(!graph.segments.some(r=>r.id.startsWith("calder")))return null;
-    const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
-    const ctx=canvas.getContext("2d")!;
-    for(let z=bounds.minZ;z<bounds.maxZ;z+=air?80:32)for(let x=bounds.minX;x<bounds.maxX;x+=air?80:32){
-      const p=project(bounds,x,z,size),h=land(x,z);
-      ctx.fillStyle=h<surface(x,z)?"#1f7897":h>290?"#8f9987":h>110?"#396756":"#234d45";
-      const cell=Math.ceil((air?80:32)*size/Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ))+1;ctx.fillRect(p.x,p.y,cell,cell)
-    }
-    return canvas.toDataURL()
-  },[bounds,graph,size,air]);
-
+  const regional=mask!==undefined;
+  const chart=React.useMemo(()=>{
+    if(!regional || !buildings)return null;
+    const c=document.createElement("canvas");
+    c.width=c.height=2048;
+    const ctx=c.getContext("2d")!;
+    ctx.scale(.25,.25);
+    ctx.translate(4096,4096);
+    drawChart(ctx,graph,buildings,true);
+    return c;
+  },[graph,buildings,regional]);
+  const paper=React.useRef<HTMLCanvasElement>(null);
   const routePoints = React.useMemo(() => {
     if (!route.length) return "";
     const pts = route
@@ -105,6 +107,16 @@ export function Minimap({
 
   const zoom=follow?(air?3:walking?15:12-Math.min(6,Math.abs(speed)*.27)):1
   const frame= size/zoom
+  const px=playerXZ?.x, pz=playerXZ?.z;
+  React.useLayoutEffect(()=>{
+    if(!chart||px===undefined||pz===undefined||!paper.current)return;
+    const ctx=paper.current.getContext("2d")!;
+    const metres=Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ)*frame/(size-24);
+    const source=metres*.25;
+    ctx.fillStyle="#234657";
+    ctx.fillRect(0,0,size*2,size*2);
+    ctx.drawImage(chart,1024+.25*px-source/2,1024+.25*pz-source/2,source,source,0,0,size*2,size*2);
+  },[px,pz,chart,bounds,frame,size]);
   // At street scale nearby stops fall underneath the player glyph.
   // Keep a bearing cue in view for both near and off-screen targets.
   const bearing = follow && playerP && destP
@@ -125,16 +137,20 @@ export function Minimap({
   return (
     <div
       className="pointer-events-none select-none"
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, position:"relative",overflow:"hidden" }}
       aria-label="Minimap"
     >
+      {chart&&follow&&<canvas ref={paper} width={size*2} height={size*2}
+        style={{position:"absolute",inset:0,width:size,height:size}}/>}
       <svg
+        style={{position:"relative"}}
         width={size}
         height={size}
         viewBox={follow&&playerP?`${playerP.x-frame/2} ${playerP.y-frame/2} ${frame} ${frame}`:`0 0 ${size} ${size}`}
         className="overflow-hidden"
       >
         <g>
+        {(!chart||!follow)&&<>
         <rect
           x={0}
           y={0}
@@ -146,7 +162,7 @@ export function Minimap({
           strokeWidth={2}
         />
 
-        {terrain&&<image href={terrain} width={size} height={size}/>}
+
         {lake && (
           <rect
             {...rectToSvg(bounds, lake, size)}
@@ -172,8 +188,8 @@ export function Minimap({
               key={`sector-${s.id}`}
               x={r.x}
               y={r.y}
-              width={r.w}
-              height={r.h}
+              width={r.width}
+              height={r.height}
               fill={mask===undefined?"none":mask&(1<<s.id)?"#2c535d":"#253849"}
               stroke="rgba(148,163,184,0.2)"
               strokeWidth={0.8/zoom}
@@ -225,6 +241,7 @@ export function Minimap({
           );
         })}
 
+        </>}
         {routePoints && (
           <polyline
             points={routePoints}

@@ -1,0 +1,98 @@
+{
+  "downtown": {
+    "frames": 384,
+    "median": 7,
+    "p95": 14,
+    "stepMedian": 0.188,
+    "step95": 0.216,
+    "peak": 1
+  },
+  "market": {
+    "frames": 124,
+    "median": 20.4,
+    "p95": 69.2,
+    "stepMedian": 0.317,
+    "step95": 0.53,
+    "peak": 6
+  },
+  "highway": {
+    "frames": 282,
+    "median": 13.8,
+    "p95": 20.6,
+    "stepMedian": 0.304,
+    "step95": 0.361,
+    "peak": 5
+  },
+  "drive": {
+    "frames": 262,
+    "median": 13.8,
+    "p95": 20.7,
+    "stepMedian": 0.23,
+    "step95": 0.35,
+    "peak": 6
+  },
+  "cones": {
+    "x": 9.001510920205327,
+    "z": -358.4143866569457,
+    "y": 1.5600090074944932,
+    "speed": 0,
+    "gear": 1,
+    "damage": 0,
+    "active": 10,
+    "ms": 0.32170718241771545,
+    "surface": "asphalt",
+    "moved": 6,
+    "broken": 0,
+    "poles": 324
+  },
+  "lamp": {
+    "x": 5.32999992240727,
+    "z": -261.99958951734214,
+    "y": 1.5009973479994807,
+    "speed": 0,
+    "gear": 1,
+    "damage": 9,
+    "active": 3,
+    "ms": 0.2517707351974029,
+    "surface": "asphalt",
+    "moved": 6,
+    "broken": 0,
+    "poles": 323
+  },
+  "wall": {
+    "x": 180.0003428823657,
+    "z": -222.67752212488602,
+    "y": 1.6213657040469827,
+    "speed": 0,
+    "gear": 1,
+    "damage": 18,
+    "active": 1,
+    "ms": 0.16376120796702992,
+    "surface": "concrete",
+    "moved": 6,
+    "broken": 0,
+    "poles": 323
+  },
+  "recovery": {
+    "x": 180,
+    "z": -210,
+    "y": 1.5007197573026614,
+    "speed": 0,
+    "gear": 1,
+    "damage": 18,
+    "active": 1,
+    "ms": 0.17381768899474317,
+    "surface": "asphalt",
+    "moved": 6,
+    "broken": 0,
+    "poles": 323
+  },
+  "rain": {
+    "frames": 325,
+    "median": 7,
+    "p95": 14,
+    "stepMedian": 0.271,
+    "step95": 0.307,
+    "peak": 5
+  }
+}

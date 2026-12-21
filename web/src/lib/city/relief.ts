@@ -1,5 +1,6 @@
 // The Calder watershed. Coordinates in metres, north is negative Z.
 import { nearestNetworkRoad, settlementPadAt } from "./roadNetwork";
+import { gradeLots } from "./housing";
 export const sea = -7;
 const { sin, cos, abs, min, max, floor, hypot } = Math;
 export function smooth(a: number, b: number, x: number) {
@@ -124,14 +125,20 @@ export const harbors=[{name:"Saffron Marina",x:1548,z:-840,sign:1},{name:"Freigh
  const path=Array.from({length:33},(_,i)=>({x:h.x+h.sign*216*sin(i*Math.PI/32),z:h.z-315*cos(i*Math.PI/32)}))
  return {...h,path}
 })
+const decks=harbors.map(({x,z,path})=>({x,z,spans:path.slice(1).map((b,i)=>{
+  const a=path[i],dx=b.x-a.x,dz=b.z-a.z,len=hypot(dx,dz);
+  return {x:a.x,z:a.z,dx:dx/len,dz:dz/len,len};
+})}));
 export function onPier(x:number,z:number){
- // The visible deck is a chain of 21m wide rectangular segments.
- if(abs(x)<1535)return false
- return harbors.some(({path})=>path.slice(1).some((b,i)=>{
-   const a=path[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
-   const along=((x-a.x)*dx+(z-a.z)*dz)/length;
-   return along>=-1.05&&along<=length+1.05&&Math.abs((x-a.x)*dz-(z-a.z)*dx)<=10.5*length;
- }))
+  if(abs(x)<1535)return false;
+  for(const deck of decks){
+    if(abs(deck.x-x)>228||abs(deck.z-z)>327)continue;
+    for(const r of deck.spans){
+      const u=x-r.x,v=z-r.z,along=u*r.dx+v*r.dz;
+      if(along>=-1.05&&along<=r.len+1.05&&abs(u*r.dz-v*r.dx)<=10.5)return true;
+    }
+  }
+  return false;
 }
 export function urban(x: number, z: number) {
   return min(
@@ -267,5 +274,10 @@ export function land(x: number, z: number) {
     const radius=hypot((x-port.x)/315,(z-port.z)/408)
     if(radius<1.26)h=min(h,-19+smooth(.91,1.26,radius)*150)
   }
-  return max(-108, h);
+  h = gradeLots(x, z, max(-108, h), min(road.distance-11, net.distance-net.width/2-1));
+  // A fresh grading pass for a nearby lot or feeder must never raise a
+  // shared triangle above the lower deck at the junction. Include the
+  // diagonal reach of the high-resolution 12 m terrain cells.
+  if(road.distance<27) h=min(h,road.y-.72+max(0,road.distance-17)*.025);
+  return min(h,net.terrainCeiling);
 }

@@ -1,9 +1,10 @@
 "use client";
 import {scenery} from "@/lib/city/scenery";
-import {groundFinish} from "./Surfaces"
+import {floatHull,vessel} from "@/game/physics/Hydro";
+import {groundFinish,windStrength} from "./Surfaces"
 import {Planting,type Plant} from "./Planting";
 import { Calder } from "./Calder";
-import { pavement, sea } from "@/lib/city/relief";
+import { land, onPier, pavement, sea } from "@/lib/city/relief";
 import { HarborVessel, type VesselKind } from "./Boats";
 import { Boulevard } from "./Boulevard";
 import { jobs } from "./Relay";
@@ -95,6 +96,7 @@ export function Archipelago({
   useLayoutEffect(()=>{
     const clean=g.trunks.map(([x,z,h])=>space.add(x,z,.5,.5,h*.7,"trunk"));
     for(const [x,z,w,d,h] of g.rails)clean.push(space.add(x,z,w,d,h,"rail"));
+    for(const [x,z,w,d,h,y] of g.supports)clean.push(space.add(x,z,w,d,h,"building","bridge support",y));
     return ()=>clean.forEach(dispose=>dispose());
   },[space,g]);
   const trees=useMemo(()=>{
@@ -169,20 +171,24 @@ function PortLife({ mask }: { mask: number }) {
   const minute = useRef<T.Group>(null),
     boats = useRef<T.Group>(null);
   const time = useRef(0);
+  const hulls=useMemo(()=>shores.map((_,i)=>{
+    const x=(i%2===0?1:-1)*(518+12*i);
+    return {x,state:vessel(i*1.93),blocked:(u:number,z:number)=>onPier(x+u,z)||land(x+u,z)>sea-.7};
+  }),[]);
   useFrame((_, dt) => {
     time.current += Math.min(dt, 0.1);
     if (mask & 2) minute.current!.rotation.z -= dt * 0.65;
     boats.current!.children.forEach((boat, i) => {
-      const t = time.current * (0.068 + 0.008 * i) + i * 1.93;
-      const u = Math.cos(t),
-        v = Math.sin(t);
-      boat.position.set(
-        (i % 2 === 0 ? 1 : -1) * (518 + 12 * i),
-        sea + 0.08 + Math.sin(t * 15) * 0.18,
-        v * 1240,
-      );
-      boat.rotation.y = u > 0 ? 0 : Math.PI;
-      boat.rotation.z = Math.cos(t * 14) * 0.032;
+      const {x,state:b,blocked}=hulls[i];
+      floatHull(b,time.current,dt,windStrength.value,blocked);
+      boat.position.set(x+b.x,sea+.08+b.heave,b.z);
+      boat.rotation.set(b.pitch,b.yaw,b.roll,"YXZ");
+      const wake=boat.getObjectByName("wake");
+      if(wake){
+        wake.visible=b.speed>1;
+        wake.scale.z=Math.min(1.25,b.speed/12);
+        wake.position.z=-10-4.5*wake.scale.z;
+      }
     });
   });
   return (

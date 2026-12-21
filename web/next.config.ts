@@ -28,6 +28,11 @@ const IMMUTABLE = "public, max-age=31536000, immutable";
 const AUDIO_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
 
 const nextConfig: NextConfig = {
+  // Explicitly inline the off state so production bundles omit the camera
+  // controls even when the shell has never defined the fixture variable.
+  env: {
+    NEXT_PUBLIC_RENDER_TEST: process.env.NEXT_PUBLIC_RENDER_TEST === "1" ? "1" : "0",
+  },
   reactCompiler: true,
   async headers() {
     return [

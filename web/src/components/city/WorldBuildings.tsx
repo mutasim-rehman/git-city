@@ -12,7 +12,7 @@ type Point={x:number;z:number};
 type Pose=Point & {speed?:number;yaw?:number;vx?:number;vz?:number};
 type Tile=Point & {key:string;lots:PositionedBuilding[];distance:number;priority:number};
 const stores=shops().map(shell);
-function ShopShells(){
+export function ShopShells(){
   const ref=useRef<T.InstancedMesh>(null);
   useLayoutEffect(()=>{
     const mesh=ref.current!,matrix=new T.Matrix4(),color=new T.Color();
@@ -28,7 +28,7 @@ function ShopShells(){
     <boxGeometry/><meshStandardMaterial/>
   </instancedMesh>
 }
-function manifest(buildings:PositionedBuilding[]){
+export function manifest(buildings:PositionedBuilding[]){
   const tiles=new Map<string,Tile>();
   function at(p:Point){
     const key=cell(p.x,p.z);

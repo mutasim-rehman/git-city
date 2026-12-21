@@ -8,13 +8,13 @@ import {
 } from "./vehicleBuilder";
 import { CarAssembler } from "./autoGeometry";
 import { MAT } from "./automotiveMaterials";
-import type { TrafficRole } from "../ai/NpcTraffic";
 import {
   getAutomotiveMaterials,
   getGlazingMaterial,
   getLampCoverMaterial,
   type PaintFinishMode,
 } from "./automotiveMaterials";
+import {wheelRig} from "./WheelRig";
 import { computeCreasedNormals } from "./autoGeometry";
 import { PALETTE } from "@/lib/city/palette";
 import * as T from "three";
@@ -64,9 +64,15 @@ export function Motor({
   finishMode = "gloss",
   brake,
   damage = 0,
+  mechanical,
+  ride,
+  crush,
   lightsOn = true,
 }: {
   damage?: number;
+  ride?: import("../physics/Ride").Ride;
+  mechanical?: import("../physics/Impact").DamageState;
+  crush?: import("../physics/Impact").Crush;
   id: CarVariant;
   color?: string;
   finishMode?: PaintFinishMode;
@@ -83,15 +89,21 @@ export function Motor({
     if (damage > 0) {
       const vertices = geometry.getAttribute("position");
       const colors = geometry.getAttribute("color");
-      const length = profiles[id][1];
+      const [width,length,belt]=profiles[id];
+      const [nose,boot,left,right]=crush??[damage,0,0,0];
       for (let i = 0; i < vertices.count; i++) {
-        const z = vertices.getZ(i);
-        if (z < -length * 0.74) {
-          const x = vertices.getX(i);
-          const y = vertices.getY(i);
-          const dent = (-z - length * 0.74) * damage * 0.004;
-          vertices.setZ(i, z + dent * (1 + 0.24 * Math.sin(x * 5 + y * 4)));
-          vertices.setY(i, y + dent * 0.31 * Math.sin(x * 4 - y));
+        const x=vertices.getX(i), y=vertices.getY(i), z=vertices.getZ(i);
+        const end=Math.max(0,Math.abs(z)-length*.74)*(z<0?nose:boot)*.004;
+        const side=Math.max(0,Math.abs(x)-width*.72)*(x<0?left:right)*.006
+          *T.MathUtils.smoothstep(y,.48,1.2)*(1-T.MathUtils.smoothstep(y,belt,belt+.34));
+        const wheel=mechanical?.wheels[(x>0?1:0)+(z>0?2:0)]??0;
+        if(wheel>0 && y<belt && Math.abs(x)>width*.65 && Math.abs(Math.abs(z)-length*.61)<1.05)
+          vertices.setY(i,y+wheel*.0025*(Math.abs(x)-width*.65));
+        if (end+side>0) {
+          const dent=end+side;
+          vertices.setX(i,x-Math.sign(x)*side*(1+.2*Math.sin(z*4+y)));
+          vertices.setZ(i,z-Math.sign(z)*end*(1+.24*Math.sin(x*5+y*4)));
+          vertices.setY(i,y+dent*.31*Math.sin(x*4-y));
           const scuff = Math.max(0.55, 1 - dent * 0.7);
           colors.setXYZ(
             i,
@@ -104,8 +116,10 @@ export function Motor({
       computeCreasedNormals(geometry, 32);
     }
     return geometry;
-  }, [id, paint, finishMode, damage]);
+  }, [id, paint, finishMode, damage, crush, mechanical]);
 
+  const rig=useMemo(()=>ride?wheelRig(body,coachMaterials):undefined,[body,coachMaterials,ride]);
+  useEffect(()=>()=>{rig?.mesh.skeleton.dispose()},[rig]);
   const windows = useMemo(() => buildGreenhouseGlass(id), [id]);
   const lampCovers = useMemo(() => buildLampCovers(id), [id]);
   const lightRig = useMemo(() => getVehicleLightRig(id), [id]);
@@ -132,8 +146,22 @@ export function Motor({
 
   const [w, l] = profiles[id];
 
+  const cracks=useMemo(()=>{
+    if(!mechanical||mechanical.glass<5)return null;
+    const [, ,belt,roof,foot,header]=profiles[id];
+    const lines:number[]=[];
+    for(let i=0;i<Math.min(12,3+mechanical.glass/4);i++){
+      const a=i*2.4,r=.18+(i%4)*.076;
+      for(const t of [0,.58,.58,1]){
+        const v=.43+Math.cos(a)*r*t;
+        lines.push(-.44+Math.sin(a)*r*t*1.8+(t===.58 ? .06:0),belt+(roof-belt)*v,foot+(header-foot)*v-.075);
+      }
+    }
+    return new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(lines,3));
+  },[mechanical,id]);
   const tailMats = useRef<T.MeshBasicMaterial[]>([]);
   useFrame(() => {
+    if(ride&&rig)rig.update(ride,mechanical?.wheels);
     const isBraking = !!brake?.current;
     const baseHex = isBraking ? "#ff4e3b" : "#b81d22";
     const mult = isBraking ? 2.4 : lightsOn ? 1.25 : 0.45;
@@ -142,7 +170,7 @@ export function Motor({
     }
   });
 
-  const headOn = lightsOn && damage <= 65;
+  const headOn = lightsOn && (crush?.[0]??damage) <= 65;
 
   return (
     <group>
@@ -150,13 +178,9 @@ export function Motor({
       <mesh geometry={windows} material={glazingMat} />
 
       {/* Child 1: Multi-material hard-surface coachwork + wheels + interior */}
-      <mesh
-        geometry={body}
-        material={coachMaterials}
-        castShadow
-        receiveShadow
-      />
+      {rig?<primitive object={rig.mesh}/>:<mesh geometry={body} material={coachMaterials} castShadow receiveShadow/>}
 
+      {cracks&&<lineSegments geometry={cracks}><lineBasicMaterial transparent opacity={.72} color="#dae6ea"/></lineSegments>}
       {/* Flush transparent headlight optical cover lenses */}
       {lampCovers && <mesh geometry={lampCovers} material={lampCoverMat} />}
 
@@ -179,8 +203,8 @@ export function Motor({
       {/* Recessed Headlight Emissive Optics */}
       {lightRig.headlights.map((hl, idx) => (
         <group
-          key={`hl-${idx}`}
-          position={[hl.x, hl.y, hl.z + damage * 0.001 * l]}
+          key={`hl-${idx}`} visible={(mechanical?.wheels[hl.x<0?0:1]??0)<38}
+          position={[hl.x, hl.y, hl.z + (crush?.[0]??damage) * 0.001 * l]}
           rotation={[hl.pitch ?? -0.06, hl.yaw ?? 0, 0]}
         >
           {hl.style === "twinRound" && (
@@ -249,7 +273,7 @@ export function Motor({
 
       {/* Variant-Specific Recessed Taillight Elements */}
       {lightRig.taillights.map((tl, idx) => (
-        <group key={`tl-${idx}`} position={[tl.x, tl.y, tl.z]}>
+        <group key={`tl-${idx}`} visible={(crush?.[1]??0)<58 && (mechanical?.wheels[tl.x<0?2:3]??0)<43} position={[tl.x, tl.y, tl.z]}>
           {tl.style === "twinBar" && (
             <>
               {/* Classic JDM twin sculpted tail lamp bars + outer round accent */}
@@ -437,34 +461,27 @@ export function Fleet({
     [models],
   );
 
-  const pickGeometry = (role: TrafficRole, id: number) => {
-    if (role === "taxi") return models.cars[0]!; // cm4 Crosstown Taxi
-    if (role === "ambulance") return models.service.ambulance;
-    if (role === "police") return models.service.police;
-    if (role === "delivery") return models.service.delivery;
-    if (role === "truck") return models.service.truck;
-    if (role === "construction") return models.service.construction;
-    if (role === "scooter") return models.service.scooter;
-    return models.cars[1 + (id % (models.cars.length - 1))]!;
-  };
-
   const group = useRef<T.Group>(null);
   useFrame(({ camera }) => {
-    traffic.getCars().forEach(({ vehicle: v }, i) => {
+    traffic.getCars().forEach(({ vehicle: v, active, pitch, damage }, i) => {
       const mesh = group.current!.children[i];
       if (!mesh) return;
-      mesh.position.set(v.position.x, v.position.y - 1.4, v.position.z);
-      mesh.rotation.y = v.yaw;
       mesh.visible =
-        v.position.distanceToSquared(camera.position) <= radius * radius;
+        active && v.position.distanceToSquared(camera.position) <= radius * radius;
+      if (!mesh.visible) return;
+      mesh.position.set(v.position.x, v.position.y - 1.4, v.position.z);
+      mesh.rotation.set(pitch, v.yaw, -damage*.0008, "YXZ");
+      mesh.scale.z=1-damage*.0011;
     });
   });
   return (
     <group ref={group}>
-      {traffic.getCars().map(({ id, role }) => (
+      {traffic.getCars().map(({ id, role, profile }) => (
         <mesh
           key={id}
-          geometry={pickGeometry(role, id)}
+          geometry={role === "private" || role === "taxi"
+            ? models.cars[fleet.indexOf(profile.model as CarVariant)]
+            : models.service[role]}
           material={coachMaterials}
           castShadow
           receiveShadow

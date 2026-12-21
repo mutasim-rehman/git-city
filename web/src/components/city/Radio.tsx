@@ -312,9 +312,15 @@ function landscape(ctx: AudioContext) {
         osc.onended = () => pan.disconnect();
       }
     }
-    tire(drive * (0.043 + 0.11 * water));
+    const road=l.physics.surface;
+    const loose=road==="gravel"||road==="dirt"||road==="grass"||road==="sand";
+    tire(drive*(.043+.11*water+(loose ? .055:0)+Math.min(.1,l.physics.slip*.018)));
+    if(drive>.08 && loose && t>step){
+      step=t+.08;
+      burst(t,road==="gravel"?2080:760,.14*drive,.14,Math.sin(t*13)*.38);
+    }
     motor.frequency.setTargetAtTime(
-      48 + drive * 131 + (52 * (Math.abs(speed) % 7)) / 7,
+      32 + l.physics.rpm * .029,
       t,
       0.06,
     );
@@ -455,10 +461,12 @@ export function Radio({ l, air, hour = 13 }: { l: Life; air: boolean; hour?: num
       const o = a.createOscillator(),
         env = a.createGain(),
         t = a.currentTime;
-      o.type = "sawtooth";
-      o.frequency.value = 140;
+      const detail=(e as CustomEvent).detail;
+      const {speed,material}=typeof detail==="number"?{speed:detail,material:"stone"}:detail;
+      o.type = material==="wood"?"triangle":material==="steel"?"square":"sawtooth";
+      o.frequency.value = material==="glass"?1840:material==="wood"?285:material==="steel"?470:material==="plastic"?610:112;
       o.frequency.exponentialRampToValueAtTime(27, t + 0.22);
-      env.gain.value = Math.min(0.18, (e as CustomEvent<number>).detail / 120);
+      env.gain.value = Math.min(0.18, speed / (material==="steel"?155:120));
       env.gain.exponentialRampToValueAtTime(0.001, t + 0.27);
       o.connect(env).connect(a.destination);
       o.start();

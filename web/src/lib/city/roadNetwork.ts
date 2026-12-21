@@ -313,7 +313,8 @@ export const CURVED_CORRIDORS: CurvedCorridor[] = [
     allowViaduct: false,
     points: sampleCatmullRom(
       [
-        [-1440, -1305, 32],
+        [-1310, -1280, 29],
+        [-1410, -1254, 31],
         [-1640, -1235, 34],
         [-1815, -1085, 32],
         [-1920, -910, 28],
@@ -345,6 +346,109 @@ export const CURVED_CORRIDORS: CurvedCorridor[] = [
       ],
       18,
     ),
+  },
+  // Outer streets meet surveyed pins exactly. All consumers (including the
+  // terrain worker, garden setbacks and route graph) use the sampled centreline.
+  {
+    id: "orchard", name: "Chinar Bagh Road", roadClass: "residential",
+    width: 13, lanes: 2, speedLimit: 14, wear: .42,
+    points: sampleCatmullRom([
+      [-1430,-420,0], [-1450,-540,4], [-1560,-640,9], [-1580,-810,15],
+      [-1460,-920,20], [-1390,-1110,25], [-1310,-1280,29],
+    ], 15),
+  },
+  {
+    id: "ridge", name: "Daman View", roadClass: "residential",
+    width: 12, lanes: 2, speedLimit: 14, wear: .35,
+    points: sampleCatmullRom([
+      [-1920,-760,26], [-1760,-790,21], [-1580,-810,15], [-1450,-741,12],
+      [-1330,-710,10], [-1220,-760,9], [-1150,-647,5],
+    ], 15),
+  },
+  {
+    id: "mill", name: "Mill Lane", roadClass: "service",
+    width: 11, lanes: 2, speedLimit: 11, wear: .62,
+    points: sampleCatmullRom([
+      [-1570,-315,0], [-1645,-410,2], [-1730,-572,11], [-1760,-790,21],
+      [-1692,-927,26], [-1460,-920,20],
+    ], 16),
+  },
+  {
+    id: "viaduct", name: "Westbank Gorge Road", roadClass: "arterial",
+    width: 18, lanes: 4, speedLimit: 23, wear: .28, allowViaduct: true,
+    points: sampleCatmullRom([
+      [-1050,-896,15], [-906,-872,13], [-728,-766,11],
+      [-578,-665,7], [-510,-636,3], [-432,-630,0],
+    ], 17),
+  },
+  {
+    id: "embankment", name: "River Gardens", roadClass: "collector",
+    width: 14, lanes: 2, speedLimit: 16, wear: .37,
+    points: sampleCatmullRom([
+      [-870,-420,0], [-839,-500,2], [-860,-617,6], [-728,-766,11],
+      [-730,-880,14], [-852,-999,18], [-1080,-1130,22],
+    ], 17),
+  },
+  // A fork on the south slope lets both directions of the ringway
+  // reach Meridian without sending local traffic through the pass.
+  {
+    id: "slipWest", name: "Meridian West Ramp", roadClass: "collector",
+    width: 12, lanes: 2, speedLimit: 17, wear: .23,
+    points: sampleCatmullRom([
+      [95,-1455,6], [181,-1470,8], [255,-1441,7],
+      [288,-1370,4], [288,-1260,0],
+    ], 10),
+  },
+  {
+    id: "slipEast", name: "Meridian East Ramp", roadClass: "collector",
+    width: 12, lanes: 2, speedLimit: 17, wear: .23,
+    points: sampleCatmullRom([
+      [465,-1585,20], [380,-1541,16], [328,-1480,11], [288,-1370,4],
+    ], 10),
+  },
+  {
+    id: "link", name: "Quay Link", roadClass: "collector",
+    width: 15, lanes: 2, speedLimit: 18, wear: .28, allowViaduct:true,
+    points: sampleCatmullRom([
+      [860,-1655,20], [903,-1540,15], [873,-1400,7], [760,-1348,4], [732,-1260,0],
+    ], 14),
+  },
+  {
+    id: "saddle", name: "Saffron Ridge Highway", roadClass: "highway",
+    width: 21, lanes: 4, speedLimit: 27, wear: .32,
+    points: sampleCatmullRom([
+      [1140,-1420,4], [1280,-1480,10], [1475,-1478,17], [1700,-1385,24],
+      [1860,-1140,36], [1965,-870,48], [1940,-580,43],
+      [1870,-360,31], [1895,-180,21], [1895,55,16],
+    ], 19),
+  },
+  {
+    id: "quarry", name: "Potohar Cut", roadClass: "collector",
+    width: 14, lanes: 2, speedLimit: 18, wear: .42,
+    points: sampleCatmullRom([
+      [1576,-315,0], [1606,-312,0], [1690,-265,6], [1790,-167,14], [1895,-180,21],
+    ], 14),
+  },
+  {
+    id: "promontory", name: "Saffron Approach", roadClass: "collector",
+    width: 13, lanes: 2, speedLimit: 17, wear: .36,
+    points: sampleCatmullRom([
+      [1548,-1260,0], [1555,-1320,5], [1620,-1400,16], [1700,-1385,24],
+    ], 12),
+  },
+  {
+    id: "garden", name: "Gulshan Drive", roadClass: "residential",
+    width: 13, lanes: 2, speedLimit: 14, wear: .39,
+    points: sampleCatmullRom([
+      [813,420,0], [819,507,2], [895,620,4], [932,705,4], [995,825,3],
+    ], 14),
+  },
+  {
+    id: "grove", name: "Canal Road", roadClass: "collector",
+    width: 15, lanes: 2, speedLimit: 16, wear: .38,
+    points: sampleCatmullRom([
+      [1467,420,0], [1465,505,3], [1460,607,6], [1545,705,9],
+    ], 13),
   },
 ];
 
@@ -417,10 +521,12 @@ export interface NetworkRoadHit {
   speedLimit: number;
   allowViaduct: boolean;
   corridorId: string;
+  terrainCeiling: number;
 }
 
 export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
   let bestDistSq = 120 * 120;
+  let terrainCeiling=Infinity;
   let best: IndexedEdge | null = null;
   let bestT = 0;
   const ids = EDGE_CELLS.get(cellHash(x, z));
@@ -435,6 +541,12 @@ export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
       const px = e.x1 + t * dx;
       const pz = e.z1 + t * dz;
       const dSq = (x - px) * (x - px) + (z - pz) * (z - pz);
+      // A grid vertex can border two ramps. Bound it by both projected
+      // decks even when the nearer centreline happens to be higher.
+      if (dSq<(e.width*.5+17)**2) {
+        const gap=max(0,Math.sqrt(dSq)-e.width*.5-8);
+        terrainCeiling=min(terrainCeiling,e.y1+t*(e.y2-e.y1)-.65+gap*.026);
+      }
       if (dSq < bestDistSq) {
         bestDistSq = dSq;
         best = e;
@@ -444,6 +556,7 @@ export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
   }
   if (!best) {
     return {
+      terrainCeiling,
       distance: 120,
       y: 0,
       pitch: 0,
@@ -457,6 +570,7 @@ export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
   }
   const len = max(1, hypot(best.x2 - best.x1, best.z2 - best.z1));
   return {
+    terrainCeiling,
     distance: Math.sqrt(bestDistSq),
     y: best.y1 + bestT * (best.y2 - best.y1),
     pitch: (best.y2 - best.y1) / len,

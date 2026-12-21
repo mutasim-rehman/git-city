@@ -5,7 +5,8 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { stops, route, coats, green, type Profile } from "@/game/post";
-import { rainfall } from "./Surfaces";
+import { civicSignals, signalPhase, walkSignal } from "@/lib/city/civic";
+
 import { ground, distance, type Space, type Point } from "@/game/airspace";
 import { surface } from "@/lib/city/relief";
 import { useLook, sample, typing } from "@/game/input/FreeLook";
@@ -178,8 +179,9 @@ export function WalkerRig({
       const speed = n ? (k("ShiftLeft") || k("ShiftRight") ? 9 : 4.4) : 0;
       w.speed = T.MathUtils.damp(w.speed, speed, 13, dt);
       const yaw = heading - Math.atan2(r, f);
-      if (n) {
-        model.rotation.y +=
+      const oldGround=w.y-bounce.current.height;
+      if (n || w.speed>.08) {
+        if(n)model.rotation.y +=
           Math.atan2(
             Math.sin(yaw - model.rotation.y),
             Math.cos(yaw - model.rotation.y),
@@ -191,15 +193,15 @@ export function WalkerRig({
             Math.abs(x) < 4190 &&
             Math.abs(z) < 4190 &&
             h >= surface(x, z) &&
-            Math.abs(h - (w.y-bounce.current.height)) < 1.25 &&
-            space.block(x, z, 0.4) < h + 0.4 &&
+            h-w.y < .54 &&
+            space.clearStep(x,z,Math.max(w.y,h)) &&
             !(
               Math.abs(x - bus.x) < 1.85 &&
               Math.abs(z - bus.z) < 5.3 &&
               Math.abs(x - bus.x) <= Math.abs(w.x - bus.x) &&
               Math.abs(z - bus.z) <= Math.abs(w.z - bus.z)
             ) &&
-            distance({ x, z }, park) > 2.15 &&
+            (!space.driver.body ? distance({x,z},park)>2.15 : true) &&
             !stops.some(
               (s,i) => (Math.abs(x - s.x - 3) < 2.5 && Math.abs(z - s.z) < 2.85) ||
                 (i < 4 && Math.hypot(x-s.x+2.35,z-s.z-4.85) < .55) ||
@@ -208,12 +210,16 @@ export function WalkerRig({
             !space.traffic.some((p) => Math.hypot(x - p.x, z - p.z) < 2.2)
           );
         };
-        const x = w.x - Math.sin(yaw) * w.speed * dt,
-          z = w.z - Math.cos(yaw) * w.speed * dt;
-        if (clear(x, w.z)) w.x = x;
-        if (clear(w.x, z)) w.z = z;
+        const steps=Math.ceil(w.speed*dt/.18);
+        for(let j=0;j<steps;j++){
+          const x=w.x-Math.sin(model.rotation.y)*w.speed*dt/steps;
+          const z=w.z-Math.cos(model.rotation.y)*w.speed*dt/steps;
+          if(clear(x,w.z))w.x=x;
+          if(clear(w.x,z))w.z=z;
+        }
       }
       w.y = ground(w.x, w.z);
+      if(oldGround>w.y+.14)bounce.current.height+=oldGround-w.y;
     }
     const jump=bounce.current;
     jump.velocity-=dt*15;
@@ -524,17 +530,7 @@ function Destination() {
     </mesh>
   );
 }
-export function PostScene({
-  space,
-  l,
-  night,
-  pose,
-}: {
-  space:Space;
-  l: Life;
-  night: boolean;
-  pose: Point | null;
-}) {
+export function PostScene({ space, l }: { space: Space; l: Life }) {
   useEffect(()=>{
     const clear=stops.flatMap((s,i)=>[
       space.add(s.x+3,s.z,1.45,2.45,2.92,"counter",s.name),
@@ -543,13 +539,12 @@ export function PostScene({
     ]);
     return ()=>clear.forEach(remove=>remove());
   },[space]);
-  const paths=useRef(new Map<number,{x:number;z:number;dir:number;pause:number}>());
   const bus = useRef<T.Group>(null),
-    signal = useRef<T.Group>(null),
-    people = useRef<T.InstancedMesh>(null),
+    signal = useRef<T.InstancedMesh>(null),
+    lamps = useMemo(()=>({
+      matrix: new T.Matrix4(), color: new T.Color(), previous: new Int8Array(civicSignals.length).fill(-1),
+    }),[]),
     geometry = useMemo(() => busModel(), []);
-  const o = useMemo(() => new T.Object3D(), []),
-    color = useMemo(() => new T.Color(), []);
   useFrame((_, dt) => {
     if (!l.page) l.time.current += Math.min(dt, 0.1);
     const t = l.time.current,
@@ -561,95 +556,32 @@ export function PostScene({
       l.setSeconds(t);
     bus.current!.position.set(b.x, 0, b.z);
     bus.current!.rotation.y = (b.side > 0 ? 0 : Math.PI) + b.angle;
-    signal.current!.children.forEach((s, i) => {
-      s.children[0].visible = green(0, (Math.floor(i / 2) + 3) * -105, t);
-      s.children[1].visible = !s.children[0].visible;
-    });
-    const batch = people.current!;
-    let count = 0;
-    const put = (
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      h: number,
-      d: number,
-      c: string,
-      angle = 0,
-    ) => {
-      o.position.set(x, y, z);
-      o.rotation.x = angle;
-      o.scale.set(w, h, d);
-      o.updateMatrix();
-      batch.setMatrixAt(count, o.matrix);
-      batch.setColorAt(count++, color.set(c));
-    };
-    for (const [i, s] of stops.entries()) {
-      const range = distance(s, pose ?? stops[0]);
-      if (range > 390) continue;
-      for (
-        let j = 0;
-        j < (range > 165 ? 4 : night ? (i === 5 ? 18 : 5) : 12);
-        j++
-      ) {
-        const id=i*32+j;
-        const lane=(z:number)=>s.x+(j%2 ? 2.25+5*Math.max(0,1-Math.abs(z-s.z)/14):i<2?-28:-24)+(j%3)*.65;
-        let walker=paths.current.get(id);
-        if(!walker){
-          const z=s.z+8+Math.sin(j*13.4+i)*24;
-          if(space.block(lane(z),z,.4)>.3)continue;
-          walker={x:lane(z),z,dir:j%3?1:-1,pause:0};
-          paths.current.set(id,walker);
-        }
-        const tick=l.page?0:Math.min(.08,dt);
-        walker.pause=Math.max(0,walker.pause-tick);
-        const nextZ=walker.z+walker.dir*tick*(1+j*.04),nextX=lane(nextZ);
-        const traffic=space.traffic.some(p=>Math.hypot(p.x-nextX,p.z-nextZ)<4.6) ||
-          (!l.foot&&pose&&Math.hypot(pose.x-nextX,pose.z-nextZ)<5.5);
-        if(!walker.pause && !traffic){
-          if(Math.abs(nextZ-s.z-8)>24||space.block(nextX,nextZ,.46)>.3){
-            walker.dir*=-1;
-            walker.pause=.65+j*.08;
-          }else{walker.x=nextX;walker.z=nextZ}
-        }
-        const {x,z}=walker;
-        const step=traffic||walker.pause?0:Math.sin(t*6+j)*.45*walker.dir;
-        const rainNow = rainfall.value;
-        put(x, 1.14, z, 0.54, 0.8, 0.42, coats[(j + i) % 6]);
-        put(x, 1.77, z, 0.44, 0.49, 0.43, j % 2 ? "#ba7553" : "#eeaf83");
-        put(x, 2, z, 0.48, 0.18, 0.47, ink);
-        for (const side of [-1, 1]) {
-          put(
-            x + 0.14 * side,
-            0.43,
-            z + side * step * 0.33,
-            0.21,
-            0.84,
-            0.22,
-            ink,
-            step * side,
-          );
-          put(
-            x + 0.34 * side,
-            1.08,
-            z - side * step * 0.31,
-            0.15,
-            0.66,
-            0.19,
-            coats[(j + i) % 6],
-            rainNow > 0.12 && side === 1 ? -0.9 : -step * side,
-          );
-        }
-        if (rainNow > 0.12 && (j + i) % 3 !== 0) {
-          const uCols = ["#c94638", "#2c7a7b", "#e6a825", "#3b5998", "#7c3aed"];
-          put(x + 0.25, 1.92, z, 0.05, 1.1, 0.05, "#262c34");
-          put(x + 0.25, 2.48, z, 1.25, 0.2, 1.25, uCols[(j + i) % uCols.length]!);
-        }
+    // One batch for the active vehicle and pedestrian lamps. The amber
+    // clearance bar shortens once a second until the next vehicle phase.
+    const mesh=signal.current!;
+    const {matrix,color,previous}=lamps;
+    let changed=false;
+    civicSignals.forEach((z,i)=>{
+      const drive=green(0,z,t), walk=walkSignal(z,t);
+      const phase=signalPhase(0,z,t);
+      const remaining=drive || phase<9.35 ? 0 : walk ? 9 : Math.ceil(18-phase);
+      const state=drive ? 10 : remaining;
+      if(previous[i]===state)return;
+      previous[i]=state;
+      changed=true;
+      for(const side of [-1,1]){
+        const id=4*i+(side+1), station=z+side*15;
+        mesh.setMatrixAt(id,matrix.makeScale(.64,.58,1.05).setPosition(10*side,drive?6.1:7.5,station));
+        mesh.setColorAt(id,color.set(drive ? "#19ffad" : "#ff302c"));
+        const width=remaining && !walk ? remaining*.095 : .73;
+        mesh.setMatrixAt(id+1,matrix.makeScale(.07,walk ? .47 : .19,width).setPosition(13.72*side,2.9,station));
+        mesh.setColorAt(id+1,color.set(walk ? "#6bffbf" : remaining ? "#ffb948" : "#ff4231"));
       }
+    });
+    if(changed){
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.instanceColor!.needsUpdate=true;
     }
-    batch.count = count;
-    batch.instanceMatrix.needsUpdate = true;
-    if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
   });
   return (
     <>
@@ -667,31 +599,9 @@ export function PostScene({
           <meshStandardMaterial vertexColors />
         </mesh>
       </group>
-      <group ref={signal}>
-        {[3, 4, 5, 6, 7, 8].flatMap((n) =>
-          [-1, 1].map((side) => (
-            <group
-              key={n * side}
-              position={[10 * side, 0, -105 * n + 15 * side]}
-            >
-              {["#19ffad", "#ff302c"].map((c, i) => (
-                <mesh key={c} position={[0, i ? 7.5 : 6.1, 0]}>
-                  <boxGeometry args={[0.64, 0.58, 1.05]} />
-                  <meshBasicMaterial color={c} />
-                </mesh>
-              ))}
-            </group>
-          )),
-        )}
-      </group>
-      <instancedMesh
-        ref={people}
-        args={[undefined, undefined, 1300]}
-        frustumCulled={false}
-        castShadow
-      >
+      <instancedMesh ref={signal} args={[undefined,undefined,civicSignals.length*4]} frustumCulled={false}>
         <boxGeometry />
-        <meshStandardMaterial />
+        <meshBasicMaterial toneMapped={false}/>
       </instancedMesh>
     </>
   );

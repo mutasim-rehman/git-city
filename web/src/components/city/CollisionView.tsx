@@ -7,7 +7,7 @@ import {box,type Box,type Contact,type Moving,type Kind} from "@/game/physics/Fo
 import {stops} from "@/game/post";
 import type {RoadGraph} from "@/game/world/RoadGraph";
 
-export type Probe={enabled?:boolean;player?:Box;others:Moving[];hit?:Contact;when?:number;hits:number;statics:number};
+export type Probe={ride?:import("@/game/physics/Ride").Ride;velocity?:T.Vector3;active?:number;ms?:number;enabled?:boolean;player?:Box;others:Moving[];hit?:Contact;when?:number;hits:number;statics:number};
 const colors:Record<Kind,string>={
   building:"#50caff",trunk:"#85ff79",player:"#fff377",npc:"#ff75e9",
   pole:"#ff9638",bench:"#ff9638",counter:"#ff9638",planter:"#ff9638",
@@ -104,12 +104,23 @@ function Lines({probe,space,graph}:Props){
     }
     for(const o of others)draw(o.body);
     draw(p);
+    const {ride,velocity,ms,active}=probe.current;
+    if(ride)for(const q of ride.wheels){
+      c.set(q.compression?"#9cff77":"#fc6219");
+      vertex(q.x,p.y+1.6,q.z);vertex(q.x,q.y,q.z);
+      vertex(q.x,q.y,q.z);vertex(q.x,q.y+q.force*.065,q.z);
+    }
+    if(velocity){
+      c.set("#35fcff");vertex(p.x,p.y+1,p.z);
+      vertex(p.x+velocity.x*.55,p.y+1,p.z+velocity.z*.55);
+    }
     if(hit){
       if(hit.body.kind==="pole"||hit.body.kind==="terrain")draw(hit.body);
-      c.set("#ff3939");vertex(hit.x,p.y+1,hit.z);vertex(hit.x+hit.nx*4,p.y+1,hit.z+hit.nz*4);
+      c.set("#ff3939");vertex(hit.x,p.y+1,hit.z);const length=Math.min(14,hit.impulse/2000+.2);
+      vertex(hit.x+hit.nx*length,p.y+1,hit.z+hit.nz*length);
     }
     data.setDrawRange(0,n);pos.needsUpdate=true;col.needsUpdate=true;
-    if(panel.current)panel.current.innerText="F8  CONTACTS  "+hits+"   STATIC  "+statics+"\n"+p.id+"  "+xyz(p)+"\n"+(hit?details(hit):"No contact");
+    if(panel.current)panel.current.innerText="F8  CONTACTS  "+hits+"   STATIC  "+statics+"\n"+p.id+"  "+xyz(p)+"\n"+(ride?ride.surface+" · "+(ride.airborne?"airborne":"supported")+" · "+(active??0)+" bodies · "+fmt(ms??0)+" ms\n":"")+(hit?details(hit):"No contact");
   });
   return <>
     <lineSegments geometry={data} frustumCulled={false} renderOrder={999}>

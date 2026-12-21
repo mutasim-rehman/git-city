@@ -5,105 +5,96 @@ import * as T from "three";
 import type { LayoutRect } from "@/lib/city/layout";
 import { PALETTE } from "@/lib/city/palette";
 
+import { atmosphere } from "@/lib/city/atmosphere";
+import { grain } from "./Surfaces";
+
+// Draw the dome after opaque geometry. Cloud detail uses filtered octaves
+// from the shared periodic atlas instead of hashing every corner per pixel.
 const sky = `
 varying vec3 ray;
-uniform float t,weather,day,high,cloud,hour;
-float rand(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
-float noise(vec2 p){
- vec2 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(rand(i),rand(i+vec2(1.,0.)),f.x),mix(rand(i+vec2(0.,1.)),rand(i+1.),f.x),f.y);
-}
-float fbm(vec2 p){
- return .52*noise(p)+.27*noise(p*2.15+vec2(1.7,3.1))+.14*noise(p*4.7+vec2(5.2,1.3))+.07*noise(p*10.4);
+uniform float t,day,high,cloud;
+uniform vec3 sun,moon,horizon;
+uniform sampler2D grain;
+float field(vec2 p){
+ return .63*texture2D(grain,p).a+.26*texture2D(grain,p*2.47+.22).a
+       +.11*texture2D(grain,p*6.31-.36).a;
 }
 void main(){
  vec3 d=normalize(ray);
  float h=max(d.y,0.);
- vec3 sun=normalize(vec3(570.*sin((hour-12.)*.261799),245.+445.*high,-280.));
- float sunAmt=max(dot(d,sun),0.);
+ float toward=max(0.,dot(d,sun));
+ float lunar=max(0.,dot(d,moon));
+ vec3 zenith=mix(vec3(.106,.194,.382),vec3(.042,.168,.434),high);
+ vec3 mid=mix(vec3(.388,.441,.635),vec3(.182,.415,.719),high);
+ vec3 clear=mix(mid,zenith,smoothstep(.14,.8,h));
+ vec3 night=mix(vec3(.014,.026,.059),vec3(.004,.009,.022),smoothstep(.12,.7,h));
+ vec3 col=mix(night,clear,day);
+ vec3 lightColor=mix(vec3(1.,.47,.155),vec3(1.,.86,.66),high);
+ float altitude=smoothstep(.0,.22,h);
+ col=mix(horizon,col,altitude);
 
- // Sophisticated Rayleigh + Mie twilight/golden-hour sky (Firewatch / Forza Horizon clarity)
- vec3 goldenHorizon=vec3(.88,.64,.47);
- vec3 goldenMid=vec3(.34,.48,.67);
- vec3 goldenZenith=vec3(.09,.19,.36);
- vec3 col=mix(goldenHorizon,goldenMid,smoothstep(.0,.26,h));
- col=mix(col,goldenZenith,smoothstep(.18,.82,h));
+ // Small, direction-locked discs and forward scattering through haze.
+ float halo=pow(toward,8.)*.36+pow(toward,124.)*.86;
+ float disc=1.-smoothstep(.014,.017,length(d-sun));
+ col+=lightColor*(halo+disc*4.6)*day*(1.-.94*cloud);
+ float moonDisc=1.-smoothstep(.013,.015,length(d-moon));
+ vec3 moonlight=vec3(.62,.78,1.)*(.054*pow(lunar,24.)+.12*pow(lunar,278.)+1.4*moonDisc);
+ vec2 stars=d.xy*vec2(1.96,2.4)+d.z*vec2(.49,.23);
+ vec2 seed=texture2D(grain,stars).rg;
+ float star=smoothstep(.93,.99,seed.r)*step(.63,seed.g);
+ col+=(moonlight+vec3(star*.9))*altitude*(1.-day)*(1.-cloud);
 
- // Subtle cool morning shift before noon
- vec3 morn=mix(vec3(.84,.72,.61),vec3(.24,.46,.71),smoothstep(.0,.34,h));
- morn=mix(morn,vec3(.08,.21,.44),smoothstep(.24,.84,h));
- col=mix(col,morn,1.-smoothstep(9.5,14.5,hour));
-
- // Crisp alpine midday sky
- vec3 noon=mix(vec3(.68,.79,.88),vec3(.22,.45,.72),smoothstep(.0,.34,h));
- noon=mix(noon,vec3(.07,.20,.46),smoothstep(.24,.85,h));
- col=mix(col,noon,high);
-
- // Atmospheric Mie sun glow & clean solar disc
- float r=length(d-sun);
- col+=mix(vec3(.95,.56,.26),vec3(.95,.85,.68),high)*pow(sunAmt,7.)*.42;
- col+=vec3(1.,.91,.72)*smoothstep(.045,.022,r)*1.4;
-
- // Multi-layer volumetric-feeling clouds with lit tops and cool undersides
- vec2 uv=d.xz/(h+.075)*vec2(1.45,1.95)+vec2(t*.007,t*.002);
- float n=fbm(uv);
- float nSun=fbm(uv+sun.xz*.075);
- float density=smoothstep(.52-cloud*.22,.74-cloud*.18,n)*smoothstep(.02,.18,h);
- float lightLit=clamp(.45+(n-nSun)*2.6+pow(sunAmt,3.)*.45,0.,1.);
- vec3 cloudDark=mix(vec3(.42,.39,.48),vec3(.46,.54,.63),high);
- vec3 cloudBright=mix(vec3(.96,.80,.66),vec3(.96,.95,.93),high);
- vec3 cloudCol=mix(cloudDark,cloudBright,lightLit);
- col=mix(col,cloudCol,density*(.62+.25*cloud));
-
- // Overcast veil
- vec3 stormSky=mix(vec3(.50,.55,.61),vec3(.20,.26,.34),smoothstep(.03,.68,h))+.14*n;
- col=mix(col,stormSky,cloud*.78);
-
- // Deep clear night sky with faint zenith-horizon atmospheric gradient
- vec3 nightSky=mix(vec3(.055,.082,.15),vec3(.009,.016,.038),smoothstep(.0,.58,h))+.012*n;
- col=mix(nightSky,col,day);
-
- // Horizon aerial blend below horizon line
- float below=smoothstep(.0,-.12,d.y);
- vec3 groundBounce=mix(vec3(.03,.04,.07),mix(vec3(.44,.38,.34),vec3(.52,.60,.66),high),day);
- col=mix(col,groundBounce,below);
-
+ // Sample toward the light for a bright windward edge and a cooler base.
+ vec2 uv=d.xz/(h+.092)*vec2(.143,.187)+vec2(t*.00075,t*.00032);
+ float n=field(uv);
+ float slope=n-field(uv+mix(moon.xz,sun.xz,day)*.013);
+ float density=smoothstep(.519-.231*cloud,.654-.206*cloud,n);
+ float lit=clamp(.42+slope*4.2+toward*toward*.32,0.,1.);
+ vec3 bright=mix(vec3(1.22,.725,.411),vec3(1.05,1.03,.99),high);
+ vec3 base=mix(vec3(.355,.33,.413),vec3(.43,.53,.65),high);
+ vec3 bank=mix(base,bright,lit);
+ bank=mix(bank,vec3(.153,.196,.251)+.3*n+.134*lit,cloud);
+ vec3 darkBank=vec3(.025,.033,.051)*(.72+.57*n)+moonlight*.2;
+ bank=mix(darkBank,bank,day);
+ col=mix(col,bank,mix(density,1.,cloud*.89)*smoothstep(.015,.124,h));
+ col=mix(col,horizon,1.-smoothstep(0.,.045,h));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
 export function FestivalSky({
-  radius,
-  weather = 0,
-  climate,
+  radius, climate,
 }: {
   climate: import("./Climate").Climate;
   radius: number;
-  weather?: number;
 }) {
   const dome = useRef<T.Mesh<T.SphereGeometry, T.ShaderMaterial>>(null);
+  const light = climate.light ?? atmosphere(climate.hour, climate);
   const uniforms = useMemo(
     () => ({
+      grain,
       t: { value: 0 },
       day: { value: 1 },
       high: { value: 0 },
-      hour: { value: 17 },
+      sun: { value: new T.Vector3() },
+      moon: { value: new T.Vector3() },
+      horizon: { value: new T.Color() },
       cloud: { value: 0 },
-      weather: { value: 0 },
     }),
     [],
   );
   useFrame(({ camera, clock }) => {
+    uniforms.t.value = clock.elapsedTime;
     uniforms.day.value = climate.day;
     uniforms.high.value = climate.high;
-    uniforms.hour.value = climate.hour;
-    uniforms.weather.value = weather;
+    uniforms.sun.value.copy(light.sun);
+    uniforms.moon.value.copy(light.moon);
+    uniforms.horizon.value.copy(light.horizon);
     uniforms.cloud.value = climate.cloud;
     dome.current?.position.copy(camera.position);
-    if (dome.current) dome.current.material.uniforms.t.value = clock.elapsedTime;
   });
   return (
-    <mesh ref={dome} renderOrder={-1000} frustumCulled={false}>
+    <mesh ref={dome} renderOrder={1000} frustumCulled={false}>
       <sphereGeometry args={[radius, 40, 32]} />
       <shaderMaterial
         uniforms={uniforms}
@@ -297,7 +288,7 @@ export function DuskReflections({
           ? "#2a3b5c"
           : storm
             ? "#98a9b8"
-            : "#e4c2a3",
+            : "#d5d9e3",
     );
     const street = new T.Color(
       studio ? "#2c3138" : night ? "#0b0e1c" : "#2c2826",
@@ -343,14 +334,10 @@ export function DuskReflections({
           c.r += softFill * 0.56;
           c.g += softFill * 0.51;
           c.b += softFill * 0.45;
-        } else if (!night && !storm) {
-          // Controlled solar reflection lobe + warm golden horizon band
-          const sunDist = Math.hypot((u - 0.75) * 3.2, a - 0.44);
-          const sunCore = Math.exp(-sunDist * sunDist * 110) * 3.6;
-          const sunHalo = Math.exp(-sunDist * 4.2) * 0.75;
-          c.r += sunCore * 1.0 + sunHalo * 0.95;
-          c.g += sunCore * 0.88 + sunHalo * 0.68;
-          c.b += sunCore * 0.68 + sunHalo * 0.42;
+        } else if (!night && !storm && a > .2) {
+          // Neutral, broad sky reflection. Only the actual directional light
+          // creates a solar highlight, so it moves with the visible disc.
+          c.multiplyScalar(1 + .36 * Math.exp(-Math.pow((a - .36) * 5, 2)));
         }
         const i = (y * w + x) * 4;
         data[i] = T.DataUtils.toHalfFloat(c.r);

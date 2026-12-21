@@ -1,6 +1,7 @@
 import {parked} from "../../game/content/vehicleShapes";
 import {ROUNDABOUTS} from "./roadNetwork";
 import {shores} from "./sound";
+import {civicSignals} from "./civic";
 type Box = [number, number, number, number, number, number, string, number?];
 export function design(fallen:Set<string>) {
   const poles:{id:string;x:number;z:number}[]=[];
@@ -55,9 +56,11 @@ export function design(fallen:Set<string>) {
           [s.x + sign * 12, 7.8, z + sign * 15, 5, 0.3, 0.3, iron],
           [s.x + sign * 10, 6.8, z + sign * 15, 1.1, 2.65, 0.9, "#c99934"],
         );
+        const timed = s.x===0 && civicSignals.includes(z);
+        if(timed) stone.push([sign*14,2.9,z+sign*15,.52,.9,1.06,iron]);
         light.push(
           [s.x + sign * 10, 7.5, z + sign * 15, 0.6, 0.55, 1, "#4f3028"],
-          [s.x + sign * 10, 6.1, z + sign * 15, 0.6, 0.55, 1, s.x===0&&z<=-315&&z>=-840?"#233c3c":"#66d4a4"],
+          [s.x + sign * 10, 6.1, z + sign * 15, 0.6, 0.55, 1, timed?"#233c3c":"#66d4a4"],
         );
       }
     }

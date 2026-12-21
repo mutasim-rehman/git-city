@@ -17,6 +17,7 @@ export class Game {
 
   private accumulator = 0;
   private readonly fixedDt = 1 / 60;
+  get alpha(){return this.accumulator/this.fixedDt}
 
   constructor(cfg: GameConfig) {
     this.input = new InputManager();

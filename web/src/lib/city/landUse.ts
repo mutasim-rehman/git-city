@@ -1,5 +1,5 @@
 /**
- * Spatial Land-Use System, Individual Business Identities & 14 Memorable Destinations.
+ * Spatial land use, individual business identities and destinations.
  * Distributes commercial, civic, healthcare, entertainment, automotive, industrial,
  * and rural life across ALL 7 urban districts and the surrounding Margalla countryside
  * while preserving 100% of GitHub developer-building associations.
@@ -62,6 +62,7 @@ export interface WorldDestination {
     | "village"
     | "railway"
     | "diner"
+    | "school"
     | "farmstead"
     | "park_pavilion";
   x: number;
@@ -131,9 +132,26 @@ export const BUSINESS_IDENTITIES: BusinessIdentity[] = [
 ];
 
 /**
- * 14 Memorable, Architecturally Distinct Destinations placed on verified
- * building-free urban plazas and graded countryside settlement pads!
+ * Shared local footprint in metres for rendering, pedestrian paths and terrain grading.
  */
+export const destinationAprons: Record<WorldDestination["archetype"], {w:number;d:number;h:number}> = {
+  cinema: {w:74,d:56,h:0.28},
+  construction: {w:84,d:66,h:0.24},
+  hospital: {w:74,d:94,h:0.28},
+  markaz: {w:74,d:92,h:0.24},
+  bazaar: {w:94,d:88,h:0},
+  night_market: {w:76,d:58,h:0.24},
+  civic_precinct: {w:82,d:62,h:0.26},
+  workshop: {w:68,d:62,h:0.25},
+  park_pavilion: {w:38,d:32,h:0.21},
+  petrol: {w:44,d:36,h:0.14},
+  village: {w:74,d:62,h:0.15},
+  railway: {w:86,d:36,h:0.25},
+  diner: {w:38,d:30,h:0.15},
+  farmstead: {w:56,d:48,h:0.15},
+  school: {w:48,d:46,h:0.15},
+};
+
 export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: "dest-kohsar-cinema",
@@ -304,7 +322,7 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     sectorId: 6,
     family: "automotive",
     archetype: "workshop",
-    x: -880,
+    x: -873,
     y: 0,
     z: 1208,
     yaw: 0,
@@ -373,10 +391,10 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     sectorId: -1,
     family: "rural",
     archetype: "village",
-    x: 1878,
+    x: 1888,
     y: 14,
-    z: 528,
-    yaw: -0.35,
+    z: 538,
+    yaw: -0.65,
     radius: 62,
     openHour: 6,
     closeHour: 21.5,
@@ -419,10 +437,10 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     sectorId: -1,
     family: "hospitality",
     archetype: "diner",
-    x: -1596,
+    x: -1643,
     y: 59,
-    z: -1732,
-    yaw: 0.65,
+    z: -1752,
+    yaw: 0.73,
     radius: 36,
     openHour: 6.5,
     closeHour: 23.5,
@@ -456,6 +474,28 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     soundZone: "rural",
     crowdRole: "villager",
     trafficRoles: ["delivery", "private"],
+  },
+  {
+    id: "dest-chinar-school",
+    name: "Chinar Valley Primary School",
+    shortName: "Chinar School",
+    district: "Chinar Foothills",
+    sectorId: -1,
+    family: "public",
+    archetype: "school",
+    x: 1996,
+    y: 18,
+    z: 860,
+    yaw: 1.72,
+    radius: 48,
+    openHour: 7,
+    closeHour: 15,
+    interaction: "visit",
+    promptLabel: "Read the school noticeboard",
+    story: "The village cricket club meets in the schoolyard on Fridays. The head teacher keeps a spare bat in the shaded verandah.",
+    soundZone: "rural",
+    crowdRole: "commuter",
+    trafficRoles: ["private", "scooter"],
   },
 ];
 

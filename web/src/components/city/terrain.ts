@@ -1,6 +1,8 @@
 import type { Plant } from "./Planting";
 import * as T from "three";
+import { developedLot } from "../../lib/city/housing";
 import { passEdges, passPoint } from "@/lib/city/passEdges";
+import { box } from "@/game/physics/Footprints";
 import { ground as surfaceHeight, ridgeSites } from "@/game/airspace";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
@@ -136,6 +138,8 @@ function patch(X: number, Z: number) {
       )
         continue;
       const road = nearestPass(x, z);
+      const netRoad = nearestNetworkRoad(x, z);
+      if (netRoad.distance < netRoad.width*.5 + 7 || developedLot(x,z,6)) continue;
       if (
         road.distance < 16 ||
         (abs(z) < 19 && abs(x) < 800) ||
@@ -226,7 +230,6 @@ function patch(X: number, Z: number) {
         continue;
       }
       const near = road.distance < 90;
-      const netRoad = nearestNetworkRoad(x, z);
       if (netRoad.distance < netRoad.width * 0.72 + 8) continue;
       if (settlementPadAt(x, z).blend > 0.15) continue;
       if (lake(x, z) < 570 && z < -1600 && road.distance < 110 && x > -800)
@@ -540,7 +543,8 @@ function highway() {
       if ((i + (sign > 0 ? 2 : 0)) % 4 === 0 && pass[i].y < 40) {
         const [x, , z] = point(i, sign * (36 + hash(i, sign) * 15), 0),
           y = surfaceHeight(x, z);
-        if (y < 0 || abs(y - pass[i].y) > 7) continue;
+        const paved=nearestNetworkRoad(x,z);
+        if (y < 0 || urban(x,z)<24 || abs(y - pass[i].y) > 7 || paved.distance < paved.width/2+18 || developedLot(x,z,17)) continue;
         g.wood.push(
           [x, y + 2, z, 22, 14, 16, i % 3 ? "#ac6243" : "#ffdda3"],
           [x + 6, y + 12, z, 2, 9, 2, "#75443c"],
@@ -666,15 +670,17 @@ function highway() {
     const hw = corridor.width * 0.5;
     const isDirt = corridor.roadClass === "dirt";
     const isRural = corridor.roadClass === "rural";
+    const residential = corridor.roadClass === "residential";
+    const last = corridor.points.length-1;
     const isHighway = corridor.roadClass === "highway" || corridor.roadClass === "arterial";
     const cStrip = (i: number, l: number, r: number, h: number, color: string) => {
       const n = p.length / 3;
       const col = new T.Color(color);
       for (const j of [i, i + 1]) {
-        for (const u of [l, r]) {
+        for (const u of [max(l,r), min(l,r)]) {
           p.push(...corridorPoint(corridor, j, u, h));
-          // Encode dirt/gravel (>10) vs asphalt road strip in uv.x for groundFinish shader!
-          uv.push(isDirt ? Math.sign(u || 1) * 11.2 : (u / hw) * 9.6, j);
+          // Preserve interpolated lateral distance through the centre of dirt roads.
+          uv.push((u / hw) * 9.6 + (isDirt ? 32 : 0), j);
           rgb.push(col.r, col.g, col.b);
         }
       }
@@ -683,14 +689,75 @@ function highway() {
     for (let i = 0; i < corridor.points.length - 1; i++) {
       const pt = corridor.points[i]!;
       const groundH = land(pt.x, pt.z);
+      // Leave the junction throat open on both the main line and its feeder.
+      const junction = i === 0 || i === last-1 || CURVED_CORRIDORS.some(c =>
+        c!==corridor && [c.points[0], c.points[c.points.length-1]].some(
+          q => hypot(q.x-pt.x,q.z-pt.z)<21 ||
+            hypot(q.x-corridor.points[i+1].x,q.z-corridor.points[i+1].z)<21));
       const bridge = !!corridor.allowViaduct && groundH < pt.y - 2.5;
       const shoulderCol = isDirt ? "#8c7253" : bridge ? "#8f8578" : isRural ? "#9a866a" : "#7e7971";
       const deckCol = isDirt ? "#917452" : isRural ? "#3a4049" : "#333842";
       // Split shoulders outside carriageway (zero Z-fighting!); arterial sits +0.03m over joining rural spurs
       const deckY = isHighway ? 0.12 : isRural ? 0.08 : 0.09;
-      cStrip(i, -hw - 1.8, -hw, bridge ? 0.14 : deckY - 0.05, shoulderCol);
-      cStrip(i, hw, hw + 1.8, bridge ? 0.14 : deckY - 0.05, shoulderCol);
+      if (!junction) for (const sign of [-1,1]) {
+        cStrip(i,sign*hw,sign*(hw+(residential?2.6:1.8)),residential?.19:deckY-.03,
+          residential?"#c5b190":shoulderCol);
+        if (residential) cStrip(i,sign*hw,sign*(hw+.28),.216,"#e6d9bc");
+      }
       cStrip(i, -hw, hw, deckY, deckCol);
+      // Close the outer edge to the graded bench, including the exposed
+      // face under the shoulder. A bridge ends at its fascia, above water.
+      for(const sign of [-1,1]){
+        const offset=sign*(hw+(junction?0:residential?2.6:1.8));
+        const first=p.length/3;
+        for(const j of [i,i+1]){
+          const [x,y,z]=corridorPoint(corridor,j,offset);
+          const top=junction?deckY:residential?.19:deckY-.03;
+          p.push(x,y+top,z,x,y-(bridge?1.25:2.6),z);
+          uv.push(33,j,33,j);
+          rgb.push(.25,.21,.15,.095,.078,.063);
+        }
+        idx.push(first,first+1,first+2,first+2,first+1,first+3);
+      }
+      if (junction) continue;
+      if (corridor.lanes===4) {
+        for (const sign of [-1,1]) {
+          const lane=sign*(hw-.9)*.5;
+          // A short dash in each half of the sampled span, independent of bend angle.
+          const a=corridorPoint(corridor,i,lane,0), b=corridorPoint(corridor,i+1,lane,0);
+          const angle=Math.atan2(b[0]-a[0],b[2]-a[2]);
+          const length=hypot(b[0]-a[0],b[2]-a[2]);
+          for(const t of [.25,.75]) {
+            const start=p.length/3;
+            for(const f of [t-.12,t+.12]) for(const side of [-.105,.105]) {
+              p.push(a[0]+f*(b[0]-a[0])-side*cos(angle),a[1]+f*(b[1]-a[1])+deckY+.04,
+                a[2]+f*(b[2]-a[2])+side*sin(angle));
+              uv.push(lane/hw*9.6, i+f);
+              rgb.push(.89,.84,.71);
+            }
+            idx.push(start,start+1,start+2,start+2,start+1,start+3);
+          }
+          // On a cut, lay a retaining wall parallel to the road, matched by
+          // a narrow oriented collider. A low parapet guards elevated decks.
+          const u=sign*(hw+1.32);
+          const A=corridorPoint(corridor,i,u), B=corridorPoint(corridor,i+1,u);
+          const outside=corridorPoint(corridor,i,sign*(hw+26));
+          const cut=land(outside[0],outside[2])-pt.y;
+          const behind=nearestNetworkRoad((A[0]+B[0])/2,(A[2]+B[2])/2);
+          if ((bridge || cut>3) && length>1 && behind.corridorId===corridor.id) {
+            const h=bridge?1.12:min(3.7,cut*.36);
+            for (let k=0;k<3;k++){
+              const t=(k+.5)/3, x=A[0]+t*(B[0]-A[0]), z=A[2]+t*(B[2]-A[2]),
+                y=A[1]+t*(B[1]-A[1]), span=hypot(B[0]-A[0],B[2]-A[2])/3+.035,
+                yaw=Math.atan2(B[0]-A[0],B[2]-A[2]);
+              if(nearestNetworkRoad(x,z).corridorId!==corridor.id)continue;
+              g.wood.push([x,y+h/2-.38,z,.61,h+.76,span,k%2?"#8f8172":"#938775",yaw],
+                [x,y+h,z,.75,.18,span,"#cac0a5",yaw]);
+              barriers.push(box("rail",corridor.id+":"+i+":"+sign+":"+k,x,z,.31,span/2,h+.8,y-.76,yaw));
+            }
+          }
+        }
+      }
       if (bridge) {
         cStrip(i, -hw - 1.4, hw + 1.4, -1.25, "#59483e");
         if (i % 2 === 0) {
@@ -702,11 +769,12 @@ function highway() {
             g.wood.push([...corridorPoint(corridor, i, sign * (hw + 0.55), 0.72), 0.45, 1.55, 0.45, "#873e2d"]);
           }
         }
-      } else if (isHighway) {
+      }
+      if (isHighway) {
         for (const sign of [-1, 1]) {
           cStrip(i, sign * (hw - 0.9), sign * (hw - 0.62), deckY + 0.035, "#fff2c8");
           cStrip(i, sign * 0.14, sign * 0.32, deckY + 0.04, "#ffbe53");
-          if (i >= 2 && i < corridor.points.length - 3 && i % 3 === 0) {
+          if (!bridge && i >= 2 && i < corridor.points.length - 3 && i % 3 === 0) {
             g.wood.push(
               [...corridorPoint(corridor, i, sign * (hw + 0.95), 0.58), 0.32, 1.45, 0.32, "#e8dcc4"],
               [...corridorPoint(corridor, i, sign * (hw + 0.95), 1.15), 0.38, 0.32, 0.38, "#e2582d"],
@@ -728,7 +796,7 @@ function highway() {
             g.wood.push([...corridorPoint(corridor, i, sign * (hw + 1.3), 0.55), 0.24, 1.35, 0.24, "#684b36"]);
           }
         }
-      } else {
+      } else if (!residential) {
         // Collector road white markings
         if (i % 2 === 0) cStrip(i, -0.14, 0.14, deckY + 0.03, "#fff0bf");
         for (const sign of [-1, 1]) {
@@ -847,6 +915,22 @@ function highway() {
   }
   g.roof.push([x, y + 44, z, 34, 11, 34, "#30475b", Math.PI / 4]);
   return { geo, g, barriers };
+}
+
+// Terrain instances are already generated in the worker. Emit physical
+// silhouettes from that same list, preserving base elevation and yaw.
+export function terrainSolids(items:Grove) {
+  const solids:ReturnType<typeof box>[]=[];
+  for (const [x,y,z,w,h,d,,yaw] of items.wood) {
+    if(w<14||h<8||d<10)continue;
+    solids.push(box("building","cottage:"+x+","+z,x,z,w/2,d/2,h,y-h/2,yaw));
+  }
+  for(const [x,y,z,w,h,d] of items.trunk){
+    if (x < -2350 || x > 2300 || z < -3350 || z > 1680) continue;
+    solids.push(box("trunk",`cedar:${Math.round(x*100)},${Math.round(z*100)}`,x,z,w*.38,d*.38,h,y-h/2));
+  }
+  for(const b of solids)b.overhead=true;
+  return solids;
 }
 export function generateTerrain(progress?: (n: number) => void) {
   const tiles = Array.from({ length: 36 }, (_, i) => {

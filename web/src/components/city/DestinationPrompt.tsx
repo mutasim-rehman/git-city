@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Point } from "@/game/airspace";
-import { nearestDestination, type WorldDestination } from "@/lib/city/landUse";
+import { nearestDestination, WORLD_DESTINATIONS, type WorldDestination } from "@/lib/city/landUse";
 import { isBusinessOpenFactor } from "@/lib/city/schedule";
 
 const STORAGE_KEY = "northstar.visited.v1";
@@ -61,7 +61,7 @@ export function DestinationPrompt({
       });
     } else {
       setToast({
-        title: `${d.name} (${next.size}/14 discovered)`,
+        title: `${d.name} (${next.size}/${WORLD_DESTINATIONS.length} discovered)`,
         body: d.story,
       });
     }

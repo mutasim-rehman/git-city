@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
-import { soundLayout } from "../src/lib/city/sound.ts";
-import { createGridRoadGraph, nearestRoadNode, snapToDrivingLane } from "../src/game/world/RoadGraph.ts";
-import { aStar } from "../src/game/routing/aStar.ts";
-import { WORLD_DESTINATIONS } from "../src/lib/city/landUse.ts";
-import { CURVED_CORRIDORS, ROUNDABOUTS } from "../src/lib/city/roadNetwork.ts";
-import { ground } from "../src/game/airspace.ts";
-import { surface } from "../src/lib/city/relief.ts";
-import { citySchedule } from "../src/lib/city/schedule.ts";
+import { registerHooks } from "node:module";
+registerHooks({
+  resolve(id, ctx, next) {
+    if (id.startsWith("@/")) id=new URL("../src/"+id.slice(2),import.meta.url).href;
+    return next((id.startsWith(".")||id.startsWith("file:")) && !/\.[jt]s$/.test(id) ? id+".ts":id,ctx);
+  },
+});
+const { soundLayout } = await import("../src/lib/city/sound.ts");
+const { createGridRoadGraph, nearestRoadNode, snapToDrivingLane } = await import("../src/game/world/RoadGraph.ts");
+const { aStar } = await import("../src/game/routing/aStar.ts");
+const { WORLD_DESTINATIONS } = await import("../src/lib/city/landUse.ts");
+const { CURVED_CORRIDORS, ROUNDABOUTS } = await import("../src/lib/city/roadNetwork.ts");
+const { ground } = await import("../src/game/airspace.ts");
+const { surface } = await import("../src/lib/city/relief.ts");
+const { citySchedule } = await import("../src/lib/city/schedule.ts");
 
 const layout = soundLayout([]);
 const graph = createGridRoadGraph(layout);

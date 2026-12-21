@@ -1,0 +1,75 @@
+{
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "downtown": {
+    "frames": 265,
+    "ms50": 7,
+    "ms95": 14,
+    "calls": 377,
+    "triangles": 2863884,
+    "heapMiB": 242,
+    "geometries": 422,
+    "textures": 33,
+    "width": 1198,
+    "height": 673
+  },
+  "market": {
+    "frames": 293,
+    "ms50": 13.799999999995634,
+    "ms95": 14,
+    "calls": 550,
+    "triangles": 3802090,
+    "heapMiB": 279,
+    "geometries": 477,
+    "textures": 35,
+    "width": 1198,
+    "height": 673
+  },
+  "highway": {
+    "frames": 436,
+    "ms50": 7,
+    "ms95": 13.80000000000291,
+    "calls": 333,
+    "triangles": 2154361,
+    "heapMiB": 302,
+    "geometries": 448,
+    "textures": 35,
+    "width": 1198,
+    "height": 673
+  },
+  "village": {
+    "frames": 451,
+    "ms50": 6.900000000001455,
+    "ms95": 7.19999999999709,
+    "calls": 210,
+    "triangles": 1804951,
+    "heapMiB": 286,
+    "geometries": 475,
+    "textures": 35,
+    "width": 1198,
+    "height": 673
+  },
+  "countryside": {
+    "frames": 413,
+    "ms50": 7,
+    "ms95": 13.89999999999418,
+    "calls": 329,
+    "triangles": 1946348,
+    "heapMiB": 303,
+    "geometries": 510,
+    "textures": 35,
+    "width": 1198,
+    "height": 673
+  },
+  "rain": {
+    "frames": 92,
+    "ms50": 34.69999999999709,
+    "ms95": 35.19999999999709,
+    "calls": 464,
+    "triangles": 3558077,
+    "heapMiB": 244,
+    "geometries": 546,
+    "textures": 36,
+    "width": 1198,
+    "height": 673
+  }
+}

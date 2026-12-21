@@ -1,4 +1,5 @@
 import { distance, type Point } from "./airspace";
+import { signalPhase } from "../lib/city/civic";
 export const stops = [
   {
     name: "Crown Post",
@@ -172,5 +173,5 @@ export function nearest(p: Point) {
   return stops.findIndex((s) => distance(s, p) < 5.8);
 }
 export function green(x: number, z: number, t: number) {
-  return (t + Math.abs(Math.round(x / 100) + Math.round(z / 100)) * 3) % 18 < 9;
+  return signalPhase(x, z, t) < 9;
 }

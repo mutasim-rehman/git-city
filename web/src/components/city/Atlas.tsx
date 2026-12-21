@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { land, surface } from "@/lib/city/relief";
+import { drawChart } from "./cartography";
+import { WORLD_DESTINATIONS } from "@/lib/city/landUse";
+
+const symbol = new Map(WORLD_DESTINATIONS.map(d => [d.shortName, {
+  hospital:"+", cinema:"▶", petrol:"F", village:"⌂", workshop:"W", school:"S",
+  railway:"R", construction:"▤", bazaar:"B", civic_precinct:"C", diner:"D",
+  markaz:"M", night_market:"☾", farmstead:"♧", park_pavilion:"P"
+}[d.archetype]]));
+const chartSize=()=>Math.min(innerHeight*1.55,innerWidth*1.63);
 import { shores } from "@/lib/city/sound";
 
 import type { RoadGraph } from "@/game/world/RoadGraph";
@@ -33,25 +41,23 @@ export function Atlas({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     drag = useRef<number[]>([]);
-  const [size, resize] = useState(() =>
-      Math.max(innerHeight, innerWidth),
-    ),
+  const [size, resize] = useState(chartSize),
     [zoom, set] = useState(1),
     [pan, move] = useState([0, 0]);
   useEffect(() => {
-    const fit = () => resize(Math.max(innerHeight, innerWidth));
+    const fit = () => resize(chartSize());
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
-  const scale = size / 6400;
+  const scale = size / 8192;
   const pos = (p: { x: number; z: number }) => ({
     left: size / 2 + p.x * scale * zoom + pan[0],
-    top: size / 2 + (p.z + 560) * scale * zoom + pan[1],
+    top: size / 2 + (p.z + 780) * scale * zoom + pan[1],
   });
   function focus(p: Place | Life["p"], z: number) {
     set(z);
-    move([-p.x * scale * z, -(p.z + 560) * scale * z]);
+    move([-p.x * scale * z, -(p.z + 780) * scale * z]);
   }
   useEffect(() => {
     if (!pick) return;
@@ -64,7 +70,7 @@ export function Atlas({
       set(zoom + (end - zoom) * f);
       move([
         pan[0] * (1 - f) - pick.x * scale * end * f,
-        pan[1] * (1 - f) - (pick.z + 560) * scale * end * f,
+        pan[1] * (1 - f) - (pick.z + 780) * scale * end * f,
       ]);
       if (f < 1) id = requestAnimationFrame(animate);
     }
@@ -78,122 +84,28 @@ export function Atlas({
       g = c.getContext("2d")!;
     const cached = cache.get(graph);
     if (cached) {
-      g.drawImage(cached, 0, 0);
+      if (cached!==c)g.drawImage(cached, 0, 0);
       return;
     }
 
-    const n = c.width / 4;
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const x = (i / n - 0.5) * 6400,
-          z = (j / n - 0.5) * 6400 - 560,
-          h = land(x, z),
-          d = h - surface(x, z);
-        g.fillStyle =
-          d < 0
-            ? d < -25
-              ? "#397787"
-              : d < -10
-                ? "#50969b"
-                : "#79b7ac"
-            : d < 4
-              ? "#f2d79b"
-              : h > 380
-                ? "#e8e2cb"
-                : h > 200
-                  ? "#9cac8e"
-                  : h > 80
-                    ? "#71937b"
-                    : "#a4ba87";
-        g.fillRect(i * 4, j * 4, 4, 4);
-        if (h > 40 && h % 42 < 5) {
-          g.fillStyle = "#335b4738";
-          g.fillRect(i * 4, j * 4, 4, 4);
-        }
-      }
-    g.scale(c.width / 6400, c.width / 6400);
-    g.translate(3200, 3760);
-    for (const s of shores) {
-      g.fillStyle = s.color + "92";
-      g.fillRect(s.x - s.n * s.w, s.z - 420, s.n * s.w * 2, 840);
-      g.setLineDash([22, 12]);
-      g.strokeStyle = "#68563b";
-      g.lineWidth = 5;
-      g.strokeRect(s.x - s.n * s.w, s.z - 420, s.n * s.w * 2, 840);
-      g.setLineDash([]);
-    }
-    g.fillStyle = "#578363";
-    g.fillRect(-144, -315, 288, 630);
-    g.fillStyle = "#273a4080";
-    for (const b of buildings)
-      g.fillRect(b.x - b.width / 2, b.z - b.depth / 2, b.width, b.depth);
-    for (const road of graph.segments) {
-      g.beginPath();
-      g.moveTo(road.x1, road.z1);
-      g.lineTo(road.x2, road.z2);
-      const cls = road.roadClass;
-      const isHighway =
-        cls === "highway" || cls === "mountain" || cls === "bridge" || /^(calder|span|ringway)/.test(road.id);
-      const isArterial = cls === "arterial" || cls === "avenue";
-      const isRural = cls === "rural";
-      const isDirt = cls === "dirt";
-      if (isDirt) {
-        g.setLineDash([14, 10]);
-        g.lineWidth = 8;
-        g.strokeStyle = "#8a6845";
-        g.stroke();
-        g.setLineDash([]);
-      } else if (isRural) {
-        g.lineWidth = 14;
-        g.strokeStyle = "#6c5d4c";
-        g.stroke();
-        g.lineWidth = 9;
-        g.strokeStyle = "#e8d2a6";
-        g.stroke();
-      } else if (isHighway) {
-        g.lineWidth = 24;
-        g.strokeStyle = "#786450";
-        g.stroke();
-        g.lineWidth = 15;
-        g.strokeStyle = "#ffdc89";
-        g.stroke();
-      } else if (isArterial) {
-        g.lineWidth = 15;
-        g.strokeStyle = "#7b6d5a";
-        g.stroke();
-        g.lineWidth = 10;
-        g.strokeStyle = "#fff1c7";
-        g.stroke();
-      } else {
-        g.lineWidth = 9;
-        g.strokeStyle = "#fff6de";
-        g.stroke();
-      }
-    }
-
-    g.strokeStyle = "#007e77";
-    g.lineWidth = 25;
-    g.beginPath();
-    g.moveTo(11, -200);
-    g.lineTo(11, -895);
-    g.stroke();
-    const copy = document.createElement("canvas");
-    copy.width = c.width;
-    copy.height = c.height;
-    copy.getContext("2d")!.drawImage(c, 0, 0);
-    cache.set(graph, copy);
+    g.save();
+    g.scale(c.width/8192,c.width/8192);
+    g.translate(4096,4096);
+    drawChart(g,graph,buildings);
+    g.restore();
+    cache.set(graph,c);
   }, [graph, buildings]);
   const change = (v: number, x = 0, y = 0) => {
-    const z = Math.min(24, Math.max(0.55, v));
+    const z = Math.min(24, Math.max(0.85, v));
     move([x + ((pan[0] - x) * z) / zoom, y + ((pan[1] - y) * z) / zoom]);
     set(z);
   };
-  const groups = new Map<string, Place[]>();
+  const groups:Place[][] = [];
   for (const p of places) {
-    const { left, top } = pos(p),
-      key = Math.floor(left / 38) + ":" + Math.floor(top / 38);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(p);
+    if(zoom<1.45 && (air ? !p.pad : p.pad || !symbol.has(p.name.split(" · ")[0]))) continue;
+    const group=groups.find(([q])=>Math.hypot(q.x-p.x,q.z-p.z)*scale*zoom < (zoom<1.45?22:31));
+    if(group)group.push(p);
+    else groups.push([p]);
   }
   const path = (
     air && target ? [l.p, target] : route.map((id) => graph.nodes.get(id)!)
@@ -206,7 +118,7 @@ export function Atlas({
   return (
     <main>
       <div
-        className="roadpaper"
+        className={"roadpaper"+(zoom<1.45?" overview":"")}
         style={{ width: size, height: size }}
         onPointerCancel={() => (drag.current = [])}
         onWheel={(e) => {
@@ -238,7 +150,7 @@ export function Atlas({
             return;
           const r = e.currentTarget.getBoundingClientRect(),
             x = (e.clientX - r.left - size / 2 - pan[0]) / scale / zoom,
-            z = (e.clientY - r.top - size / 2 - pan[1]) / scale / zoom - 560;
+            z = (e.clientY - r.top - size / 2 - pan[1]) / scale / zoom - 780;
           const b = buildings.find(
             (b) =>
               Math.abs(x - b.x) < b.width / 2 + 2 &&
@@ -259,7 +171,7 @@ export function Atlas({
               "translate(" +
               pan[0] +
               "px," +
-              pan[1] +
+              (pan[1]+780*scale*zoom) +
               "px) scale(" +
               zoom +
               ")",
@@ -296,10 +208,12 @@ export function Atlas({
               ...shores.map((s) => ({
                 name: s.name,
                 x: s.x,
-                z: s.z + (s.name === "Meridian" ? 136 : 264),
+                z: s.z + (s.name === "Meridian" ? 115 : s.name === "Crown Park" ? -253 : 220),
               })),
               { name: "Lake Azure", x: -900, z: -2190 },
               { name: "C A L D E R", x: -1200, z: -3130 },
+              { name: "Chinar Valley", x: 2280, z: 367 },
+              { name: "Orchard Road", x: -1550, z: -833 },
               { name: "Juniper Rise", x: 260, z: -1550 },
               { name: "Northstar Sound", x: 300, z: 1610 },
             ].map((s) => {
@@ -312,9 +226,9 @@ export function Atlas({
                   textAnchor="middle"
                   fontWeight="bold"
                   fontFamily="Georgia"
-                  fontSize={Math.min(18, 11 + zoom * 2)}
-                  fill="#18333b"
-                  stroke="#eee6cf"
+                  fontSize={Math.min(18, 9 + zoom * 2)}
+                  fill="#fff6df"
+                  stroke="#1c303a"
                   strokeWidth="3"
                   paintOrder="stroke"
                 >
@@ -334,12 +248,13 @@ export function Atlas({
             />
           ))}
         </svg>
-        {Array.from(groups.values()).map((group) => {
+        {groups.map((group) => {
           const p = group[0];
           return (
             <button
               key={p.name}
               className="dot"
+              aria-label={group.map(a=>a.name).join(", ")}
               style={pos(p)}
               title={group.map((a) => a.name).join(" / ")}
               onClick={() =>
@@ -348,7 +263,7 @@ export function Atlas({
                   : select(p)
               }
             >
-              {group.length > 1 ? group.length : p.pad ? "H" : "◆"}
+              {group.length > 1 ? group.length : p.pad ? "H" : symbol.get(p.name.split(" · ")[0]) ?? "◆"}
             </button>
           );
         })}
@@ -370,7 +285,7 @@ export function Atlas({
         )}
       </div>
       <footer>
-        <button onClick={() => change(zoom / 1.5)}>−</button>
+        <button aria-label="Zoom out" onClick={() => change(zoom / 1.5)}>−</button>
         <button
           onClick={() => {
             set(1);
@@ -379,7 +294,7 @@ export function Atlas({
         >
           N ↑
         </button>
-        <button onClick={() => change(zoom * 1.5)}>+</button>
+        <button aria-label="Zoom in" onClick={() => change(zoom * 1.5)}>+</button>
         <button onClick={() => focus(l.p, 6)}>Locate me</button>　Click a
         building or pin a road
       </footer>

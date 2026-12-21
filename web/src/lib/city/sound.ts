@@ -102,7 +102,23 @@ export function coast(i: number) {
     maxZ: z + m * d + 20,
   };
 }
-// Plan lots before allocating residents. Blocks vary in frontage, depth and height envelope.
+// Survey offsets are constant within a run of blocks. Side streets end at
+// a cross street, then resume at a different setback. Keep the civic axis,
+// transfer streets, pier ends and mission approaches in their original place.
+export function streetX(id:number, column:number, row:number) {
+  const s = shores[id];
+  const x = s.x + column*s.w;
+  if (!column || Math.abs(column) >= s.n || id === 0 || id === 1) return x;
+  if ((id===3 && column===-2) || (id===4 && row>=2)) return x;
+  if (id===3 && row===-4 && column===2) return x;
+  if (id===2 && row===3 && (column===-3 || column===3)) return x;
+  const band = row < -2 ? 0 : row < 0 ? 1 : row < 3 ? 2 : 3;
+  const jog = [0,0,15,26,18,21,18][id];
+  // Keep adjoining frontages wide enough even at the tightest stagger.
+  return x + Math.round(jog*Math.sin(id*17 + column*1.42 + band*3.24));
+}
+// Plan lots before allocating residents. Preserve the old allocation weights,
+// even when the street moves, so an address keeps its developer group.
 export function parcels() {
   return shores.flatMap(({ n, m, w, d, x, z }, id) => {
     const slots = [];
@@ -127,13 +143,15 @@ export function parcels() {
           };
           const count =
             id === 2 ? 5 : id === 6 ? 2 : id === 5 ? 2 : rand(1) > 0.44 ? 3 : 2;
-          const width = (w - 32) / count;
+          const left=streetX(id,a,b), right=streetX(id,a+1,b);
+          const width = (right - left - 32) / count;
           for (let j = 0; j < count; j++) {
             const r = rand(j + 5),
               t = rand(j + 10);
-            const px = x + a * w + 16 + width * (j + 0.5),
+            const px = left + 16 + width * (j + 0.5),
+              allocationX = x + a*w + 16 + (w-32)/count*(j+.5),
               pz = z + b * d + 29 + row * (d - 58);
-            const core = Math.exp(-((px - x) ** 2 + (pz - z) ** 2) / 99000);
+            const core = Math.exp(-((allocationX - x) ** 2 + (pz - z) ** 2) / 99000);
             const waterfrontStepDown = id === 5 && a === n - 1;
             const kind =
               id === 2
@@ -255,10 +273,18 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
         road(id + "v" + i + "n", x, z - m * d, x, rb.z - rb.radius, rw, cls, rKind, spd, districtWear);
         road(id + "v" + i + "s", x, rb.z + rb.radius, x, z + m * d, rw, cls, rKind, spd, districtWear);
       } else {
-        road(id + "v" + i, x + i * w, z - m * d, x + i * w, z + m * d, rw, cls, rKind, spd, districtWear);
+        for (let start=-m; start<m;) {
+          const X=streetX(id,i,start);
+          let end=start+1;
+          while (end<m && streetX(id,i,end)===X) end++;
+          road(id+"v"+i+(start===-m?"":"@"+start),X,z+start*d,X,z+end*d,rw,cls,rKind,spd,districtWear);
+          start=end;
+        }
       }
     }
     for (let i = -m; i <= m; i++) {
+      // Neighbouring sectors meet on one continuous road, not two overlapping decks.
+      if ((id===1 && i===m) || (id===4 && i===-m) || (id===5 && i===m) || (id===3 && i===m)) continue;
       if (!id && Math.abs(i) < 3 && i !== 0) {
         for (const sign of [-1, 1])
           road(

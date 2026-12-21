@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
+import { atmosphere } from "@/lib/city/atmosphere";
 import {
   rainfall,
+  snowfall,
+  clockHour,
   windStrength,
   wet,
   seconds,
@@ -73,9 +76,7 @@ export function useClimate(run: boolean) {
     );
     return () => clearInterval(timer);
   }, [run, sky]);
-  const sun = Math.cos(((hour - 12) * Math.PI) / 12);
-  const day = T.MathUtils.smoothstep(sun, -0.18, 0.36),
-    high = T.MathUtils.smoothstep(sun, 0.14, 0.85);
+  const light = useMemo(() => atmosphere(hour, front), [hour, front]);
   return {
     ...front,
     dynamic,
@@ -86,10 +87,10 @@ export function useClimate(run: boolean) {
     set,
     sky,
     change,
-    day,
-    high,
-    night: sun < -0.045,
-    weather: high > 0.55 ? 3 : hour < 12 ? 1 : 0,
+    light,
+    day: light.day,
+    high: light.high,
+    night: light.night,
   };
 }
 export type Climate = ReturnType<typeof useClimate>;
@@ -131,33 +132,34 @@ export function Almanac({ a }: { a: Climate }) {
   );
 }
 export function Air({ a, street }: { a: Climate; street: boolean }) {
-  const rain =
-    useRef<T.LineSegments<T.BufferGeometry, T.LineBasicMaterial>>(null);
+  // Standalone scene renders also pass weather snapshots without a game clock.
+  const light = a.light ?? atmosphere(a.hour, a);
+  const rain = useRef<T.LineSegments>(null);
+  // Both endpoints hold the same immutable seed. Falling and wrapping on
+  // the GPU avoids feeding last frame's animated positions back as seeds.
   const points = useMemo(() => {
-    const p = [];
-    for (let i = 0; i < 2300; i++) {
-      const x = Math.random() * 76 - 38,
-        y = Math.random() * 52,
-        z = Math.random() * 76 - 38;
-      p.push(x, y, z, x + 0.07, y - 0.84, z + 0.02);
+    const p = new Float32Array(2300 * 6);
+    let seed = 7319;
+    const random = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296;
+    for (let i = 0; i < p.length; i += 6) {
+      p[i] = p[i + 3] = random() * 76;
+      p[i + 1] = p[i + 4] = random() * 52;
+      p[i + 2] = p[i + 5] = random() * 76;
     }
-    return new Float32Array(p);
+    return p;
   }, []);
-  const fog = useMemo(() => new T.Color(), []);
-  useFrame(({ scene, camera, clock }, dt) => {
+  const uniforms = useMemo(() => ({ rainfall, snowfall, daylight, seconds }), []);
+  useFrame(({ scene, camera, clock, gl }, dt) => {
     const m = rain.current!;
     seconds.value = clock.elapsedTime;
     rainfall.value = a.rain;
+    snowfall.value = a.snow;
+    clockHour.value = a.hour;
     windStrength.value = a.cloud;
     daylight.value = a.day;
-    sunVector.value
-      .set(
-        570 * Math.sin(((a.hour - 12) * Math.PI) / 12),
-        245 + 445 * a.high,
-        -280,
-      )
-      .normalize();
-    scene.environmentIntensity = 0.28 + a.day * (0.58 + 0.08 * a.cloud);
+    sunVector.value.copy(light.key);
+    scene.environmentIntensity = light.reflection;
+    if (a.light) gl.toneMappingExposure = street ? light.exposure : 1;
     wet.value = T.MathUtils.damp(
       wet.value,
       a.rain + 0.18 * a.snow,
@@ -165,50 +167,17 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
       Math.min(dt, 0.2),
     );
     m.visible = a.rain + a.snow > 0.01;
-    m.material.opacity = a.rain * 0.37 + a.snow * 0.8;
-    m.position.copy(camera.position);
-    m.position.y -= 26;
-    if (m.visible) {
-      const pos = m.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i += 2) {
-        const snow = (i % 4 === 0 && a.snow > 0) || a.snow > a.rain;
-        const y =
-          (points[3 * i + 1] +
-            52 -
-            ((clock.elapsedTime * (snow ? 3.4 : 28)) % 52)) %
-          52;
-        const x =
-          points[3 * i] + Math.sin(clock.elapsedTime + i) * (snow ? 1.5 : 0.06);
-        pos.setXYZ(i, x, y, points[3 * i + 2]);
-        pos.setXYZ(
-          i + 1,
-          x + (snow ? 0.06 : 0.16 * a.cloud),
-          y - (snow ? 0.085 : 0.84),
-          points[3 * i + 2],
-        );
-      }
-      pos.needsUpdate = true;
-    }
     if (scene.fog instanceof T.Fog && street) {
-      fog
-        .set("#c8b2a0")
-        .lerp(new T.Color("#a8bfd1"), a.high)
-        .lerp(new T.Color("#8a98a6"), a.cloud)
-        .lerp(new T.Color("#151f33"), 1 - a.day);
-      scene.fog.color.lerp(fog, Math.min(1, dt * 3));
+      scene.fog.color.copy(light.horizon);
       scene.fog.near = T.MathUtils.damp(
         scene.fog.near,
-        140 - 95 * a.mist,
+        105 - 80 * a.mist - 45 * a.rain,
         3,
         dt,
       );
       scene.fog.far = T.MathUtils.damp(
         scene.fog.far,
-        Math.max(
-          520,
-          2900 - 1100 * a.cloud - 260 * a.rain - 900 * a.mist - 350 * a.snow,
-        ) +
-          Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud),
+        light.visibility + Math.max(0, camera.position.y) * (5.5 - 3.3 * a.cloud),
         2,
         dt,
       );
@@ -219,7 +188,34 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[points, 3]} />
       </bufferGeometry>
-      <lineBasicMaterial transparent depthWrite={false} color="#cfedff" />
+      <shaderMaterial transparent depthWrite={false} uniforms={uniforms}
+        vertexShader={`
+          uniform float rainfall, snowfall, seconds;
+          varying float opacity;
+          void main(){
+            float end=float(gl_VertexID & 1);
+            float snow=step(fract(position.z*7.3),snowfall/max(.001,snowfall+rainfall));
+            vec3 size=vec3(76.,52.,76.);
+            vec3 drift=vec3(4.6,-28.,.9);
+            vec3 motion=mix(drift,vec3(1.,-3.4,.3),snow)*seconds;
+            motion.x+=snow*sin(seconds+position.z)*1.5;
+            vec3 p=mod(position+motion-cameraPosition,size)-.5*size;
+            opacity=smoothstep(2.,5.,length(p))*(1.-smoothstep(23.,38.,length(p)));
+            opacity*=mix(.32,.78,snow)*min(1.,rainfall+snowfall);
+            p+=end*mix(drift*.031,vec3(.045,-.085,0.),snow);
+            gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*p,1.);
+          }
+        `}
+        fragmentShader={`
+          uniform float daylight;
+          varying float opacity;
+          void main(){
+            gl_FragColor=vec4(mix(vec3(.24,.33,.49),vec3(.73,.84,.98),daylight),opacity);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `}
+      />
     </lineSegments>
   );
 }

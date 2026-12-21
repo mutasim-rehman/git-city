@@ -53,13 +53,7 @@ import { DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
 import { SkyDome, Stars, SunDisc } from "@/components/city/Sky";
 import { GroundPlane } from "@/components/city/Ground";
 
-import {
-  EnableMoonLayerOnCamera,
-  MoonOnlyAmbient,
-  MoonBeamFromCity,
-  Moon,
-  MOON_LIGHT_LAYER,
-} from "@/components/city/Moon";
+import { Moon } from "@/components/city/Moon";
 import { Mountains, BIOMES } from "@/components/city/Mountains";
 import { Clouds } from "@/components/city/Clouds";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -424,7 +418,8 @@ function CameraFixture({configure}:{configure:()=>void}){
 function AvenueSun({a,resolution}:{a:Climate;resolution:number}){
   const light=useRef<THREE.DirectionalLight>(null);
   const target=useMemo(()=>new THREE.Object3D(),[]);
-  const budget=useRef({time:0,frames:0});
+  const axes=useMemo(()=>[new THREE.Vector3(),new THREE.Vector3()],[]);
+  const budget=useRef({time:0,frames:0,shadowAge:0,lastFocus:new THREE.Vector3()});
   useFrame(({camera,gl},dt)=>{
     const shadow=light.current!.shadow;
     const b=budget.current;
@@ -443,16 +438,33 @@ function AvenueSun({a,resolution}:{a:Climate;resolution:number}){
       }
       b.time=b.frames=0;
     }
+    // Spend more of the map ahead of the player. Snap to shadow texels
+    // in light space so oblique sun angles stay stable during a turn.
+    const focus=target.position;
+    camera.getWorldDirection(focus).multiplyScalar(28).add(camera.position);
+    focus.y=Math.max(0,focus.y-8);
     const step=152/shadow.mapSize.x;
-    const x=Math.round(camera.position.x/step)*step,z=Math.round(camera.position.z/step)*step;
-    const y=Math.max(0,Math.round((camera.position.y-16)/step)*step);
-    target.position.set(x,y,z);
-    light.current?.position.set(x+570*Math.sin((a.hour-12)*Math.PI/12),y+245+445*a.high,z-280);
+    axes[0].crossVectors(light.current!.up,a.light.key).normalize();
+    axes[1].crossVectors(a.light.key,axes[0]);
+    for(const axis of axes){
+      const projected=focus.dot(axis);
+      focus.addScaledVector(axis,Math.round(projected/step)*step-projected);
+    }
+    light.current!.position.copy(focus).addScaledVector(a.light.key,650);
+    // Diffuse overcast light needs less frequent shadow updates. Refresh
+    // immediately on fast camera moves, teleports or map reallocations.
+    shadow.autoUpdate=a.cloud<.82;
+    b.shadowAge+=dt;
+    if(shadow.autoUpdate || !shadow.map || b.shadowAge>=1/30 || b.lastFocus.distanceToSquared(focus)>1){
+      shadow.needsUpdate=true;
+      b.lastFocus.copy(focus);
+      b.shadowAge=0;
+    }
   });
   return <>
     <primitive object={target}/>
-    <directionalLight ref={light} target={target} color={new THREE.Color("#8cafff").lerp(new THREE.Color("#ffb470").lerp(new THREE.Color("#fff2dd"),a.high),a.day)}
-      intensity={(.36+a.day*4.05)*(1-.76*a.cloud)} castShadow
+    <directionalLight ref={light} target={target} color={a.light.keyColor}
+      intensity={a.light.direct} castShadow
       shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
       shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
       shadow-radius={1.65} shadow-camera-left={-76} shadow-camera-right={76} shadow-camera-top={76} shadow-camera-bottom={-76}/>
@@ -582,7 +594,7 @@ export function CityCanvas({
   const [mouse,setMouse]=useState(false);
   const [navigation,setNavigation]=useState(legacy);
   const climate=useClimate(cityActive&&!legacy)
-  const {night,weather,day}=climate
+  const {night}=climate
   const [photo,setPhoto]=useState(false);
   const [photoFov,setPhotoFov]=useState(55);
   const [tour,setTour]=useState(false);
@@ -1129,7 +1141,7 @@ export function CityCanvas({
   const relay=useRelay(city,uiPose,!freeDrive&&!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
 
   const live=cityActive&&!legacy&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
-  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship,!!goal,freeDrive,setFreeDrive);
+  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship,!!goal,freeDrive,setFreeDrive,space);
   const foot=life.foot,paused=!!life.page;
   const mail=live&&!ship&&!goal?life.cue?.point??stops[life.target]:null;
   const objective=life.sandbox ? 0 : relay.target;
@@ -1263,9 +1275,9 @@ export function CityCanvas({
         camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4,qualityConfig.cameraFar) }}
       >
         <SpawnBarrier ready={legacy||prepared?onPrepared:undefined}/>
-        {onStreet&&!photo&&!inspection&&quality!=="low"&&<Print tier={quality} night={night}/>}
+        {onStreet&&!photo&&!inspection&&quality!=="low"&&<Print tier={quality}/>}
         <color attach="background" args={[night?"#0a1020":"#6f93b0"]} />
-        <fog attach="fog" args={[night?"#151f33":legacy?theme.fogColor:weather===3?"#a8bfd1":weather===2?"#92a5b5":weather===1?"#cdb8a6":"#c8b2a0", streetMode?(legacy?theme.fogNear:150):extent*.95, streetMode?(legacy?theme.fogFar:weather===2?2100:flight?5800:3400):extent*3.1]} />
+        <fog attach="fog" args={[legacy?theme.fogColor:"#bacbd8", streetMode?(legacy?theme.fogNear:105):extent*.95, streetMode?(legacy?theme.fogFar:flight?5800:3200):extent*3.1]} />
 
         {/* Lights */}
         {!onStreet&&<ambientLight intensity={theme.ambientIntensity * (night?.36:.78)} color={theme.ambientColor} />}
@@ -1283,27 +1295,18 @@ export function CityCanvas({
           shadow-camera-top={1800}
           shadow-camera-bottom={-1800}
         />}
-        {onStreet ? <hemisphereLight args={[night?"#5a78ad":"#9bc0e0",night?"#282233":"#6e5d4e",.26+day*(.56+climate.cloud*.24)]}/> : <>
+        {onStreet ? <hemisphereLight color={climate.light.skylight} groundColor={climate.light.bounce} intensity={climate.light.diffuse}/> : <>
           <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.32:.85)} color={theme.fillColor} />
           <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.42:1.05)]} />
         </>}
 
         {/* Sky & atmosphere */}
         {!legacy&&<Air a={climate} street={onStreet}/>}
-        {legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky climate={climate} radius={extent*3.5} weather={weather}/>}
-        {!legacy&&<DuskReflections night={night} storm={climate.cloud>.54}/>}{!legacy&&<Festival park={layoutResult.park}/>}
+        {legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky climate={climate} radius={extent*3.5}/>}
+        {!legacy&&<DuskReflections/>}{!legacy&&<Festival park={layoutResult.park}/>}
         {flight&&<FlightScene flight={flight} onDelivery={deliver}/>}
-        {night&&climate.cloud<.45&&<Stars />}
-
-        {/* Moon-only lighting: camera must see MOON_LIGHT_LAYER; beam runs from city center toward moon
-        <EnableMoonLayerOnCamera layer={MOON_LIGHT_LAYER} />
-        <MoonOnlyAmbient layer={MOON_LIGHT_LAYER} intensity={0.42} color="#dcd6ff" />
-        <MoonBeamFromCity moonPosition={moonPosition} layer={MOON_LIGHT_LAYER} />
-
-        <Moon position={moonPosition} />
-        */}
-
-        {night?<Moon position={moonPosition}/>:legacy&&<SunDisc position={theme.sunPos as [number, number, number]} />}
+        {legacy&&night&&climate.cloud<.45&&<Stars />}
+        {legacy&&(night?<Moon position={moonPosition}/>:<SunDisc position={theme.sunPos as [number, number, number]} />)}
 
         {/* Ground */}
         {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
@@ -1365,14 +1368,14 @@ export function CityCanvas({
           <>
             {!legacy&&<Ports space={space}/>}
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
-            {!legacy&&<PostScene space={space} l={life} night={night} pose={uiPose}/>}
+            {!legacy&&<PostScene space={space} l={life}/>}
             {!legacy&&<LivingDestinations space={space} hour={climate.hour} rain={climate.rain}/>}
-            {!legacy&&<LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused}/>}
+            {!legacy&&<LivingCrowds space={space} roads={roadGraph.segments} pose={uiPose} time={life.time} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused}/>}
             {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
             <StreetView onWear={showWear} key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
-              hour={climate.hour} rain={climate.rain}
+              hour={climate.hour} rain={climate.rain} snow={climate.snow}
               onExit={() => setStreetMode(false)}
-              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={!cityActive||paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
+              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&(night||climate.rain>.35||climate.mist>.4||climate.snow>.3)} inspecting={!cityActive||paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
               carVariant={carVariant}
               onVehiclePose={(pose) => {
@@ -1417,13 +1420,17 @@ export function CityCanvas({
         </>}
         {photo&&<PhotoCamera fov={photoFov} capture={capture}/>}
         {process.env.NEXT_PUBLIC_RENDER_TEST==="1"&&<CameraFixture configure={()=>{
-          Object.assign(window,{northstarSet:(x:number,z:number,hour:number,rain:number,tier:Quality)=>{
-            relay.setWarp({x,z,yaw:0});
-            climate.play(false);
-            climate.set(hour);
-            climate.change(rain);
-            setQuality(tier);
-          }});
+          Object.assign(window,{
+            northstarCrossing:(z:number)=>space.pedestrians.some(p=>Math.abs(p.x)<4 && Math.abs(p.z-z)<.2),
+            northstarSet:(x:number,z:number,hour:number,rain:number,tier:Quality,yaw=0)=>{
+              relay.setWarp({x,z,yaw});
+              climate.play(false);
+              climate.cycle(false);
+              climate.set(hour);
+              climate.change(rain);
+              setQuality(tier);
+            },
+          });
         }}/>}
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
@@ -1627,7 +1634,7 @@ export function CityCanvas({
         <div className="absolute bottom-4 left-4 z-30 flex flex-col-reverse items-start gap-3">
           <div className="rounded-3xl border border-emerald-900 bg-black/50 p-2 shadow-[0_0_35px_rgba(6,78,59,0.25)] backdrop-blur-md">
             <Minimap
-              graph={roadGraph}
+              graph={roadGraph} buildings={legacy?undefined:buildings}
               playerXZ={uiPose ? { x: uiPose.x, z: uiPose.z } : null}
               speed={uiPose?.speed??0} walking={!!foot} playerYaw={uiPose?.yaw ?? null}
               playerColor={localPlayerColor}
@@ -1641,7 +1648,7 @@ export function CityCanvas({
             />
           </div>
 
-          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md">{wear>0&&!foot&&<div className="ns-wear">{wear}% damage · Stop + Y</div>}<b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s</div>}
+          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md">{wear>0&&!foot&&<div className="ns-wear">{wear}% damage · Stop + Y repair · Shift+Y tow</div>}<b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s</div>}
           {legacy&&navigation&&<div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
               Navigation

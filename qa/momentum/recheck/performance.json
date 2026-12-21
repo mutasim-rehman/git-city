@@ -1,0 +1,39 @@
+{
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "downtown": {
+    "frames": 275,
+    "ms50": 7,
+    "ms95": 14,
+    "calls": 364,
+    "triangles": 2853107,
+    "heapMiB": 222,
+    "geometries": 339,
+    "textures": 33,
+    "width": 1198,
+    "height": 673
+  },
+  "market": {
+    "frames": 286,
+    "ms50": 13.80000000000291,
+    "ms95": 14,
+    "calls": 533,
+    "triangles": 3767525,
+    "heapMiB": 255,
+    "geometries": 395,
+    "textures": 35,
+    "width": 1198,
+    "height": 673
+  },
+  "highway": {
+    "frames": 400,
+    "ms50": 7,
+    "ms95": 13.900000000001455,
+    "calls": 316,
+    "triangles": 2114458,
+    "heapMiB": 226,
+    "geometries": 349,
+    "textures": 36,
+    "width": 1198,
+    "height": 673
+  }
+}

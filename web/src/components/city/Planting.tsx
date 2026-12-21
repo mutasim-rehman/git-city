@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { boughs, foliageMask } from "./Boughs";
-import { grain, seconds,windStrength } from "./Surfaces";
+import { rotorWash,grain, seconds,windStrength } from "./Surfaces";
 
 export type Plant = [
   number,
@@ -20,6 +20,10 @@ type Cell = {
   x: number;
   z: number;
   ceiling: number;
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
   small: boolean;
   rows: Plant[];
 };
@@ -177,9 +181,9 @@ function material(kind: Kind, cutout = false) {
   });
   m.customProgramCacheKey = () => "plant-" + kind + Number(cutout);
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { grain, seconds,windStrength });
+    Object.assign(shader.uniforms, { rotorWash,grain, seconds,windStrength });
     shader.vertexShader =
-      "uniform float seconds,windStrength; varying vec3 canopy; varying float topLight;\n" +
+      "uniform vec3 rotorWash;uniform float seconds,windStrength; varying vec3 canopy; varying float topLight;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -190,6 +194,8 @@ function material(kind: Kind, cutout = false) {
           kind === "trunk"
             ? ""
             : `
+          vec2 away=origin.xz-rotorWash.xy;
+          transformed.xz+=away*rotorWash.z*.075*(1.-smoothstep(2.,16.,length(away)))*max(0.,position.y+.36);
           float sway=(1.+windStrength*1.3)*(sin(seconds*1.27+shift)+.36*sin(seconds*2.42+shift*.52));
           transformed.x+=${kind === "grass" ? ".125" : ".028"}*sway*max(0.,position.y+.36);
           transformed.y+=.035*sin(shift+position.z*15.)*cos(9.*position.x);
@@ -268,8 +274,8 @@ function Stand({ cell, kind }: { cell: Cell; kind: Kind }) {
     const m = mesh.current!,
       p = camera.position;
     const d = Math.hypot(
-      Math.max(0, Math.abs(p.x - cell.x) - 256),
-      Math.max(0, Math.abs(p.z - cell.z) - 256),
+      Math.max(0,cell.minX-p.x,p.x-cell.maxX),
+      Math.max(0,cell.minZ-p.z,p.z-cell.maxZ),
       Math.max(0, p.y - cell.ceiling),
     );
     const far = scene.fog instanceof T.Fog ? scene.fog.far : 6500;
@@ -308,8 +314,15 @@ export function Planting({ rows, kind }: { rows: Plant[]; kind: Kind }) {
         small = kind === "crown" && row[4] < 2.2 && row[3] < 3.3,
         key = x + "," + z + "," + small;
       if (!groups.has(key))
-        groups.set(key, { x, z, small, ceiling: -Infinity, rows: [] });
+        groups.set(key, { x, z, small, ceiling: -Infinity, minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity, rows: [] });
       const cell = groups.get(key)!;
+      // Use the planted footprint for LOD. A venue garden may occupy just
+      // one corner of its 512 m bin.
+      const r=Math.max(row[3],row[5]);
+      cell.minX=Math.min(cell.minX,row[0]-r);
+      cell.maxX=Math.max(cell.maxX,row[0]+r);
+      cell.minZ=Math.min(cell.minZ,row[2]-r);
+      cell.maxZ=Math.max(cell.maxZ,row[2]+r);
       cell.ceiling = Math.max(cell.ceiling, row[1] + row[4]);
       cell.rows.push(row);
     }

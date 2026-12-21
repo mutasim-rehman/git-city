@@ -86,7 +86,14 @@ export function house(city: CityId, groups: Building[][]) {
     const scale = p.id===1 ? 1 : p.id===3 ? .46 : p.id===0 ?
       (city==="lahore"?.39:city==="islamabad"?.54:.76) :
       city==="karachi"&&p.id===4?1:city==="lahore"&&p.id===2?.76:.86;
-    const floors=Math.max(Math.min(tenants.length,p.floors),Math.round(p.floors*scale));
+    // Step the roofline down toward the quays and foothills. Preserve the
+    // allocation and every occupied floor, cutting only vacant upper storeys.
+    const district=shores[p.id];
+    const edge=Math.max(Math.abs(p.x-district.x)/(district.n*district.w),
+      Math.abs(p.z-district.z)/(district.m*district.d));
+    const heightBand=1-Math.min(1,Math.max(0,(edge-.52)/.46))*
+      (p.id===1?.48:p.id===3?.61:.35);
+    const floors=Math.max(Math.min(tenants.length,p.floors),Math.round(p.floors*scale*heightBand));
     lot.floors = floors;
     lot.height = 5 + floors * 3.5;
     lot.workspaces?.forEach((suite, j) => {

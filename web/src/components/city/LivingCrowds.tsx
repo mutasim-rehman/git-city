@@ -1,377 +1,254 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import type { Point, Space } from "@/game/airspace";
-import { ground } from "@/game/airspace";
-import { WORLD_DESTINATIONS, type WorldDestination } from "@/lib/city/landUse";
-import { citySchedule, isBusinessOpenFactor } from "@/lib/city/schedule";
+import { FootTraffic, type Pedestrian } from "@/game/ai/FootTraffic";
+import type { RoadSegment } from "@/lib/city/layout";
+import { citySchedule } from "@/lib/city/schedule";
 import { rainfall } from "./Surfaces";
 
-type AgentBehavior = "walk" | "sit" | "chat" | "work" | "wait";
+const skins = ["#c58860", "#bc805a", "#dda482", "#945938", "#e2af83"];
+const hair = ["#201e20", "#392921", "#232531", "#312521", "#322a28", "#66605c"];
+const tops = ["#2e6b62", "#be4d3c", "#30527e", "#df9a2a", "#7b3f5e", "#50744f",
+  "#d6ccb8", "#3c4756", "#92bfc8", "#f3ebd6", "#325369"];
+const bottoms = ["#1e2831", "#34445c", "#655246", "#3a4751", "#e6dbc7"];
+const accents = ["#b9433a", "#22837f", "#efac2a", "#315185", "#85366e", "#283440"];
+const sides = [-1, 1];
 
-interface PedAgent {
-  id: number;
-  dest: WorldDestination;
-  x: number;
-  z: number;
-  tx: number;
-  tz: number;
-  yaw: number;
-  speed: number;
-  behavior: AgentBehavior;
-  dwell: number;
-  heightScale: number;
-  shoulderScale: number;
-  topColor: string;
-  bottomColor: string;
-  skinColor: string;
-  hairColor: string;
-  accessory: "none" | "bag" | "hardhat" | "cap" | "scarf" | "coat";
-  umbrellaColor: string;
-  phase: number;
+// A shared bevelled octagonal section for clothing, heads and articulated
+// limbs. A darker lower ring suggests occlusion beneath sleeves and collars.
+function figureGeometry() {
+  const g = new T.CylinderGeometry(.5, .5, 1, 8, 3, true);
+  const pos = g.getAttribute("position");
+  const rgb = new Float32Array(3 * pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const end = Math.abs(y) > .4;
+    const width = end ? .53 : 1;
+    pos.setXYZ(i, pos.getX(i) * width, end ? y : y * 2.07, pos.getZ(i) * width);
+    rgb.fill(.88 + .24 * y, 3 * i, 3 * i + 3);
+  }
+  // Close the cut ends with fans using the existing perimeter vertices.
+  const indices = Array.from(g.index!.array);
+  for (let i = 1; i < 7; i++) indices.push(0, i, i + 1, 27, 28 + i, 27 + i);
+  g.setIndex(indices);
+  g.setAttribute("color", new T.BufferAttribute(rgb, 3));
+  g.computeVertexNormals();
+  return g;
 }
 
-const SKIN_TONES = ["#e7b18a", "#c98b63", "#a86b49", "#f0c4a0"];
-const HAIR_COLORS = ["#1b1d22", "#2e241d", "#4a382c", "#5e5c5a"];
-const CASUAL_TOPS = [
-  "#2e6b62",
-  "#c4533a",
-  "#38598b",
-  "#d99a38",
-  "#7b3f5e",
-  "#4f774d",
-  "#d6ccb8",
-  "#3c4756",
-];
-const BOTTOMS = ["#1f2630", "#2f3a47", "#4a433b", "#26333d", "#e3dac8"];
-const UMBRELLAS = ["#d64538", "#2c7a7b", "#e6a825", "#3b5998", "#7c3aed", "#1f2937"];
-
-function seeded(n: number) {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
+function shadowGeometry() {
+  const g = new T.CircleGeometry(.5, 12).rotateX(-Math.PI / 2);
+  const color = new Float32Array(g.attributes.position.count * 4);
+  color[3] = .54;
+  g.setAttribute("color", new T.BufferAttribute(color, 4));
+  return g;
 }
 
-/** Generate purposeful role-tailored pedestrian cohorts around all 14 destinations */
-function createLivingAgents(): PedAgent[] {
-  const agents: PedAgent[] = [];
-  let nextId = 0;
+const capacity = 4096;
 
-  for (let di = 0; di < WORLD_DESTINATIONS.length; di++) {
-    const dest = WORLD_DESTINATIONS[di]!;
-    const count =
-      dest.archetype === "bazaar" || dest.archetype === "night_market" || dest.archetype === "markaz"
-        ? 16
-        : dest.archetype === "hospital" || dest.archetype === "cinema" || dest.archetype === "village"
-          ? 12
-          : dest.archetype === "construction" || dest.archetype === "railway" || dest.archetype === "civic_precinct"
-            ? 10
-            : 7;
+function renderKit() {
+  const obj = new T.Object3D();
+  const color = new T.Color();
+  const colors = new Map<string, T.Color>();
+  let mesh: T.InstancedMesh, shadows: T.InstancedMesh;
+  let x = 0, y = 0, z = 0, yaw = 0, cos = 0, sin = 0, scale = 1;
+  let count = 0, shadowCount = 0;
 
-    for (let j = 0; j < count; j++) {
-      const id = nextId++;
-      const r1 = seeded(id * 13 + 1);
-      const r2 = seeded(id * 17 + 3);
-      const r3 = seeded(id * 23 + 7);
-      const r4 = seeded(id * 29 + 11);
+  function put(u: number, v: number, w: number, width: number, height: number,
+    depth: number, tint: string, pitch = 0, twist = 0) {
+    if (count >= capacity) return;
+    obj.position.set(x + scale * (cos * u + sin * w), y + scale * v, z + scale * (-sin * u + cos * w));
+    obj.rotation.set(pitch, yaw + twist, 0, "YXZ");
+    obj.scale.set(width * scale, height * scale, depth * scale);
+    obj.updateMatrix();
+    mesh.setMatrixAt(count, obj.matrix);
+    if (!colors.has(tint)) colors.set(tint, color.set(tint).clone());
+    mesh.setColorAt(count++, colors.get(tint)!);
+  }
 
-      // Role-specific outfit, accessories, and primary behavior
-      let topColor = CASUAL_TOPS[Math.floor(r1 * CASUAL_TOPS.length)]!;
-      let bottomColor = BOTTOMS[Math.floor(r2 * BOTTOMS.length)]!;
-      let accessory: PedAgent["accessory"] = r3 < 0.35 ? "bag" : r3 < 0.55 ? "scarf" : r3 < 0.7 ? "cap" : "none";
-      let behavior: AgentBehavior = "walk";
+  function limb(x: number, y: number, z: number, Y: number, Z: number, size: number, tint: string) {
+    put(x, (y + Y) / 2, (z + Z) / 2, size, Math.hypot(Y - y, Z - z) + .055,
+      size * 1.06, tint, Math.atan2(z - Z, y - Y));
+  }
 
-      if (dest.crowdRole === "worker") {
-        topColor = j % 3 === 0 ? "#e6a817" : "#d97706"; // Hi-vis construction/mechanic gear
-        bottomColor = "#24303f";
-        accessory = dest.archetype === "construction" ? "hardhat" : "cap";
-        behavior = j % 3 === 0 ? "work" : "walk";
-      } else if (dest.crowdRole === "medical") {
-        const staff = j < 5;
-        topColor = staff ? (j % 2 ? "#f1f5f9" : "#2c7a7b") : CASUAL_TOPS[j % CASUAL_TOPS.length]!;
-        bottomColor = staff ? "#334155" : bottomColor;
-        accessory = staff ? "coat" : "bag";
-        behavior = j % 4 === 0 ? "chat" : "walk";
-      } else if (dest.crowdRole === "diner") {
-        behavior = j < Math.floor(count * 0.5) ? "sit" : j % 3 === 0 ? "chat" : "walk";
-        accessory = r3 < 0.4 ? "scarf" : "none";
-      } else if (dest.crowdRole === "vendor") {
-        topColor = ["#c4533a", "#2a7b6f", "#d99a38", "#8f3c5c", "#e3d6be"][j % 5]!;
-        accessory = j % 2 === 0 ? "scarf" : "cap";
-        behavior = j < 4 ? "work" : j % 3 === 0 ? "chat" : "walk";
-      } else if (dest.crowdRole === "villager") {
-        topColor = ["#e2d6c1", "#5a7a64", "#9e5c3b", "#3a5a75", "#c9b394"][j % 5]!;
-        bottomColor = "#e5dcc8"; // Traditional shalwar silhouette
-        accessory = j % 2 === 0 ? "scarf" : "cap";
-        behavior = j % 4 === 0 ? "sit" : j % 3 === 0 ? "chat" : "walk";
-      } else if (dest.crowdRole === "commuter") {
-        behavior = j % 3 === 0 ? "wait" : "walk";
-        accessory = "bag";
-      } else if (dest.crowdRole === "stroller") {
-        behavior = j % 3 === 0 ? "sit" : "walk";
+  function draw(p: Pedestrian, t: number, umbrellaChance: number) {
+    const { id, area, activity, width, moving, gait } = p;
+    x = p.x;
+    y = p.base;
+    z = p.z;
+    yaw = p.yaw;
+    cos = Math.cos(yaw);
+    sin = Math.sin(yaw);
+    scale = p.scale;
+    const near = p.distance < 70, close = p.distance < 35;
+    const seated = activity === "sit";
+    const work = activity === "work";
+    const staff = area === "hospital" && !seated && id % 3 !== 2;
+    const vest = area === "construction" || area === "factory";
+    const uniform = area === "school" && scale < .9;
+    const coat = staff || area === "village" || id % 4 === 1;
+    const scarf = !vest && !staff && !uniform && id % 4 === 1;
+    const bag = !seated && !vest && (uniform || area === "stop" || id % 7 === 2);
+    const umbrella = !seated && !work && p.umbrella < umbrellaChance;
+    const skin = skins[id % skins.length];
+    const shirt = staff ? (id % 2 ? "#f3f7f7" : "#30998f") : vest ? "#ea961d" :
+      uniform ? "#f7f2e0" : area === "workshop" ? "#2c5373" : tops[id * 7 % tops.length];
+    const trouser = coat && !staff ? "#e7dbc3" : staff || uniform || vest ? "#293b53" : bottoms[id % 5];
+    const trim = accents[id % accents.length];
+    const jogging = p.crossing?.started !== undefined;
+    const step = Math.sin(gait) * moving * (jogging ? 1.37 : 1);
+    // Chair top is .69 m above the site datum. Keep the thigh on that
+    // plane across different apron elevations and body scales.
+    const hip = seated ? (.69 + (p.site?.y ?? 0) - y) / scale + .08 : .885 + .022 * Math.cos(2 * gait) * moving;
+    const sway = Math.sin(t * 1.68 + id);
+    const shoulder = hip + .49 + sway * .007;
+    const lean = (work ? .08 - .046 * sway : (jogging ? .095 : .025) * moving)+p.stumble*.28;
+    const turn = (activity === "chat" || activity === "wait" ? .29 : .12) * sway + p.alert*(id%2 ? .56 : -.56);
+    const garment = seated ? 0 : coat ? .22 : .04;
+
+    put(0, hip + .246 - garment / 2, lean / 2, .428 * width, .63 + garment, .295, shirt, lean);
+    put(0, shoulder + .245, lean + .02, .247, .313, .268, skin, 0, turn);
+    put(0, shoulder + .345, lean, vest ? .332 : .27, vest ? .2 : .165, .307,
+      vest ? "#ffcc32" : scarf ? trim : hair[id % hair.length], 0, turn);
+
+    if (p.distance < 118) {
+      obj.position.set(x, y + .021, z);
+      obj.rotation.set(0, yaw, 0);
+      obj.scale.set(1.2 * scale, 1, .89 * scale);
+      obj.updateMatrix();
+      shadows.setMatrixAt(shadowCount++, obj.matrix);
+    }
+    if (near) {
+      put(0, shoulder + .09, lean, .158, .165, .165, skin);
+      put(0, shoulder - .036, lean, .515 * width, .185, .263, shirt, 0, step * .1);
+      if (vest) {
+        put(0, shoulder + .291, lean + .045, .36, .042, .4, "#f8c230");
+        for (const y of [.04, .16]) put(0, hip + y, lean / 2, .455 * width, .056, .307, "#eff0ac");
+      } else if (scarf) {
+        put(0, shoulder + .18, lean - .076, .318, .44, .23, trim);
+        put(0, shoulder + .022, lean, .474, .137, .365, trim);
+        put(-.135, shoulder - .24, lean + .132, .144, .515, .05, trim, -.08);
+      } else if (id % 3 === 1 || uniform) {
+        put(0, shoulder + .355, lean + .103, .295, .056, .26, uniform ? "#283b55" : trim);
       }
+      if (bag) {
+        put(0, hip + .28, -.173, .318, .426, .21, "#624637");
+        put(0, hip + .24, -.252, .252, .23, .082, "#ab7244");
+      }
+      if (close) {
+        for (const side of sides) {
+          put(.052 * side + .13 * Math.sin(turn), shoulder + .256, lean + .14 - .05 * side * Math.sin(turn),
+            .024, .029, .022, "#30242a", 0, turn);
+          if (bag) put(.15 * side, shoulder - .101, lean + .083, .039, .366, .047, "#493831");
+        }
+        if (staff) put(.102, shoulder - .12, lean + .13, .088, .065, .029, "#134871");
+        if (id % 5 === 0) put(0, shoulder + .146, lean + .071, .211, .124, .188, hair[id % hair.length]);
+      }
+    }
 
-      // Distribute agents cleanly around each destination's pedestrian walkways/courtyards
-      const ang = (j / count) * Math.PI * 2 + r1 * 0.8;
-      const rad =
-        dest.archetype === "bazaar"
-          ? 28 + r2 * 24 // Outside the 23m roundabout ring!
-          : 6 + r2 * Math.min(24, dest.radius * 0.55);
-      const x = dest.x + Math.cos(ang) * rad;
-      const z = dest.z + Math.sin(ang) * rad;
-      const ang2 = ang + 1.2 + r3 * 1.4;
-      const tx = dest.x + Math.cos(ang2) * rad;
-      const tz = dest.z + Math.sin(ang2) * rad;
-
-      agents.push({
-        id,
-        dest,
-        x,
-        z,
-        tx,
-        tz,
-        yaw: Math.atan2(tx - x, tz - z),
-        speed: 1.05 + r4 * 0.65,
-        behavior,
-        dwell: r1 * 4,
-        heightScale: 0.9 + r2 * 0.2,
-        shoulderScale: 0.88 + r3 * 0.24,
-        topColor,
-        bottomColor,
-        skinColor: SKIN_TONES[Math.floor(r4 * SKIN_TONES.length)]!,
-        hairColor: HAIR_COLORS[Math.floor(r1 * HAIR_COLORS.length)]!,
-        accessory,
-        umbrellaColor: UMBRELLAS[id % UMBRELLAS.length]!,
-        phase: r2 * Math.PI * 2,
-      });
+    for (const side of sides) {
+      const lx = side * width * .112;
+      const az = (seated ? .33 : side * step * .266);
+      if (near) {
+        // Pin the support foot, lift only the returning foot, solve equal
+        // thigh and shin lengths for a forward-bending knee.
+        const ay = .095 + (seated ? 0 : Math.max(0, Math.cos(gait) * side) * moving * (jogging ? .235 : .133));
+        const reach = Math.hypot(hip - ay, az);
+        const bend = Math.sqrt(Math.max(0, .424 ** 2 - .25 * reach ** 2));
+        const ky = seated ? hip : (hip + ay) / 2 + bend * az / reach;
+        const kz = seated ? .387 : az / 2 + bend * (hip - ay) / reach;
+        limb(lx, hip, 0, ky, kz, .198, trouser);
+        limb(lx, ky, kz, ay, az, .155, trouser);
+        put(lx, ay - .034, az + .066, .166, .125, .292, "#2b2931", -.15 * step * side);
+      } else {
+        put(lx, hip / 2, az * .5, .19, hip, .214, trouser, -.28 * step * side);
+      }
+      const ax = side * .258 * width;
+      const carrying = umbrella && side === 1;
+      const gesture = (activity === "chat" && side === 1) || work;
+      const elbowZ = lean - .12 * step * side + (carrying || seated ? .14 : gesture ? .09 : -.02);
+      const handZ = carrying ? .274 : gesture || seated || p.stumble>.2 ? .323 : elbowZ - .094 * step * side + (jogging ? .21 : .089);
+      const handY = shoulder + p.stumble*.42 - (carrying ? .064 : gesture ? .225 - .098 * Math.sin(3.2 * t + id) : seated ? .395 : jogging ? .27 : .542);
+      if (near) {
+        limb(ax, shoulder, lean, shoulder - .28, elbowZ, .149, shirt);
+        limb(ax, shoulder - .28, elbowZ, handY, handZ, .113, vest || work ? skin : shirt);
+        put(ax, handY - .037, handZ + .01, .102, .149, .119, skin);
+      } else put(ax, shoulder - .25, elbowZ, .144, .58, .15, shirt, side * step * .32);
+    }
+    if (umbrella) {
+      put(.258 * width, 1.68, .274, .024, .966, .024, "#272e37");
+      put(.19, 1.985, .176, 1.269, .161, 1.269, trim);
+      put(.19, 2.084, .176, .892, .152, .892, trim);
     }
   }
-  return agents;
+
+  function begin(batch: T.InstancedMesh, contacts: T.InstancedMesh) {
+    mesh = batch;
+    shadows = contacts;
+    count = shadowCount = 0;
+  }
+
+  function flush(batch: T.InstancedMesh, n: number) {
+    batch.count = n;
+    if (!n) return;
+    for (const attr of [batch.instanceMatrix, batch.instanceColor]) {
+      if (!attr) continue;
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(0, n * attr.itemSize);
+      attr.needsUpdate = true;
+    }
+  }
+
+  return { draw, begin, finish() { flush(mesh, count); flush(shadows, shadowCount); } };
 }
 
 export function LivingCrowds({
-  space,
-  pose,
-  hour,
-  rain,
-  snow,
-  paused = false,
+  space, roads, pose, time, hour, rain, snow, paused = false,
 }: {
   space: Space;
+  time: { current: number };
+  roads: RoadSegment[];
   pose: Point | null;
   hour: number;
   rain: number;
   snow: number;
   paused?: boolean;
 }) {
-  const agents = useMemo(() => createLivingAgents(), []);
-  const meshRef = useRef<T.InstancedMesh>(null);
-  const obj = useMemo(() => new T.Object3D(), []);
-  const col = useMemo(() => new T.Color(), []);
-
-  useFrame(({ clock }, rawDt) => {
-    const batch = meshRef.current;
-    if (!batch) return;
-    const dt = paused ? 0 : Math.min(rawDt, 0.08);
-    const t = clock.elapsedTime;
-    const px = pose?.x ?? 0;
-    const pz = pose?.z ?? 0;
-
-    const sched = citySchedule(hour, rain, snow);
-    const rainNow = Math.max(rain, rainfall.value);
-    const umbrellaProb = Math.min(1, Math.max(sched.umbrellaChance, rainNow > 0.1 ? 0.78 : 0));
-
-    let count = 0;
-    const MAX_INST = 2600;
-
-    const put = (
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      h: number,
-      d: number,
-      c: string,
-      ry = 0,
-      rx = 0,
-    ) => {
-      if (count >= MAX_INST) return;
-      obj.position.set(x, y, z);
-      obj.rotation.set(rx, ry, 0, "YXZ");
-      obj.scale.set(w, h, d);
-      obj.updateMatrix();
-      batch.setMatrixAt(count, obj.matrix);
-      batch.setColorAt(count++, col.set(c));
-    };
-
-    for (let i = 0; i < agents.length; i++) {
-      const a = agents[i]!;
-      // Hierarchical simulation LOD: cull distant destinations cleanly (> 340m)
-      const distToDest = Math.hypot(a.dest.x - px, a.dest.z - pz);
-      if (distToDest > 340) continue;
-
-      // Schedule-based population scaling (gradual, deterministic per agent)
-      const openFactor = isBusinessOpenFactor(hour, a.dest.openHour, a.dest.closeHour);
-      let activeRatio = sched.pedestrianDensity * (0.3 + 0.7 * openFactor);
-      if (a.dest.crowdRole === "worker" && a.dest.archetype === "construction") {
-        activeRatio = sched.construction;
-      } else if (a.dest.crowdRole === "diner") {
-        activeRatio = Math.max(0.15, (0.35 + 0.75 * sched.dining + 0.45 * sched.nightlife) * sched.outdoorSeatingFactor);
-      } else if (a.dest.crowdRole === "medical") {
-        activeRatio = Math.max(0.45, sched.emergency);
-      } else if (a.dest.crowdRole === "stroller") {
-        activeRatio = Math.max(0.1, sched.parkLife);
-      }
-      // Medium-distance LOD halves crowd density smoothly to protect FPS
-      if (distToDest > 180) activeRatio *= 0.5;
-      if (seeded(a.id * 7.3) > activeRatio) continue;
-
-      const isNear = distToDest < 165;
-      const isSeated = a.behavior === "sit" && rainNow < 0.35;
-      const carriesUmbrella = rainNow > 0.1 && seeded(a.id * 11.7) < umbrellaProb;
-
-      // Update purposeful movement for walking/active agents
-      let moving = false;
-      if (!isSeated && a.behavior !== "wait") {
-        if (a.dwell > 0) {
-          a.dwell = Math.max(0, a.dwell - dt);
-        } else {
-          const dx = a.tx - a.x;
-          const dz = a.tz - a.z;
-          const d = Math.hypot(dx, dz);
-          if (d < 1.1) {
-            // Reached shop/waypoint: dwell briefly, then pick next purposeful target inside zone
-            a.dwell = a.behavior === "chat" ? 3.5 + seeded(a.id + t) * 4 : 1.2 + seeded(a.id * 3 + Math.floor(t)) * 2.5;
-            const ang = seeded(a.id * 19 + Math.floor(t * 0.5)) * Math.PI * 2;
-            const rad =
-              a.dest.archetype === "bazaar"
-                ? 28 + seeded(a.id * 5 + Math.floor(t)) * 24
-                : 6 + seeded(a.id * 5 + Math.floor(t)) * Math.min(24, a.dest.radius * 0.55);
-            a.tx = a.dest.x + Math.cos(ang) * rad;
-            a.tz = a.dest.z + Math.sin(ang) * rad;
-          } else {
-            const stepDist = a.speed * (rainNow > 0.2 ? 1.22 : 1) * dt;
-            const nx = a.x + (dx / d) * stepDist;
-            const nz = a.z + (dz / d) * stepDist;
-            // Avoid vehicles & solid buildings cleanly
-            const carNear =
-              (Math.hypot(px - nx, pz - nz) < 5.2) ||
-              space.traffic.some((tp) => Math.hypot(tp.x - nx, tp.z - nz) < 4.4);
-            const blocked = space.block(nx, nz, 0.55) > a.dest.y + 0.45;
-            if (blocked) {
-              // Redirect immediately around obstacle
-              a.tx = a.dest.x + (a.dest.x - nx) * 0.4;
-              a.tz = a.dest.z + (a.dest.z - nz) * 0.4;
-              a.dwell = 0.4;
-            } else if (!carNear) {
-              a.x = nx;
-              a.z = nz;
-              a.yaw = Math.atan2(dx, dz);
-              moving = true;
-            }
-          }
-        }
-      }
-
-      const gy = a.dest.sectorId >= 0 ? 0 : ground(a.x, a.z);
-      const hs = a.heightScale;
-      const ws = a.shoulderScale;
-      const cosY = Math.cos(a.yaw);
-      const sinY = Math.sin(a.yaw);
-      const stride = moving ? Math.sin(t * 6.4 + a.phase) * 0.46 : 0;
-      const bob = moving ? Math.abs(Math.sin(t * 6.4 + a.phase)) * 0.06 : 0;
-      const sitDrop = isSeated ? -0.34 : 0;
-
-      // Torso (clothing/coat/vest)
-      put(a.x, gy + (1.12 + sitDrop + bob) * hs, a.z, 0.52 * ws, 0.78 * hs, 0.34, a.topColor, a.yaw);
-      // Head
-      put(a.x, gy + (1.74 + sitDrop + bob) * hs, a.z, 0.41, 0.45 * hs, 0.41, a.skinColor, a.yaw);
-
-      // Hair / Hardhat / Cap / Scarf
-      if (a.accessory === "hardhat") {
-        put(a.x, gy + (1.99 + sitDrop + bob) * hs, a.z, 0.5, 0.2, 0.5, "#facc15", a.yaw);
-      } else if (a.accessory === "cap") {
-        put(a.x, gy + (1.97 + sitDrop + bob) * hs, a.z, 0.46, 0.16, 0.52, "#1f2937", a.yaw);
-      } else {
-        put(a.x, gy + (1.95 + sitDrop + bob) * hs, a.z, 0.45, 0.17, 0.45, a.hairColor, a.yaw);
-        if (a.accessory === "scarf" && isNear) {
-          put(a.x, gy + (1.47 + sitDrop + bob) * hs, a.z, 0.56 * ws, 0.16, 0.38, a.umbrellaColor, a.yaw);
-        }
-      }
-
-      // Backpack / Shopping bag (near LOD)
-      if (isNear && a.accessory === "bag") {
-        const bx = a.x - sinY * 0.24;
-        const bz = a.z - cosY * 0.24;
-        put(bx, gy + (1.16 + sitDrop + bob) * hs, bz, 0.34, 0.46 * hs, 0.18, "#523d30", a.yaw);
-      }
-
-      // Legs & Arms (animated in Near LOD; simplified single-block legs in Medium LOD)
-      if (isNear) {
-        for (const side of [-1, 1]) {
-          const lx = a.x + cosY * (0.14 * side * ws);
-          const lz = a.z - sinY * (0.14 * side * ws);
-          const legSwing = isSeated ? -1.15 : stride * side;
-          put(
-            lx + sinY * (isSeated ? 0.2 : side * stride * 0.26),
-            gy + (isSeated ? 0.34 : 0.42) * hs,
-            lz + cosY * (isSeated ? 0.2 : side * stride * 0.26),
-            0.2 * ws,
-            0.82 * hs,
-            0.22,
-            a.bottomColor,
-            a.yaw,
-            legSwing,
-          );
-          const ax = a.x + cosY * (0.34 * side * ws);
-          const az = a.z - sinY * (0.34 * side * ws);
-          const armPitch =
-            carriesUmbrella && side === 1
-              ? -0.95
-              : a.behavior === "chat" && side === 1
-                ? -0.35 + Math.sin(t * 3.2 + a.phase) * 0.22
-                : -stride * side;
-          put(
-            ax - sinY * (side * stride * 0.2),
-            gy + (1.08 + sitDrop + bob) * hs,
-            az - cosY * (side * stride * 0.2),
-            0.14 * ws,
-            0.64 * hs,
-            0.17,
-            a.topColor,
-            a.yaw,
-            armPitch,
-          );
-        }
-      } else {
-        // Medium-distance simplified lower body
-        put(a.x, gy + (0.42 + sitDrop) * hs, a.z, 0.44 * ws, 0.82 * hs, 0.24, a.bottomColor, a.yaw);
-      }
-
-      // Weather-reactive open umbrella during rainfall!
-      if (carriesUmbrella) {
-        const ux = a.x + cosY * 0.22;
-        const uz = a.z - sinY * 0.22;
-        put(ux, gy + (1.92 + sitDrop + bob) * hs, uz, 0.05, 1.15, 0.05, "#262c34", a.yaw);
-        put(ux, gy + (2.46 + sitDrop + bob) * hs, uz, 1.28, 0.22, 1.28, a.umbrellaColor, a.yaw + 0.4);
-      }
-    }
-
-    batch.count = count;
-    batch.instanceMatrix.needsUpdate = true;
-    if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
+  const crowd = useMemo(() => new FootTraffic(roads), [roads]);
+  const kit = useMemo(() => renderKit(), []);
+  const figure = useMemo(() => figureGeometry(), []);
+  const shadow = useMemo(() => shadowGeometry(), []);
+  const elapsed = useRef(0);
+  const initialized = useRef(false);
+  useEffect(() => () => { figure.dispose(); shadow.dispose(); }, [figure, shadow]);
+  const people = useRef<T.InstancedMesh>(null);
+  const contacts = useRef<T.InstancedMesh>(null);
+  useFrame((_, rawDt) => {
+    if (!people.current || !contacts.current) return;
+    // Keep the last two instance buffers on the GPU between animation ticks.
+    // At high refresh rates the crowd needn't rebuild every limb every frame.
+    elapsed.current += rawDt;
+    if (initialized.current && elapsed.current < (paused ? .2 : 1 / 60)) return;
+    initialized.current = true;
+    const dt = paused ? 0 : Math.min(elapsed.current, .08);
+    elapsed.current = 0;
+    const s = citySchedule(hour, Math.max(rain, rainfall.value), snow);
+    crowd.step(space, pose ?? { x: 0, z: 0 }, s, dt, time.current);
+    kit.begin(people.current, contacts.current);
+    for (const p of crowd.visible) kit.draw(p, crowd.time, s.umbrellaChance);
+    kit.finish();
   });
-
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[undefined, undefined, 2600]}
-      frustumCulled={false}
-      castShadow
-    >
-      <boxGeometry />
-      <meshStandardMaterial roughness={0.84} />
-    </instancedMesh>
+    <>
+      <instancedMesh ref={people} args={[figure, undefined, capacity]} frustumCulled={false} castShadow receiveShadow>
+        <meshStandardMaterial vertexColors roughness={.89} />
+      </instancedMesh>
+      <instancedMesh ref={contacts} args={[shadow, undefined, 96]} frustumCulled={false}>
+        <meshBasicMaterial vertexColors transparent depthWrite={false} />
+      </instancedMesh>
+    </>
   );
 }

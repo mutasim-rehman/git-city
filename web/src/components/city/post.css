@@ -207,6 +207,13 @@ button.launch {
   font: italic bold 24px Georgia;
   color: #fff0ce;
 }
+.in-town .post-card.local-area {
+  padding: 8px 14px;
+  width: fit-content;
+  border-radius: 2px 10px 10px 2px;
+  background: linear-gradient(100deg,#0b2029d9,#0b202970);
+}
+.in-town .local-area strong {font-size: 18px; margin: 1px 0 0}
 .in-town .shore .dispatch {
   border: 0;
   background: #112b32d9;

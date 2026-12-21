@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Northstar • Street survey</title>
+<style>
+*{box-sizing:border-box}body{background:#101e25;color:#f6f0df;font:15px/1.46 system-ui;margin:0}
+main{max-width:1390px;padding:clamp(16px,3vw,44px);margin:auto}
+header,nav,.labels{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #435254;padding-bottom:15px}h1{font:italic bold 32px Georgia;margin:0}
+small,.labels{font:600 12px monospace;letter-spacing:.12em;color:#fdc266;text-transform:uppercase}
+nav{margin:20px 0}select,button,a{border:1px solid #52616b;background:#192e39;color:inherit;border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true]{background:#ffca70;color:#142835}
+select{max-width:100%}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;position:relative;min-width:0}figcaption{padding:8px 0}
+img{display:block;width:100%;aspect-ratio:16/9;background:#081319;object-fit:contain}
+figure a{display:block;padding:0;border:none;overflow:hidden;border-radius:4px}p{max-width:83ch;color:#bfcecb;margin:12px 0}
+#note{color:#fff4d8;font:22px/1.4 Georgia}section.wipe{display:block;position:relative}
+section.wipe figure:last-child{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split,50%))}
+section.wipe figcaption{position:absolute;top:2px;left:0;padding:6px 12px;background:#112531ec}
+section.wipe figure:last-child figcaption{left:auto;right:0}
+section.wipe:after{content:'';position:absolute;left:var(--split,50%);top:0;bottom:0;width:2px;background:white;pointer-events:none}
+input{width:100%;accent-color:#fdc266;margin:18px 0 0}
+@media(max-width:780px){section{grid-template-columns:1fr}h1{font-size:25px}}
+</style>
+<main>
+<header><div><small>Northstar　 /　 Islamabad</small><h1>Street survey</h1></div><small id="count"></small></header>
+<nav><select id="places" aria-label="Location"></select>
+<div><button id="prev" aria-label="Previous location">←</button> <button id="next" aria-label="Next location">→</button></div>
+<button id="mode" aria-pressed="true">Split view</button></nav>
+<section id="frame" class="wipe"><figure><figcaption class="labels">Before</figcaption><a><img alt="Original build"></a></figure>
+<figure><figcaption class="labels">After</figcaption><a><img alt="Revised build"></a></figure></section>
+<input id="slider" aria-label="Position of before and after divider" type="range" value="50">
+<p id="note" aria-live="polite"></p>
+<p>Move the divider to compare the same location, or switch off Split view for two full frames. Open a frame at its original resolution by clicking it. The car detail studies use fixed cameras. The street runs retain the gameplay camera and HUD. NPCs and flight altitude can vary.</p>
+<nav><a href="after/driver.jpg">Driver’s seat • V × 3</a><a href="after/orchard.jpg">Chinar Bagh Road</a><a href="after/crossing.jpg">Meridian crossing</a><a href="AUDIT.md">Read the audit</a><a href="CHECKPOINT.md">Test record</a></nav>
+</main>
+<script>
+const rows=[
+["map","World map","The northern highway links both flanks of the city. The height field, individual blocks and access roads replace tinted sector rectangles."],
+["outskirts","Chinar outskirts","Courtyard homes follow the curve. Check their road-facing walls, driveways and staggered setbacks."],
+["pine","Pine Trail","The western approach shows the change from scattered huts to roadside plots."],
+["downtown","Downtown avenue","Compare the intersection markings, shop thresholds, street activity and sky fill. The live crossing below shows the pedestrian phase."],
+["residential","Westbank","This is still a mixed-use avenue. Compare it with the new lower-density neighborhoods on the outskirts."],
+["market","Anarkali Bazaar","The traffic circle remains open and nearby foot traffic uses the street edges."],
+["hospital","Northstar General","The entrance and ambulance route meet the public street."],
+["construction","Construction site","Look at the works entrance and the clearance between the crane, barriers and trees."],
+["cinema","Kohsar Cinema at night","Compare the marquee and the shaded pavement outside the headlight beam."],
+["petrol","Margalla Petrol","Both pump approaches are clear of the shop footprint."],
+["highway","Northern Ringway","Lane dividers and inset retaining walls establish the width of the four-lane road."],
+["village","Chinar Village","The dirt track branches into a built-up village edge."],
+["mountain","Calder Pass","Compare contact with the grade and the separation between near rock and distant slopes."],
+["waterfront","Southern Corniche","Look across the channel at the bridge and the reflected banks."],
+["rain","Market in rain","Same market approach, with the rain front running for about 21 seconds before capture."],
+["countryside","Countryside at night","Look beyond the headlights at the road verge, houses and horizon."],
+["exterior","Vehicle exterior","Fixed exterior camera. The procedural car body is retained."],
+["cockpit","Vehicle cabin detail","The fixed comparison uses the original hood-height camera. Open Driver’s seat below for the new playable cockpit."],
+["aerial","Kestrel flight","The same timed climb from Crown Park looks toward the downtown skyline."],
+["minimap","Crown Park minimap","The minimap shows the reservoir district and individual blocks around the player."]
+];
+const by=id=>document.getElementById(id), pick=by("places"), frame=by("frame"), slider=by("slider");
+rows.forEach(([id,name],i)=>pick.add(new Option(name,id)));
+function show(i){
+ i=(i+rows.length)%rows.length;
+ const [id,name,note]=rows[i];
+ pick.selectedIndex=i;
+ if(location.hash!=="#"+id)history.replaceState(null,"","#"+id);
+ by("note").textContent=note;
+ by("count").textContent=String(i+1).padStart(2,"0")+" / "+rows.length;
+ frame.querySelectorAll("img").forEach((img,j)=>{
+  img.src=img.parentElement.href=(j?"after/":"before/")+id+".jpg";
+  img.alt=name+(j?" after":" before");
+ });
+}
+by("prev").onclick=()=>show(pick.selectedIndex-1);
+by("next").onclick=()=>show(pick.selectedIndex+1);
+pick.onchange=()=>show(pick.selectedIndex);
+slider.oninput=()=>frame.style.setProperty("--split",slider.value+"%");
+by("mode").onclick=()=>{
+ const on=frame.classList.toggle("wipe");
+ slider.hidden=!on;
+ by("mode").setAttribute("aria-pressed",String(on));
+};
+function openPose(){show(Math.max(0,rows.findIndex(row=>row[0]===location.hash.slice(1))))}
+window.addEventListener("hashchange",openPose);
+openPose();
+</script>
+</html>

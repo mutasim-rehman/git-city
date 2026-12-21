@@ -15,6 +15,7 @@ export type RoadNode = {
 export type RoadEdge = {
   to: RoadNodeId;
   cost: number;
+  segment?: RoadSegment;
 };
 
 export type RoadGraph = {
@@ -22,6 +23,7 @@ export type RoadGraph = {
   edges: Map<RoadNodeId, RoadEdge[]>;
   bounds: LayoutRect;
   segments: RoadSegment[];
+  costPerMetre?: number;
 };
 
 function dist2D(ax: number, az: number, bx: number, bz: number) {
@@ -35,9 +37,12 @@ function addUndirectedEdge(
   a: RoadNodeId,
   b: RoadNodeId,
   cost: number,
+  segment?: RoadSegment,
 ) {
-  edges.get(a)!.push({ to: b, cost });
-  edges.get(b)!.push({ to: a, cost });
+  // Coincident sector boundaries should not double the probability of a turn.
+  if (edges.get(a)!.some(e => e.to === b)) return;
+  edges.get(a)!.push({ to: b, cost, segment });
+  edges.get(b)!.push({ to: a, cost, segment });
 }
 
 function sampleSegment(
@@ -59,10 +64,11 @@ function sampleSegment(
 }
 
 const WAYPOINT_SPACING = 55;
-const CELL_SIZE = 10;
+// Join coincident survey points, never opposite lanes or adjacent ramps.
+const CELL_SIZE = 0.01;
 
 /**
- * Navigation graph from V2 rectangular sector roads (arterial + local).
+ * Keep all actual junctions, including diagonal connectors and curved slip roads.
  */
 export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
   const nodes = new Map<RoadNodeId, RoadNode>();
@@ -131,7 +137,7 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     if (Math.abs(denom) < 1e-4) return null;
     const t = ((b.x1 - a.x1) * d2z - (b.z1 - a.z1) * d2x) / denom;
     const u = ((b.x1 - a.x1) * d1z - (b.z1 - a.z1) * d1x) / denom;
-    if (t >= -0.02 && t <= 1.02 && u >= -0.02 && u <= 1.02) {
+    if (t >= -1e-7 && t <= 1+1e-7 && u >= -1e-7 && u <= 1+1e-7) {
       return { x: a.x1 + Math.max(0, Math.min(1, t)) * d1x, z: a.z1 + Math.max(0, Math.min(1, t)) * d1z };
     }
     return null;
@@ -155,13 +161,15 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
       }
     }
   }
-  function join(a: RoadNodeId, b: RoadNodeId, speedLimit = 18) {
+  let costPerMetre = 1;
+  function join(a: RoadNodeId, b: RoadNodeId, segment?: RoadSegment) {
     if (a === b) return;
     const from = nodes.get(a)!,
       to = nodes.get(b)!;
     // Weight travel cost inversely by road speed hierarchy (prefer highways/avenues over dirt/alleys)
-    const speedFactor = 18 / Math.max(8, speedLimit);
-    addUndirectedEdge(edges, a, b, dist2D(from.x, from.z, to.x, to.z) * speedFactor);
+    const speedFactor = 18 / Math.max(8, segment?.speedLimit ?? 18);
+    costPerMetre = Math.min(costPerMetre, speedFactor);
+    addUndirectedEdge(edges, a, b, dist2D(from.x, from.z, to.x, to.z) * speedFactor, segment);
   }
   for (const [i, seg] of layout.roads.entries()) {
     const dx = seg.x2 - seg.x1,
@@ -170,17 +178,18 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     let prev: RoadNodeId | undefined;
     for (const { x, z } of points[i]) {
       const id = ensureNode(x, z);
-      if (prev !== undefined) join(prev, id, seg.speedLimit ?? 18);
+      if (prev !== undefined) join(prev, id, seg);
       prev = id;
     }
   }
-  for (const [from, to] of connectors) join(ensureNode(from.x, from.z), ensureNode(to.x, to.z), 18);
+  for (const [from, to] of connectors) join(ensureNode(from.x, from.z), ensureNode(to.x, to.z));
 
   return {
     nodes,
     edges,
     bounds: layout.bounds,
     segments: layout.roads,
+    costPerMetre,
   };
 }
 

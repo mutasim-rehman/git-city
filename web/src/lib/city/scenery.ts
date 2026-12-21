@@ -1,6 +1,8 @@
 import {harbors,onPier} from "./relief";
+import {developedLot} from "./housing";
 import {ROUNDABOUTS} from "./roadNetwork";
 import {shores,crossings} from "./sound";
+import {civicSignals, crossingOffset, stopBar} from "./civic";
 import type {CityLayoutResult} from "./layout";
 type Part = [
   number,
@@ -20,9 +22,10 @@ export function scenery(layout: CityLayoutResult, mask: number) {
     roofs: Part[] = [],
     lamps: Part[] = [];
   const rails: [number,number,number,number,number][]=[];
+  const supports:[number,number,number,number,number,number][]=[];
   const trunks: [number,number,number][]=[];
   const tree = (x: number, z: number, i: number, k: number) => {
-    if(onPier(x,z))return;
+    if(onPier(x,z)||developedLot(x,z,3))return;
     const h = 6.5 + ((((k * 17) % 7) + 7) % 7);
     trunks.push([x,z,h]);
 
@@ -74,15 +77,18 @@ export function scenery(layout: CityLayoutResult, mask: number) {
     );
     // Crosswalks flank the civic avenue. Leave the central park paths open.
     if(i===0||i===1||i===2){
-      for(let row=1-s.m;row<s.m;row++){
+      // Crown Park owns the shared boundary at -420. Paint it just once.
+      const first = i === 0 && civicSignals.includes(z-s.m*s.d) ? -s.m : 1-s.m;
+      for(let row=first;row<s.m;row++){
+        if (row===0 && ROUNDABOUTS.some(rb=>rb.districtId===i)) continue;
         if(i===0&&Math.abs(row)<3&&row!==0)continue
         const corner=z+row*s.d
         for(const side of [-1,1]){
           for(let stripe=-4;stripe<=4;stripe++)
-            stone.push([x+stripe*1.9,.138,corner+side*13,1.05,.026,4.1,"#efdcb4"])
-          stone.push([x+side*5,.14,corner+side*16.5,8,.03,.38,"#ffefc8"])
+            stone.push([x+stripe*1.9,.138,corner+side*crossingOffset,1.05,.026,4.1,"#efdcb4"])
+          stone.push([x+side*5,.14,corner+side*stopBar,8,.03,.38,"#ffefc8"])
           for(const bank of [-1,1]){
-            stone.push([x+bank*10.9,.18,corner+side*13,1.65,.08,3.8,"#d3984f"])
+            stone.push([x+bank*10.9,.18,corner+side*crossingOffset,1.65,.08,3.8,"#d3984f"])
           }
         }
       }
@@ -99,6 +105,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
             continue;
           const X = x + (col + 0.5) * s.w,
             Z = z + (row + 0.5) * s.d;
+          if (developedLot(X,Z)) continue;
           stone.push(
             [X, 0.01, Z, s.w - 20, 0.12, s.d - 20, "#79a268"],
             [X, 0.11, Z, 6, 0.14, s.d - 18, "#e7cc94"],
@@ -229,17 +236,14 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       }
     }
   }
+  const streets=layout.roads.filter(r=>r.y1===undefined && !r.id.startsWith("pier") && !r.id.startsWith("calder"));
+  const entries=layout.roads.filter(r=>r.y1!==undefined && !r.id.startsWith("rb-") && (r.y1===0 || r.y2===0));
   for (const r of layout.roads) {
     if (
       r.id.startsWith("calder") ||
       r.id.startsWith("pier") ||
-      r.id.startsWith("ringway_") ||
-      r.id.startsWith("corniche_") ||
-      r.id.startsWith("chinar_") ||
-      r.id.startsWith("farmtrack_") ||
-      r.id.startsWith("pinetrail_") ||
-      r.id.startsWith("southspur_") ||
-      r.id.startsWith("rb-")
+      // Sampled corridors and circular junctions own their swept road geometry.
+      r.y1 !== undefined
     )
       continue;
     const horizontal = Math.abs(r.z1 - r.z2) < 0.05,
@@ -277,28 +281,46 @@ export function scenery(layout: CityLayoutResult, mask: number) {
         horizontal ? angle : 0,
       ]);
     }
-    add(0, 0, span ? -1.43 : -0.12, width, span ? 3 : 0.36, length, "#394056");
-    for (let t = -length / 2 + 6; t < length / 2; t += 14)
-      add(t, 0, 0.114, 0.28, 0.035, 6, isAvenue ? "#ffd778" : "#fff0bf");
-    // Dedicated painted bicycle lane bands on major avenues & commercial boulevards
-    if (isAvenue && !span) {
-      for (const sign of [-1, 1]) {
-        add(0, sign * (width / 2 - 1.55), 0.092, 0.9, 0.03, length, "#295f5b");
-        add(0, sign * (width / 2 - 2.02), 0.098, 0.16, 0.035, length, "#e6efe8");
-      }
+    add(0, 0, span ? -1.43 : horizontal ? -.123 : -.12, width, span ? 3 : .36, length, "#394056");
+    // Clip markings and drains against the full width of a crossing. Two
+    // offset T junctions may overlap, so consume their union in station order.
+    const cuts:[number,number][]=[];
+    const clip=(x:number,z:number,radius:number)=>{
+      const t=horizontal ? x-(r.x1+r.x2)/2 : z-(r.z1+r.z2)/2;
+      if(Math.abs(t)<=length/2+.01)cuts.push([t-radius,t+radius]);
+    };
+    for(const cross of streets){
+      if(horizontal && cross.x1===cross.x2 && r.z1>=Math.min(cross.z1,cross.z2) && r.z1<=Math.max(cross.z1,cross.z2))
+        clip(cross.x1,r.z1,cross.width/2+.6);
+      if(!horizontal && cross.z1===cross.z2 && r.x1>=Math.min(cross.x1,cross.x2) && r.x1<=Math.max(cross.x1,cross.x2))
+        clip(r.x1,cross.z1,cross.width/2+.6);
     }
-    // Street parking bay markings along commercial streets
-    if (isCommercial && !span) {
-      for (const sign of [-1, 1]) {
-        for (let t = -length / 2 + 24; t < length / 2 - 24; t += 18) {
-          add(t, sign * (width / 2 - 1.45), 0.098, 1.9, 0.03, 0.2, "#dce3ea");
+    for(const e of entries) for(const [X,Z] of [[e.x1,e.z1],[e.x2,e.z2]])
+      if(Math.abs(horizontal?Z-r.z1:X-r.x1)<.01)clip(X,Z,e.width*.55);
+    cuts.sort((a,b)=>a[0]-b[0]);
+    cuts.push([length/2,length/2]);
+    let start=-length/2;
+    for(const [end,next] of cuts){
+      const run=end-start,mid=(start+end)/2;
+      if(run>3){
+        for(let t=start+5;t<end-3;t+=14)
+          add(t,0,.114,.28,.035,6,isAvenue?"#ffd778":"#fff0bf");
+        for(const sign of [-1,1]){
+          add(mid,sign*(width/2-1),.095,.25,.04,run,"#e9d9b9");
+          if(isAvenue){
+            add(mid,sign*(width/2-1.55),.092,.87,.03,run,"#295f5b");
+            add(mid,sign*(width/2-2.02),.098,.16,.035,run,"#e6efe8");
+          }
+          if(isCommercial)for(let t=start+5;t<end-3;t+=14)
+            add(t,sign*(width/2-1.45),.098,1.9,.03,.2,"#dce3ea");
         }
       }
+      start=Math.max(start,next);
     }
     for (const sign of [-1, 1]) {
-      add(0, sign * (width / 2 - 1), 0.095, 0.25, 0.04, length, "#e9d9b9");
       if(!span){
         for(let t=-length/2+34;t<length/2;t+=105){
+          if(cuts.some(([a,b])=>t>a-2&&t<b+2))continue;
           add(t,sign*(width/2-1.83),.103,1.04,.046,2.12,"#222c36")
           for(let j=-3;j<=3;j++)add(t+j*.27,sign*(width/2-1.83),.14,.91,.04,.081,"#777779")
         }
@@ -324,6 +346,9 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       add(0, sign * 13, 2.1, 0.8, 0.32, guard, on ? "#62ffde" : color, true);
       for (const end of [-1, 1]) {
         const t = end * length * 0.23;
+        const X=(r.x1+r.x2)/2+t;
+        supports.push([X,r.z1+sign*14,2.5,2,90,-12],[X,r.z1+sign*15,7,5,14,-12],
+          [X,r.z1+sign*14,3.93,2.925,7.4,1.3]);
         add(t, sign * 14, 33, 4, 90, 5, "#a04c3f");
         add(t, sign * 15, -5, 10, 14, 14, "#776b64");
         add(t,sign*14,5,5.85,7.4,7.86,"#b9a791");
@@ -391,5 +416,5 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       tree(rb.x + Math.cos(ta) * (rb.islandRadius * 0.56), rb.z + Math.sin(ta) * (rb.islandRadius * 0.56), rb.districtId, t + 11);
     }
   }
-  return { stone, leaf, roofs, lamps, trunks, rails };
+  return { stone, leaf, roofs, lamps, trunks, rails, supports };
 }

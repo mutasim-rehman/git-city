@@ -15,7 +15,7 @@ const {stops}=await import("../src/game/post.ts");
 const {surface}=await import("../src/lib/city/relief.ts");
 const layout=soundLayout(parcels().map((_,i)=>({id:i,height:45})));
 const space=airspace(layout.buildings);
-const {trunks,rails,stone}=scenery(layout,1);
+const {trunks,rails,stone,supports}=scenery(layout,1);
 const {harbors}=await import("../src/lib/city/relief.ts");
 for(const {name,path} of harbors){
   const warehouses=stone.filter(part=>part[6]==="#875746");
@@ -29,6 +29,7 @@ const clear=[];
 const {passEdges}=await import("../src/lib/city/passEdges.ts");
 const {barriers}=passEdges();
 assert.ok(barriers.length>0);
+for(const [x,z,w,d,h,y] of supports)clear.push(space.add(x,z,w,d,h,"building","bridge support",y));
 for(const rail of barriers)clear.push(space.physical.add(rail));
 console.log(barriers.length,"pass edge sections");
 const {shops,shell}=await import("../src/components/city/blocks.ts");

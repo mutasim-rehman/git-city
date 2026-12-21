@@ -1,14 +1,18 @@
 "use client";
 import {useFrame} from "@react-three/fiber";
-import {daylight,wet,groundFinish,grain,seconds} from "./Surfaces";
-import {parked,profiles} from "@/game/content/vehicleShapes";
+import {daylight,wet,groundFinish,grain,seconds,clockHour} from "./Surfaces";
+import { venueLayout } from "@/lib/city/venues";
+import type { WorldDestination } from "@/lib/city/landUse";
+import { isBusinessOpenFactor } from "@/lib/city/schedule";
+import {InteractionLayer} from "./InteractionLayer";
 import {shops,venues} from "./blocks";
-import {Motor} from "@/game/content/Coachwork";
+
 import {design} from "@/lib/city/design";
 import { useState, useMemo, useLayoutEffect, useRef, useEffect } from "react";
 import * as T from "three";
 
 type Box = [number, number, number, number, number, number, string, number?];
+type Emitter = {x:number; y:number; z:number; power:number; tint:T.Color; hours?:WorldDestination};
 function DistrictKit({ parts, lit = false, flowers=false }: { parts: Box[]; lit?: boolean; flowers?:boolean }) {
   const ref = useRef<T.InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -124,7 +128,13 @@ function Lamps({lights}:{lights:Box[]}){
   const sources=useMemo(()=>lights.filter(b=>b[1]===8.83),[lights]);
   // Share the same light budget as the lamps. Place virtual emitters
   // just outside display glass and below the downtown billboard edges.
-  const bounce=useMemo(()=>[
+  const bounce=useMemo<Emitter[]>(()=>[
+    ...venueLayout().cells.flatMap(({parts,hours})=>hours?
+      parts.lit.filter(([,y,,w,h,d])=>y-hours.y>2 && y-hours.y<10 && Math.max(w,h,d)>2)
+        .map(([x,y,z,w,,d,color])=>({
+          x,y:y-.76,z,tint:new T.Color(color).lerp(new T.Color("#ffcc98"),.28),
+          power: Math.min(220,52+8*Math.max(w,d)),hours
+        })):[]),
     ...shops().map(({x,z,angle,venue})=>({
       x:x+Math.sin(angle)*3.65,z:z+Math.cos(angle)*3.65,
       y:3.05,tint:new T.Color(venues[venue][3]).lerp(new T.Color("#ffcca3"),.47),power:53
@@ -153,8 +163,8 @@ function Lamps({lights}:{lights:Box[]}){
     });
     let closest=Infinity;
     let index=0;
-    bounce.forEach(({x,z},id)=>{
-      const d=(camera.position.x-x)**2+(camera.position.z-z)**2;
+    bounce.forEach(({x,y,z},id)=>{
+      const d=(camera.position.x-x)**2+(camera.position.z-z)**2+(camera.position.y-y)**2;
       if(d<closest){closest=d;index=id;}
     });
     nearby.current.children.forEach((child,k)=>{
@@ -163,7 +173,8 @@ function Lamps({lights}:{lights:Box[]}){
         const origin=bounce[index];
         light.position.set(origin.x,origin.y,origin.z);
         light.color.copy(origin.tint);
-        light.intensity=power*origin.power*(1-T.MathUtils.smoothstep(closest,169,1156));
+        const activity=origin.hours ? .12+.88*isBusinessOpenFactor(clockHour.value,origin.hours.openHour,origin.hours.closeHour):1;
+        light.intensity=power*activity*origin.power*(1-T.MathUtils.smoothstep(closest,1600,6400));
         return;
       }
       const [x,y,z]=sources[k?j:i];
@@ -174,16 +185,19 @@ function Lamps({lights}:{lights:Box[]}){
   return <>
     <group ref={nearby}>{[0,1].map(k=><pointLight key={k} color="#ffbc75" distance={19} intensity={0}/>)}<pointLight distance={25} intensity={0}/></group>
     <instancedMesh ref={pools} args={[undefined,undefined,sources.length]}>
-      <planeGeometry args={[20,24]}/>
+      <planeGeometry args={[25,35]}/>
       <shaderMaterial transparent depthWrite={false} blending={T.AdditiveBlending}
         uniforms={{daylight,wet}}
-        vertexShader={`varying vec2 v; void main(){
+        vertexShader={`varying vec2 v; varying float across; void main(){
+          vec2 axis=cameraPosition.xz-instanceMatrix[3].xz;
+          axis/=max(length(axis),.01);
+          across=dot(vec2(axis.y,-axis.x),position.xy*vec2(1.,-1.4));
           v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
         }`}
-        fragmentShader={`varying vec2 v; uniform float daylight,wet;void main(){
+        fragmentShader={`varying vec2 v; varying float across; uniform float daylight,wet;void main(){
           float f=max(0.,1.-dot(v,v));
-          float spread=f*f*f+.9*wet*exp(-27.*v.x*v.x)*f;
-          gl_FragColor=vec4(.138,.072,.029,spread*(1.-daylight));
+          float spread=f*f+.9*wet*exp(-3.2*across*across)*f;
+          gl_FragColor=vec4(.048,.031,.016,spread*(1.-daylight));
           #include <colorspace_fragment>
         }`}/>
     </instancedMesh>
@@ -198,25 +212,21 @@ export function Boulevard({space}:{space:import("@/game/airspace").Space}) {
       space.poles.set(id,{x,z,fall:()=>setFallen(old=>new Set(old).add(id))});
       return ()=>{remove();space.poles.delete(id)};
     });
-    for(const {x,z,id} of parked){
-      const [w,d,,h]=profiles[id];
-      clear.push(space.add(x,z,w,d,h,"npc","parked "+id));
-    }
+    for(const [x,y,z,w,h,d] of stone)if(y===.34&&w===8.8&&d===.26)
+      clear.push(space.add(x,z,w/2,d/2,h,"rail","fallen "+x+","+z,y-h/2));
     for(const [x,,z,w,h,d] of structures)clear.push(space.add(x,z,w/2,d/2,h,w<1?"pole":"building"));
     for(let j=0;j<6;j++){
-      clear.push(space.add(-13,-185-18*j,2,6,1.1,"planter"),space.add(-10.06,-185-18*j,.565,2.5,1.09,"bench"));
+      clear.push(space.add(-13,-185-18*j,2,6,1.1,"planter"),space.add(-10.06,-185-18*j,.565,2.5,.52,"bench"),space.add(-10.51,-185-18*j,.11,2.5,1.09,"bench"));
     }
     return ()=>clear.forEach(fn=>fn());
-  },[space,poles,structures]);
+  },[space,poles,structures,stone]);
   return (
     <>
       <DistrictKit parts={stone} />
       <DistrictKit parts={petals} flowers/>
       <DistrictKit parts={light} lit />
       <Lamps lights={light}/>
-      {parked.map(({x,z,id})=><group key={id} position={[x,.11,z]} rotation-y={Math.PI}>
-        <Motor id={id}/>
-      </group>)}
+      <InteractionLayer space={space}/>
       <mesh position={[-76, 0.5, -180]} scale={[51, 1, 95]}>
         <cylinderGeometry args={[1, 1, 0.13, 48]} />
         <meshStandardMaterial

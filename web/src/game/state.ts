@@ -8,6 +8,11 @@ export type VehicleControlState = {
 };
 
 export type VehicleTuning = {
+  mass?: number;
+  wheelbase?: number;
+  centerHeight?: number;
+  trailGrip?: number;
+  spring?: number;
   maxSpeed: number; // units/s
   maxReverseSpeed: number; // units/s
   accel: number; // units/s^2

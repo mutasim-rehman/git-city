@@ -1,4 +1,7 @@
 import { echoes, Listening } from "./Listening";
+import { shores } from "@/lib/city/sound";
+import { nearestPass, harbors } from "@/lib/city/relief";
+import { CURVED_CORRIDORS, nearestNetworkRoad } from "@/lib/city/roadNetwork";
 import { catchSignal, count, cueAt, tapes } from "@/game/frequency";
 import {
   inputCode,
@@ -33,6 +36,7 @@ export function usePost(
   diverted: boolean,
   sandbox: boolean,
   setSandbox: (free: boolean) => void,
+  space: import('@/game/airspace').Space,
 ) {
   const [profile, set] = useState(() => readPost(city)),
     [page, panel] = useState(""),
@@ -197,8 +201,19 @@ export function usePost(
   }
   function toggle(returnTrip = false) {
     if (riding) return;
+    const car=space.driver.body;
+    const door=(side:number)=>{
+      const yaw=car?.yaw??p.yaw;
+      const offset=side*((car?.w??2)+1.18);
+      const x=(car?.x??p.x)+Math.cos(yaw)*offset,z=(car?.z??p.z)-Math.sin(yaw)*offset;
+      const y=ground(x,z);
+      if(!space.clearStep(x,z,y,.54)||Math.abs(y-(car?.y??y))>1.25)return;
+      return {x,z,y,yaw,speed:0};
+    };
     if (foot) {
       if (byCar || returnTrip) {
+        if(!returnTrip && car && ![door(1),door(-1)].some(d=>d&&distance(p,d)<6.5))
+          return toast("Move closer to a clear door");
         walk(null);
         view(false);
       } else
@@ -219,7 +234,7 @@ export function usePost(
     if (stop) {
       const x = stop.x - 2.9;
       const z = stop.z + (p.z < stop.z ? -1.8 : 1.8);
-      if (distance(p, { x, z }) > 2.3 && distance(p, { x, z }) < 8.6) {
+      if (distance(p, { x, z }) > 2.3 && distance(p, { x, z }) < 8.6 && space.clearStep(x,z,ground(x,z))) {
         walk({
           x,
           z,
@@ -230,10 +245,9 @@ export function usePost(
         return;
       }
     }
-    const offset = 3.6;
-    const x = p.x + Math.cos(p.yaw) * offset,
-      z = p.z - Math.sin(p.yaw) * offset;
-    walk({ x, z, y: ground(x, z), yaw: p.yaw, speed: 0 });
+    const exit=door(1)??door(-1);
+    if(!exit)return toast("Both doors blocked · move the car");
+    walk(exit);
   }
   function talk() {
     if (riding) return;
@@ -343,6 +357,7 @@ export function usePost(
     };
   }, []);
   return {
+    physics:space.driver,
     echoes: found,
     site,
     solve,
@@ -395,6 +410,14 @@ export function usePost(
   };
 }
 export type Life = ReturnType<typeof usePost>;
+function locationName({x,z}:{x:number;z:number}) {
+  const road=nearestNetworkRoad(x,z);
+  if (road.distance<31) return CURVED_CORRIDORS.find(c=>c.id===road.corridorId)?.name;
+  if (nearestPass(x,z).distance<30) return "Calder Pass";
+  const district=shores.find(s=>Math.abs(x-s.x)<=s.w*s.n+10&&Math.abs(z-s.z)<=s.d*s.m+10);
+  if(district) return district.name;
+  return harbors.find(h=>Math.hypot(h.x-x,h.z-z)<330)?.name??(z<0?"Margalla Hills":"Northstar Sound");
+}
 export function PostHUD({
   l,
   navigating,
@@ -423,6 +446,11 @@ export function PostHUD({
                 {l.cue.tape.title}　{l.cue.step + 1}/{l.cue.tape.path.length}
               </strong>
               {l.cue.point.name} · {Math.round(distance(p, l.cue.point))} m
+            </button>
+          ) : l.sandbox && !s && !navigating ? (
+            <button className="post-card local-area" onClick={()=>l.menu("map")}>
+              <small>{label("KeyM")} MAP　·　{label("KeyR")} FM</small>
+              <strong>{locationName(p)}</strong>
             </button>
           ) : (
             !navigating && (
@@ -478,7 +506,7 @@ export function PostHUD({
               {l.voice}
             </div>
           )}
-          <div className="post-help">
+          {(l.notice || l.cue || l.foot || l.riding || s || l.time.current<10) && <div className="post-help">
             {l.notice ||
               (l.cue && !l.foot
                 ? l.index === 0
@@ -550,7 +578,7 @@ export function PostHUD({
                         " walk · P pause"}
                 </button>
               ))}
-          </div>
+          </div>}
         </>
       )}
       {page && (

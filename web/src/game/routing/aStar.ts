@@ -11,7 +11,8 @@ function heuristic(graph: RoadGraph, a: RoadNodeId, b: RoadNodeId) {
   if (!na || !nb) return 0;
   const dx = na.x - nb.x;
   const dz = na.z - nb.z;
-  return Math.sqrt(dx * dx + dz * dz);
+  // Edges on faster corridors cost less than one per metre.
+  return Math.sqrt(dx * dx + dz * dz) * (graph.costPerMetre ?? 1);
 }
 
 export function aStar(graph: RoadGraph, start: RoadNodeId, goal: RoadNodeId): RoadNodeId[] {

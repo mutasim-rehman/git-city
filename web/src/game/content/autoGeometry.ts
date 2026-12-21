@@ -231,7 +231,10 @@ interface BucketItem {
   colors: Float32Array;
   uvs: Float32Array;
   vertexCount: number;
+  wheel?: WheelPivot;
 }
+export type WheelPivot = {index:number;x:number;y:number;z:number};
+export type WheelSpan = {pivot:WheelPivot;offset:number;count:number};
 
 /**
  * Multi-material procedural coachwork assembler.
@@ -240,6 +243,7 @@ interface BucketItem {
  * with damage deformation and `cinema/lens.js`.
  */
 export class CarAssembler {
+  wheel?:WheelPivot;
   private buckets: Map<MatSlot, BucketItem[]> = new Map();
 
   add(
@@ -295,6 +299,7 @@ export class CarAssembler {
       colors,
       uvs: new Float32Array(uvAttr.array as Float32Array),
       vertexCount: count,
+      wheel:this.wheel,
     });
     g.dispose();
   }
@@ -455,11 +460,13 @@ export class CarAssembler {
 
     const geo = new T.BufferGeometry();
     let offset = 0;
+    const spans:WheelSpan[]=[];
 
     for (const slot of slots) {
       const start = offset;
       const items = this.buckets.get(slot)!;
       for (const item of items) {
+        if(item.wheel)spans.push({pivot:item.wheel,offset,count:item.vertexCount});
         positions.set(item.positions, offset * 3);
         normals.set(item.normals, offset * 3);
         colors.set(item.colors, offset * 3);
@@ -477,6 +484,7 @@ export class CarAssembler {
     geo.setAttribute("color", new T.BufferAttribute(colors, 3));
     geo.setAttribute("uv", new T.BufferAttribute(uvs, 2));
 
+    if(spans.length)geo.userData.wheels=spans;
     this.buckets.clear();
     return geo;
   }
@@ -823,6 +831,7 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
     const wx = s * p.x;
     const wy = p.y;
     const wz = p.z;
+    if(p.lod===0)asm.wheel={index:(wx>0?1:0)+(wz>0?2:0),x:wx,y:wy,z:wz};
 
     // 1. Matte grooved rubber tire + raised sidewall ring & optional 3D off-road tread lugs
     asm.add(tireGeo, "#1a1c20", MAT.RUBBER, wx, wy, wz);
@@ -1079,6 +1088,7 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
     }
   }
 
+  asm.wheel=undefined;
   tireGeo.dispose();
   barrelGeo.dispose();
 }

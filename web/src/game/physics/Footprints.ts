@@ -1,24 +1,51 @@
 // Half extents in world metres. Positive yaw turns the forward (-Z) axis west.
 export type Kind = "building"|"trunk"|"pole"|"bench"|"planter"|"counter"|"rail"|"npc"|"player"|"terrain"|"road"|"trigger";
-export type Box = {id:string;kind:Kind;x:number;z:number;y:number;w:number;d:number;h:number;yaw:number};
+export type Material="stone"|"steel"|"wood"|"rubber"|"glass"|"plastic";
+export function substance(b:Box):Material {
+  if(b.material)return b.material;
+  switch(b.kind){
+    case "pole": case "npc": case "player": case "rail":return "steel";
+    case "trunk": case "bench":case "counter":return "wood";
+    default:return "stone";
+  }
+}
+export type Box = {id:string;kind:Kind;x:number;z:number;y:number;w:number;d:number;h:number;yaw:number;overhead?:boolean;material?:Material};
 export type Contact={body:Box;nx:number;nz:number;x:number;z:number;depth:number;speed:number;impulse:number};
 export function box(kind:Kind,id:string,x:number,z:number,w:number,d:number,h:number,y=0,yaw=0):Box{
   return {kind,id,x,z,w,d,h,y,yaw};
 }
 
+export function capsuleHits(b:Box,x:number,z:number,y:number,r=.4,height=1.84){
+  if(b.kind==="trigger"||b.kind==="road"||b.y>y+height||b.y+b.h<=y+.28)return false;
+  const dx=x-b.x,dz=z-b.z,c=Math.cos(b.yaw),s=Math.sin(b.yaw);
+  return Math.max(0,Math.abs(dx*c-dz*s)-b.w)**2 + Math.max(0,Math.abs(dx*s+dz*c)-b.d)**2 < r*r;
+}
+
 export class GroundIndex {
   private cells=new Map<number,Set<Box>>();
-  add(b:Box){
+  private index(b:Box,remove:boolean,prune=false){
     // Expand the insertion range by the longest vehicle's circumradius.
-    const r=Math.hypot(b.w,b.d)+6, lists:Set<Box>[]=[];
+    const r=Math.hypot(b.w,b.d)+6;
     for(let i=Math.floor((b.x-r)/64);i<=Math.floor((b.x+r)/64);i++)
       for(let j=Math.floor((b.z-r)/64);j<=Math.floor((b.z+r)/64);j++){
         const key=i*10000+j;
-        if(!this.cells.has(key))this.cells.set(key,new Set());
-        const list=this.cells.get(key)!;
-        list.add(b);lists.push(list);
+        const cell=this.cells.get(key);
+        if(remove){
+          // Streaming props reuse empty bins. Retire them with a static batch.
+          if(cell?.delete(b) && prune && !cell.size)this.cells.delete(key);
+        }else if(cell)cell.add(b);
+        else this.cells.set(key,new Set([b]));
       }
-    return ()=>{for(const list of lists)list.delete(b)};
+  }
+  add(b:Box){
+    this.index(b,false);
+    return ()=>this.index(b,true);
+  }
+  // Terrain is immutable. Recompute the small cell range at teardown so
+  // the lifetime of a forest costs one disposer instead of one per tree.
+  addStatic(bodies:readonly Box[]){
+    for(const b of bodies)this.index(b,false);
+    return ()=>{for(const b of bodies)this.index(b,true,true)};
   }
   at(x:number,z:number){return this.cells.get(Math.floor(x/64)*10000+Math.floor(z/64))}
   nearby(x:number,z:number,r:number){
@@ -56,8 +83,8 @@ export function contact(a:Box,b:Box):Contact|null {
 }
 
 type Pose={x:number;z:number;yaw:number};
-export type Moving={body:Box;vx:number;vz:number;mass:number;slow:(dv:number)=>void};
-export function moveBody(a:Box,to:Pose,v:{x:number;z:number},mass:number,index:GroundIndex,others:Moving[],report:(c:Contact)=>void){
+export type Moving={body:Box;vx:number;vz:number;mass:number;slow?:(dv:number)=>void;push?:(jx:number,jz:number,torque:number)=>void;spin?:number;yieldAt?:number};
+export function moveBody(a:Box,to:Pose,v:{x:number;z:number},mass:number,index:GroundIndex,others:Moving[],report:(c:Contact)=>void,rotation?:{yawVelocity:number}){
   const dx=to.x-a.x,dz=to.z-a.z;
   const turn=Math.atan2(Math.sin(to.yaw-a.yaw),Math.cos(to.yaw-a.yaw));
   // Bound corner travel under simultaneous translation and rotation.
@@ -81,17 +108,36 @@ export function moveBody(a:Box,to:Pose,v:{x:number;z:number},mass:number,index:G
       const {nx,nz,depth}=hit;
       const previous=contact({...a,x:oldX,z:oldZ,yaw:oldYaw},body);
       if(previous&&depth<previous.depth)return; // let overlapping spawns escape
-      const correction=Math.min(depth,.16);
+      if(resolved.has(body) && other?.push)return;
+      const inertia=mass*(a.w*a.w+a.d*a.d)/3;
+      const lever=(hit.z-a.z)*nx-(hit.x-a.x)*nz;
+      const arm=(hit.z-body.z)*nx-(hit.x-body.x)*nz;
+      const inv=other?1/other.mass:0;
+      const otherI=other?.push ? 3*inv/(body.w**2+body.d**2):0;
+      const closing=Math.max(0,-((v.x-(other?.vx??0))*nx+(v.z-(other?.vz??0))*nz
+        +(rotation?.yawVelocity??0)*lever-(other?.spin??0)*arm));
+      const reduced=1/(1/mass+inv+arm**2*otherI+(rotation?lever**2/inertia:0));
+      const free=!!other?.push && closing*reduced>=(other.yieldAt??0);
+      const share=free?other!.mass/(other!.mass+mass):1;
+      const correction=Math.min(depth,.16)*share;
       a.x+=nx*correction;a.z+=nz*correction;
       const into=Math.min(0,sx*nx+sz*nz);
-      sx-=nx*into;sz-=nz*into;
+      sx-=nx*into*share;sz-=nz*into*share;
       if(resolved.has(body))return;
       resolved.add(body);
-      const closing=Math.max(0,-((v.x-(other?.vx??0))*nx+(v.z-(other?.vz??0))*nz));
-      const impulse=closing/(1/mass+(other?1/other.mass:0));
+      const mat=substance(body);
+      const bounce=rotation&&closing>2?(mat==="steel" ? .14:mat==="rubber" ? .32:.075):0;
+      const impulse=closing*(1+bounce)/(1/mass+(rotation?lever**2/inertia:0)
+        +(free?inv+arm**2*otherI:other?.push?0:inv));
       hit.speed=Math.hypot(v.x,v.z);hit.impulse=impulse;
-      v.x+=nx*impulse/mass;v.z+=nz*impulse/mass;
-      if(other&&impulse)other.slow(impulse/other.mass);
+      const tangent=-(v.x-(other?.vx??0))*nz+(v.z-(other?.vz??0))*nx;
+      const friction=rotation?Math.sign(tangent)*Math.min(impulse*(mat==="stone" ? .42 : .25),Math.abs(tangent)/(1/mass+inv)):0;
+      const jx=nx*impulse+nz*friction,jz=nz*impulse-nx*friction;
+      v.x+=jx/mass;v.z+=jz/mass;
+      if(rotation)rotation.yawVelocity=Math.max(-3,Math.min(3,rotation.yawVelocity+
+        ((hit.z-a.z)*jx-(hit.x-a.x)*jz)/inertia));
+      if(free && impulse)other!.push!(-jx,-jz,-(hit.z-body.z)*jx+(hit.x-body.x)*jz);
+      else if(other&&impulse)other.slow?.(impulse/other.mass);
       strongest=Math.max(strongest,impulse/mass);
       report(hit);
     };

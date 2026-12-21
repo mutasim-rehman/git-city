@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import * as T from "three";
 import type { PositionedBuilding } from "@/lib/types";
-import {daylight,grain} from "./Surfaces";
+import {daylight, grain, wet, windStrength} from "./Surfaces";
 import { parcels } from "@/lib/city/sound";
 
 type Point = [number, number];
@@ -298,7 +298,7 @@ class Fabric {
 
 function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
   return (shader) => {
-    Object.assign(shader.uniforms,{daylight,grain});
+    Object.assign(shader.uniforms,{daylight,grain,wet,windStrength});
     shader.vertexShader =
       "attribute float era; varying vec3 bay; varying vec3 site;\n" +
       shader.vertexShader.replace(
@@ -307,7 +307,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  bay=vec3(uv,era);site=position;`,
       );
     shader.fragmentShader =
-      "uniform float daylight;uniform sampler2D grain; varying vec3 bay; varying vec3 site;\n" +
+      "uniform float daylight,wet,windStrength;uniform sampler2D grain; varying vec3 bay; varying vec3 site;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -325,6 +325,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  // Rain streaks below the ledge and a band of occlusion under the reveal.
  float wash=texture2D(grain,wall*vec2(.071,.004)).a;
  diffuseColor.rgb*=1.-.23*(1.-smoothstep(.0,.28,fract((bay.y-5.)/3.5)))*wash;
+ diffuseColor.rgb*=1.-wet*(.11+.19*wash);
  bool sheet=k==3.,shop=bay.y<4.69;
  vec2 grid=vec2(bay.x,(bay.y-5.)/3.5);
  if(shop)grid.y=bay.y/4.8;
@@ -337,7 +338,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  vec3 V=normalize(cameraPosition-site);
  float refl=clamp(.4-V.y*.55+.08*sin(site.y*.07+site.z*.12),.04,1.);
  vec3 glass=mix(vec3(.012,.032,.058),vec3(.36,.56,.72),refl*refl)*(sheet?1.32:.69);
- glass+=vec3(.43,.24,.12)*pow(refl,5.)+shade*.03;
+ glass+=vec3(.43,.24,.12)*pow(refl,5.)*(1.-windStrength)+shade*.03;
  float lit=step(shop?.36:.78,shade)*(1.-daylight)*${power ? "1." : ".26"};
  // Parallax behind glass with a deep lintel, half-drawn blinds and a warm ceiling.
  vec2 room=p-.13*vec2(V.x+V.z,V.y);
@@ -381,7 +382,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
         )
         .replace(
           "#include <roughnessmap_fragment>",
-          "#include <roughnessmap_fragment>\n roughnessFactor=mix(.86,.16,glazed);",
+          "#include <roughnessmap_fragment>\n roughnessFactor=mix(.86-.22*wet,.16+.08*wet,glazed);",
         )
         .replace(
           "#include <metalnessmap_fragment>",

@@ -1,6 +1,5 @@
 // node --experimental-strip-types scripts/check-calder.mjs
 import assert from "node:assert/strict";
-import { pass, land, surface, nearestPass } from "../src/lib/city/relief.ts";
 import { registerHooks } from "node:module";
 registerHooks({
   resolve(id, ctx, next) {
@@ -10,7 +9,9 @@ registerHooks({
     );
   },
 });
+const { pass, land, surface, nearestPass } = await import("../src/lib/city/relief.ts");
 const { passPoint } = await import("../src/lib/city/passEdges.ts");
+const {CURVED_CORRIDORS,corridorPoint}=await import("../src/lib/city/roadNetwork.ts");
 let clearance = Infinity;
 let length = 0,
   grade = 0;
@@ -76,3 +77,21 @@ console.log({
   samples: (pass.length - 1) * 16 * 21,
   peak: Math.max(...pass.map((p) => p.y)),
 });
+let worst=Infinity, samples=0;
+const buried=new Map();
+for(const c of CURVED_CORRIDORS) {
+  const deck=c.roadClass==="rural"?.08:c.roadClass==="highway"||c.roadClass==="arterial"?.12:.09;
+  for(let i=1;i<c.points.length;i++) {
+    const [a,b,d,e]=[i-1,i].flatMap(j=>[1,-1].map(side=>corridorPoint(c,j,side*c.width/2,deck)));
+    for(let j=0;j<=6;j++)for(let k=0;k<=8;k++){
+      const u=j/6, v=k/8;
+      const [x,y,z]=a.map((p,n)=>p*Math.max(0,1-u-v)+e[n]*Math.max(0,u+v-1)+d[n]*Math.min(u,1-v)+b[n]*Math.min(v,1-u));
+      const gap=y-mesh(x,z);
+      if(gap<=0 && gap<(buried.get(c.id)?.gap??Infinity))buried.set(c.id,{x,z,gap});
+      worst=Math.min(worst,gap);
+      samples++;
+    }
+  }
+}
+console.log({samples,worst,buried});
+assert.equal(buried.size,0);
