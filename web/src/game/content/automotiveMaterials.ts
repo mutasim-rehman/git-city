@@ -150,46 +150,46 @@ export function getAutomotiveMaterials(): T.Material[] {
   const fabricBump = makeMicroTexture(128, 5077, "fabric");
 
   cachedMaterials = [
-    // 0: Gloss Stylized Coachwork Paint — Arcane/anime lacquered band + warm rim
+    // 0: Gloss Illustrated Coachwork — graphic cel band + crisp hand-painted rim & subtle ink edge
     stylizeMaterial(
       new T.MeshPhysicalMaterial({
         vertexColors: true,
-        roughness: 0.34,
-        metalness: 0.16,
-        clearcoat: 0.58,
-        clearcoatRoughness: 0.2,
-        reflectivity: 0.54,
-        envMapIntensity: 0.68,
+        roughness: 0.42,
+        metalness: 0.08,
+        clearcoat: 0.42,
+        clearcoatRoughness: 0.28,
+        reflectivity: 0.42,
+        envMapIntensity: 0.46,
       }),
       "auto-paint-gloss",
-      { rampStrength: 0.84, shadowTintStrength: 0.62, rimStrength: 0.34, brushStrength: 0.07, brushScale: 0.7, specStyle: 0.88 },
+      { rampStrength: 0.94, shadowTintStrength: 0.78, rimStrength: 0.42, brushStrength: 0.11, brushScale: 0.65, specStyle: 0.92 },
     ),
 
-    // 1: Satin Stylized Paint
+    // 1: Satin Illustrated Paint
     stylizeMaterial(
       new T.MeshPhysicalMaterial({
         vertexColors: true,
-        roughness: 0.48,
-        metalness: 0.12,
-        clearcoat: 0.24,
-        clearcoatRoughness: 0.32,
-        reflectivity: 0.42,
-        envMapIntensity: 0.56,
+        roughness: 0.56,
+        metalness: 0.05,
+        clearcoat: 0.18,
+        clearcoatRoughness: 0.36,
+        reflectivity: 0.32,
+        envMapIntensity: 0.38,
       }),
       "auto-paint-satin",
-      { rampStrength: 0.86, shadowTintStrength: 0.64, rimStrength: 0.3, brushStrength: 0.09, brushScale: 0.6, specStyle: 0.85 },
+      { rampStrength: 0.94, shadowTintStrength: 0.78, rimStrength: 0.38, brushStrength: 0.12, brushScale: 0.6, specStyle: 0.92 },
     ),
 
-    // 2: Matte Stylized Paint
+    // 2: Matte Illustrated Paint
     stylizeMaterial(
       new T.MeshStandardMaterial({
         vertexColors: true,
-        roughness: 0.8,
-        metalness: 0.03,
-        envMapIntensity: 0.32,
+        roughness: 0.86,
+        metalness: 0.0,
+        envMapIntensity: 0.24,
       }),
       "auto-paint-matte",
-      { rampStrength: 0.88, shadowTintStrength: 0.66, rimStrength: 0.25, brushStrength: 0.1, brushScale: 0.55, specStyle: 0.85 },
+      { rampStrength: 0.95, shadowTintStrength: 0.8, rimStrength: 0.32, brushStrength: 0.14, brushScale: 0.55, specStyle: 0.92 },
     ),
 
     // 3: Rubber — crisp readable dark tires & window seals

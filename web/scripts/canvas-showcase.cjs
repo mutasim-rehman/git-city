@@ -1,6 +1,7 @@
-// Project Canvas visual QA & performance benchmark harness.
-// Build with NEXT_PUBLIC_RENDER_TEST=1, serve production server, then run:
-//   node scripts/canvas-showcase.cjs <port> <outputDir>
+// Project Canvas — Fundamental Artistic Reconstruction QA & Benchmark Harness
+// Captures real-time gameplay screenshots across all 4 connected illustrated zones
+// at driving height, pedestrian height, and aerial/helicopter height across
+// daytime, sunset, twilight/night, and rain — and measures performance!
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -11,25 +12,30 @@ try {
   ({ chromium } = require(path.join(__dirname, "../cinema/node_modules/playwright-core")));
 }
 
-const [, , port = "3179", outDir = path.join(__dirname, "../../qa/canvas")] = process.argv;
+const [, , port = "3180", outDir = path.join(__dirname, "../../qa/canvas-v2")] = process.argv;
 
 const SHOTS = [
-  // 5 Connected Playable Environments + Perspectives + Moods
-  { id: "01-downtown-afternoon-drive", x: 3, z: -712, hour: 14.5, rain: 0, yaw: 0, mode: "drive", bench: "downtown" },
-  { id: "02-downtown-walk", x: 3, z: -712, hour: 14.5, rain: 0, yaw: 0, mode: "walk" },
-  { id: "03-residential-morning-drive", x: -1153, z: 247, hour: 8.8, rain: 0, yaw: 0, mode: "drive", bench: "residential" },
-  { id: "04-mountain-sunset-drive", x: -753, z: -2920, hour: 17.5, rain: 0, yaw: 1.12, mode: "drive", bench: "mountain" },
-  { id: "05-lakeside-afternoon-drive", x: 1586, z: -985, hour: 15.2, rain: 0, yaw: -2.92, mode: "drive", bench: "lakeside" },
-  { id: "06-entertainment-rain-night-drive", x: 360, z: -1155, hour: 21.5, rain: 3, yaw: 0, mode: "drive", bench: "entertainment_rain" },
-  { id: "07-entertainment-rain-night-walk", x: 360, z: -1155, hour: 21.5, rain: 3, yaw: 0, mode: "walk" },
-  // Baseline-matched benchmark stops
-  { id: "bench-market", x: 1143, z: 71, hour: 15.0, rain: 0, yaw: 0, mode: "drive", bench: "market", skipSnap: true },
-  { id: "bench-highway", x: 1004, z: -1598, hour: 14.5, rain: 0, yaw: 1.08, mode: "drive", bench: "highway", skipSnap: true },
-  { id: "bench-rain", x: 1143, z: 71, hour: 16.0, rain: 3, yaw: 0, mode: "drive", bench: "rain", skipSnap: true },
-  // Vehicle close-up & Helicopter perspectives
-  { id: "10-vehicle-stylized", x: 4, z: -229, hour: 15.0, rain: 0, yaw: 0, mode: "exterior" },
-  { id: "09-helicopter-lakeside", x: 1586, z: -960, hour: 15.2, rain: 0, yaw: -2.5, mode: "heli_lakeside" },
-  { id: "08-helicopter-sunset", x: 4, z: -420, hour: 17.45, rain: 0, yaw: 0, mode: "heli" },
+  // 1. Lively Illustrated Commercial Street (Driving + Walking + Rainy Night!)
+  { id: "01-bazaar-day-drive", x: 42, z: 144, hour: 15.1, rain: 0, yaw: Math.PI * 0.48, mode: "drive", bench: "commercial_day" },
+  { id: "02-bazaar-day-walk", x: 30, z: 142, hour: 15.1, rain: 0, yaw: Math.PI * 0.5, mode: "walk" },
+  { id: "03-bazaar-rain-night-drive", x: 24, z: 142, hour: 21.4, rain: 3, yaw: Math.PI * 0.5, mode: "drive", bench: "commercial_rain_night" },
+
+  // 2. Illustrated Residential Village (Morning Driving + Walking)
+  { id: "04-village-morning-drive", x: -182, z: 88, hour: 9.0, rain: 0, yaw: 0.22, mode: "drive", bench: "village_morning" },
+  { id: "05-village-morning-walk", x: -186, z: 66, hour: 9.0, rain: 0, yaw: 0.35, mode: "walk" },
+
+  // 3. Winding Road Entering Dense Ancient Atmospheric Forest (Sunset + Golden Morning)
+  { id: "06-forest-sunset-drive", x: -158, z: -158, hour: 17.55, rain: 0, yaw: -0.58, mode: "drive", bench: "forest_sunset" },
+  { id: "07-forest-ruins-walk", x: -118, z: -178, hour: 16.4, rain: 0, yaw: -1.42, mode: "walk" },
+
+  // 4. Lakeside Lighthouse, Cozy Cabin, Campfire Cove & Pastel Harbor Village (Twilight Night + Afternoon + Aerial)
+  { id: "08-lighthouse-twilight-drive", x: 168, z: -64, hour: 20.8, rain: 0, yaw: -1.12, mode: "drive", bench: "lighthouse_twilight" },
+  { id: "09-lighthouse-pier-walk", x: 190, z: -84, hour: 20.8, rain: 0, yaw: -1.32, mode: "walk" },
+  { id: "10-harbor-village-day-drive", x: 162, z: 32, hour: 14.8, rain: 0, yaw: 0.16, mode: "drive", bench: "harbor_day" },
+
+  // Aerial & Helicopter perspectives over the connected 4-zone illustrated world
+  { id: "11-aerial-harbor-lighthouse", x: 162, z: -30, hour: 15.0, rain: 0, yaw: 0, mode: "aerial_harbor" },
+  { id: "12-helicopter-valley-sunset", x: -40, z: 40, hour: 17.45, rain: 0, yaw: 0.6, mode: "heli" },
 ];
 
 async function run() {
@@ -73,7 +79,7 @@ async function run() {
     await page.waitForFunction(() => !!window.northstarSet);
     await page.locator(".tools-toggle").first().waitFor();
     const loadingMs = Date.now() - t0;
-    await tick(1800);
+    await tick(1600);
 
     const metrics = await page.evaluate(() => {
       const gl = window.northstarRenderer.getContext();
@@ -111,59 +117,48 @@ async function run() {
     console.log("GPU:", metrics.gpu, "| Load time:", loadingMs, "ms");
 
     let walking = false;
-    let flying = false;
 
     for (const s of SHOTS) {
-      // Exit walk/flight if needed before warping
       if (walking && s.mode !== "walk") {
         await page.keyboard.press("f");
-        await tick(900);
+        await tick(700);
         walking = false;
       }
 
-      if (s.mode === "heli") {
-        // Exit helicopter if already flying by starting fresh warp after reload-less toggle?
-        // Instead, capture heli_lakeside first, then warp in-air or land? Better: use northstarView for aerial lakeside, then launch real helicopter for sunset!
-      }
+      await page.evaluate(
+        ([x, z, hour, rain, yaw, mode]) => {
+          window.northstarView =
+            mode === "aerial_harbor"
+              ? [235, 36, 48, 152, 6, -42]
+              : null;
+          window.northstarSet(x, z, hour, rain, "medium", yaw);
+        },
+        [s.x, s.z, s.hour, s.rain, s.yaw, s.mode],
+      );
+      await tick(s.rain ? 5500 : 2000);
 
-      if (!flying) {
-        await page.evaluate(
-          ([x, z, hour, rain, yaw, mode]) => {
-            window.northstarView =
-              mode === "exterior"
-                ? [10, 2.35, -219, 4, 1.35, -229]
-                : mode === "heli_lakeside"
-                  ? [1682, 46, -1012, 1572, 10, -885]
-                  : null;
-            window.northstarSet(x, z, hour, rain, "medium", yaw);
-          },
-          [s.x, s.z, s.hour, s.rain, s.yaw, s.mode],
-        );
-        // Allow rain ramp-up + day->night block worker rebuild to finish cleanly before measuring
-        await tick(s.rain ? 8500 : 2500);
-      }
-
-      if (s.mode === "walk" && !walking) {
-        await page.keyboard.press("f");
-        await tick(1200);
+      if (s.mode === "walk") {
+        if (!walking) {
+          await page.keyboard.press("f");
+          await tick(1100);
+          walking = true;
+        }
         await page.keyboard.down("w");
-        await tick(650);
+        await tick(500);
         await page.keyboard.up("w");
-        await tick(900);
-        walking = true;
+        await tick(700);
       } else if (s.mode === "heli") {
         await page.keyboard.press("h");
-        await tick(1400);
+        await tick(1300);
         await page.keyboard.down("w");
-        await tick(4200);
+        await tick(3800);
         await page.keyboard.up("w");
-        await tick(1000);
-        flying = true;
+        await tick(900);
       }
 
       if (s.bench) {
         await page.evaluate(() => (window.samples.length = 0));
-        await tick(3000);
+        await tick(2800);
         metrics[s.bench] = await page.evaluate(() => {
           const rows = window.samples;
           const r = window.northstarRenderer;
@@ -190,11 +185,9 @@ async function run() {
         );
       }
 
-      if (!s.skipSnap) {
-        const dest = path.join(outDir, `${s.id}.jpg`);
-        await page.screenshot({ path: dest, quality: 92 });
-        console.log("Captured:", dest);
-      }
+      const dest = path.join(outDir, `${s.id}.jpg`);
+      await page.screenshot({ path: dest, quality: 92 });
+      console.log("Captured:", dest);
     }
 
     fs.writeFileSync(path.join(outDir, "performance.json"), JSON.stringify(metrics, null, 2));
@@ -205,7 +198,7 @@ async function run() {
     if (errors.length) {
       throw new Error("Runtime page errors detected:\n" + errors.join("\n"));
     }
-    console.log("Project Canvas QA & benchmark completed cleanly!");
+    console.log("Canvas v2 QA & benchmark completed cleanly!");
   } finally {
     await browser.close();
   }

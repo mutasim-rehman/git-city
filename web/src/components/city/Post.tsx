@@ -2,6 +2,7 @@ import { echoes, Listening } from "./Listening";
 import { shores } from "@/lib/city/sound";
 import { nearestPass, harbors } from "@/lib/city/relief";
 import { CURVED_CORRIDORS, nearestNetworkRoad } from "@/lib/city/roadNetwork";
+import { canvasDistrictName } from "@/lib/canvas/canvasTerrain";
 import { catchSignal, count, cueAt, tapes } from "@/game/frequency";
 import {
   inputCode,
@@ -411,6 +412,9 @@ export function usePost(
 }
 export type Life = ReturnType<typeof usePost>;
 function locationName({x,z}:{x:number;z:number}) {
+  if (typeof window !== "undefined" && !new URLSearchParams(window.location.search).has("classic")) {
+    return canvasDistrictName(x, z);
+  }
   const road=nearestNetworkRoad(x,z);
   if (road.distance<31) return CURVED_CORRIDORS.find(c=>c.id===road.corridorId)?.name;
   if (nearestPass(x,z).distance<30) return "Calder Pass";

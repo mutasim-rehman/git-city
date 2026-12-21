@@ -248,16 +248,17 @@ export function LivingCrowds({
       <instancedMesh ref={people} args={[figure, undefined, capacity]} frustumCulled={false} castShadow receiveShadow>
         <meshStandardMaterial
           vertexColors
-          roughness={.88}
+          roughness={.92}
+          metalness={0}
           customProgramCacheKey={() => "canvas-crowd"}
           onBeforeCompile={(shader) =>
             applyStylizedShader(shader, {
-              rampStrength: 0.88,
-              shadowTintStrength: 0.62,
-              rimStrength: 0.32,
-              brushStrength: 0.08,
-              brushScale: 0.8,
-              specStyle: 0.85,
+              rampStrength: 0.94,
+              shadowTintStrength: 0.76,
+              rimStrength: 0.4,
+              brushStrength: 0.12,
+              brushScale: 0.9,
+              specStyle: 0.92,
             })
           }
         />

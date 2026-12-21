@@ -1,0 +1,76 @@
+{
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadingMs": 20895,
+  "commercial_day": {
+    "frames": 404,
+    "ms50": 6.9,
+    "ms95": 7.4,
+    "calls": 131,
+    "triangles": 377088,
+    "heapMiB": 139,
+    "geometries": 60,
+    "textures": 28,
+    "width": 1198,
+    "height": 673
+  },
+  "commercial_rain_night": {
+    "frames": 392,
+    "ms50": 6.9,
+    "ms95": 7.4,
+    "calls": 178,
+    "triangles": 387559,
+    "heapMiB": 140,
+    "geometries": 61,
+    "textures": 28,
+    "width": 1198,
+    "height": 673
+  },
+  "village_morning": {
+    "frames": 404,
+    "ms50": 7,
+    "ms95": 7.3,
+    "calls": 130,
+    "triangles": 359369,
+    "heapMiB": 151,
+    "geometries": 62,
+    "textures": 28,
+    "width": 1198,
+    "height": 673
+  },
+  "forest_sunset": {
+    "frames": 405,
+    "ms50": 6.9,
+    "ms95": 7.3,
+    "calls": 138,
+    "triangles": 380781,
+    "heapMiB": 130,
+    "geometries": 63,
+    "textures": 28,
+    "width": 1198,
+    "height": 673
+  },
+  "lighthouse_twilight": {
+    "frames": 404,
+    "ms50": 6.9,
+    "ms95": 7.4,
+    "calls": 88,
+    "triangles": 348361,
+    "heapMiB": 110,
+    "geometries": 63,
+    "textures": 28,
+    "width": 1198,
+    "height": 673
+  },
+  "harbor_day": {
+    "frames": 405,
+    "ms50": 7,
+    "ms95": 7.4,
+    "calls": 114,
+    "triangles": 349909,
+    "heapMiB": 126,
+    "geometries": 63,
+    "textures": 28,
+    "width": 1198,
+    "height": 673
+  }
+}

@@ -16,7 +16,10 @@ import { Festival, FestivalSky, DuskReflections } from "./city/Festival";
 import { FlightScene, FlightHUD, session } from "./city/Skyline";
 import { makeCourse } from "@/game/skyline";
 import { Marina } from "./city/Marina";
-import { CanvasShowcase, CANVAS_SHOWCASE_STOPS } from "./city/CanvasShowcase";
+import { CanvasShowcase } from "./city/CanvasShowcase";
+import { CanvasPrototypeWorld } from "./city/CanvasPrototypeWorld";
+import { CANVAS_PROTO_STOPS } from "@/lib/canvas/illustratedWorld";
+import { buildCanvasRoadNetwork } from "@/lib/canvas/canvasTerrain";
 import { Fireflies } from "./city/Listening";
 import { Arc } from "./city/Frequency";
 import { Archipelago, SignalPath } from "./city/Archipelago";
@@ -519,6 +522,15 @@ export function CityCanvas({
   }, [geoGenSettings.theme]);
 
   const legacy = !buildings[0]?.workspaces;
+  // Project Canvas Illustrated Prototype World (active by default on experimental/project-canvas; ?classic=1 restores the previous full map)
+  const canvasProto = useMemo(
+    () =>
+      !legacy &&
+      (typeof window === "undefined" || !new URLSearchParams(window.location.search).has("classic")),
+    [legacy],
+  );
+  const [canvasDevBuildings, setCanvasDevBuildings] = useState<PositionedBuilding[]>([]);
+  const activeBuildings = canvasProto && canvasDevBuildings.length ? canvasDevBuildings : buildings;
   // The connected city uses analytic facade windows and only needs box picking in orbit.
   const atlasTexture = useMemo(() => legacy?createWindowAtlas(theme.building):null, [legacy,theme.building]);
 
@@ -528,6 +540,9 @@ export function CityCanvas({
   }, [layoutResult.park]);
 
   const defaultSpawn = useMemo(() => {
+    if (canvasProto) {
+      return { x: 42, z: 144 };
+    }
     const cx = (layoutResult.cityBounds.minX + layoutResult.cityBounds.maxX) / 2;
     const cz = (layoutResult.cityBounds.minZ + layoutResult.cityBounds.maxZ) / 2;
     if(!legacy){
@@ -535,7 +550,7 @@ export function CityCanvas({
       return {x:0,z:park.minZ+115};
     }
     return { x: cx, z: cz + 80 };
-  }, [layoutResult.cityBounds,layoutResult.park,buildings,legacy]);
+  }, [canvasProto,layoutResult.cityBounds,layoutResult.park,buildings,legacy]);
 
   const addresses = useMemo(() => buildings.flatMap(b => b.communityMembers?.map(m => ({
     ...b, username:m.username, profileUrl:m.profileUrl, githubId:m.githubId,
@@ -558,7 +573,10 @@ export function CityCanvas({
   const [streetFocused, setStreetFocused] = useState<PositionedBuilding | null>(null);
   const instancedRef = useRef<THREE.InstancedMesh | null>(null);
 
-  const roadGraph = useMemo(() => createGridRoadGraph(layoutResult), [layoutResult]);
+  const roadGraph = useMemo(
+    () => (canvasProto ? buildCanvasRoadNetwork().graph : createGridRoadGraph(layoutResult)),
+    [canvasProto, layoutResult],
+  );
   const playerPoseRef = useRef<{ x: number; z: number; yaw: number; speed: number }>({ x: 0, z: 0, yaw: 0, speed: 0 });
   const getPlayerPose = useCallback(
     () => ({
@@ -580,7 +598,7 @@ export function CityCanvas({
   const [navQuery, setNavQuery] = useState("");
   const [navTarget, setNavTarget] = useState<PositionedBuilding | null>(() => addresses.find(b => b.username.toLowerCase() === destinationUsername?.toLowerCase()) ?? null);
   const [flight,setFlight]=useState<ReturnType<typeof session>|null>(null);
-  const space=useMemo(()=>airspace(buildings),[buildings]);
+  const space=useMemo(()=>airspace(canvasProto?[]:buildings),[canvasProto,buildings]);
   const [pin,setPin]=useState<Place|null>(null)
   const goal=useMemo(()=>navTarget?address(navTarget):pin,[navTarget,pin])
   const arrival=useMemo(()=>goal?snapToDrivingLane(roadGraph,goal.x,goal.z):goal,[roadGraph,goal])
@@ -1138,8 +1156,8 @@ export function CityCanvas({
   }, [cityExtent]);
 
   const [exploring,setExploring]=useState(false);
-  const [freeDrive,setFreeDrive]=useState(()=>new URLSearchParams(location.search).has('sandbox'));
-  const relay=useRelay(city,uiPose,!freeDrive&&!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
+  const [freeDrive,setFreeDrive]=useState(()=>canvasProto||new URLSearchParams(location.search).has('sandbox'));
+  const relay=useRelay(city,uiPose,!canvasProto&&!freeDrive&&!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
 
   const live=cityActive&&!legacy&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
   const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship,!!goal,freeDrive,setFreeDrive,space);
@@ -1157,10 +1175,16 @@ export function CityCanvas({
   useEffect(()=>{
     if(resumed.current)return;
     resumed.current=true;
+    if(canvasProto){
+      setPrepared(true);
+      onStream?.(100);
+      relay.setWarp({x:42,z:144,yaw:Math.PI*0.48});
+      return;
+    }
     if(life.sandbox||legacy||destinationUsername)return;
     if(life.cue){if(life.index)relay.setWarp(approachCue(life.index))}
     else if(life.profile.done||life.profile.carrying)relay.setWarp({x:checkpoint.x-11,z:checkpoint.z,yaw:0});
-  },[legacy,life.cue,life.index,checkpoint,life.profile,life.sandbox,destinationUsername,relay.setWarp]);
+  },[canvasProto,onStream,legacy,life.cue,life.index,checkpoint,life.profile,life.sandbox,destinationUsername,relay.setWarp]);
   const relayRoute=useMemo(()=>{
     if(mail&&uiPose)return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,mail.x,mail.z));
     if(ship||legacy||!uiPose||(!objective&&!relay.tour))return [];
@@ -1275,7 +1299,7 @@ export function CityCanvas({
         dpr={quality==="low"?1:[1,quality==="ultra"?2:quality==="high"?1.5:1.25]} gl={{antialias:quality!=="low"}} shadows={quality!=="low"}
         camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4,qualityConfig.cameraFar) }}
       >
-        <SpawnBarrier ready={legacy||prepared?onPrepared:undefined}/>
+        <SpawnBarrier ready={legacy||canvasProto||prepared?onPrepared:undefined}/>
         {onStreet&&!photo&&!inspection&&quality!=="low"&&<Print tier={quality}/>}
         <color attach="background" args={[night?"#0a1020":"#6f93b0"]} />
         <fog attach="fog" args={[legacy?theme.fogColor:"#bacbd8", streetMode?(legacy?theme.fogNear:105):extent*.95, streetMode?(legacy?theme.fogFar:flight?5800:3200):extent*3.1]} />
@@ -1304,20 +1328,31 @@ export function CityCanvas({
         {/* Sky & atmosphere */}
         {!legacy&&<Air a={climate} street={onStreet}/>}
         {legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky climate={climate} radius={extent*3.5}/>}
-        {!legacy&&<DuskReflections/>}{!legacy&&<Festival park={layoutResult.park}/>}
+        {!legacy&&<DuskReflections/>}{!legacy&&!canvasProto&&<Festival park={layoutResult.park}/>}
         {flight&&<FlightScene flight={flight} onDelivery={deliver}/>}
         {legacy&&night&&climate.cloud<.45&&<Stars />}
         {legacy&&(night?<Moon position={moonPosition}/>:<SunDisc position={theme.sunPos as [number, number, number]} />)}
 
-        {/* Ground */}
-        {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
-
-        {!legacy&&<Marina space={space} restored={!!(life.echoes&16)}/>}
-        {!legacy&&<CanvasShowcase space={space}/>}
-        {live&&life.site>=0&&<Fireflies index={life.site} solved={!!(life.echoes&(1<<life.site))}/>}
-        {live&&!ship&&life.cue&&<Arc point={life.cue.point}/>}
+        {/* Ground & Illustrated World */}
+        {canvasProto ? (
+          <CanvasPrototypeWorld
+            space={space}
+            sourceBuildings={buildings}
+            onWorldReady={setCanvasDevBuildings}
+          />
+        ) : legacy ? (
+          <GroundPlane color={theme.groundColor} extent={extent*6} />
+        ) : (
+          <>
+            <Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>
+            <Marina space={space} restored={!!(life.echoes&16)}/>
+            <CanvasShowcase space={space}/>
+          </>
+        )}
+        {!canvasProto&&live&&life.site>=0&&<Fireflies index={life.site} solved={!!(life.echoes&(1<<life.site))}/>}
+        {!canvasProto&&live&&!ship&&life.cue&&<Arc point={life.cue.point}/>}
         {live&&!ship&&goal&&<SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget}/>}
-        {(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!goal&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={mail?.x??relay.x} z={mail?.z??relay.z} stop={!mail&&!!relay.task}/>}
+        {!canvasProto&&(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!goal&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={mail?.x??relay.x} z={mail?.z??relay.z} stop={!mail&&!!relay.task}/>}
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
 
@@ -1331,7 +1366,7 @@ export function CityCanvas({
 
 
         {/* Buildings */}
-        {(legacy||!streetMode)&&<InstancedBuildings
+        {!canvasProto&&(legacy||!streetMode)&&<InstancedBuildings
           buildings={buildings}
           atlasTexture={atlasTexture}
           colors={theme.building}
@@ -1340,13 +1375,13 @@ export function CityCanvas({
           onSelect={b=>{if(!streetMode && b.workspaces && !inspection)inspect(b)}}
           meshRef={instancedRef}
         />}
-        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings key={city} city={city} buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship??inspection??uiPose} air={!!ship}
+        {!canvasProto&&(legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings key={city} city={city} buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship??inspection??uiPose} air={!!ship}
           route={(goal?navRoute:relayRoute).slice(0,10).map(id=>roadGraph.nodes.get(id)! ).filter(Boolean)}
           target={travelTarget} arrive={()=>{if(travelTarget){completeTravel(travelTarget);setTravelTarget(null)}}}
-          progress={value=>{if(value===100)setPrepared(true);if(!cityActive)onStream?.(value)}}/>}
-        {!ship&&!flight&&!legacy&&!relay.chart&&!paused&&(life.sandbox||life.profile.done>0)&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
+          progress={value=>{if(value===100)setPrepared(true);if(!cityActive)onStream?.(value)}}/>)}
+        {!canvasProto&&!ship&&!flight&&!legacy&&!relay.chart&&!paused&&(life.sandbox||life.profile.done>0)&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
         <PulseTargetBuilding building={inspection?null:pulseBuilding} />
-        <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />
+        {!canvasProto&&<BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />}
 
         {/* Scenery — deferred so roads/buildings/player car appear first */}
         {legacy&&<DeferredMount timeoutMs={2000}>
@@ -1368,10 +1403,10 @@ export function CityCanvas({
 
         {(streetMode || !legacy) && (
           <>
-            {!legacy&&<Ports space={space}/>}
+            {!legacy&&!canvasProto&&<Ports space={space}/>}
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
-            {!legacy&&<PostScene space={space} l={life}/>}
-            {!legacy&&<LivingDestinations space={space} hour={climate.hour} rain={climate.rain}/>}
+            {!legacy&&!canvasProto&&<PostScene space={space} l={life}/>}
+            {!legacy&&!canvasProto&&<LivingDestinations space={space} hour={climate.hour} rain={climate.rain}/>}
             {!legacy&&<LivingCrowds space={space} roads={roadGraph.segments} pose={uiPose} time={life.time} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused}/>}
             {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
             <StreetView onWear={showWear} key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
@@ -1410,7 +1445,7 @@ export function CityCanvas({
             />
             <StreetTargetTracker
               enabled={!ship && !flight && streetMode && !inspection}
-              buildings={buildings}
+              buildings={activeBuildings}
               onChange={setStreetFocused}
             />
           </>
@@ -1462,7 +1497,7 @@ export function CityCanvas({
           <Almanac a={climate}/>
           <div className="flex flex-wrap items-center gap-1 rounded bg-slate-950/90 px-2 py-1 text-amber-100">
             <span className="px-1 font-mono text-[10px] uppercase tracking-wider text-amber-300/80">Canvas</span>
-            {CANVAS_SHOWCASE_STOPS.map((stop) => (
+            {CANVAS_PROTO_STOPS.map((stop) => (
               <button
                 key={stop.id}
                 title={stop.subtitle}
@@ -1655,17 +1690,17 @@ export function CityCanvas({
         <div className="absolute bottom-4 left-4 z-30 flex flex-col-reverse items-start gap-3">
           <div className="rounded-3xl border border-emerald-900 bg-black/50 p-2 shadow-[0_0_35px_rgba(6,78,59,0.25)] backdrop-blur-md">
             <Minimap
-              graph={roadGraph} buildings={legacy?undefined:buildings}
+              graph={roadGraph} buildings={legacy?undefined:activeBuildings}
               playerXZ={uiPose ? { x: uiPose.x, z: uiPose.z } : null}
               speed={uiPose?.speed??0} walking={!!foot} playerYaw={uiPose?.yaw ?? null}
               playerColor={localPlayerColor}
               otherPlayers={otherPlayers.map((p) => ({ id: p.id, x: p.x, z: p.z, color: p.color, name: p.name }))}
               air={!!ship} destinationXZ={ship?airGoal:destinationXZ??mail??(relayRoute.length?{x:relay.x,z:relay.z}:null)}
               route={ship?[]:goal?navRoute:relayRoute}
-              sectors={layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
-              park={layoutResult.park}
+              sectors={canvasProto ? [] : layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
+              park={canvasProto ? { minX: 0, maxX: 0, minZ: 0, maxZ: 0 } : layoutResult.park}
               lake={legacy?layoutResult.lake:null}
-              mask={legacy?undefined:relay.mask} size={legacy?200:178}
+              mask={legacy||canvasProto?undefined:relay.mask} size={legacy?200:178}
             />
           </div>
 

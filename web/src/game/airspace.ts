@@ -14,7 +14,12 @@ export const ridgeSites = [
   [680, -2640],
   [-378, 2280],
 ];
+let groundOverride: ((x: number, z: number) => number) | null = null;
+export function setGroundOverride(fn: ((x: number, z: number) => number) | null) {
+  groundOverride = fn;
+}
 export function ground(x: number, z: number) {
+  if (groundOverride) return groundOverride(x, z);
   const finished = lotSurface(x,z);
   if (finished !== undefined) return finished;
   if (urban(x, z) < 0||onPier(x,z)) return 0;

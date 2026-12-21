@@ -167,7 +167,12 @@ const peaks = [
 export function lake(x: number, z: number) {
   return hypot((x + 905) * 0.88, (z + 2220) * 1.21);
 }
+let surfaceOverride: ((x: number, z: number) => number) | null = null;
+export function setSurfaceOverride(fn: ((x: number, z: number) => number) | null) {
+  surfaceOverride = fn;
+}
 export function surface(x: number, z: number) {
+  if (surfaceOverride) return surfaceOverride(x, z);
   return lake(x, z) < 565 ? 58 : sea;
 }
 export function land(x: number, z: number) {

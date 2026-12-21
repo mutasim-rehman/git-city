@@ -64,34 +64,34 @@ export function atmosphere(hour: number, { cloud, rain, mist, snow }: Front) {
     return c;
   };
 
-  // Sky dome 3-stop illustrated gradient
-  const skyZenith = mixMood("#6ea8c9", "#3f89bd", "#465D83", "#14243D", "#344C5C", rainMood * 0.85);
-  const skyMid = mixMood("#9ecbd6", "#75B9DA", "#89658F", "#263E59", "#587F85", rainMood * 0.88);
-  const horizon = mixMood("#BCDDE0", "#c9e2ec", "#F4B477", "#346A78", "#86A9A7", rainMood * 0.86);
+  // Sky dome 3-stop illustrated gradient (matching Image 6 teal-peach daylight, Image 3 coral-violet sunset, Image 1 indigo night!)
+  const skyZenith = mixMood("#2aa3b8", "#1d8fb5", "#3d467a", "#112238", "#2d4557", rainMood * 0.85);
+  const skyMid = mixMood("#72cbd1", "#58bed4", "#c96f85", "#1f3a54", "#4f7782", rainMood * 0.88);
+  const horizon = mixMood("#f2e5be", "#f5d9a4", "#f8a866", "#2c5b6e", "#7ea4a6", rainMood * 0.86);
   if (mist > 0.05 || snow > 0.05) {
-    horizon.lerp(new Color("#b8ced0"), Math.max(mist * 0.55, snow * 0.5));
+    horizon.lerp(new Color("#b8d4d4"), Math.max(mist * 0.55, snow * 0.5));
   }
 
   // Key sunlight / moonlight color
-  const keyColor = mixMood("#F6DCA3", "#F3CF83", "#F4B477", "#8cb5cf", "#E9D4AD", rainMood * 0.65);
+  const keyColor = mixMood("#ffebc2", "#ffe0a3", "#ff9e5c", "#7eb2d1", "#e6d2ad", rainMood * 0.62);
 
-  // Artistic hemisphere fill (warm sky bounce + rich chromatic ground bounce)
-  const skylight = mixMood("#BCDDE0", "#75B9DA", "#D77C75", "#346A78", "#86A9A7", rainMood * 0.82);
-  const bounce = mixMood("#C18C61", "#BF7051", "#89658F", "#263E59", "#344C5C", rainMood * 0.8);
+  // Artistic hemisphere fill (luminous teal/sky fill + warm ground bounce)
+  const skylight = mixMood("#9cd9de", "#6bc5de", "#e0847d", "#2c5f73", "#7fa8a8", rainMood * 0.8);
+  const bounce = mixMood("#d49b6a", "#c97c57", "#8a5a8c", "#1d3552", "#344f5e", rainMood * 0.78);
 
-  // Colored shadows (Firewatch / Arcane chromatic shadow tint — NEVER black or flat grey!)
-  const shadowTint = mixMood("#497D69", "#347D65", "#465D83", "#1e3a56", "#344C5C", rainMood * 0.82);
+  // Colored shadows (vibrant teal-spruce / violet-indigo shadows — NEVER muddy grey!)
+  const shadowTint = mixMood("#2f7368", "#296970", "#4b4b8a", "#1b3a59", "#2e4b5c", rainMood * 0.82);
 
   // Silhouette rim light tint
-  const rimColor = mixMood("#F6DCA3", "#F3CF83", "#F4B477", "#E9AD65", "#E9D4AD", rainMood * 0.6);
+  const rimColor = mixMood("#fff0c4", "#ffe39c", "#ffb26b", "#f0b465", "#ecd6ad", rainMood * 0.55);
 
-  // Layered Firewatch atmospheric perspective bands (mid-ground tint -> distant silhouette haze)
-  const hazeMid = mixMood("#9cc4cb", "#89b7ce", "#D77C75", "#263E59", "#587F85", rainMood * 0.88);
-  const hazeFar = mixMood("#BCDDE0", "#a6cee0", "#F4B477", "#346A78", "#86A9A7", rainMood * 0.9);
+  // Layered Firewatch / Pathless atmospheric perspective bands
+  const hazeMid = mixMood("#78c5c8", "#65b5c9", "#d97b7e", "#20405c", "#4d7882", rainMood * 0.86);
+  const hazeFar = mixMood("#e8dfbe", "#b5dce0", "#f6a96c", "#2d5d70", "#7ea4a6", rainMood * 0.88);
 
-  // Ghibli billowing cloud sunlit crest & painted underbelly colors
-  const cloudBright = mixMood("#fcf4df", "#fff6e1", "#F4B477", "#426380", "#b8cccb", rainMood * 0.78);
-  const cloudShadow = mixMood("#7ba8b5", "#5a8eb2", "#89658F", "#1b2e4a", "#344C5C", rainMood * 0.88);
+  // Bold Ghibli billowing cloud crests (crisp sunlit peach-cream -> lavender-blue underbellies, Image 6!)
+  const cloudBright = mixMood("#fff7e0", "#fff4d9", "#ffb87a", "#3d5e7d", "#b5c9c9", rainMood * 0.78);
+  const cloudShadow = mixMood("#69a6b5", "#5192b5", "#8a6296", "#182c47", "#314959", rainMood * 0.86);
 
   // Keep night readable through luminous colored ambient + warm streetlights/windows
   const direct = lerp(0.95, 3.85, day) * (1 - 0.68 * cloud);

@@ -52,24 +52,23 @@ void main(){
   float star=smoothstep(.91,.985,seed.r)*step(.58,seed.g);
   col+=(moonlight+vec3(star*0.95)*vec3(0.92,0.95,1.0))*smoothstep(0.04,0.24,h)*(1.-day)*(1.-cloud*0.9);
 
-  // Sculpted Ghibli cumulus cloud banks (crisp billowing silhouette + 3-step painted shading)
-  vec2 uv=d.xz/(h+0.135)*vec2(0.115,0.145)+vec2(t*0.00062,t*0.00024);
+  // Bold Studio Ghibli towering cumulus cloud pillars (Image 6: crisp painted cream/peach crests!)
+  vec2 uv=d.xz/(h+0.12)*vec2(0.095,0.125)+vec2(t*0.00055,t*0.00020);
   float n=field(uv);
-  float nDetail=texture2D(grain,uv*3.4-vec2(t*0.0004,0.)).a;
-  float puff=n*0.82+nDetail*0.18;
-  float lightStep=puff-field(uv+mix(moon.xz,sun.xz,day)*0.019);
+  float nDetail=texture2D(grain,uv*2.9-vec2(t*0.00035,0.)).a;
+  float puff=n*0.78+nDetail*0.22;
+  float lightStep=puff-field(uv+mix(moon.xz,sun.xz,day)*0.022);
 
-  // Crisp painterly cloud edges instead of blurry photoreal fog
-  float thresh=0.515-0.21*cloud;
-  float density=smoothstep(thresh,thresh+0.075,puff);
+  // Crisp painterly cloud silhouette cutout (reads like hand-painted anime clouds!)
+  float thresh=0.47-0.19*cloud;
+  float density=smoothstep(thresh,thresh+0.048,puff);
 
-  // Soft 3-band cel shading inside clouds (cool lavender/slate base -> warm sunlit crest)
-  float litRaw=clamp(0.44+lightStep*5.2+toward*toward*0.28+h*0.18,0.,1.);
-  float litBand=0.18+0.42*smoothstep(0.24,0.48,litRaw)+0.40*smoothstep(0.56,0.78,litRaw);
+  // Graphic 3-band painted cloud shading (cool blue/violet belly -> peach mid -> sunlit ivory crest)
+  float litRaw=clamp(0.46+lightStep*5.8+toward*toward*0.32+h*0.20,0.,1.);
+  float litBand=0.12+0.44*smoothstep(0.22,0.40,litRaw)+0.44*smoothstep(0.54,0.72,litRaw);
   vec3 bank=mix(cloudShadow,cloudBright,litBand);
-  // Warm golden silver-lining along cloud rims facing the sun
-  float rim=smoothstep(thresh,thresh+0.09,puff)*(1.-smoothstep(thresh+0.09,thresh+0.24,puff));
-  bank+=glowCol*rim*pow(toward,3.0)*0.45*day*(1.-0.75*rainMood);
+  float rim=smoothstep(thresh,thresh+0.075,puff)*(1.-smoothstep(thresh+0.075,thresh+0.20,puff));
+  bank+=glowCol*rim*pow(toward,2.2)*0.62*day*(1.-0.72*rainMood);
 
   // High wispy painted cirrus streaks above the cumulus deck
   vec2 cirrusUv=d.xz/(h+0.22)*vec2(0.055,0.18)+vec2(t*0.0009,-t*0.0002);
