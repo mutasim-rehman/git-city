@@ -7,7 +7,7 @@
   position: absolute;
   z-index: 95;
   animation: road-in 0.22s ease-out;
-  --gold: #ffcb65;
+  --gold: #E9AD65;
 }
 @keyframes road-in {
   from {
@@ -18,7 +18,7 @@
 .roadmap,
 .airwaves {
   inset: 0;
-  background: #102329;
+  background: #14243D;
   overflow: hidden;
 }
 .roadmap main {
@@ -26,7 +26,7 @@
   inset: 0 0 0 320px;
   display: grid;
   place-content: center;
-  background: #254251;
+  background: #263E59;
 }
 .roadpaper {
   position: relative;
@@ -49,7 +49,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 24px;
-  background: #102329;
+  background: #14243D;
   box-shadow: 12px 0 48px #11293566;
   overflow: auto;
 }
@@ -69,7 +69,7 @@
   margin: 0;
 }
 .roadmap input {
-  background: #20363d;
+  background: #263E59;
   border-radius: 8px;
   padding: 12px;
   font-size: 13px;
@@ -150,7 +150,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #102329;
+  background: #14243D;
   color: #fff;
   padding: 0;
   font-weight: 800;

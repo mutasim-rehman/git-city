@@ -37,7 +37,7 @@ function Cloud({ data }: { data: CloudGroupData }) {
       {data.blobs.map((blob, i) => (
         <mesh key={i} position={[blob.ox, blob.oy, blob.oz]}>
           <sphereGeometry args={[blob.r, 10, 8]} />
-          <meshStandardMaterial color="#dff0fa" roughness={1} metalness={0} emissive="#c8e8f5" emissiveIntensity={0.14} transparent opacity={0.82} />
+          <meshStandardMaterial color="#F6DCA3" roughness={1} metalness={0} emissive="#BCDDE0" emissiveIntensity={0.18} transparent opacity={0.78} />
         </mesh>
       ))}
     </group>

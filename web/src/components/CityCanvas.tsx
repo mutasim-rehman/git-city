@@ -52,6 +52,8 @@ import { NpcTraffic } from "@/game/ai/NpcTraffic";
 import { DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
 import { SkyDome, Stars, SunDisc } from "@/components/city/Sky";
 import { GroundPlane } from "@/components/city/Ground";
+import { atmosphere } from "@/lib/city/artDirection";
+import { Motes } from "./city/Motes";
 
 import {
   EnableMoonLayerOnCamera,
@@ -451,8 +453,8 @@ function AvenueSun({a,resolution}:{a:Climate;resolution:number}){
   });
   return <>
     <primitive object={target}/>
-    <directionalLight ref={light} target={target} color={new THREE.Color("#8cafff").lerp(new THREE.Color("#ffb470").lerp(new THREE.Color("#fff2dd"),a.high),a.day)}
-      intensity={(.36+a.day*4.05)*(1-.76*a.cloud)} castShadow
+    <directionalLight ref={light} target={target} color={atmosphere(a).sun}
+      intensity={atmosphere(a).sunIntensity} castShadow
       shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
       shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
       shadow-radius={1.65} shadow-camera-left={-76} shadow-camera-right={76} shadow-camera-top={76} shadow-camera-bottom={-76}/>
@@ -582,7 +584,7 @@ export function CityCanvas({
   const [mouse,setMouse]=useState(false);
   const [navigation,setNavigation]=useState(legacy);
   const climate=useClimate(cityActive&&!legacy)
-  const {night,weather,day}=climate
+  const {night,weather}=climate
   const [photo,setPhoto]=useState(false);
   const [photoFov,setPhotoFov]=useState(55);
   const [tour,setTour]=useState(false);
@@ -737,8 +739,7 @@ export function CityCanvas({
   const [quality, setQuality] = useState<Quality>(() => {
     if (typeof window === "undefined") return "medium";
     const mobile = window.matchMedia("(max-width: 768px)").matches;
-    const lowCores = (navigator.hardwareConcurrency ?? 8) <= 4;
-    return mobile || lowCores ? "low" : "medium";
+    return mobile ? "low" : "medium";
   });
 
   const qualityConfig = useMemo(() => {
@@ -1218,7 +1219,8 @@ export function CityCanvas({
   };
   useAviationKeys(airReady,airControl);
   const onStreet=!legacy&&!flight&&streetMode;
-  const skyStops:[number,string][]=night?[[0,"#060c20"],[.72,"#111f41"],[1,"#2e405b"]]:theme.sky;
+  const look=atmosphere(climate);
+  const skyStops:[number,string][]=night?[[0,"#14243D"],[.72,"#263E59"],[1,"#346A78"]]:theme.sky;
   const extent=Math.max(layoutResult.cityBounds.maxX-layoutResult.cityBounds.minX,layoutResult.cityBounds.maxZ-layoutResult.cityBounds.minZ);
   function navigate(place:Place|null){
     if(place?.building){computeRouteTo(place.building);return}
@@ -1264,15 +1266,16 @@ export function CityCanvas({
       >
         <SpawnBarrier ready={legacy||prepared?onPrepared:undefined}/>
         {onStreet&&!photo&&!inspection&&quality!=="low"&&<Print tier={quality} night={night}/>}
-        <color attach="background" args={[night?"#0a1020":"#6f93b0"]} />
-        <fog attach="fog" args={[night?"#151f33":legacy?theme.fogColor:weather===3?"#a8bfd1":weather===2?"#92a5b5":weather===1?"#cdb8a6":"#c8b2a0", streetMode?(legacy?theme.fogNear:150):extent*.95, streetMode?(legacy?theme.fogFar:weather===2?2100:flight?5800:3400):extent*3.1]} />
+        <color attach="background" args={[legacy?(night?"#14243D":"#75B9DA"):look.background]} />
+        <fog attach="fog" args={[legacy?theme.fogColor:look.fog, streetMode?(legacy?theme.fogNear:look.fogNear):extent*.95, streetMode?(legacy?theme.fogFar:look.fogFar):extent*3.1]} />
 
         {/* Lights */}
-        {!onStreet&&<ambientLight intensity={theme.ambientIntensity * (night?.36:.78)} color={theme.ambientColor} />}
+        {!onStreet&&<ambientLight intensity={theme.ambientIntensity * (night?.55:.78)} color={look.ambient} />}
+        {onStreet&&<ambientLight intensity={look.ambientIntensity} color={look.ambient} />}
         {onStreet?<AvenueSun key={quality} a={climate} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
           position={theme.sunPos}
-          intensity={theme.sunIntensity * (night?.15:1.95)}
-          color={theme.sunColor}
+          intensity={theme.sunIntensity * (night?.42:1.95)}
+          color={look.sun}
           castShadow
           shadow-mapSize-width={qualityConfig.shadowMapSize}
           shadow-mapSize-height={qualityConfig.shadowMapSize}
@@ -1283,13 +1286,17 @@ export function CityCanvas({
           shadow-camera-top={1800}
           shadow-camera-bottom={-1800}
         />}
-        {onStreet ? <hemisphereLight args={[night?"#5a78ad":"#9bc0e0",night?"#282233":"#6e5d4e",.26+day*(.56+climate.cloud*.24)]}/> : <>
-          <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.32:.85)} color={theme.fillColor} />
-          <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity * (night?.42:1.05)]} />
+        {onStreet ? <>
+          <hemisphereLight args={[look.hemiSky, look.hemiGround, look.hemiIntensity]}/>
+          <directionalLight position={[-420, 180, 260]} intensity={look.fillIntensity} color={look.fill} />
+        </> : <>
+          <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.48:.85)} color={look.fill} />
+          <hemisphereLight args={[look.hemiSky, look.hemiGround, look.hemiIntensity]} />
         </>}
 
         {/* Sky & atmosphere */}
         {!legacy&&<Air a={climate} street={onStreet}/>}
+        {onStreet&&<Motes a={climate}/>}
         {legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky climate={climate} radius={extent*3.5} weather={weather}/>}
         {!legacy&&<DuskReflections night={night} storm={climate.cloud>.54}/>}{!legacy&&<Festival park={layoutResult.park}/>}
         {flight&&<FlightScene flight={flight} onDelivery={deliver}/>}

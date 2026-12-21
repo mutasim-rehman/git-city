@@ -63,7 +63,7 @@ export function Stars() {
 
   return (
     <points geometry={geo}>
-      <pointsMaterial color="#cce8ff" size={3.5} sizeAttenuation fog={false} transparent opacity={0.7} />
+      <pointsMaterial color="#E8D5A5" size={3.2} sizeAttenuation fog={false} transparent opacity={0.78} />
     </points>
   );
 }

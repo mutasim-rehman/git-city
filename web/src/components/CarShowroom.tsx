@@ -946,18 +946,18 @@ export function Bay({
 
   return (
     <>
-      <color attach="background" args={["#292f37"]} />
-      <fog attach="fog" args={["#292f37", 26, 72]} />
+      <color attach="background" args={["#273C58"]} />
+      <fog attach="fog" args={["#273C58", 26, 72]} />
       <DuskReflections studio />
 
       {/* Professional Automotive Photography Studio Lighting */}
-      <hemisphereLight args={["#e2e8f0", "#4f545c", 0.82]} />
+      <hemisphereLight args={["#F4B477", "#14243D", 0.88]} />
 
       {/* Primary overhead softbox key — crisp bevel highlights & grounded soft contact shadows */}
       <directionalLight
         position={[5.8, 13.5, -7.8]}
         intensity={1.68}
-        color="#faf7f2"
+        color="#F6DCA3"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -972,10 +972,10 @@ export function Bay({
       />
 
       {/* Diffused cool-neutral studio side fill */}
-      <directionalLight position={[-11, 6.5, -4]} intensity={0.72} color="#dce6f2" />
+      <directionalLight position={[-11, 6.5, -4]} intensity={0.72} color="#75B9DA" />
 
       {/* Clean architectural rim light separating roofline and haunches */}
-      <directionalLight position={[-6.5, 5.5, 11.5]} intensity={0.65} color="#f0f4f8" />
+      <directionalLight position={[-6.5, 5.5, 11.5]} intensity={0.65} color="#E8D5A5" />
 
       <AtelierArchitecture />
 

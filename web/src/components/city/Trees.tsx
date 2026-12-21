@@ -16,31 +16,29 @@ export const TREE_COLORS = {
   trunkShadow: "#2B1408",   // dark trunk base crevice shadow
 
   // ── Ground ────────────────────────────────────────────────────────────────
-  parkGround: "#4A7A35",   // mowed lawn
-  parkGroundEdge: "#3D6628",
-  forestGround: "#1F2E14",   // damp forest floor
-  forestGroundEdge: "#2D3D1A",
+  parkGround: "#83AD52",
+  parkGroundEdge: "#497D69",
+  forestGround: "#347D65",
+  forestGroundEdge: "#263E59",
 
-  // ── Sakura foliage — layered pink tones ────────────────────────────────────
-  sakuraDark: "#B54D73",   // deep pink/magenta interior shadow
-  sakuraMid: "#FFAEC9",   // classic cherry blossom pink
-  sakuraLight: "#FFD3E2",   // sunlit light pink
-  sakuraWhite: "#FFF0F5",   // sun highlight / white pink
+  sakuraDark: "#B54D73",
+  sakuraMid: "#FFAEC9",
+  sakuraLight: "#FFD3E2",
+  sakuraWhite: "#FFF0F5",
 
-  // ── Legacy colors mapped to Sakura palette for backward compatibility ──
-  foliageDark: "#B54D73",
-  foliageMid: "#FFAEC9",
-  foliageLight: "#FFD3E2",
-  foliageYellow: "#FFF0F5",
-  foliageUnder: "#994B68",
+  foliageDark: "#347D65",
+  foliageMid: "#83AD52",
+  foliageLight: "#91B86C",
+  foliageYellow: "#F3CF83",
+  foliageUnder: "#497D69",
 
-  coniferDark: "#B54D73",
-  coniferMid: "#FFAEC9",
-  coniferLight: "#FFD3E2",
+  coniferDark: "#263E59",
+  coniferMid: "#347D65",
+  coniferLight: "#497D69",
 
-  medianDark: "#B54D73",
-  medianMid: "#FFAEC9",
-  medianLight: "#FFD3E2",
+  medianDark: "#347D65",
+  medianMid: "#83AD52",
+  medianLight: "#91B86C",
 } as const;
 
 export type TreeColorKey = keyof typeof TREE_COLORS;

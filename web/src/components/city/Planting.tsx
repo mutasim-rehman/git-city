@@ -4,6 +4,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { boughs, foliageMask } from "./Boughs";
 import { grain, seconds,windStrength } from "./Surfaces";
+import { painterlyCompile } from "./painterly";
 
 export type Plant = [
   number,
@@ -222,8 +223,9 @@ function material(kind: Kind, cutout = false) {
         diffuseColor.rgb*=.82+.43*texture2D(grain,vec2(canopy.x+canopy.z,canopy.y*.07)).a;
       `
           : `
-        // Natural botanical crown shading: cool canopy interior shadow -> warm sunlit foliage crown
-        diffuseColor.rgb *= mix(vec3(0.46, 0.53, 0.56), vec3(1.18, 1.12, 0.96), topLight);
+        // Illustrated canopy: deep teal-emerald shade into warm sunlit leaf tops
+        diffuseColor.rgb *= mix(vec3(0.204, 0.416, 0.396), vec3(1.16, 1.18, 0.78), topLight);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.78, 0.62), (1.0 - topLight) * 0.28);
         float leaves = texture2D(grain, p * 0.088).b;
         float dapples = smoothstep(0.46, 0.74, leaves + 0.28 * facets);
         diffuseColor.rgb *= 0.88 + 0.44 * n.a + 0.12 * n.b + 0.34 * facets + 0.22 * dapples;
@@ -231,6 +233,7 @@ function material(kind: Kind, cutout = false) {
       `
       }`,
       );
+    painterlyCompile(shader, kind === "trunk" ? 0.12 : 0.26, 0.16);
   };
   return m;
 }

@@ -94,17 +94,17 @@ function patch(X: number, Z: number) {
           ? "#dde2e6"
           : rock
             ? slope > 1
-              ? "#5e5c61"
-              : "#7c7774"
+              ? "#465D83"
+              : "#587F85"
             : u < 5 + r * 2
-              ? "#c7b28e"
+              ? "#C18C61"
               : y > 235
-                ? "#6c764e"
+                ? "#83AD52"
                 : moisture > 0.35
-                  ? "#3f5f40"
+                  ? "#347D65"
                   : moisture < -0.6
-                    ? "#78854e"
-                    : "#567044",
+                    ? "#91B86C"
+                    : "#83AD52",
       );
       // Horizon occlusion from the two adjacent slopes.
       color.multiplyScalar(
@@ -336,7 +336,7 @@ function patch(X: number, Z: number) {
           H * 0.51,
           H * 0.69,
           H * 0.5,
-          s > 0.62 ? "#213f36" : "#2b4d3e",
+          s > 0.62 ? "#263E59" : "#347D65",
           s * 6,
         ]);
         if (near)
@@ -347,7 +347,7 @@ function patch(X: number, Z: number) {
             H * 0.43,
             H * 0.59,
             H * 0.43,
-            s > 0.62 ? "#284c3e" : "#365c45",
+            s > 0.62 ? "#347D65" : "#497D69",
             s * 5,
           ]);
         if (dx === 12 && dz === 12)
@@ -358,7 +358,7 @@ function patch(X: number, Z: number) {
             H * 0.31,
             H * 0.54,
             H * 0.31,
-            s > 0.62 ? "#315b45" : "#426a4b",
+            s > 0.62 ? "#497D69" : "#83AD52",
             s * 4,
           ]);
       } else {
@@ -370,7 +370,7 @@ function patch(X: number, Z: number) {
             H * 0.69,
             H * 0.73,
             H * 0.69,
-            s > 0.91 ? "#b36b38" : "#3e643e",
+            s > 0.91 ? "#C18C61" : "#347D65",
             s * 6,
           ],
           [
@@ -380,7 +380,7 @@ function patch(X: number, Z: number) {
             H * 0.46,
             H * 0.55,
             H * 0.56,
-            s > 0.91 ? "#cf9549" : "#5d7a42",
+            s > 0.91 ? "#F3CF83" : "#91B86C",
           ],
         );
       }
@@ -422,9 +422,9 @@ function highway() {
   for (let i = 0; i < pass.length - 1; i++) {
     const bridge = lake(pass[i].x, pass[i].z) < 464;
     // Split shoulders outside [-10, 10] so they NEVER overlap or Z-fight through the curved bridge asphalt!
-    strip(i, -12, -10, bridge ? 0.14 : 0.04, bridge ? "#8f8578" : "#9c856b");
-    strip(i, 10, 12, bridge ? 0.14 : 0.04, bridge ? "#8f8578" : "#9c856b");
-    strip(i, -10, 10, 0.08, "#333842");
+    strip(i, -12, -10, bridge ? 0.14 : 0.04, bridge ? "#C18C61" : "#CF9764");
+    strip(i, 10, 12, bridge ? 0.14 : 0.04, bridge ? "#C18C61" : "#CF9764");
+    strip(i, -10, 10, 0.08, "#344C5C");
     if (bridge) {
       strip(i, -11.6, 11.6, -1.2, "#59483e");
       if (i % 2 === 0) g.wood.push([...point(i, 0, -20.5), 13.5, 39, 3.8, "#7e766d"]);

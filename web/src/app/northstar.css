@@ -10,9 +10,11 @@
   overflow: hidden;
 }
 .ns {
-  --gold: #ffbf62;
-  --ink: #081f31;
-  --paper: #fff6e1;
+  --gold: #E9AD65;
+  --ink: #14243D;
+  --paper: #E8D5A5;
+  --teal: #346A78;
+  --leaf: #83AD52;
   color: var(--paper);
   background: var(--ink);
   font-family: var(--font-geist-sans), Arial, sans-serif;
@@ -24,7 +26,7 @@
 }
 .ns-front {
   z-index: 200;
-  background: #123247;
+  background: #14243D;
 }
 .ns-front button {
   cursor: pointer;
@@ -38,17 +40,17 @@
 }
 .ns button:focus-visible,
 .ns input:focus-visible {
-  outline: 2px solid #ffe59e;
+  outline: 2px solid #E8D5A5;
   outline-offset: 4px;
 }
 .ns-art {
-  background: url(/northstar.webp) 62% center/cover;
+  background: url(/illustrated-title.jpg) 58% center/cover;
   animation: drift 28s ease-in-out infinite alternate;
 }
 .ns-shade {
   background:
-    linear-gradient(90deg, #061a2ee8, transparent 65%),
-    linear-gradient(0deg, #051626b0, transparent 20%);
+    linear-gradient(90deg, #14243Df2, #14243D88 42%, transparent 72%),
+    linear-gradient(0deg, #14243Dcc, transparent 28%);
 }
 .ns-copy,
 .ns-bay section {
@@ -61,8 +63,9 @@
 }
 .ns-front h1,
 .ns-front h2 {
-  font-weight: 900;
-  letter-spacing: -0.075em;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   font-size: clamp(55px, 8vw, 148px);
   line-height: 1;
   margin: 0;
@@ -157,7 +160,7 @@
   display: block;
   width: 100%;
   border-bottom: 2px solid var(--gold);
-  background: #0c243cbb;
+  background: #14243Dcc;
   padding: 14px;
   margin: 18px 0 28px;
   font-size: 18px;
@@ -178,7 +181,7 @@
 .ns-shift button:not(.ns-go) {
   border-radius: 5px;
   border: 1px solid #ffffff40;
-  background: #091d30c9;
+  background: #14243Dc9;
   padding: 11px;
   flex: 1;
   text-transform: capitalize;
@@ -293,10 +296,11 @@
     .almanac,
     .roadtip
   ) {
-  background: #071e31eb;
+  background: #14243Deb;
   color: var(--paper);
-  border-radius: 7px;
-  box-shadow: 0 6px 18px #05172b25;
+  border-radius: 10px;
+  border: 1px solid #E9AD6540;
+  box-shadow: 0 8px 22px #14243D55;
 }
 .ns .in-town :is(.post-card, .roadtip) {
   border-left: 3px solid var(--gold);
@@ -558,7 +562,7 @@
   width: 420px;
   text-align: center;
   padding: 12px 18px;
-  background: #061c2ff2;
+  background: #14243Df2;
   border-bottom: 2px solid var(--gold);
   animation: wake 0.35s both;
 }

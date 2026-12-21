@@ -1,4 +1,5 @@
 import * as T from "three";
+import { applyPainterly } from "@/components/city/painterly";
 
 /**
  * Northstar — Calibrated PBR Automotive Material System
@@ -152,12 +153,12 @@ export function getAutomotiveMaterials(): T.Material[] {
     // 0: Gloss Automotive Paint — balanced layered metallic lacquer + controlled clearcoat
     new T.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.29,
-      metalness: 0.24,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.135,
-      reflectivity: 0.62,
-      envMapIntensity: 0.9,
+      roughness: 0.42,
+      metalness: 0.12,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.28,
+      reflectivity: 0.4,
+      envMapIntensity: 0.62,
     }),
 
     // 1: Satin Automotive Paint — refined semi-matte architectural wrap sheen
@@ -266,6 +267,13 @@ export function getAutomotiveMaterials(): T.Material[] {
     }),
   ];
 
+  cachedMaterials.forEach((material, index) => {
+    applyPainterly(
+      material as T.MeshStandardMaterial,
+      "coach-paint-" + index,
+      index <= 2 ? 0.3 : 0.14,
+    );
+  });
   return cachedMaterials;
 }
 
