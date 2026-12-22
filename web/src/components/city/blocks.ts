@@ -211,8 +211,21 @@ export function shell({x,z,angle,venue,seed}:ReturnType<typeof shops>[number]){
   const levels=area===1?6+seed%3:area===6?1:area===5?4:2+seed%3;
   return {x:x-3*Math.sin(angle),z,h:6.5+levels*4.4,color:venues[venue][2]};
 }
-export function prepare(buildings:PositionedBuilding[],key:string,night:boolean,city:CityId="islamabad"){
+export interface PrepareOptions {
+  skipBuildingIds?: readonly string[];
+  revision?: string;
+  requestId?: number;
+}
+export function prepare(
+  buildings:PositionedBuilding[],
+  key:string,
+  night:boolean,
+  city:CityId="islamabad",
+  options?:PrepareOptions,
+){
   const start=performance.now();
+  const skipSet=options?.skipBuildingIds?.length?new Set(options.skipBuildingIds):null;
+  const activeBuildings=skipSet?buildings.filter(b=>!skipSet.has(b.id)):buildings;
   const parts: Record<Shape, Piece[]> = {
     arch: [],screen: [],stone: [],
     ball: [],
@@ -724,7 +737,7 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean,
       );
   }
   // Orient corner shops to the avenue, with a perpendicular arcade for wide lots.
-  for (const b of buildings) {
+  for (const b of activeBuildings) {
     const id = b.sectorId,
       s = shores[id],
       seed = Math.abs(Math.floor(b.x * 13 + b.z * 41));
@@ -825,7 +838,7 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean,
   }
 
   for(const site of shops())if(cell(site.x,site.z)===key)shop(site.x,site.z,site.angle,site.venue,site.seed,true);
-  for(const b of buildings)for(const p of streetDetails(b))parts.stone.push([p.x,p.y,p.z,p.w,p.h,p.d,p.color,0,0,0]);
+  for(const b of activeBuildings)for(const p of streetDetails(b))parts.stone.push([p.x,p.y,p.z,p.w,p.h,p.d,p.color,0,0,0]);
   const o=new T.Object3D(),c=new T.Color();
   const batches=(Object.keys(parts) as Shape[]).filter(k=>parts[k].length).map(kind=>{
     const list=parts[kind],matrix=new Float32Array(list.length*16),color=new Float32Array(list.length*3);
@@ -835,7 +848,18 @@ export function prepare(buildings:PositionedBuilding[],key:string,night:boolean,
     });
     return {kind,matrix,color};
   });
-  return {key,night,batches,position:new Float32Array(xyz),uv:new Float32Array(uv),index:new Uint32Array(indices),ms:performance.now()-start};
+  return {
+    key,
+    night,
+    city,
+    revision:options?.revision??"stock",
+    requestId:options?.requestId??0,
+    batches,
+    position:new Float32Array(xyz),
+    uv:new Float32Array(uv),
+    index:new Uint32Array(indices),
+    ms:performance.now()-start,
+  };
 }
 export type Block=ReturnType<typeof prepare>;
 export function buffers(b:Block){

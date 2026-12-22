@@ -43,6 +43,9 @@ import {
   buildInkBroadleafTree,
   buildInkDeodarPine,
 } from "./Canopy";
+import { buildSiteArcadeBundle } from "./Arcade";
+import { buildQuayClockTower } from "./Clock";
+import { INK_CLOCK_SPEC, type InkSiteRecord } from "./Sites";
 
 export type LabViewId =
   | "hero"
@@ -53,7 +56,8 @@ export type LabViewId =
   | "trees"
   | "treesBack"
   | "grove"
-  | "parity";
+  | "parity"
+  | "gatec";
 
 export interface LabOrbitSpec {
   center: [number, number, number];
@@ -113,6 +117,7 @@ const CAMERA_PRESETS: Record<
   treesBack: { pos: [21.5, 3.8, -11.5], target: [21.5, 3.2, -1.0] },
   grove: { pos: [34.0, 9.5, 25.0], target: [36.0, 3.2, -16.0] },
   parity: { pos: [-20.0, 3.4, -3.0], target: [-20.0, 2.4, -12.0] },
+  gatec: { pos: [-45.0, 14.5, 28.0], target: [-54.0, 12.0, -4.0] },
 };
 
 /**
@@ -621,6 +626,42 @@ function LabScene({
 
     const parityGeo = buildTrueHollowArchway(2.1, 2.4, 0.7, 0.42, 1.1, 0.65);
 
+    // INK-10 Gate C Representative Merchant Arcade + Quay Clock Tower Study (clay & color turntables)
+    const sampleGateCSite: InkSiteRecord = {
+      slotIndex: 297,
+      id: "lab-gatec-sample",
+      city: "islamabad",
+      sectorId: 1,
+      row: "north",
+      rowIndex: 0,
+      cellKey: "0,-9",
+      x: 0,
+      z: 0,
+      width: 24,
+      depth: 18,
+      originalHeight: 208,
+      logicalFloors: 58,
+      workspaceCount: 20,
+      seed: 101,
+      frontSign: 1,
+      frontZ: 7.65,
+      backZ: -7.65,
+      bounds: { minX: -12, maxX: 12, minZ: -7.65, maxZ: 7.65 },
+      upperBands: 3,
+      bodyHeight: 15.5,
+      parapetHeight: 1.05,
+      stairHeadExtra: 2.4,
+      roofTopY: 16.55,
+      maxPhysicalY: 18.95,
+      bands: [],
+      tradeIndex: 0,
+      hasJharokha: true,
+      hasShadedPortal: true,
+      source: {} as InkSiteRecord["source"],
+    };
+    const gateCArcade = buildSiteArcadeBundle(sampleGateCSite, "near", false);
+    const gateCClock = buildQuayClockTower(INK_CLOCK_SPEC, false);
+
     return {
       archBayA,
       archBayB,
@@ -673,6 +714,8 @@ function LabScene({
       planterSoil,
       rainGeo,
       parityGeo,
+      gateCArcade,
+      gateCClock,
     };
   }, []);
 
@@ -729,6 +772,8 @@ function LabScene({
       geos.planterSoil.dispose();
       geos.rainGeo.dispose();
       geos.parityGeo.dispose();
+      geos.gateCArcade.dispose();
+      geos.gateCClock.dispose();
     };
   }, [geos]);
 
@@ -748,6 +793,7 @@ function LabScene({
   const showSigns = !state.isolate || state.view === "hero" || state.view === "signs";
   const showConcave = !state.isolate || state.view === "hero" || state.view === "concave";
   const showParity = !state.isolate || state.view === "parity";
+  const showGateC = state.view === "gatec";
   const showTrees =
     !state.isolate || state.view === "trees" || state.view === "treesBack" || state.view === "hero";
   const showGrove = state.grove || state.view === "grove";
@@ -1656,6 +1702,27 @@ function LabScene({
               )}
             </group>
           )}
+        </group>
+      )}
+
+      {/* INK-10 Gate C Merchant Arcade + Quay Clock Tower isolated study (clay & color turntables) */}
+      {showGateC && (
+        <group position={[-54, 0, -4]}>
+          <group position={[-11, 0, 0]}>
+            <mesh geometry={geos.gateCArcade.masonry} material={materials.trimMasonry} castShadow={castShadows} receiveShadow />
+            <mesh geometry={geos.gateCArcade.interiors} material={materials.trimMasonry} receiveShadow />
+            <mesh geometry={geos.gateCArcade.signs} material={materials.signBoard} castShadow={castShadows} receiveShadow />
+            <mesh geometry={geos.gateCArcade.accentDark} material={materials.coupeDark} castShadow={castShadows} />
+            {!state.clay && <mesh geometry={geos.gateCArcade.creases} material={materials.crease} />}
+          </group>
+          <group position={[11, 0, -2]}>
+            <mesh geometry={geos.gateCClock.masonry} material={materials.trimMasonry} castShadow={castShadows} receiveShadow />
+            <mesh geometry={geos.gateCClock.tealTrim} material={materials.kurtaCobalt} castShadow={castShadows} receiveShadow />
+            <mesh geometry={geos.gateCClock.illuminated} material={materials.coupeChrome} />
+            <mesh geometry={geos.gateCClock.darkInk} material={materials.coupeDark} />
+            {!state.clay && <mesh geometry={geos.gateCClock.hull} material={materials.hull} />}
+            {!state.clay && <mesh geometry={geos.gateCClock.creases} material={materials.crease} />}
+          </group>
         </group>
       )}
 

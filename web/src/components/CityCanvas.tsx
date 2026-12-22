@@ -1,18 +1,22 @@
 "use client";
 
-import {approachCue} from "@/game/frequency";
-import {Print,type Quality} from "./city/Print";
+import { approachCue } from "@/game/frequency";
+import { Print, type Quality } from "./city/Print";
 import type { InkMode } from "./city/ink/Mode";
-import {PostHUD,usePost} from "./city/Post";
-import {PostScene,WalkerRig} from "./city/PostScene";
-import {LivingDestinations} from "./city/LivingDestinations";
-import {LivingCrowds} from "./city/LivingCrowds";
-import {DestinationPrompt} from "./city/DestinationPrompt";
-import {stops} from "@/game/post";
-import {airspace,craft,distance,ground,type Ship} from "@/game/airspace";
-import {Helicopter,Panel,LookPanel,useAviationKeys} from "./city/Aviation";
-import {Ports} from "./city/Kestrel";
-import {snapToDrivingLane} from "@/game/world/RoadGraph";
+import { getInkStreetManifest } from "./city/ink/Sites";
+import { buildInkSpaceOverride } from "./city/ink/Volumes";
+import { resolveInkFront } from "./city/ink/Front";
+import { InkStreet } from "./city/ink/Street";
+import { PostHUD, usePost } from "./city/Post";
+import { PostScene, WalkerRig } from "./city/PostScene";
+import { LivingDestinations } from "./city/LivingDestinations";
+import { LivingCrowds } from "./city/LivingCrowds";
+import { DestinationPrompt } from "./city/DestinationPrompt";
+import { stops } from "@/game/post";
+import { airspace, craft, distance, ground, type Ship } from "@/game/airspace";
+import { Helicopter, Panel, LookPanel, useAviationKeys } from "./city/Aviation";
+import { Ports } from "./city/Kestrel";
+import { snapToDrivingLane } from "@/game/world/RoadGraph";
 import { Festival, FestivalSky, DuskReflections } from "./city/Festival";
 import { FlightScene, FlightHUD, session } from "./city/Skyline";
 import { makeCourse } from "@/game/skyline";
@@ -21,8 +25,8 @@ import { Fireflies } from "./city/Listening";
 import { Arc } from "./city/Frequency";
 import { Archipelago, SignalPath } from "./city/Archipelago";
 import { useRelay, RelayHUD } from "./city/Relay";
-import {land as terrainHeight} from "@/lib/city/relief";
-import {shores} from "@/lib/city/sound";
+import { land as terrainHeight } from "@/lib/city/relief";
+import { shores } from "@/lib/city/sound";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -44,13 +48,15 @@ import { SectorCityTerrain } from "@/components/city/SectorCityTerrain";
 import { cityExtentFromBounds } from "@/components/city/cityExtent";
 import type { RoadNodeId } from "@/game/world/RoadGraph";
 import { aStar } from "@/game/routing/aStar";
-import {Air,Almanac,useClimate,type Climate} from "./city/Climate";
-import {RoadMap} from "./city/OpenRoad";
-import {address,turnInfo,type Place} from "@/game/directions";
-import {Radio} from "./city/Radio";
+import { Air, Almanac, useClimate, type Climate } from "./city/Climate";
+import { RoadMap } from "./city/OpenRoad";
+import { address, turnInfo, type Place } from "@/game/directions";
+import { Radio } from "./city/Radio";
 import { Minimap } from "@/game/ui/Minimap";
 import { NpcTraffic } from "@/game/ai/NpcTraffic";
 import { DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
+import { paintOf, savedPaintOf } from "@/game/content/Coachwork";
+import { INK_REFERENCE_COUPE_YELLOW } from "./city/ink/Coupe";
 import { SkyDome, Stars, SunDisc } from "@/components/city/Sky";
 import { GroundPlane } from "@/components/city/Ground";
 import { atmosphere } from "@/lib/city/artDirection";
@@ -199,7 +205,7 @@ function PerfCollector({
   return null;
 }
 
-function CityAmbientAudio({pose}:{pose:{current:{x:number;z:number;speed:number}}}) {
+function CityAmbientAudio({ pose }: { pose: { current: { x: number; z: number; speed: number } } }) {
   useEffect(() => {
     const cityAmbience = new Audio("/audios/distrant_city_noise.mp3");
     const wind = new Audio("/audios/wind.mp3");
@@ -228,12 +234,12 @@ function CityAmbientAudio({pose}:{pose:{current:{x:number;z:number;speed:number}
 
     unlock();
     queueWind();
-    const mix=window.setInterval(()=>{
-      const {x,z,speed}=pose.current;
-      const rural=THREE.MathUtils.smoothstep(Math.max(Math.abs(x)-1480,Math.abs(z)-1130),0,400);
-      cityAmbience.volume+=(.125-.115*rural-cityAmbience.volume)*.18;
-      wind.volume+=(.075+.19*rural+Math.min(.12,Math.abs(speed)*.003)-wind.volume)*.18;
-    },200);
+    const mix = window.setInterval(() => {
+      const { x, z, speed } = pose.current;
+      const rural = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - 1480, Math.abs(z) - 1130), 0, 400);
+      cityAmbience.volume += (.125 - .115 * rural - cityAmbience.volume) * .18;
+      wind.volume += (.075 + .19 * rural + Math.min(.12, Math.abs(speed) * .003) - wind.volume) * .18;
+    }, 200);
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
 
@@ -264,35 +270,35 @@ function StreetTargetTracker({
   onChange: (b: PositionedBuilding | null) => void;
 }) {
   const { camera } = useThree();
-  const ray=useMemo(()=>new THREE.Ray(),[]);
-  const box=useMemo(()=>new THREE.Box3(),[]);
-  const hit=useMemo(()=>new THREE.Vector3(),[]);
-  const last=useRef<PositionedBuilding|null>(null);
-  const grid=useMemo(()=>{
-    const cells=new Map<string,PositionedBuilding[]>();
-    for(const b of buildings){
-      const key=Math.floor(b.x/128)+":"+Math.floor(b.z/128);
-      const list=cells.get(key)??[];list.push(b);cells.set(key,list);
+  const ray = useMemo(() => new THREE.Ray(), []);
+  const box = useMemo(() => new THREE.Box3(), []);
+  const hit = useMemo(() => new THREE.Vector3(), []);
+  const last = useRef<PositionedBuilding | null>(null);
+  const grid = useMemo(() => {
+    const cells = new Map<string, PositionedBuilding[]>();
+    for (const b of buildings) {
+      const key = Math.floor(b.x / 128) + ":" + Math.floor(b.z / 128);
+      const list = cells.get(key) ?? []; list.push(b); cells.set(key, list);
     }
     return cells;
-  },[buildings]);
-  useFrame(()=>{
-    if(!enabled)return;
+  }, [buildings]);
+  useFrame(() => {
+    if (!enabled) return;
     ray.origin.copy(camera.position);
     camera.getWorldDirection(ray.direction);
-    const cx=Math.floor(camera.position.x/128),cz=Math.floor(camera.position.z/128);
-    let nearest:PositionedBuilding|null=null,best=145**2;
-    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
-      for(const b of grid.get((cx+dx)+":"+(cz+dz))??[]){
-        box.min.set(b.x-b.width/2,0,b.z-b.depth/2);
-        box.max.set(b.x+b.width/2,b.height,b.z+b.depth/2);
-        if(ray.intersectBox(box,hit)){
-          const distance=hit.distanceToSquared(ray.origin);
-          if(distance<best){nearest=b;best=distance}
+    const cx = Math.floor(camera.position.x / 128), cz = Math.floor(camera.position.z / 128);
+    let nearest: PositionedBuilding | null = null, best = 145 ** 2;
+    for (let dx = -1; dx <= 1; dx++)for (let dz = -1; dz <= 1; dz++) {
+      for (const b of grid.get((cx + dx) + ":" + (cz + dz)) ?? []) {
+        box.min.set(b.x - b.width / 2, 0, b.z - b.depth / 2);
+        box.max.set(b.x + b.width / 2, b.height, b.z + b.depth / 2);
+        if (ray.intersectBox(box, hit)) {
+          const distance = hit.distanceToSquared(ray.origin);
+          if (distance < best) { nearest = b; best = distance }
         }
       }
     }
-    if(nearest!==last.current){last.current=nearest;onChange(nearest)}
+    if (nearest !== last.current) { last.current = nearest; onChange(nearest) }
   });
 
   return null;
@@ -317,7 +323,7 @@ interface CityCanvasProps {
   /** Project Ink preview mode (off | slice; lab never mounts CityCanvas). */
   inkMode?: InkMode;
   onPrepared?: () => void;
-  onStream?:(value:number)=>void;
+  onStream?: (value: number) => void;
 
 }
 
@@ -411,62 +417,62 @@ const BIOME_ENV_THEMES = {
 
 
 // Compiled out unless the visual regression build explicitly enables it.
-function CameraFixture({configure}:{configure:()=>void}){
-  useFrame(({camera,gl})=>{
-    const fixture = window as Window & {northstarView?:number[]; northstarRenderer?:THREE.WebGLRenderer};
+function CameraFixture({ configure }: { configure: () => void }) {
+  useFrame(({ camera, gl }) => {
+    const fixture = window as Window & { northstarView?: number[]; northstarRenderer?: THREE.WebGLRenderer };
     configure();
-    fixture.northstarRenderer=gl;
-    const view=fixture.northstarView;
-    if(!view)return;
-    const [x,y,z,u,h,v]=view;
-    camera.position.set(x,y,z);
-    camera.lookAt(u,h,v);
+    fixture.northstarRenderer = gl;
+    const view = fixture.northstarView;
+    if (!view) return;
+    const [x, y, z, u, h, v] = view;
+    camera.position.set(x, y, z);
+    camera.lookAt(u, h, v);
   });
   return null;
 }
 
 // Keep the sun's shadow texels concentrated on the street under the camera.
-function AvenueSun({a,resolution}:{a:Climate;resolution:number}){
-  const light=useRef<THREE.DirectionalLight>(null);
-  const target=useMemo(()=>new THREE.Object3D(),[]);
-  const budget=useRef({time:0,frames:0});
-  useFrame(({camera,gl},dt)=>{
-    const shadow=light.current!.shadow;
-    const b=budget.current;
-    b.time+=Math.min(dt,.1);
+function AvenueSun({ a, resolution }: { a: Climate; resolution: number }) {
+  const light = useRef<THREE.DirectionalLight>(null);
+  const target = useMemo(() => new THREE.Object3D(), []);
+  const budget = useRef({ time: 0, frames: 0 });
+  useFrame(({ camera, gl }, dt) => {
+    const shadow = light.current!.shadow;
+    const b = budget.current;
+    b.time += Math.min(dt, .1);
     b.frames++;
     // Hold the tier for six seconds. A missed frame or a shader compile
     // alone cannot force a map reallocation.
-    if(b.time>=6&&gl.shadowMap.enabled){
-      const mean=b.time/b.frames;
-      const size=mean>.026?resolution/2:mean<.017?resolution:shadow.mapSize.x;
-      if(size!==shadow.mapSize.x){
+    if (b.time >= 6 && gl.shadowMap.enabled) {
+      const mean = b.time / b.frames;
+      const size = mean > .026 ? resolution / 2 : mean < .017 ? resolution : shadow.mapSize.x;
+      if (size !== shadow.mapSize.x) {
         shadow.map?.dispose();
-        shadow.map=null;
-        shadow.mapSize.set(size,size);
-        shadow.needsUpdate=true;
+        shadow.map = null;
+        shadow.mapSize.set(size, size);
+        shadow.needsUpdate = true;
       }
-      b.time=b.frames=0;
+      b.time = b.frames = 0;
     }
-    const step=152/shadow.mapSize.x;
-    const x=Math.round(camera.position.x/step)*step,z=Math.round(camera.position.z/step)*step;
-    const y=Math.max(0,Math.round((camera.position.y-16)/step)*step);
-    target.position.set(x,y,z);
-    light.current?.position.set(x+570*Math.sin((a.hour-12)*Math.PI/12),y+245+445*a.high,z-280);
+    const step = 152 / shadow.mapSize.x;
+    const x = Math.round(camera.position.x / step) * step, z = Math.round(camera.position.z / step) * step;
+    const y = Math.max(0, Math.round((camera.position.y - 16) / step) * step);
+    target.position.set(x, y, z);
+    light.current?.position.set(x + 570 * Math.sin((a.hour - 12) * Math.PI / 12), y + 245 + 445 * a.high, z - 280);
   });
   return <>
-    <primitive object={target}/>
+    <primitive object={target} />
     <directionalLight ref={light} target={target} color={atmosphere(a).sun}
       intensity={atmosphere(a).sunIntensity} castShadow
       shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
       shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
-      shadow-radius={1.65} shadow-camera-left={-76} shadow-camera-right={76} shadow-camera-top={76} shadow-camera-bottom={-76}/>
+      shadow-radius={1.65} shadow-camera-left={-76} shadow-camera-right={76} shadow-camera-top={76} shadow-camera-bottom={-76} />
   </>
 }
 
-function SpawnBarrier({ready}:{ready?:()=>void}) {
+function SpawnBarrier({ ready }: { ready?: () => void }) {
   const frames = useRef(0);
-  useFrame(({gl}) => {
+  useFrame(({ gl }) => {
     if (ready && gl.info.render.calls && ++frames.current === 3) ready();
   });
   return null;
@@ -514,7 +520,7 @@ export function CityCanvas({
 
   const legacy = !buildings[0]?.workspaces;
   // The connected city uses analytic facade windows and only needs box picking in orbit.
-  const atlasTexture = useMemo(() => legacy?createWindowAtlas(theme.building):null, [legacy,theme.building]);
+  const atlasTexture = useMemo(() => legacy ? createWindowAtlas(theme.building) : null, [legacy, theme.building]);
 
   const parkCenter = useMemo((): [number, number, number] => {
     const p = layoutResult.park;
@@ -524,16 +530,16 @@ export function CityCanvas({
   const defaultSpawn = useMemo(() => {
     const cx = (layoutResult.cityBounds.minX + layoutResult.cityBounds.maxX) / 2;
     const cz = (layoutResult.cityBounds.minZ + layoutResult.cityBounds.maxZ) / 2;
-    if(!legacy){
-      const park=layoutResult.park;
-      return {x:0,z:park.minZ+115};
+    if (!legacy) {
+      const park = layoutResult.park;
+      return { x: 0, z: park.minZ + 115 };
     }
     return { x: cx, z: cz + 80 };
-  }, [layoutResult.cityBounds,layoutResult.park,buildings,legacy]);
+  }, [layoutResult.cityBounds, layoutResult.park, buildings, legacy]);
 
   const addresses = useMemo(() => buildings.flatMap(b => b.communityMembers?.map(m => ({
-    ...b, username:m.username, profileUrl:m.profileUrl, githubId:m.githubId,
-    field:m.field,fieldStyle:m.fieldStyle,publicRepos:m.publicRepos,lifetimeCommits:m.lifetimeCommits
+    ...b, username: m.username, profileUrl: m.profileUrl, githubId: m.githubId,
+    field: m.field, fieldStyle: m.fieldStyle, publicRepos: m.publicRepos, lifetimeCommits: m.lifetimeCommits
   })) ?? [b]), [buildings]);
 
   const focusBuilding = useMemo(() => {
@@ -573,49 +579,57 @@ export function CityCanvas({
   const [uiPose, setUiPose] = useState<{ x: number; z: number; yaw: number; speed: number } | null>(null);
   const [navQuery, setNavQuery] = useState("");
   const [navTarget, setNavTarget] = useState<PositionedBuilding | null>(() => addresses.find(b => b.username.toLowerCase() === destinationUsername?.toLowerCase()) ?? null);
-  const [flight,setFlight]=useState<ReturnType<typeof session>|null>(null);
-  const space=useMemo(()=>airspace(buildings),[buildings]);
-  const [pin,setPin]=useState<Place|null>(null)
-  const goal=useMemo(()=>navTarget?address(navTarget):pin,[navTarget,pin])
-  const arrival=useMemo(()=>goal?snapToDrivingLane(roadGraph,goal.x,goal.z):goal,[roadGraph,goal])
-  const [ship,setShip]=useState<Ship|null>(null);
+  const [flight, setFlight] = useState<ReturnType<typeof session> | null>(null);
+  const inkManifest = useMemo(
+    () => (inkMode === "slice" && !legacy ? getInkStreetManifest({ buildings }, "gate-c") : null),
+    [inkMode, legacy, buildings],
+  );
+  const inkSpaceOverride = useMemo(
+    () => (inkManifest ? buildInkSpaceOverride(inkManifest) : undefined),
+    [inkManifest],
+  );
+  const space = useMemo(() => airspace(buildings, inkSpaceOverride), [buildings, inkSpaceOverride]);
+  const [pin, setPin] = useState<Place | null>(null)
+  const goal = useMemo(() => navTarget ? address(navTarget) : pin, [navTarget, pin])
+  const arrival = useMemo(() => goal ? snapToDrivingLane(roadGraph, goal.x, goal.z) : goal, [roadGraph, goal])
+  const [ship, setShip] = useState<Ship | null>(null);
   // Sample the mutable flight simulation into immutable HUD frames.
-  const [instruments,setInstruments]=useState<Ship|null>(null);
-  const [view,setView]=useState(0),[pad,setPad]=useState(1);
-  const [light,setLight]=useState<boolean|null>(null),[muted,setMuted]=useState(false);
-  const [mailAir,setMailAir]=useState(false);
-  const [toolsOpen,setToolsOpen]=useState(false);
-  const [clean,setClean]=useState(false);
-  const [mouse,setMouse]=useState(false);
-  const [navigation,setNavigation]=useState(legacy);
-  const climate=useClimate(cityActive&&!legacy)
-  const {night,weather}=climate
-  const [photo,setPhoto]=useState(false);
-  const [photoFov,setPhotoFov]=useState(55);
-  const [tour,setTour]=useState(false);
-  const [capture,setCapture]=useState(0);
-  const [inspection,setInspection]=useState<PositionedBuilding|null>(null);
-  const [level,setLevel]=useState<number|null>(null);
-  const [project,setProject]=useState<number|null>(null);
-  const [showLinks,setShowLinks]=useState(false);
-  const workspace=inspection?.workspaces?.find(w=>level!==null&&w.start<=level&&w.end>=level);
-  const sheet=useWorkspace(city,workspace?.person.username);
-  const repo=project===null?null:sheet?.value.projects[project];
-  const peers=useMemo(()=>{
-    if(!showLinks||!sheet)return [];
-    const names=new Set(sheet.value.links.map(link=>link[0]));
-    return buildings.filter(b=>b.id!==inspection?.id&&b.workspaces?.some(w=>names.has(w.person.username.toLowerCase())));
-  },[showLinks,sheet,buildings,inspection?.id]);
-  const inspect = useCallback((building:PositionedBuilding) => {
-    setLevel(building.workspaces?.find(w=>w.person.username===building.username)?.start??null);setProject(null);setInspection(building);
-  },[]);
-  const selectLevel = (next:number) => {setLevel(next);setProject(null)};
-  useEffect(()=>{
-    if(!inspection)return;
-    const dismiss=(e:KeyboardEvent)=>{if(e.key==="Escape")setInspection(null)};
-    addEventListener("keydown",dismiss);
-    return ()=>removeEventListener("keydown",dismiss);
-  },[inspection]);
+  const [instruments, setInstruments] = useState<Ship | null>(null);
+  const [view, setView] = useState(0), [pad, setPad] = useState(1);
+  const [light, setLight] = useState<boolean | null>(null), [muted, setMuted] = useState(false);
+  const [mailAir, setMailAir] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [clean, setClean] = useState(false);
+  const [mouse, setMouse] = useState(false);
+  const [navigation, setNavigation] = useState(legacy);
+  const climate = useClimate(cityActive && !legacy)
+  const { night, weather } = climate
+  const [photo, setPhoto] = useState(false);
+  const [photoFov, setPhotoFov] = useState(55);
+  const [tour, setTour] = useState(false);
+  const [capture, setCapture] = useState(0);
+  const [inspection, setInspection] = useState<PositionedBuilding | null>(null);
+  const [level, setLevel] = useState<number | null>(null);
+  const [project, setProject] = useState<number | null>(null);
+  const [showLinks, setShowLinks] = useState(false);
+  const workspace = inspection?.workspaces?.find(w => level !== null && w.start <= level && w.end >= level);
+  const sheet = useWorkspace(city, workspace?.person.username);
+  const repo = project === null ? null : sheet?.value.projects[project];
+  const peers = useMemo(() => {
+    if (!showLinks || !sheet) return [];
+    const names = new Set(sheet.value.links.map(link => link[0]));
+    return buildings.filter(b => b.id !== inspection?.id && b.workspaces?.some(w => names.has(w.person.username.toLowerCase())));
+  }, [showLinks, sheet, buildings, inspection?.id]);
+  const inspect = useCallback((building: PositionedBuilding) => {
+    setLevel(building.workspaces?.find(w => w.person.username === building.username)?.start ?? null); setProject(null); setInspection(building);
+  }, []);
+  const selectLevel = (next: number) => { setLevel(next); setProject(null) };
+  useEffect(() => {
+    if (!inspection) return;
+    const dismiss = (e: KeyboardEvent) => { if (e.key === "Escape") setInspection(null) };
+    addEventListener("keydown", dismiss);
+    return () => removeEventListener("keydown", dismiss);
+  }, [inspection]);
   const [navRoute, setNavRoute] = useState<RoadNodeId[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -677,7 +691,7 @@ export function CityCanvas({
       window.clearTimeout(exitIntentTimer);
       document.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [cityActive,legacy]);
+  }, [cityActive, legacy]);
 
   const submitReview = async () => {
     if (!supabase || rating === 0) return;
@@ -719,7 +733,7 @@ export function CityCanvas({
       if (tag === "input" || tag === "textarea") return;
 
       if (!document.querySelector(".post-cover") && !ship && !flight && (e.key === "z" || e.key === "Z") && isPlayerInFrontOfBuilding && streetFocused && !inspection) {
-        if(streetFocused.workspaces){inspect(streetFocused);return;}
+        if (streetFocused.workspaces) { inspect(streetFocused); return; }
         setStatsBuilding(streetFocused);
         setShowStatsBox(true);
         setStatsOpenToken((t) => t + 1);
@@ -728,7 +742,7 @@ export function CityCanvas({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [ship,flight, isPlayerInFrontOfBuilding, streetFocused, inspect, inspection]);
+  }, [ship, flight, isPlayerInFrontOfBuilding, streetFocused, inspect, inspection]);
 
   useEffect(() => {
     if (!showStatsBox || statsBuilding?.communityMembers) return;
@@ -764,7 +778,7 @@ export function CityCanvas({
           cameraFar: 6000,
         };
       case "ultra":
-        return {npcMaxCars:10,npcViewRadius:1050,shadowMapSize:3072,cameraFar:9000};
+        return { npcMaxCars: 10, npcViewRadius: 1050, shadowMapSize: 3072, cameraFar: 9000 };
       case "high":
       default:
         return {
@@ -783,7 +797,7 @@ export function CityCanvas({
   const [localPlayerColor, setLocalPlayerColor] = useState<string>("#ec4899");
   const lastPoseSentAtRef = useRef(0);
   const posesRef = useRef<Record<string, { x: number; z: number; yaw: number; speed: number }>>({});
-  const channelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]>|null>(null);
+  const channelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
 
   // Generate a unique persistent ID for this local session
   const myId = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`, []);
@@ -807,7 +821,7 @@ export function CityCanvas({
     }
 
     const channelName = `city-room-${city}`;
-    const client=supabase;
+    const client = supabase;
     const channel = client.channel(channelName, {
       config: {
         broadcast: { self: false },
@@ -1003,17 +1017,17 @@ export function CityCanvas({
     if (!streetMode) return;
     const id = window.setInterval(() => {
       setUiPose({ ...playerPoseRef.current });
-      if(ship)setInstruments({...ship});
+      if (ship) setInstruments({ ...ship });
 
-      if(goal&&(!ship||ship.landed)&&arrival&&(distance(goal,playerPoseRef.current)<(navTarget?.workspaces?37:16)||(!ship&&distance(arrival,playerPoseRef.current)<14&&distance(arrival,goal)<50))){
-        if(navTarget){gameAnalytics.trackBuildingVisit(navTarget.username,navTarget.sectorId);gameAnalytics.trackAction("arrived_at_building")}
-        setToast("Arrived at "+goal.name);setPin(null);setNavTarget(null);setNavQuery("");setNavRoute([])
-        window.setTimeout(()=>setToast(null),2200)
+      if (goal && (!ship || ship.landed) && arrival && (distance(goal, playerPoseRef.current) < (navTarget?.workspaces ? 37 : 16) || (!ship && distance(arrival, playerPoseRef.current) < 14 && distance(arrival, goal) < 50))) {
+        if (navTarget) { gameAnalytics.trackBuildingVisit(navTarget.username, navTarget.sectorId); gameAnalytics.trackAction("arrived_at_building") }
+        setToast("Arrived at " + goal.name); setPin(null); setNavTarget(null); setNavQuery(""); setNavRoute([])
+        window.setTimeout(() => setToast(null), 2200)
       }
-    },120)
-    return ()=>window.clearInterval(id)
-  },[streetMode,goal,navTarget,ship,arrival])
-  const destinationXZ=goal
+    }, 120)
+    return () => window.clearInterval(id)
+  }, [streetMode, goal, navTarget, ship, arrival])
+  const destinationXZ = goal
   const pulseBuildingId = navTarget?.id ?? focusBuilding?.id ?? null;
   const pulseBuilding = navTarget ?? focusBuilding ?? null;
   const signTagBuildingId = !inspection ? navTarget?.id ?? null : null;
@@ -1064,18 +1078,18 @@ export function CityCanvas({
     };
   }, [destinationXZ, navRoute, roadGraph, uiPose]);
 
-  const navHint=goal&&uiPose?turnInfo(roadGraph,navRoute,uiPose,goal):null
+  const navHint = goal && uiPose ? turnInfo(roadGraph, navRoute, uiPose, goal) : null
   const computeRouteTo = useCallback((target: PositionedBuilding) => {
     setNavigation(legacy);
     const start = nearestRoadNode(roadGraph, playerPoseRef.current.x, playerPoseRef.current.z);
-    const curb=snapToDrivingLane(roadGraph,target.x,target.z);
-    const goal = nearestRoadNode(roadGraph,curb.x,curb.z);
+    const curb = snapToDrivingLane(roadGraph, target.x, target.z);
+    const goal = nearestRoadNode(roadGraph, curb.x, curb.z);
     const path = aStar(roadGraph, start, goal);
     gameAnalytics.trackAction("route_started");
-    setPin(null);setNavTarget(target);
+    setPin(null); setNavTarget(target);
     setNavRoute(path);
     setShowSuggestions(false);
-  }, [roadGraph,legacy]);
+  }, [roadGraph, legacy]);
 
   const runNavSearch = useCallback(() => {
     const needle = navQuery.trim().replace(/^@/, "").toLowerCase();
@@ -1094,19 +1108,19 @@ export function CityCanvas({
   }, [addresses, computeRouteTo, navQuery]);
 
   useEffect(() => {
-    if (!streetMode || !arrival ||ship) return;
+    if (!streetMode || !arrival || ship) return;
     const id = window.setInterval(() => {
       const start = nearestRoadNode(roadGraph, playerPoseRef.current.x, playerPoseRef.current.z);
-      const end = nearestRoadNode(roadGraph,arrival.x,arrival.z);
+      const end = nearestRoadNode(roadGraph, arrival.x, arrival.z);
       const nextPath = aStar(roadGraph, start, end);
 
       setNavRoute((prev) => (sameRoute(prev, nextPath) ? prev : nextPath));
     }, 900);
     return () => window.clearInterval(id);
-  }, [arrival, roadGraph, streetMode,ship]);
+  }, [arrival, roadGraph, streetMode, ship]);
 
   useEffect(() => {
-    if(ship)return;
+    if (ship) return;
     const handler = () =>
       setStreetMode((prev) => {
         const next = !prev;
@@ -1130,157 +1144,186 @@ export function CityCanvas({
     return [moonX, moonY, moonZ];
   }, [cityExtent]);
 
-  const [exploring,setExploring]=useState(false);
-  const [freeDrive,setFreeDrive]=useState(()=>new URLSearchParams(location.search).has('sandbox'));
-  const relay=useRelay(city,uiPose,!freeDrive&&!ship&&!legacy&&streetMode&&!inspection&&!exploring&&!flight&&cityActive);
+  const [exploring, setExploring] = useState(false);
+  const [freeDrive, setFreeDrive] = useState(() => new URLSearchParams(location.search).has('sandbox'));
+  const relay = useRelay(city, uiPose, !freeDrive && !ship && !legacy && streetMode && !inspection && !exploring && !flight && cityActive);
 
-  const live=cityActive&&!legacy&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
-  const life=usePost(city,uiPose,live&&!navigation&&!mouse,!!ship,!!goal,freeDrive,setFreeDrive);
-  const foot=life.foot,paused=!!life.page;
-  const mail=live&&!ship&&!goal?life.cue?.point??stops[life.target]:null;
-  const objective=life.sandbox ? 0 : relay.target;
+  const live = cityActive && !legacy && !flight && streetMode && !inspection && !exploring && !photo && !relay.chart && !showReviewModal && !relay.tour;
+  const canStand = useCallback(
+    (x: number, z: number) => {
+      const h = ground(x, z);
+      return !space.hitsInterval(x, z, 0.45, h + 0.2, h + 1.85);
+    },
+    [space],
+  );
+  const life = usePost(city, uiPose, live && !navigation && !mouse, !!ship, !!goal, freeDrive, setFreeDrive, canStand);
+  const foot = life.foot, paused = !!life.page;
+  const mail = live && !ship && !goal ? life.cue?.point ?? stops[life.target] : null;
+  const objective = life.sandbox ? 0 : relay.target;
   const deliveries = life.profile.done;
   const previousDeliveries = useRef(deliveries);
   useEffect(() => {
     if (previousDeliveries.current === 0 && deliveries === 1 && climate.sky === 3) climate.change(0);
     previousDeliveries.current = deliveries;
-  },[deliveries, climate.sky, climate.change]);
+  }, [deliveries, climate.sky, climate.change]);
   const checkpoint = stops[life.j.from];
-  const resumed=useRef(false);
-  useEffect(()=>{
-    if(resumed.current)return;
-    resumed.current=true;
-    if(life.sandbox||legacy||destinationUsername)return;
-    if(life.cue){if(life.index)relay.setWarp(approachCue(life.index))}
-    else if(life.profile.done||life.profile.carrying)relay.setWarp({x:checkpoint.x-11,z:checkpoint.z,yaw:0});
-  },[legacy,life.cue,life.index,checkpoint,life.profile,life.sandbox,destinationUsername,relay.setWarp]);
-  const relayRoute=useMemo(()=>{
-    if(mail&&uiPose)return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,mail.x,mail.z));
-    if(ship||legacy||!uiPose||(!objective&&!relay.tour))return [];
-    const goal={x:relay.x,z:relay.z};
-    return aStar(roadGraph,nearestRoadNode(roadGraph,uiPose.x,uiPose.z),nearestRoadNode(roadGraph,goal.x,goal.z));
-  },[mail,ship,legacy,roadGraph,uiPose,objective,relay.tour,relay.x,relay.z]);
-  const canLaunch=cityActive&&!paused&&!foot&&!ship&&!mouse&&!legacy&&!relay.tour&&streetMode&&!inspection&&!exploring&&!showReviewModal&&!photo;
-  const launch=useCallback((target?:PositionedBuilding)=>{
-    if(document.pointerLockElement)document.exitPointerLock();
-    if(!target&&objective){
-      const residents=buildings.filter(b=>b.sectorId===objective);
-      target=residents[Math.floor(Date.now()/86400000)%residents.length];
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    if (life.sandbox || legacy || destinationUsername) return;
+    if (life.cue) { if (life.index) relay.setWarp(approachCue(life.index)) }
+    else if (life.profile.done || life.profile.carrying) relay.setWarp({ x: checkpoint.x - 11, z: checkpoint.z, yaw: 0 });
+  }, [legacy, life.cue, life.index, checkpoint, life.profile, life.sandbox, destinationUsername, relay.setWarp]);
+  const relayRoute = useMemo(() => {
+    if (mail && uiPose) return aStar(roadGraph, nearestRoadNode(roadGraph, uiPose.x, uiPose.z), nearestRoadNode(roadGraph, mail.x, mail.z));
+    if (ship || legacy || !uiPose || (!objective && !relay.tour)) return [];
+    const goal = { x: relay.x, z: relay.z };
+    return aStar(roadGraph, nearestRoadNode(roadGraph, uiPose.x, uiPose.z), nearestRoadNode(roadGraph, goal.x, goal.z));
+  }, [mail, ship, legacy, roadGraph, uiPose, objective, relay.tour, relay.x, relay.z]);
+  const canLaunch = cityActive && !paused && !foot && !ship && !mouse && !legacy && !relay.tour && streetMode && !inspection && !exploring && !showReviewModal && !photo;
+  const launch = useCallback((target?: PositionedBuilding) => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    if (!target && objective) {
+      const residents = buildings.filter(b => b.sectorId === objective);
+      target = residents[Math.floor(Date.now() / 86400000) % residents.length];
     }
     relay.toggle(false);
-    const course=makeCourse(layoutResult.park,buildings,Math.floor(Date.now()/86400000),target);
-    if(!legacy)for(let d=-32;d<course.distance;d+=24)for(const offset of [-75,-40,0,40,75]){
-      const x=course.x-d*Math.sin(course.yaw)+offset*Math.cos(course.yaw);
-      const z=course.z-d*Math.cos(course.yaw)-offset*Math.sin(course.yaw);
-      course.altitude=Math.max(course.altitude,terrainHeight(x,z)+108);
+    const course = makeCourse(layoutResult.park, buildings, Math.floor(Date.now() / 86400000), target);
+    if (!legacy) for (let d = -32; d < course.distance; d += 24)for (const offset of [-75, -40, 0, 40, 75]) {
+      const x = course.x - d * Math.sin(course.yaw) + offset * Math.cos(course.yaw);
+      const z = course.z - d * Math.cos(course.yaw) - offset * Math.sin(course.yaw);
+      course.altitude = Math.max(course.altitude, terrainHeight(x, z) + 108);
     }
     setFlight(session(course));
-  },[layoutResult.park,buildings,objective,relay.toggle,legacy]);
-  const retryFlight=useCallback(()=>{if(flight)setFlight(session(flight.course))},[flight]);
-  const land=useCallback(()=>setFlight(null),[]);
-  const deliver=()=>{if(!freeDrive&&flight&&relay.frontier.includes(flight.course.target.sectorId))relay.restore(flight.course.target.sectorId)};
-  useEffect(()=>()=>{
-    if(flight?.audio)void flight.audio.close();
-  },[flight]);
-  useEffect(()=>{
-    const key=(e:KeyboardEvent)=>{
-      if(ship||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!canLaunch&&!relay.tour)||flight||
-         (e.target as HTMLElement)?.closest("input,textarea,select"))return;
-      if(e.code==="KeyK"&&canLaunch)launch();
+  }, [layoutResult.park, buildings, objective, relay.toggle, legacy]);
+  const retryFlight = useCallback(() => { if (flight) setFlight(session(flight.course)) }, [flight]);
+  const land = useCallback(() => setFlight(null), []);
+  const deliver = () => { if (!freeDrive && flight && relay.frontier.includes(flight.course.target.sectorId)) relay.restore(flight.course.target.sectorId) };
+  useEffect(() => () => {
+    if (flight?.audio) void flight.audio.close();
+  }, [flight]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (ship || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (!canLaunch && !relay.tour) || flight ||
+        (e.target as HTMLElement)?.closest("input,textarea,select")) return;
+      if (e.code === "KeyK" && canLaunch) launch();
     };
-    window.addEventListener("keydown",key);
-    return ()=>window.removeEventListener("keydown",key);
-  },[canLaunch,flight,launch,relay.tour,ship]);
-  const delivery=mailAir&&life.profile.carrying&&!goal?stops[life.j.to]:null;
-  const airGoal=delivery?{...delivery,y:0,base:0}:goal?goal.pad??{...goal,y:Math.max(ground(goal.x,goal.z),space.block(goal.x,goal.z)),base:0}:space.pads[pad];
-  const airReady=cityActive&&!paused&&!legacy&&!flight&&streetMode&&!inspection&&!exploring&&!photo&&!relay.chart&&!showReviewModal&&!relay.tour;
-  const choosePad=(i:number)=>{
-    if(ship)ship.assist=false;
-    setMailAir(false);setPad(i);setPin(null);setNavTarget(null);setNavQuery("");setNavRoute([]);setNavigation(false);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [canLaunch, flight, launch, relay.tour, ship]);
+  const delivery = mailAir && life.profile.carrying && !goal ? stops[life.j.to] : null;
+  const airGoal = delivery ? { ...delivery, y: 0, base: 0 } : goal ? goal.pad ?? { ...goal, y: Math.max(ground(goal.x, goal.z), space.block(goal.x, goal.z)), base: 0 } : space.pads[pad];
+  const airReady = cityActive && !paused && !legacy && !flight && streetMode && !inspection && !exploring && !photo && !relay.chart && !showReviewModal && !relay.tour;
+  const choosePad = (i: number) => {
+    if (ship) ship.assist = false;
+    setMailAir(false); setPad(i); setPin(null); setNavTarget(null); setNavQuery(""); setNavRoute([]); setNavigation(false);
   };
-  const airControl=(code:string)=>{
-    if(code==="Escape"){setClean(false);setMouse(false);setNavigation(false);return}
-    if(mouse||foot)return;
-    if(code==="KeyH"){
-      if(ship){
-        if(!ship.landed){setToast("Land before switching to a car");window.setTimeout(()=>setToast(null),2100);return}
-        const lane=snapToDrivingLane(roadGraph,ship.x,ship.z);
-        relay.setWarp({x:lane.x,z:lane.z,yaw:Math.atan2(-lane.headingX,-lane.headingZ)});
-        setClean(false);setInstruments(null);setShip(null);
-      }else{
-        const next=craft(playerPoseRef.current);
-        next.y=Math.max(next.y,space.block(next.x,next.z,4)+.08);
-        setMailAir(life.profile.carrying);setInstruments({...next});setShip(next);setView(0);setLight(null);
+  const airControl = (code: string) => {
+    if (code === "Escape") { setClean(false); setMouse(false); setNavigation(false); return }
+    if (mouse || foot) return;
+    if (code === "KeyH") {
+      if (ship) {
+        if (!ship.landed) { setToast("Land before switching to a car"); window.setTimeout(() => setToast(null), 2100); return }
+        const lane = snapToDrivingLane(roadGraph, ship.x, ship.z);
+        relay.setWarp({ x: lane.x, z: lane.z, yaw: Math.atan2(-lane.headingX, -lane.headingZ) });
+        setClean(false); setInstruments(null); setShip(null);
+      } else {
+        const next = craft(playerPoseRef.current);
+        next.y = Math.max(next.y, space.block(next.x, next.z, 4) + .08);
+        setMailAir(life.profile.carrying); setInstruments({ ...next }); setShip(next); setView(0); setLight(null);
       }
-      setNavigation(false);return;
+      setNavigation(false); return;
     }
-    if(!ship||navigation)return;
-    if(code==="KeyC")setClean(v=>!v);
-    if(code==="KeyV")setView(v=>(v+1)%3);
-    if(code==="KeyB")setLight(!(light??night));
-    if(code==="KeyU")setMuted(v=>!v);
-    if(code==="KeyG")choosePad((pad+1)%space.pads.length);
-    if(code==="KeyL"&&!delivery&&(!goal||goal.pad)&&!ship.landed&&distance(ship,airGoal)<=85)ship.assist=!ship.assist;
+    if (!ship || navigation) return;
+    if (code === "KeyC") setClean(v => !v);
+    if (code === "KeyV") setView(v => (v + 1) % 3);
+    if (code === "KeyB") setLight(!(light ?? night));
+    if (code === "KeyU") setMuted(v => !v);
+    if (code === "KeyG") choosePad((pad + 1) % space.pads.length);
+    if (code === "KeyL" && !delivery && (!goal || goal.pad) && !ship.landed && distance(ship, airGoal) <= 85) ship.assist = !ship.assist;
   };
-  useAviationKeys(airReady,airControl);
-  const onStreet=!legacy&&!flight&&streetMode;
-  const look=atmosphere(climate);
-  const skyStops:[number,string][]=night?[[0,"#14243D"],[.72,"#263E59"],[1,"#346A78"]]:theme.sky;
-  const extent=Math.max(layoutResult.cityBounds.maxX-layoutResult.cityBounds.minX,layoutResult.cityBounds.maxZ-layoutResult.cityBounds.minZ);
-  function navigate(place:Place|null){
-    if(place?.building){computeRouteTo(place.building);return}
-    setNavTarget(null);setPin(place);if(place?.pad)setPad(space.pads.indexOf(place.pad))
-    const p=playerPoseRef.current,curb=place&&snapToDrivingLane(roadGraph,place.x,place.z)
-    setNavRoute(curb?aStar(roadGraph,nearestRoadNode(roadGraph,p.x,p.z),nearestRoadNode(roadGraph,curb.x,curb.z)):[])
+  useAviationKeys(airReady, airControl);
+  const onStreet = !legacy && !flight && streetMode;
+  const look = atmosphere(climate);
+  const skyStops: [number, string][] = night ? [[0, "#14243D"], [.72, "#263E59"], [1, "#346A78"]] : theme.sky;
+  const extent = Math.max(layoutResult.cityBounds.maxX - layoutResult.cityBounds.minX, layoutResult.cityBounds.maxZ - layoutResult.cityBounds.minZ);
+  function navigate(place: Place | null) {
+    if (place?.building) { computeRouteTo(place.building); return }
+    setNavTarget(null); setPin(place); if (place?.pad) setPad(space.pads.indexOf(place.pad))
+    const p = playerPoseRef.current, curb = place && snapToDrivingLane(roadGraph, place.x, place.z)
+    setNavRoute(curb ? aStar(roadGraph, nearestRoadNode(roadGraph, p.x, p.z), nearestRoadNode(roadGraph, curb.x, curb.z)) : [])
   }
   const [travelTarget,setTravelTarget]=useState<Place|null>(null);
   const [wear,showWear]=useState(0);
   const [prepared,setPrepared]=useState(false);
+  const probeStateRef = useRef({
+    ship,
+    inspection,
+    wear,
+    space,
+    buildings,
+    inkManifest,
+    carVariant,
+    inkMode,
+    inspect,
+  });
+  probeStateRef.current = {
+    ship,
+    inspection,
+    wear,
+    space,
+    buildings,
+    inkManifest,
+    carVariant,
+    inkMode,
+    inspect,
+  };
   function travel(place:Place){
     if(!legacy){setTravelTarget(place);return}
     completeTravel(place)
   }
-  function completeTravel(place:Place){
-    if(place.yaw!==undefined){
-      relay.setWarp({x:place.x,z:place.z,yaw:place.yaw});
+  function completeTravel(place: Place) {
+    if (place.yaw !== undefined) {
+      relay.setWarp({ x: place.x, z: place.z, yaw: place.yaw });
       navigate(null);
       return;
     }
     const stop = stops.find(s => s.x === place.x && s.z === place.z);
     if (stop) {
       // All nine counters sit eleven metres east of their avenue centreline.
-      relay.setWarp({x:stop.x-11,z:stop.z,yaw:0});
+      relay.setWarp({ x: stop.x - 11, z: stop.z, yaw: 0 });
       navigate(null);
       life.choose(stops.indexOf(stop));
       return;
     }
-    const lane=snapToDrivingLane(roadGraph,place.x,place.z)
-    relay.setWarp({x:lane.x,z:lane.z,yaw:Math.atan2(-lane.headingX,-lane.headingZ)})
+    const lane = snapToDrivingLane(roadGraph, place.x, place.z)
+    relay.setWarp({ x: lane.x, z: lane.z, yaw: Math.atan2(-lane.headingX, -lane.headingZ) })
     navigate(null)
   }
-  const nearby=streetMode&&uiPose?streetFocused&&isPlayerInFrontOfBuilding?streetFocused:
-    buildings.find(b=>b.id===navTarget?.id&&Math.hypot(b.x-uiPose.x,b.z-uiPose.z)<65):hovered;
+  const nearby = streetMode && uiPose ? streetFocused && isPlayerInFrontOfBuilding ? streetFocused :
+    buildings.find(b => b.id === navTarget?.id && Math.hypot(b.x - uiPose.x, b.z - uiPose.z) < 65) : hovered;
   return (
     <div
       data-ink-mode={inkMode}
-      className={`${live?"in-town":""} relative w-full overflow-hidden border border-emerald-950 bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "min-h-0 flex-1 rounded-none" : "h-[560px] rounded-3xl"}`}
+      className={`${live?"in-town":""} relative w-full overflow-hidden bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "border-0 min-h-0 flex-1 rounded-none" : "border border-emerald-950 h-[560px] rounded-3xl"}`}
     >
-      <CityAmbientAudio pose={playerPoseRef}/>
+      <CityAmbientAudio pose={playerPoseRef} />
       <Canvas
-        dpr={quality==="low"?1:[1,quality==="ultra"?2:quality==="high"?1.5:1.25]} gl={{antialias:quality!=="low"}} shadows={quality!=="low"}
-        camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4,qualityConfig.cameraFar) }}
+        dpr={quality === "low" ? 1 : [1, quality === "ultra" ? 2 : quality === "high" ? 1.5 : 1.25]} gl={{ antialias: quality !== "low" }} shadows={quality !== "low"}
+        camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4, qualityConfig.cameraFar) }}
       >
-        <SpawnBarrier ready={legacy||prepared?onPrepared:undefined}/>
-        {onStreet&&!photo&&!inspection&&quality!=="low"&&<Print tier={quality} night={night}/>}
-        <color attach="background" args={[legacy?(night?"#14243D":"#75B9DA"):look.background]} />
-        <fog attach="fog" args={[legacy?theme.fogColor:look.fog, streetMode?(legacy?theme.fogNear:look.fogNear):extent*.95, streetMode?(legacy?theme.fogFar:look.fogFar):extent*3.1]} />
+        <SpawnBarrier ready={legacy || prepared ? onPrepared : undefined} />
+        {onStreet && !photo && !inspection && quality !== "low" && <Print tier={quality} night={night} />}
+        <color attach="background" args={[legacy ? (night ? "#14243D" : "#75B9DA") : look.background]} />
+        <fog attach="fog" args={[legacy ? theme.fogColor : look.fog, streetMode ? (legacy ? theme.fogNear : look.fogNear) : extent * .95, streetMode ? (legacy ? theme.fogFar : look.fogFar) : extent * 3.1]} />
 
         {/* Lights */}
-        {!onStreet&&<ambientLight intensity={theme.ambientIntensity * (night?.55:.78)} color={look.ambient} />}
-        {onStreet&&<ambientLight intensity={look.ambientIntensity} color={look.ambient} />}
-        {onStreet?<AvenueSun key={quality} a={climate} resolution={qualityConfig.shadowMapSize}/>:<directionalLight
+        {!onStreet && <ambientLight intensity={theme.ambientIntensity * (night ? .55 : .78)} color={look.ambient} />}
+        {onStreet && <ambientLight intensity={look.ambientIntensity} color={look.ambient} />}
+        {onStreet ? <AvenueSun key={quality} a={climate} resolution={qualityConfig.shadowMapSize} /> : <directionalLight
           position={theme.sunPos}
-          intensity={theme.sunIntensity * (night?.42:1.95)}
+          intensity={theme.sunIntensity * (night ? .42 : 1.95)}
           color={look.sun}
           castShadow
           shadow-mapSize-width={qualityConfig.shadowMapSize}
@@ -1293,20 +1336,20 @@ export function CityCanvas({
           shadow-camera-bottom={-1800}
         />}
         {onStreet ? <>
-          <hemisphereLight args={[look.hemiSky, look.hemiGround, look.hemiIntensity]}/>
+          <hemisphereLight args={[look.hemiSky, look.hemiGround, look.hemiIntensity]} />
           <directionalLight position={[-420, 180, 260]} intensity={look.fillIntensity} color={look.fill} />
         </> : <>
-          <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night?.48:.85)} color={look.fill} />
+          <directionalLight position={theme.fillPos} intensity={theme.fillIntensity * (night ? .48 : .85)} color={look.fill} />
           <hemisphereLight args={[look.hemiSky, look.hemiGround, look.hemiIntensity]} />
         </>}
 
         {/* Sky & atmosphere */}
-        {!legacy&&<Air a={climate} street={onStreet}/>}
-        {onStreet&&<Motes a={climate}/>}
-        {legacy?<SkyDome stops={skyStops} radius={extent*3.5} />:<FestivalSky climate={climate} radius={extent*3.5} weather={weather}/>}
-        {!legacy&&<DuskReflections night={night} storm={climate.cloud>.54}/>}{!legacy&&<Festival park={layoutResult.park}/>}
-        {flight&&<FlightScene flight={flight} onDelivery={deliver}/>}
-        {night&&climate.cloud<.45&&<Stars />}
+        {!legacy && <Air a={climate} street={onStreet} />}
+        {onStreet && <Motes a={climate} />}
+        {legacy ? <SkyDome stops={skyStops} radius={extent * 3.5} /> : <FestivalSky climate={climate} radius={extent * 3.5} weather={weather} />}
+        {!legacy && <DuskReflections night={night} storm={climate.cloud > .54} />}{!legacy && <Festival park={layoutResult.park} />}
+        {flight && <FlightScene flight={flight} onDelivery={deliver} />}
+        {night && climate.cloud < .45 && <Stars />}
 
         {/* Moon-only lighting: camera must see MOON_LIGHT_LAYER; beam runs from city center toward moon
         <EnableMoonLayerOnCamera layer={MOON_LIGHT_LAYER} />
@@ -1316,20 +1359,30 @@ export function CityCanvas({
         <Moon position={moonPosition} />
         */}
 
-        {night?<Moon position={moonPosition}/>:legacy&&<SunDisc position={theme.sunPos as [number, number, number]} />}
+        {night ? <Moon position={moonPosition} /> : legacy && <SunDisc position={theme.sunPos as [number, number, number]} />}
 
         {/* Ground */}
-        {legacy?<GroundPlane color={theme.groundColor} extent={extent*6} />:<Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night}/>}
+        {legacy ? <GroundPlane color={theme.groundColor} extent={extent * 6} /> : <Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night} inkManifest={inkManifest} />}
+        {inkManifest && (
+          <InkStreet
+            manifest={inkManifest}
+            hour={climate.hour}
+            rain={climate.rain}
+            fog={climate.sky === 2 ? 1 : 0}
+            quality={quality}
+            powered={!!(relay.mask & 2)}
+          />
+        )}
 
-        {!legacy&&<Marina space={space} restored={!!(life.echoes&16)}/>}
-        {live&&life.site>=0&&<Fireflies index={life.site} solved={!!(life.echoes&(1<<life.site))}/>}
-        {live&&!ship&&life.cue&&<Arc point={life.cue.point}/>}
-        {live&&!ship&&goal&&<SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget}/>}
-        {(canLaunch||relay.tour&&streetMode&&!inspection&&!exploring)&&!flight&&!goal&&relayRoute.length>0&&<SignalPath route={relayRoute} graph={roadGraph} x={mail?.x??relay.x} z={mail?.z??relay.z} stop={!mail&&!!relay.task}/>}
+        {!legacy && <Marina space={space} restored={!!(life.echoes & 16)} />}
+        {live && life.site >= 0 && <Fireflies index={life.site} solved={!!(life.echoes & (1 << life.site))} />}
+        {live && !ship && life.cue && <Arc point={life.cue.point} />}
+        {live && !ship && goal && <SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget} />}
+        {(canLaunch || relay.tour && streetMode && !inspection && !exploring) && !flight && !goal && relayRoute.length > 0 && <SignalPath route={relayRoute} graph={roadGraph} x={mail?.x ?? relay.x} z={mail?.z ?? relay.z} stop={!mail && !!relay.task} />}
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
 
-        {legacy&&<SectorCityTerrain
+        {legacy && <SectorCityTerrain
           layout={layoutResult}
           wide={!legacy}
           sidewalkColor={theme.sidewalkColor}
@@ -1339,25 +1392,27 @@ export function CityCanvas({
 
 
         {/* Buildings */}
-        {(legacy||!streetMode)&&<InstancedBuildings
+        {(legacy || !streetMode) && <InstancedBuildings
           buildings={buildings}
           atlasTexture={atlasTexture}
           colors={theme.building}
           pulseBuildingId={pulseBuildingId}
+          inkManifest={inkManifest}
           onHover={setHovered}
-          onSelect={b=>{if(!streetMode && b.workspaces && !inspection)inspect(b)}}
+          onSelect={b => { if (!streetMode && b.workspaces && !inspection) inspect(b) }}
           meshRef={instancedRef}
         />}
-        {legacy?<FieldBuildingProps buildings={buildings}/>:<WorldBuildings key={city} city={city} buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship??inspection??uiPose} air={!!ship}
-          route={(goal?navRoute:relayRoute).slice(0,10).map(id=>roadGraph.nodes.get(id)! ).filter(Boolean)}
-          target={travelTarget} arrive={()=>{if(travelTarget){completeTravel(travelTarget);setTravelTarget(null)}}}
-          progress={value=>{if(value===100)setPrepared(true);if(!cityActive)onStream?.(value)}}/>}
-        {!ship&&!flight&&!legacy&&!relay.chart&&!paused&&(life.sandbox||life.profile.done>0)&&<CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
-        <PulseTargetBuilding building={inspection?null:pulseBuilding} />
-        <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} />
+        {legacy ? <FieldBuildingProps buildings={buildings} /> : <WorldBuildings key={city} city={city} buildings={buildings} night={night} space={space} powered={relay.mask} detailAt={ship ?? inspection ?? uiPose} air={!!ship}
+          inkManifest={inkManifest}
+          route={(goal ? navRoute : relayRoute).slice(0, 10).map(id => roadGraph.nodes.get(id)!).filter(Boolean)}
+          target={travelTarget} arrive={() => { if (travelTarget) { completeTravel(travelTarget); setTravelTarget(null) } }}
+          progress={value => { if (value === 100) setPrepared(true); if (!cityActive) onStream?.(value) }} />}
+        {!ship && !flight && !legacy && !relay.chart && !paused && (life.sandbox || life.profile.done > 0) && <CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
+        <PulseTargetBuilding building={inspection ? null : pulseBuilding} inkManifest={inkManifest} />
+        <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} inkManifest={inkManifest} />
 
         {/* Scenery — deferred so roads/buildings/player car appear first */}
-        {legacy&&<DeferredMount timeoutMs={2000}>
+        {legacy && <DeferredMount timeoutMs={2000}>
           <Mountains
             buildings={buildings}
             cityBounds={layoutResult.cityBounds}
@@ -1367,11 +1422,11 @@ export function CityCanvas({
             hScale={geoGenSettings.hScale}
             seedOffset={geoGenSettings.seedOffset}
           />
-          {(legacy||night)&&<Clouds extent={cityExtent} />}
+          {(legacy || night) && <Clouds extent={cityExtent} />}
         </DeferredMount>}
 
         {!streetMode && !inspection && !exploring && (
-          <OrbitCityCamera focusPosition={focusPosition} controlsRef={controlsRef} overviewExtent={legacy?undefined:extent} tour={photo&&tour} />
+          <OrbitCityCamera focusPosition={focusPosition} controlsRef={controlsRef} overviewExtent={legacy ? undefined : extent} tour={photo && tour} />
         )}
 
         {(streetMode || !legacy) && (
@@ -1380,12 +1435,13 @@ export function CityCanvas({
             {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
             {!legacy&&<PostScene space={space} l={life} night={night} pose={uiPose}/>}
             {!legacy&&<LivingDestinations space={space} hour={climate.hour} rain={climate.rain}/>}
-            {!legacy&&<LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused}/>}
+            {!legacy&&<LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused} inkManifest={inkManifest}/>}
             {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
             <StreetView onWear={showWear} key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
               hour={climate.hour} rain={climate.rain}
+              inkMode={inkMode}
               onExit={() => setStreetMode(false)}
-              warp={legacy?null:relay.warp} coastal={!legacy} headlights={!legacy&&night} inspecting={!cityActive||paused||!!foot||!!ship || mouse || (!legacy&&navigation) || showReviewModal || (!legacy&&relay.chart) || !!flight || !!inspection || !streetMode || exploring}
+              warp={legacy ? null : relay.warp} coastal={!legacy} headlights={!legacy && night} inspecting={!cityActive || paused || !!foot || !!ship || mouse || (!legacy && navigation) || showReviewModal || (!legacy && relay.chart) || !!flight || !!inspection || !streetMode || exploring}
               focusBuilding={focusBuilding}
               carVariant={carVariant}
               onVehiclePose={(pose) => {
@@ -1409,11 +1465,11 @@ export function CityCanvas({
               }}
               roadGraph={roadGraph}
               defaultSpawn={defaultSpawn}
-              npcMaxCars={qualityConfig.npcMaxCars*2}
+              npcMaxCars={qualityConfig.npcMaxCars * 2}
               viewRadius={qualityConfig.npcViewRadius}
               moonPosition={moonPosition}
               remotePlayers={otherPlayers}
-              localPlayerName={legacy?playerName:""}
+              localPlayerName={legacy ? playerName : ""}
               localPlayerColor={localPlayerColor}
             />
             <StreetTargetTracker
@@ -1424,504 +1480,560 @@ export function CityCanvas({
           </>
         )}
 
-        {inspection&&<>
-          <WorkspaceCamera building={inspection} level={level} project={project} projectCount={sheet?.value.projects.length??0}/>
-          <FacadeWorkspaces building={inspection} level={level} projects={sheet?.value.projects??[]} selected={project} onFloor={selectLevel} onProject={setProject} peers={peers}/>
+        {inspection && <>
+          <WorkspaceCamera building={inspection} level={level} project={project} projectCount={sheet?.value.projects.length ?? 0} inkManifest={inkManifest} />
+          <FacadeWorkspaces building={inspection} level={level} projects={sheet?.value.projects ?? []} selected={project} onFloor={selectLevel} onProject={setProject} peers={peers} inkManifest={inkManifest} />
         </>}
         {photo&&<PhotoCamera fov={photoFov} capture={capture}/>}
         {process.env.NEXT_PUBLIC_RENDER_TEST==="1"&&<CameraFixture configure={()=>{
-          Object.assign(window,{northstarSet:(x:number,z:number,hour:number,rain:number,tier:Quality)=>{
-            relay.setWarp({x,z,yaw:0});
-            climate.play(false);
-            climate.set(hour);
-            climate.change(rain);
-            setQuality(tier);
-          }});
+          Object.assign(window,{
+            northstarSet:(x:number,z:number,hour:number,rain:number,tier:Quality,yaw=0)=>{
+              relay.setWarp({x,z,yaw});
+              climate.play(false);
+              climate.set(hour);
+              climate.change(rain);
+              setQuality(tier);
+            },
+            northstarProbe:()=>{
+              const st = probeStateRef.current;
+              const s = st.ship;
+              const pose = playerPoseRef.current;
+              const saved = savedPaintOf(st.carVariant);
+              const effectivePaint = saved ?? (st.inkMode === "slice" && st.carVariant === "cm1" ? INK_REFERENCE_COUPE_YELLOW : paintOf(st.carVariant));
+              return {
+                pose: { x: pose.x, z: pose.z, yaw: pose.yaw, speed: pose.speed },
+                ship: s ? {
+                  x: s.x,
+                  y: s.y,
+                  z: s.z,
+                  vx: s.vx,
+                  vy: s.vy,
+                  vz: s.vz,
+                  speed: s.speed,
+                  landed: s.landed,
+                  agl: s.y - Math.max(ground(s.x, s.z), st.space.block(s.x, s.z, 3)),
+                } : null,
+                inspectionId: st.inspection?.id ?? null,
+                wear: st.wear,
+                savedPaint: saved,
+                effectivePaint,
+                gateCSiteIds: st.inkManifest ? st.inkManifest.sites.map((site) => site.id) : [],
+                firstOutsideBuildingId:
+                  st.buildings.find(
+                    (b) =>
+                      !!b.workspaces?.length &&
+                      !(st.inkManifest?.ownedIds.has(b.id) ?? false),
+                  )?.id ?? null,
+                gateCSites: st.inkManifest ? st.inkManifest.sites.map((site) => ({
+                  id: site.id,
+                  slotIndex: site.slotIndex,
+                  row: site.row,
+                  x: site.x,
+                  z: site.z,
+                  frontZ: site.frontZ,
+                  frontSign: site.frontSign,
+                  bounds: site.bounds,
+                  roofTopY: site.roofTopY,
+                  maxPhysicalY: site.maxPhysicalY,
+                  originalHeight: site.originalHeight,
+                  upperBands: site.upperBands,
+                  logicalFloors: site.logicalFloors,
+                })) : [],
+              };
+            },
+            northstarInspect:(buildingId:string)=>{
+              const st = probeStateRef.current;
+              const target = st.buildings.find((b) => b.id === buildingId) ?? null;
+              if (!target) return false;
+              st.inspect(target);
+              return true;
+            },
+          });
         }}/>}
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
 
-      {live&&!clean&&!navigation&&!mouse&&<PostHUD l={life} navigating={!!goal} ship={!!ship}/>}
-      {live&&!clean&&!navigation&&!mouse&&!ship&&!legacy&&<DestinationPrompt pose={uiPose} hour={climate.hour} active={!paused&&!inspection&&!exploring}/>}
-      {cityActive&&!legacy&&<Radio l={life} air={!!ship} hour={climate.hour}/>}
-      {life.page==="map"&&<RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal?navRoute:relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch}/>}
-      {live&&!paused&&goal&&!ship&&uiPose&&navHint&&<div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining??distance(goal,uiPose))} m　·　{Math.ceil((navMetrics?.remaining??distance(goal,uiPose))/(foot?4:18))} s</span></div>}
-      {ship&&!clean&&!inspection&&<Panel s={instruments??ship} view={view} muted={muted} goal={airGoal} light={light??night} space={space} select={choosePad} handle={airControl}/>}
-      {cityActive&&!life.sandbox&&!foot&&!ship&&!legacy&&streetMode&&!flight&&!inspection&&!exploring&&<RelayHUD r={relay} city={city} pose={uiPose} fly={()=>launch()}/>}
-      {(flight?<FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId)||relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={()=>{land();inspect(flight.course.target)}}/>:<>
-      {canLaunch&&toolsOpen&&!relay.chart&&<button className="launch" onClick={()=>launch()}>
-        <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
-         <path fill="#ff4262" d="M22 1 44 18 22 40 0 18Z"/><path fill="#ffb73a" d="M22 1V40L0 18Z"/>
-         <path fill="#fff1bd" d="M0 18Q22 8 44 18Q22 14 0 18M22 39 12 45 28 48 15 57 33 47 18 44Z"/>
-        </svg>
-        <small>{objective?"6 gates · "+shores[objective].name:"Basant · Daily flight"}</small><strong>Fly a kite <kbd>K</kbd></strong>
-      </button>}
-      {!clean&&!legacy&&!exploring&&!paused&&<div className="absolute right-3 top-3 z-40 flex max-w-[95%] flex-wrap justify-end gap-1 text-xs">
-        {live&&<button className="tools-toggle" onClick={()=>setToolsOpen(v=>!v)}>{toolsOpen?"Close ×":"☰　Scene"}</button>}
-        {(!live||toolsOpen||mouse)&&<>
-        {airReady&&<>{!foot&&<button className="rounded bg-slate-950/90 px-3 py-2 text-amber-200" onClick={()=>airControl("KeyH")}>{ship?instruments?.landed?"Drive · H":"Land to drive":"Helicopter · H"}</button>}
-          <LookPanel open={mouse} toggle={()=>setMouse(v=>!v)}/></>}
-        {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(false);setStreetMode(v=>!v)}}>{streetMode?"Aerial view":"Drive"}</button>}
-        {!legacy&&<>
-          <Almanac a={climate}/>
-          <select aria-label="Graphics quality" className="rounded bg-slate-950/90 px-3 py-2 text-white" value={quality}
-            onChange={e=>setQuality(e.target.value as Quality)}>
-            {["Low","Medium","High","Ultra"].map(q=><option key={q} value={q.toLowerCase()}>{q}</option>)}
-          </select>
-        </>}
-        {!foot&&!ship&&!inspection&&<button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>{setPhoto(v=>!v);setStreetMode(false)}}>{photo?"Exit photo mode":"Photo mode"}</button>}
-        {photo&&<><label className="rounded bg-slate-950/90 px-3 py-2">Lens <input aria-label="Field of view" type="range" min="30" max="78" value={photoFov} onChange={e=>setPhotoFov(Number(e.target.value))}/></label>
-          <button className="rounded bg-slate-950/90 px-3 py-2" aria-pressed={tour} onClick={()=>setTour(v=>!v)}>{tour?"Stop orbit":"Orbit tour"}</button>
-          <button className="rounded bg-slate-950/90 px-3 py-2" onClick={()=>setCapture(v=>v+1)}>Save image</button></>}
-      </>}
-      </div>}
-      {!clean&&!legacy&&!paused&&!inspection&&nearby?.workspaces&&!photo&&<button className="absolute bottom-24 left-1/2 z-40 -translate-x-1/2 rounded bg-slate-950/95 px-4 py-2 text-sm" onClick={()=>inspect(nearby)}>Inspect {nearby.communityName}</button>}
-      {inspection&&<section aria-label="Building directory" className="absolute right-3 top-16 z-40 max-h-[80%] w-[min(21rem,46vw)] overflow-auto rounded-lg border border-slate-600 bg-slate-950/95 p-4 text-slate-100">
-        <button className="mb-3 underline" onClick={()=>setInspection(null)}>Back to {ship?"flight":streetMode?"driving":"city view"}</button>
-        <h2 className="text-lg font-semibold">{inspection.communityName}</h2>
-        <p className="text-xs text-slate-300">{inspection.workspaces?.length} occupants · {inspection.workspaces?.reduce((sum,w)=>sum+w.person.publicRepos,0).toLocaleString()} public repositories</p>
-        {workspace&&<div className="mt-3 border-t border-slate-700 pt-2">
-          <h3 className="mb-2 font-semibold">F{level} · <a className="text-amber-200" href={"https://github.com/"+encodeURIComponent(workspace.person.username)} target="_blank" rel="noreferrer">@{workspace.person.username} ↗</a></h3>
-          <p className="text-xs">{!sheet?"Loading project records…":sheet.error?"Project records could not be loaded.":sheet.value.projects.length?"Open a lit window to inspect its repository.":"Repository details are unavailable for this developer."}</p>
-          {sheet?.value.projects.map((p,i)=><button key={p.name} className="block py-1 text-left text-xs underline" onClick={()=>setProject(i)}>{i+1}. {p.name}</button>)}
-          {repo&&<article className="mt-3 rounded bg-slate-800 p-3 text-sm">
-            <h4 className="font-semibold">{repo.name}</h4><p className="mt-1">{repo.description||"Description unavailable."}</p>
-            <p className="my-2 text-xs">{repo.language||"Language unavailable"} · {repo.stars??"—"} stars · {repo.forks??"—"} forks {repo.updated_at?` · Updated ${repo.updated_at.slice(0,10)}`:""}</p>
-            {!!repo.topics?.length&&<p className="my-2 text-xs">{repo.topics.join(" · ")}</p>}
-            <a className="text-amber-200 underline" href={`https://github.com/${encodeURIComponent(workspace.person.username)}/${encodeURIComponent(repo.name)}`} rel="noreferrer" target="_blank">Open GitHub repository ↗</a>
-          </article>}
-          {!!sheet?.value.links.length&&<details className="mt-4"><summary>Project similarities</summary>
-            <button className="my-2 text-xs underline" aria-pressed={showLinks} onClick={()=>setShowLinks(v=>!v)}>{showLinks?"Hide links":"Show links in city"}</button>
-            {sheet.value.links.map(([peer,own,other,topics])=><p key={peer} className="mb-2 text-xs">@{peer} · {own} ↔ {other} · {topics.join(", ")}</p>)}
-          </details>}
+      {live && !clean && !navigation && !mouse && <PostHUD l={life} navigating={!!goal} ship={!!ship} />}
+      {live && !clean && !navigation && !mouse && !ship && !legacy && <DestinationPrompt pose={uiPose} hour={climate.hour} active={!paused && !inspection && !exploring} />}
+      {cityActive && !legacy && <Radio l={life} air={!!ship} hour={climate.hour} />}
+      {life.page === "map" && <RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal ? navRoute : relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch} />}
+      {live && !paused && goal && !ship && uiPose && navHint && <div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining ?? distance(goal, uiPose))} m　·　{Math.ceil((navMetrics?.remaining ?? distance(goal, uiPose)) / (foot ? 4 : 18))} s</span></div>}
+      {ship && !clean && !inspection && <Panel s={instruments ?? ship} view={view} muted={muted} goal={airGoal} light={light ?? night} space={space} select={choosePad} handle={airControl} />}
+      {cityActive && !life.sandbox && !foot && !ship && !legacy && streetMode && !flight && !inspection && !exploring && <RelayHUD r={relay} city={city} pose={uiPose} fly={() => launch()} />}
+      {(flight ? <FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId) || relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={() => { land(); inspect(flight.course.target) }} /> : <>
+        {canLaunch && toolsOpen && !relay.chart && <button className="launch" onClick={() => launch()}>
+          <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
+            <path fill="#ff4262" d="M22 1 44 18 22 40 0 18Z" /><path fill="#ffb73a" d="M22 1V40L0 18Z" />
+            <path fill="#fff1bd" d="M0 18Q22 8 44 18Q22 14 0 18M22 39 12 45 28 48 15 57 33 47 18 44Z" />
+          </svg>
+          <small>{objective ? "6 gates · " + shores[objective].name : "Basant · Daily flight"}</small><strong>Fly a kite <kbd>K</kbd></strong>
+        </button>}
+        {!clean && !legacy && !exploring && !paused && <div className="absolute right-3 top-3 z-40 flex max-w-[95%] flex-wrap justify-end gap-1 text-xs">
+          {live && <button className="tools-toggle" onClick={() => setToolsOpen(v => !v)}>{toolsOpen ? "Close ×" : "☰　Scene"}</button>}
+          {(!live || toolsOpen || mouse) && <>
+            {airReady && <>{!foot && <button className="rounded bg-slate-950/90 px-3 py-2 text-amber-200" onClick={() => airControl("KeyH")}>{ship ? instruments?.landed ? "Drive · H" : "Land to drive" : "Helicopter · H"}</button>}
+              <LookPanel open={mouse} toggle={() => setMouse(v => !v)} /></>}
+            {!foot && !ship && !inspection && <button className="rounded bg-slate-950/90 px-3 py-2" onClick={() => { setPhoto(false); setStreetMode(v => !v) }}>{streetMode ? "Aerial view" : "Drive"}</button>}
+            {!legacy && <>
+              <Almanac a={climate} />
+              <select aria-label="Graphics quality" className="rounded bg-slate-950/90 px-3 py-2 text-white" value={quality}
+                onChange={e => setQuality(e.target.value as Quality)}>
+                {["Low", "Medium", "High", "Ultra"].map(q => <option key={q} value={q.toLowerCase()}>{q}</option>)}
+              </select>
+            </>}
+            {!foot && !ship && !inspection && <button className="rounded bg-slate-950/90 px-3 py-2" onClick={() => { setPhoto(v => !v); setStreetMode(false) }}>{photo ? "Exit photo mode" : "Photo mode"}</button>}
+            {photo && <><label className="rounded bg-slate-950/90 px-3 py-2">Lens <input aria-label="Field of view" type="range" min="30" max="78" value={photoFov} onChange={e => setPhotoFov(Number(e.target.value))} /></label>
+              <button className="rounded bg-slate-950/90 px-3 py-2" aria-pressed={tour} onClick={() => setTour(v => !v)}>{tour ? "Stop orbit" : "Orbit tour"}</button>
+              <button className="rounded bg-slate-950/90 px-3 py-2" onClick={() => setCapture(v => v + 1)}>Save image</button></>}
+          </>}
         </div>}
-        <p className="my-2 text-xs">Select a floor on the facade or in the directory.</p>
-        {inspection.workspaces?.map(w=><button key={w.person.id} className="block w-full border-t border-slate-700 py-1.5 text-left text-sm aria-pressed:text-amber-300" aria-pressed={workspace===w} onClick={()=>selectLevel(w.start)}>F{w.start}{w.end!==w.start?`–${w.end}`:""} · @{w.person.username}</button>)}
-      </section>}
+        {!clean && !legacy && !paused && !inspection && nearby?.workspaces && !photo && <button className="absolute bottom-24 left-1/2 z-40 -translate-x-1/2 rounded bg-slate-950/95 px-4 py-2 text-sm" onClick={() => inspect(nearby)}>Inspect {nearby.communityName}</button>}
+        {inspection && <section aria-label="Building directory" className="absolute right-3 top-16 z-40 max-h-[80%] w-[min(21rem,46vw)] overflow-auto rounded-lg border border-slate-600 bg-slate-950/95 p-4 text-slate-100">
+          <button className="mb-3 underline" onClick={() => setInspection(null)}>Back to {ship ? "flight" : streetMode ? "driving" : "city view"}</button>
+          <h2 className="text-lg font-semibold">{inspection.communityName}</h2>
+          <p className="text-xs text-slate-300">{inspection.workspaces?.length} occupants · {inspection.workspaces?.reduce((sum, w) => sum + w.person.publicRepos, 0).toLocaleString()} public repositories</p>
+          {workspace && <div className="mt-3 border-t border-slate-700 pt-2">
+            {(() => { const f = resolveInkFront(inkManifest, inspection); const b = f && level !== null ? f.levelToBand(level) : null; return <h3 className="mb-2 font-semibold">F{level}{b ? ` · Band ${b.band + 1} (F${b.minFloor}–F${b.maxFloor})` : ""} · <a className="text-amber-200" href={"https://github.com/" + encodeURIComponent(workspace.person.username)} target="_blank" rel="noreferrer">@{workspace.person.username} ↗</a></h3>; })()}
+            <p className="text-xs">{!sheet ? "Loading project records…" : sheet.error ? "Project records could not be loaded." : sheet.value.projects.length ? "Open a lit window to inspect its repository." : "Repository details are unavailable for this developer."}</p>
+            {sheet?.value.projects.map((p, i) => <button key={p.name} className="block py-1 text-left text-xs underline" onClick={() => setProject(i)}>{i + 1}. {p.name}</button>)}
+            {repo && <article className="mt-3 rounded bg-slate-800 p-3 text-sm">
+              <h4 className="font-semibold">{repo.name}</h4><p className="mt-1">{repo.description || "Description unavailable."}</p>
+              <p className="my-2 text-xs">{repo.language || "Language unavailable"} · {repo.stars ?? "—"} stars · {repo.forks ?? "—"} forks {repo.updated_at ? ` · Updated ${repo.updated_at.slice(0, 10)}` : ""}</p>
+              {!!repo.topics?.length && <p className="my-2 text-xs">{repo.topics.join(" · ")}</p>}
+              <a className="text-amber-200 underline" href={`https://github.com/${encodeURIComponent(workspace.person.username)}/${encodeURIComponent(repo.name)}`} rel="noreferrer" target="_blank">Open GitHub repository ↗</a>
+            </article>}
+            {!!sheet?.value.links.length && <details className="mt-4"><summary>Project similarities</summary>
+              <button className="my-2 text-xs underline" aria-pressed={showLinks} onClick={() => setShowLinks(v => !v)}>{showLinks ? "Hide links" : "Show links in city"}</button>
+              {sheet.value.links.map(([peer, own, other, topics]) => <p key={peer} className="mb-2 text-xs">@{peer} · {own} ↔ {other} · {topics.join(", ")}</p>)}
+            </details>}
+          </div>}
+          <p className="my-2 text-xs">Select a floor on the facade or in the directory.</p>
+          {inspection.workspaces?.map(w => <button key={w.person.id} className="block w-full border-t border-slate-700 py-1.5 text-left text-sm aria-pressed:text-amber-300" aria-pressed={workspace === w} onClick={() => selectLevel(w.start)}>F{w.start}{w.end !== w.start ? `–${w.end}` : ""} · @{w.person.username}</button>)}
+        </section>}
 
-      {showPerf && perfSample && (
-        <div className="pointer-events-none absolute left-4 top-4 z-40 rounded-xl border border-emerald-400/40 bg-black/80 px-3 py-2 text-[10px] font-mono text-emerald-100 shadow-[0_0_24px_rgba(16,185,129,0.45)] backdrop-blur">
-          <div className="flex items-baseline gap-2">
-            <span className="text-[9px] uppercase tracking-[0.25em] text-emerald-300/80">
-              Perf
-            </span>
-            <span className="text-xs font-semibold text-emerald-100">
-              {perfSample.fps} fps
-            </span>
+        {showPerf && perfSample && (
+          <div className="pointer-events-none absolute left-4 top-4 z-40 rounded-xl border border-emerald-400/40 bg-black/80 px-3 py-2 text-[10px] font-mono text-emerald-100 shadow-[0_0_24px_rgba(16,185,129,0.45)] backdrop-blur">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[9px] uppercase tracking-[0.25em] text-emerald-300/80">
+                Perf
+              </span>
+              <span className="text-xs font-semibold text-emerald-100">
+                {perfSample.fps} fps
+              </span>
+            </div>
+            <div className="mt-1 flex gap-3">
+              <span>draws {perfSample.drawCalls}</span>
+              <span>tris {Math.round(perfSample.triangles / 1000)}k</span>
+            </div>
+            <div className="mt-1 text-[9px] text-emerald-300/70">
+              Toggle with F3
+            </div>
           </div>
-          <div className="mt-1 flex gap-3">
-            <span>draws {perfSample.drawCalls}</span>
-            <span>tris {Math.round(perfSample.triangles / 1000)}k</span>
-          </div>
-          <div className="mt-1 text-[9px] text-emerald-300/70">
-            Toggle with F3
-          </div>
-        </div>
-      )}
+        )}
 
-      {/* HUD */}
-      {(legacy||!streetMode)&&<div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
-        <div className="w-full max-w-md rounded-2xl border border-emerald-900 bg-black/75 px-4 py-3 text-xs text-slate-100 shadow-[0_0_30px_rgba(6,78,59,0.35)] backdrop-blur-md">
-          <div className="flex justify-between gap-3 items-center">
-            <div className="min-w-0">
-              {/*
+        {/* HUD */}
+        {(legacy || !streetMode) && <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+          <div className="w-full max-w-md rounded-2xl border border-emerald-900 bg-black/75 px-4 py-3 text-xs text-slate-100 shadow-[0_0_30px_rgba(6,78,59,0.35)] backdrop-blur-md">
+            <div className="flex justify-between gap-3 items-center">
+              <div className="min-w-0">
+                {/*
                 In aerial mode: show hovered building.
                 In street mode: prefer the building directly in front; fall back to the focused one.
               */}
-              {(() => {
-                const active =
-                  streetMode ? streetFocused ?? focusBuilding ?? hovered : hovered;
-                if (active) {
+                {(() => {
+                  const active =
+                    streetMode ? streetFocused ?? focusBuilding ?? hovered : hovered;
+                  if (active) {
+                    return (
+                      <>
+                        <p className="font-semibold text-emerald-100 truncate">
+                          {active.communityName ?? active.username}
+                        </p>
+                        <p className="mt-0.5 text-[10px] tracking-[0.12em] text-emerald-200/85 truncate">
+                          {fieldEmoji(active.fieldStyle)}{" "}
+                          {fieldDisplayLabel(active)}
+                        </p>
+                        <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-emerald-300/70 truncate">
+                          Repos: {active.publicRepos.toLocaleString()} · Commits:{" "}
+                          {active.lifetimeCommits.toLocaleString()}
+                        </p>
+                      </>
+                    );
+                  }
                   return (
                     <>
-                      <p className="font-semibold text-emerald-100 truncate">
-                        {active.communityName ?? active.username}
+                      <p className="font-semibold text-emerald-100">
+                        {`${city.toUpperCase()} · Git City`}
                       </p>
-                      <p className="mt-0.5 text-[10px] tracking-[0.12em] text-emerald-200/85 truncate">
-                        {fieldEmoji(active.fieldStyle)}{" "}
-                        {fieldDisplayLabel(active)}
-                      </p>
-                      <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-emerald-300/70 truncate">
-                        Repos: {active.publicRepos.toLocaleString()} · Commits:{" "}
-                        {active.lifetimeCommits.toLocaleString()}
+                      <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-emerald-300/70">
+                        {`${addresses.length.toLocaleString()} developers · ${buildings.length.toLocaleString()} buildings`}
                       </p>
                     </>
                   );
-                }
-                return (
-                  <>
-                    <p className="font-semibold text-emerald-100">
-                      {`${city.toUpperCase()} · Git City`}
-                    </p>
-                    <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-emerald-300/70">
-                      {`${addresses.length.toLocaleString()} developers · ${buildings.length.toLocaleString()} buildings`}
-                    </p>
-                  </>
-                );
-              })()}
-            </div>
+                })()}
+              </div>
 
-            <div className="pointer-events-auto flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowReviewModal(true)}
-                className="rounded-xl border border-emerald-900 bg-black px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300/75 hover:border-emerald-700 hover:text-emerald-100 transition"
-              >
-                Review
-              </button>
-              {legacy&&<button
-                type="button"
-                onClick={() => setStreetMode((prev) => !prev)}
-                className="rounded-xl border border-emerald-800 bg-black px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300 transition hover:border-emerald-600 hover:text-emerald-100"
-              >
-                {streetMode ? "Aerial" : "Drive"}
-              </button>}
-              <button
-                type="button"
-                onClick={() => setShowGeoGen((prev) => !prev)}
-                className={`rounded-xl border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider transition ${showGeoGen
+              <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowReviewModal(true)}
+                  className="rounded-xl border border-emerald-900 bg-black px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300/75 hover:border-emerald-700 hover:text-emerald-100 transition"
+                >
+                  Review
+                </button>
+                {legacy && <button
+                  type="button"
+                  onClick={() => setStreetMode((prev) => !prev)}
+                  className="rounded-xl border border-emerald-800 bg-black px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-300 transition hover:border-emerald-600 hover:text-emerald-100"
+                >
+                  {streetMode ? "Aerial" : "Drive"}
+                </button>}
+                <button
+                  type="button"
+                  onClick={() => setShowGeoGen((prev) => !prev)}
+                  className={`rounded-xl border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider transition ${showGeoGen
                     ? "border-emerald-700 bg-black text-emerald-100"
                     : "border-emerald-900 bg-black text-emerald-300/75 hover:border-emerald-700 hover:text-emerald-100"
-                  }`}
-              >
-                ▲ Terrain
-              </button>
+                    }`}
+                >
+                  ▲ Terrain
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </div>}
+        </div>}
 
-      {showGeoGen && (
-        <div className="pointer-events-auto absolute right-4 bottom-24 z-40 w-56 rounded-2xl border border-emerald-900 bg-black/85 p-4 text-slate-100 shadow-[0_0_40px_rgba(6,78,59,0.35)] backdrop-blur-md">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-xs font-bold tracking-[0.2em] text-emerald-300">
-              ▲ GEOGEN ULTRA
-            </span>
-            <button
-              onClick={() => setShowGeoGen(false)}
-              className="text-emerald-500 hover:text-emerald-200 font-mono text-[10px]"
-            >
-              ✕
-            </button>
-          </div>
-          <p className="text-[9px] leading-relaxed text-emerald-300/60 font-mono mb-4">
-            Domain-warped ridges, erosion, 5-layer biome splatting
-          </p>
-
-          <div className="space-y-3 text-[11px] font-mono">
-            {/* Biome Presets */}
-            <div>
-              <span className="text-[9px] uppercase tracking-wider text-emerald-400/80 block mb-1.5">
-                Biome Preset
+        {showGeoGen && (
+          <div className="pointer-events-auto absolute right-4 bottom-24 z-40 w-56 rounded-2xl border border-emerald-900 bg-black/85 p-4 text-slate-100 shadow-[0_0_40px_rgba(6,78,59,0.35)] backdrop-blur-md">
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-mono text-xs font-bold tracking-[0.2em] text-emerald-300">
+                ▲ GEOGEN ULTRA
               </span>
-              <div className="grid grid-cols-2 gap-1">
-                {(["alpine", "canyon", "volcanic", "tundra", "cyberpunk"] as const).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() =>
-                      setGeoGenSettings((prev) => ({ ...prev, theme: t }))
-                    }
-                    className={`rounded-lg py-1 px-1.5 text-center text-[9px] border transition ${geoGenSettings.theme === t
+              <button
+                onClick={() => setShowGeoGen(false)}
+                className="text-emerald-500 hover:text-emerald-200 font-mono text-[10px]"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-[9px] leading-relaxed text-emerald-300/60 font-mono mb-4">
+              Domain-warped ridges, erosion, 5-layer biome splatting
+            </p>
+
+            <div className="space-y-3 text-[11px] font-mono">
+              {/* Biome Presets */}
+              <div>
+                <span className="text-[9px] uppercase tracking-wider text-emerald-400/80 block mb-1.5">
+                  Biome Preset
+                </span>
+                <div className="grid grid-cols-2 gap-1">
+                  {(["alpine", "canyon", "volcanic", "tundra", "cyberpunk"] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() =>
+                        setGeoGenSettings((prev) => ({ ...prev, theme: t }))
+                      }
+                      className={`rounded-lg py-1 px-1.5 text-center text-[9px] border transition ${geoGenSettings.theme === t
                         ? "border-emerald-700 bg-black text-emerald-100 font-semibold"
                         : "border-emerald-950 bg-black text-emerald-300/70 hover:border-emerald-800 hover:text-emerald-100"
-                      }`}
+                        }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation + minimap (street mode) */}
+        {!clean && streetMode && !inspection && !exploring && (
+          <div className="absolute bottom-4 left-4 z-30 flex flex-col-reverse items-start gap-3">
+            <div className="rounded-3xl border border-emerald-900 bg-black/50 p-2 shadow-[0_0_35px_rgba(6,78,59,0.25)] backdrop-blur-md">
+              <Minimap
+                graph={roadGraph}
+                playerXZ={uiPose ? { x: uiPose.x, z: uiPose.z } : null}
+                speed={uiPose?.speed ?? 0} walking={!!foot} playerYaw={uiPose?.yaw ?? null}
+                playerColor={localPlayerColor}
+                otherPlayers={otherPlayers.map((p) => ({ id: p.id, x: p.x, z: p.z, color: p.color, name: p.name }))}
+                air={!!ship} destinationXZ={ship ? airGoal : destinationXZ ?? mail ?? (relayRoute.length ? { x: relay.x, z: relay.z } : null)}
+                route={ship ? [] : goal ? navRoute : relayRoute}
+                sectors={layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
+                park={layoutResult.park}
+                lake={legacy ? layoutResult.lake : null}
+                mask={legacy ? undefined : relay.mask} size={legacy ? 200 : 178}
+              />
+            </div>
+
+            {!ship && !legacy && !navigation && <div className="font-mono text-xs text-white drop-shadow-md">{wear > 0 && !foot && <div className="ns-wear">{wear}% damage · Stop + Y</div>}<b className="text-2xl">{Math.round(Math.abs(uiPose?.speed ?? 0))}</b> m/s</div>}
+            {legacy && navigation && <div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
+                Navigation
+              </p>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    ref={searchInputRef}
+                    value={navQuery}
+                    onChange={(e) => {
+                      setNavQuery(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => {
+                      setTimeout(() => setShowSuggestions(false), 200);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        runNavSearch();
+                      } else if (e.key === "Escape") {
+                        setShowSuggestions(false); setNavigation(false);
+                      }
+                    }}
+                    placeholder="Type @username and press Enter"
+                    className="w-full h-9 rounded-xl border border-emerald-900 bg-black px-3 text-xs text-emerald-100 placeholder:text-emerald-400/45 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-950"
+                  />
+
+                  {/* Autocomplete Suggestions Dropdown */}
+                  {showSuggestions && suggestions.length > 0 && (
+                    <div className="absolute left-0 right-0 top-10 z-50 rounded-xl border border-emerald-900 bg-black/95 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.85)] max-h-48 overflow-y-auto">
+                      {suggestions.map((b) => (
+                        <button
+                          key={b.username}
+                          type="button"
+                          onMouseDown={() => {
+                            setNavQuery(`@${b.username}`);
+                            computeRouteTo(b);
+                            setShowSuggestions(false);
+                            searchInputRef.current?.blur();
+                          }}
+                          className="w-full px-3 py-1.5 text-left text-xs font-mono text-emerald-200 hover:bg-emerald-950 hover:text-white transition-colors flex justify-between items-center"
+                        >
+                          <span>@{b.username}</span>
+                          <span className="text-[9px] uppercase tracking-wider text-emerald-500/70">
+                            {fieldEmoji(b.fieldStyle)} {b.fieldStyle.replace("_", " ")}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="h-9 rounded-xl border border-emerald-800 bg-black px-3 text-[11px] font-medium text-emerald-100 hover:border-emerald-600"
+                  onClick={runNavSearch}
+                >
+                  Route
+                </button>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="rounded-xl border border-emerald-900 bg-black px-2 py-1 text-[10px] font-mono uppercase tracking-[0.22em] text-emerald-200/90 hover:border-emerald-700"
+                  onClick={() => {
+                    if (!buildings.length) return;
+                    const idx = Math.floor((Math.abs(Math.sin(Date.now())) % 1) * buildings.length);
+                    const target = buildings[idx];
+                    gameAnalytics.trackFeature("random_job");
+                    computeRouteTo(target);
+                    setNavQuery(`@${target.username}`);
+                    setToast(`Job started: deliver to @${target.username}`);
+                    window.setTimeout(() => setToast(null), 1600);
+                  }}
+                >
+                  Random job
+                </button>
+                <select
+                  value={quality}
+                  onChange={(e) => setQuality(e.target.value as typeof quality)}
+                  className="h-8 rounded-xl border border-emerald-900 bg-black px-2 text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-200/90"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="ultra">Ultra</option>
+                </select>
+              </div>
+
+              {uiPose && (
+                <div className="mt-2 space-y-1 text-[11px] text-emerald-200/75">
+                  <div>
+                    Speed: <span className="font-semibold text-sky-100">{Math.round(Math.abs(uiPose.speed))}</span>
+                  </div>
+                  <div>
+                    Position:{" "}
+                    <span className="font-semibold text-sky-100">
+                      {Math.round(uiPose.x)}, {Math.round(uiPose.z)}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300/70">
+                    W forward · S reverse
+                  </div>
+                </div>
+              )}
+
+              {navTarget && (
+                <div className="mt-2 text-[11px] text-emerald-200/90">
+                  Destination: <span className="font-semibold text-emerald-100">@{navTarget.username}</span>
+                  {!ship && navTarget.workspaces && <button className="mt-2 block text-amber-200 underline" onClick={() => launch(navTarget)}>Fly a kite to this rooftop</button>}
+                  {navTarget.workspaces && <button className="underline" onClick={() => inspect(navTarget)}>View address</button>}
+                  {!ship && navRoute.length > 0 && (
+                    <span className="ml-2 text-sky-300/80">
+                      ({navRoute.length - 1} hops)
+                    </span>
+                  )}
+                  {!ship && navHint && (
+                    <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-emerald-300/80">
+                      {navHint.turn} · {Math.round(navHint.dist)}m
+                    </div>
+                  )}
+                  {!ship && navMetrics && (
+                    <div className="mt-1 space-y-1 text-[10px] font-mono uppercase tracking-[0.18em] text-sky-200/75">
+                      <div>Distance {Math.round(navMetrics.remaining)}m</div>
+                      <div>Route drift {Math.round(navMetrics.offRouteDistance)}m</div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+            </div>}
+          </div>
+        )}
+
+        {toast && (
+          <div className="pointer-events-none absolute inset-x-4 top-4 z-40 flex justify-center">
+            <div className="rounded-full border border-emerald-900 bg-black/75 px-4 py-2 text-[11px] font-mono uppercase tracking-[0.25em] text-emerald-100 shadow-[0_0_25px_rgba(6,78,59,0.4)] backdrop-blur-md">
+              {toast}
+            </div>
+          </div>
+        )}
+
+        {/* Stats interaction prompt and box */}
+        {isPlayerInFrontOfBuilding && streetFocused && legacy && !showStatsBox && (
+          <div className="absolute left-1/2 bottom-24 -translate-x-1/2 z-35 animate-bounce pointer-events-none">
+            <div className="rounded-xl border border-emerald-400 bg-black/90 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-300 shadow-[0_0_20px_rgba(52,211,153,0.5)]">
+              Press <span className="text-white px-1.5 py-0.5 bg-emerald-800 rounded border border-emerald-500">Z</span> to view stats
+            </div>
+          </div>
+        )}
+
+        {showStatsBox && statsBuilding && (
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-auto">
+            <div className="w-80 rounded-2xl border-2 border-emerald-400 bg-slate-950/95 p-6 text-slate-100 shadow-[0_0_50px_rgba(16,185,129,0.6)] backdrop-blur-lg animate-in fade-in zoom-in duration-200">
+              {/* Header / Avatar */}
+              <div className="flex items-center gap-4 border-b border-emerald-900/60 pb-4 mb-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-950 border border-emerald-800 text-2xl">
+                  {fieldEmoji(statsBuilding.fieldStyle)}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-emerald-100 text-sm truncate">
+                    {statsBuilding.communityMembers ? `Community · ${statsBuilding.communityMembers.length} residents` : `@${statsBuilding.username}`}
+                  </h3>
+                  <p className="text-[10px] text-emerald-400/80 font-mono tracking-wider uppercase">
+                    {fieldDisplayLabel(statsBuilding)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Stats list */}
+              <div className="space-y-3 font-mono text-xs">
+                <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
+                  <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Repos</span>
+                  <span className="text-emerald-100 font-semibold">{statsBuilding.publicRepos.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
+                  <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Commits</span>
+                  <span className="text-emerald-100 font-semibold">{statsBuilding.lifetimeCommits.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
+                  <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Floors</span>
+                  <span className="text-emerald-100 font-semibold">{statsBuilding.floors}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
+                  <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Dimensions</span>
+                  <span className="text-emerald-100 font-semibold">{statsBuilding.width}x{statsBuilding.depth}x{statsBuilding.height}</span>
+                </div>
+                {statsBuilding.profileUrl && (
+                  <div className="pt-1 text-[10px] text-emerald-400/60 truncate">
+                    <span className="text-emerald-500/80 uppercase tracking-wider block mb-0.5">Profile</span>
+                    <a
+                      href={statsBuilding.profileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hover:underline hover:text-emerald-300"
+                    >
+                      {statsBuilding.profileUrl}
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-5 text-center text-[9px] uppercase tracking-widest text-emerald-500/50 font-mono">
+                {statsBuilding.communityMembers ? <button onClick={() => setShowStatsBox(false)}>Close community directory</button> : "Auto-closes in 3s"}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Review Modal */}
+        {showReviewModal && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto">
+            <div className="w-96 rounded-3xl border-2 border-emerald-500 bg-slate-950 p-6 text-slate-100 shadow-[0_0_50px_rgba(16,185,129,0.5)] animate-in fade-in zoom-in duration-200">
+              <h3 className="text-sm font-bold font-mono uppercase tracking-[0.25em] text-emerald-300 text-center mb-1">
+                Rate your experience
+              </h3>
+              <p className="text-[10px] text-emerald-500/60 text-center font-mono uppercase tracking-wider mb-6">
+                Before you go, leave a quick review!
+              </p>
+
+              {/* Star Rating */}
+              <div className="flex justify-center gap-2 mb-5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setRating(star)}
+                    onMouseEnter={() => setHoverRating(star)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    className="text-2xl transition hover:scale-110 focus:outline-none"
                   >
-                    {t}
+                    {star <= (hoverRating || rating) ? "⭐" : "☆"}
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Navigation + minimap (street mode) */}
-      {!clean&&streetMode && !inspection && !exploring && (
-        <div className="absolute bottom-4 left-4 z-30 flex flex-col-reverse items-start gap-3">
-          <div className="rounded-3xl border border-emerald-900 bg-black/50 p-2 shadow-[0_0_35px_rgba(6,78,59,0.25)] backdrop-blur-md">
-            <Minimap
-              graph={roadGraph}
-              playerXZ={uiPose ? { x: uiPose.x, z: uiPose.z } : null}
-              speed={uiPose?.speed??0} walking={!!foot} playerYaw={uiPose?.yaw ?? null}
-              playerColor={localPlayerColor}
-              otherPlayers={otherPlayers.map((p) => ({ id: p.id, x: p.x, z: p.z, color: p.color, name: p.name }))}
-              air={!!ship} destinationXZ={ship?airGoal:destinationXZ??mail??(relayRoute.length?{x:relay.x,z:relay.z}:null)}
-              route={ship?[]:goal?navRoute:relayRoute}
-              sectors={layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
-              park={layoutResult.park}
-              lake={legacy?layoutResult.lake:null}
-              mask={legacy?undefined:relay.mask} size={legacy?200:178}
-            />
-          </div>
+              {/* Review text */}
+              <textarea
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
+                placeholder="Optional: Tell us what you liked or what we can improve..."
+                className="w-full h-24 rounded-xl border border-emerald-900 bg-black p-3 text-xs text-emerald-100 placeholder:text-emerald-400/40 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-950 mb-5 resize-none font-sans"
+                maxLength={500}
+              />
 
-          {!ship&&!legacy&&!navigation&&<div className="font-mono text-xs text-white drop-shadow-md">{wear>0&&!foot&&<div className="ns-wear">{wear}% damage · Stop + Y</div>}<b className="text-2xl">{Math.round(Math.abs(uiPose?.speed??0))}</b> m/s</div>}
-          {legacy&&navigation&&<div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
-            <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
-              Navigation
-            </p>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <input
-                  ref={searchInputRef}
-                  value={navQuery}
-                  onChange={(e) => {
-                    setNavQuery(e.target.value);
-                    setShowSuggestions(true);
-                  }}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => {
-                    setTimeout(() => setShowSuggestions(false), 200);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      runNavSearch();
-                    } else if (e.key === "Escape") {
-                      setShowSuggestions(false);setNavigation(false);
-                    }
-                  }}
-                  placeholder="Type @username and press Enter"
-                  className="w-full h-9 rounded-xl border border-emerald-900 bg-black px-3 text-xs text-emerald-100 placeholder:text-emerald-400/45 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-950"
-                />
-
-                {/* Autocomplete Suggestions Dropdown */}
-                {showSuggestions && suggestions.length > 0 && (
-                  <div className="absolute left-0 right-0 top-10 z-50 rounded-xl border border-emerald-900 bg-black/95 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.85)] max-h-48 overflow-y-auto">
-                    {suggestions.map((b) => (
-                      <button
-                        key={b.username}
-                        type="button"
-                        onMouseDown={() => {
-                          setNavQuery(`@${b.username}`);
-                          computeRouteTo(b);
-                          setShowSuggestions(false);
-                          searchInputRef.current?.blur();
-                        }}
-                        className="w-full px-3 py-1.5 text-left text-xs font-mono text-emerald-200 hover:bg-emerald-950 hover:text-white transition-colors flex justify-between items-center"
-                      >
-                        <span>@{b.username}</span>
-                        <span className="text-[9px] uppercase tracking-wider text-emerald-500/70">
-                          {fieldEmoji(b.fieldStyle)} {b.fieldStyle.replace("_", " ")}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                className="h-9 rounded-xl border border-emerald-800 bg-black px-3 text-[11px] font-medium text-emerald-100 hover:border-emerald-600"
-                onClick={runNavSearch}
-              >
-                Route
-              </button>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                className="rounded-xl border border-emerald-900 bg-black px-2 py-1 text-[10px] font-mono uppercase tracking-[0.22em] text-emerald-200/90 hover:border-emerald-700"
-                onClick={() => {
-                  if (!buildings.length) return;
-                  const idx = Math.floor((Math.abs(Math.sin(Date.now())) % 1) * buildings.length);
-                  const target = buildings[idx];
-                  gameAnalytics.trackFeature("random_job");
-                  computeRouteTo(target);
-                  setNavQuery(`@${target.username}`);
-                  setToast(`Job started: deliver to @${target.username}`);
-                  window.setTimeout(() => setToast(null), 1600);
-                }}
-              >
-                Random job
-              </button>
-              <select
-                value={quality}
-                onChange={(e) => setQuality(e.target.value as typeof quality)}
-                className="h-8 rounded-xl border border-emerald-900 bg-black px-2 text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-200/90"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="ultra">Ultra</option>
-              </select>
-            </div>
-
-            {uiPose && (
-              <div className="mt-2 space-y-1 text-[11px] text-emerald-200/75">
-                <div>
-                  Speed: <span className="font-semibold text-sky-100">{Math.round(Math.abs(uiPose.speed))}</span>
-                </div>
-                <div>
-                  Position:{" "}
-                  <span className="font-semibold text-sky-100">
-                    {Math.round(uiPose.x)}, {Math.round(uiPose.z)}
-                  </span>
-                </div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300/70">
-                  W forward · S reverse
-                </div>
-              </div>
-            )}
-
-            {navTarget && (
-              <div className="mt-2 text-[11px] text-emerald-200/90">
-                Destination: <span className="font-semibold text-emerald-100">@{navTarget.username}</span>
-                {!ship&&navTarget.workspaces&&<button className="mt-2 block text-amber-200 underline" onClick={()=>launch(navTarget)}>Fly a kite to this rooftop</button>}
-                {navTarget.workspaces&&<button className="underline" onClick={()=>inspect(navTarget)}>View address</button>}
-                {!ship&&navRoute.length > 0 && (
-                  <span className="ml-2 text-sky-300/80">
-                    ({navRoute.length - 1} hops)
-                  </span>
-                )}
-                {!ship&&navHint && (
-                  <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-emerald-300/80">
-                    {navHint.turn} · {Math.round(navHint.dist)}m
-                  </div>
-                )}
-                {!ship&&navMetrics && (
-                  <div className="mt-1 space-y-1 text-[10px] font-mono uppercase tracking-[0.18em] text-sky-200/75">
-                    <div>Distance {Math.round(navMetrics.remaining)}m</div>
-                    <div>Route drift {Math.round(navMetrics.offRouteDistance)}m</div>
-                  </div>
-                )}
-              </div>
-            )}
-
-          </div>}
-        </div>
-      )}
-
-      {toast && (
-        <div className="pointer-events-none absolute inset-x-4 top-4 z-40 flex justify-center">
-          <div className="rounded-full border border-emerald-900 bg-black/75 px-4 py-2 text-[11px] font-mono uppercase tracking-[0.25em] text-emerald-100 shadow-[0_0_25px_rgba(6,78,59,0.4)] backdrop-blur-md">
-            {toast}
-          </div>
-        </div>
-      )}
-
-      {/* Stats interaction prompt and box */}
-      {isPlayerInFrontOfBuilding && streetFocused && legacy && !showStatsBox && (
-        <div className="absolute left-1/2 bottom-24 -translate-x-1/2 z-35 animate-bounce pointer-events-none">
-          <div className="rounded-xl border border-emerald-400 bg-black/90 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-widest text-emerald-300 shadow-[0_0_20px_rgba(52,211,153,0.5)]">
-            Press <span className="text-white px-1.5 py-0.5 bg-emerald-800 rounded border border-emerald-500">Z</span> to view stats
-          </div>
-        </div>
-      )}
-
-      {showStatsBox && statsBuilding && (
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-auto">
-          <div className="w-80 rounded-2xl border-2 border-emerald-400 bg-slate-950/95 p-6 text-slate-100 shadow-[0_0_50px_rgba(16,185,129,0.6)] backdrop-blur-lg animate-in fade-in zoom-in duration-200">
-            {/* Header / Avatar */}
-            <div className="flex items-center gap-4 border-b border-emerald-900/60 pb-4 mb-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-950 border border-emerald-800 text-2xl">
-                {fieldEmoji(statsBuilding.fieldStyle)}
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-bold text-emerald-100 text-sm truncate">
-                  {statsBuilding.communityMembers ? `Community · ${statsBuilding.communityMembers.length} residents` : `@${statsBuilding.username}`}
-                </h3>
-                <p className="text-[10px] text-emerald-400/80 font-mono tracking-wider uppercase">
-                  {fieldDisplayLabel(statsBuilding)}
-                </p>
-              </div>
-            </div>
-
-            {/* Stats list */}
-            <div className="space-y-3 font-mono text-xs">
-              <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
-                <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Repos</span>
-                <span className="text-emerald-100 font-semibold">{statsBuilding.publicRepos.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
-                <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Commits</span>
-                <span className="text-emerald-100 font-semibold">{statsBuilding.lifetimeCommits.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
-                <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Floors</span>
-                <span className="text-emerald-100 font-semibold">{statsBuilding.floors}</span>
-              </div>
-              <div className="flex justify-between items-center border-b border-emerald-950 pb-1.5">
-                <span className="text-emerald-500/80 uppercase text-[10px] tracking-wider">Dimensions</span>
-                <span className="text-emerald-100 font-semibold">{statsBuilding.width}x{statsBuilding.depth}x{statsBuilding.height}</span>
-              </div>
-              {statsBuilding.profileUrl && (
-                <div className="pt-1 text-[10px] text-emerald-400/60 truncate">
-                  <span className="text-emerald-500/80 uppercase tracking-wider block mb-0.5">Profile</span>
-                  <a
-                    href={statsBuilding.profileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:underline hover:text-emerald-300"
-                  >
-                    {statsBuilding.profileUrl}
-                  </a>
-                </div>
-              )}
-            </div>
-            
-            <div className="mt-5 text-center text-[9px] uppercase tracking-widest text-emerald-500/50 font-mono">
-              {statsBuilding.communityMembers ? <button onClick={() => setShowStatsBox(false)}>Close community directory</button> : "Auto-closes in 3s"}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Review Modal */}
-      {showReviewModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto">
-          <div className="w-96 rounded-3xl border-2 border-emerald-500 bg-slate-950 p-6 text-slate-100 shadow-[0_0_50px_rgba(16,185,129,0.5)] animate-in fade-in zoom-in duration-200">
-            <h3 className="text-sm font-bold font-mono uppercase tracking-[0.25em] text-emerald-300 text-center mb-1">
-              Rate your experience
-            </h3>
-            <p className="text-[10px] text-emerald-500/60 text-center font-mono uppercase tracking-wider mb-6">
-              Before you go, leave a quick review!
-            </p>
-
-            {/* Star Rating */}
-            <div className="flex justify-center gap-2 mb-5">
-              {[1, 2, 3, 4, 5].map((star) => (
+              {/* Buttons */}
+              <div className="flex gap-3 font-mono text-[10px] uppercase tracking-wider">
                 <button
-                  key={star}
                   type="button"
-                  onClick={() => setRating(star)}
-                  onMouseEnter={() => setHoverRating(star)}
-                  onMouseLeave={() => setHoverRating(0)}
-                  className="text-2xl transition hover:scale-110 focus:outline-none"
+                  onClick={() => setShowReviewModal(false)}
+                  className="flex-1 rounded-xl border border-slate-800 bg-black py-2.5 text-slate-400 hover:border-slate-700 hover:text-slate-200 transition"
                 >
-                  {star <= (hoverRating || rating) ? "⭐" : "☆"}
+                  Close
                 </button>
-              ))}
-            </div>
-
-            {/* Review text */}
-            <textarea
-              value={reviewText}
-              onChange={(e) => setReviewText(e.target.value)}
-              placeholder="Optional: Tell us what you liked or what we can improve..."
-              className="w-full h-24 rounded-xl border border-emerald-900 bg-black p-3 text-xs text-emerald-100 placeholder:text-emerald-400/40 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-950 mb-5 resize-none font-sans"
-              maxLength={500}
-            />
-
-            {/* Buttons */}
-            <div className="flex gap-3 font-mono text-[10px] uppercase tracking-wider">
-              <button
-                type="button"
-                onClick={() => setShowReviewModal(false)}
-                className="flex-1 rounded-xl border border-slate-800 bg-black py-2.5 text-slate-400 hover:border-slate-700 hover:text-slate-200 transition"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={submitReview}
-                disabled={rating === 0 || submittingReview}
-                className="flex-1 rounded-xl border border-emerald-500 bg-emerald-950/45 py-2.5 text-emerald-300 hover:bg-emerald-500 hover:text-black transition disabled:border-slate-800 disabled:bg-transparent disabled:text-slate-600"
-              >
-                {submittingReview ? "Submitting..." : "Submit"}
-              </button>
+                <button
+                  type="button"
+                  onClick={submitReview}
+                  disabled={rating === 0 || submittingReview}
+                  className="flex-1 rounded-xl border border-emerald-500 bg-emerald-950/45 py-2.5 text-emerald-300 hover:bg-emerald-500 hover:text-black transition disabled:border-slate-800 disabled:bg-transparent disabled:text-slate-600"
+                >
+                  {submittingReview ? "Submitting..." : "Submit"}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
       </>)}
     </div>
   );

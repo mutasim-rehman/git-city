@@ -3,6 +3,7 @@ import { onPier,land, nearestPass, urban, surface } from "../lib/city/relief";
 import { nearestNetworkRoad } from "../lib/city/roadNetwork";
 import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
+import type { InkSpaceOverride, InkVolumeDescriptor } from "../components/city/ink/Volumes";
 export type Point = { x: number; z: number };
 export type Pad = Point & { name: string; y: number; base: number };
 const { hypot, abs, sin, cos, min, max, floor } = Math;
@@ -34,7 +35,7 @@ export function ground(x: number, z: number) {
     (u > v ? land(X + dx, Z) : land(X, Z + dz)) * abs(u - v)
   );
 }
-export function airspace(buildings: PositionedBuilding[]) {
+export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpaceOverride) {
   const pads: Pad[] = [];
   const site = (name: string, x: number, z: number, y: number, base: number) =>
     pads.push({ name, x, z, y, base });
@@ -65,12 +66,56 @@ export function airspace(buildings: PositionedBuilding[]) {
     if (b && !pads.some((p) => distance(p, b) < 1))
       site(name, b.x, b.z, b.height + 15, b.height - 2);
   }
-  type Solid = { x: number; z: number; w: number; d: number; y: number };
+  type Solid = { x: number; z: number; w: number; d: number; y0: number; y: number; ownerId?: string };
   const physical=new GroundIndex();
   const bins = new Map<number, Solid[]>();
+  const ownerCleanups = new Map<string, Array<() => void>>();
+
+  const trackOwner = (ownerId: string | undefined, cleanup: () => void) => {
+    if (!ownerId) return;
+    let list = ownerCleanups.get(ownerId);
+    if (!list) {
+      list = [];
+      ownerCleanups.set(ownerId, list);
+    }
+    list.push(cleanup);
+  };
+
+  const addInterval = (desc: InkVolumeDescriptor) => {
+    const unregister = desc.registerGround
+      ? physical.add(box(desc.kind, desc.id, desc.x, desc.z, desc.w, desc.d, desc.y1 - desc.y0, desc.y0, desc.yaw))
+      : undefined;
+    const s: Solid = { x: desc.x, z: desc.z, w: desc.w, d: desc.d, y0: desc.y0, y: desc.y1, ownerId: desc.ownerId };
+    const lists: Solid[][] = [];
+    for (let i = floor((desc.x - desc.w - 7) / 64); i <= floor((desc.x + desc.w + 7) / 64); i++)
+      for (let j = floor((desc.z - desc.d - 7) / 64); j <= floor((desc.z + desc.d + 7) / 64); j++) {
+        const k = i * 10000 + j;
+        if (!bins.has(k)) bins.set(k, []);
+        const list = bins.get(k)!;
+        list.push(s);
+        lists.push(list);
+      }
+    const cleanup = () => {
+      unregister?.();
+      for (const list of lists) {
+        const idx = list.indexOf(s);
+        if (idx >= 0) list.splice(idx, 1);
+      }
+    };
+    trackOwner(desc.ownerId, cleanup);
+    return cleanup;
+  };
+
+  const releaseOwner = (ownerId: string) => {
+    const list = ownerCleanups.get(ownerId);
+    if (!list) return;
+    for (const fn of list) fn();
+    ownerCleanups.delete(ownerId);
+  };
+
   const add = (x: number, z: number, w: number, d: number, y: number,kind?:Kind,id=kind+':'+x+','+z) => {
     const unregister=kind?physical.add(box(kind,id,x,z,w,d,y)):undefined;
-    const s = { x, z, w, d, y };
+    const s: Solid = { x, z, w, d, y0: 0, y };
     const lists:Solid[][]=[];
     for (let i = floor((x - w - 7) / 64); i <= floor((x + w + 7) / 64); i++)
       for (let j = floor((z - d - 7) / 64); j <= floor((z + d + 7) / 64); j++) {
@@ -81,11 +126,16 @@ export function airspace(buildings: PositionedBuilding[]) {
       }
     return ()=>{unregister?.();for(const list of lists){const i=list.indexOf(s);if(i>=0)list.splice(i,1)}};
   };
+  const skipIds = siteOverride?.skipBuildingIds;
   for (const b of buildings) {
+    if (skipIds?.has(String(b.id))) continue;
     physical.add(box("building",String(b.id),b.x,b.z,b.width/2,b.depth*.425,5));
     add(b.x, b.z, b.width / 2 + 0.6, b.depth / 2 + 0.6, b.height + 3);
     add(b.x, b.z, b.width * 0.29, b.depth * 0.29, b.height + 13);
     if (b.height > 135) add(b.x, b.z, 2, 2, b.height + 43);
+  }
+  if (siteOverride) {
+    for (const v of siteOverride.volumes) addInterval(v);
   }
   add(-76, -56, 12, 11, 19);
   add(69, -44, 13, 11, 15);
@@ -100,16 +150,37 @@ export function airspace(buildings: PositionedBuilding[]) {
         if (abs(s.x - x) < s.w + r && abs(s.z - z) < s.d + r) h = max(h, s.y);
     return h;
   }
+  /** Interval-aware overlap query: true if any registered volume overlaps (x,z,r) AND [minY, maxY]. */
+  function hitsInterval(x: number, z: number, r: number, minY: number, maxY: number) {
+    const list = bins.get(floor(x / 64) * 10000 + floor(z / 64));
+    if (!list) return false;
+    for (const s of list) {
+      if (
+        s.y > minY &&
+        s.y0 < maxY &&
+        abs(s.x - x) < s.w + r &&
+        abs(s.z - z) < s.d + r
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
   function clip(eye: Vector3, focus: Vector3, cars: Point[] = []) {
-    const n = Math.ceil(eye.distanceTo(focus) / 0.8);
+    const stepM = siteOverride ? 0.4 : 0.8;
+    const n = Math.ceil(eye.distanceTo(focus) / stepM);
     for (let i = 1; i <= n; i++) {
       const t = i / n,
         x = focus.x + (eye.x - focus.x) * t,
         z = focus.z + (eye.z - focus.z) * t,
         y = focus.y + (eye.y - focus.y) * t;
       const g = ground(x, z);
+      const blockedBySolid = siteOverride
+        ? hitsInterval(x, z, 0.55, y - 0.35, y + 0.35)
+        : y < block(x, z, 0.6) + 0.55;
       if (
-        y < max(g, surface(x, z), block(x, z, 0.6)) + 0.55 ||
+        y < max(g, surface(x, z)) + 0.55 ||
+        blockedBySolid ||
         (y < g + 3 && cars.some((c) => hypot(c.x - x, c.z - z) < 3.6))
       ) {
         eye.lerp(focus, 1 - max(0, i - 1) / n);
@@ -119,7 +190,7 @@ export function airspace(buildings: PositionedBuilding[]) {
   }
   const traffic: Point[] = [];
   const poles=new Map<string,{x:number;z:number;fall:()=>void}>();
-  return { pads, block, clip, traffic, add, poles, physical };
+  return { pads, block, hitsInterval, clip, traffic, add, addInterval, releaseOwner, poles, physical };
 }
 function padsAt(space: Space, p: Point) {
   return space.pads.some((b) => distance(b, p) < 11);

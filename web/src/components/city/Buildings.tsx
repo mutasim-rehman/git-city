@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { PositionedBuilding, BuildingColors } from "@/lib/types";
 import { FIELD_STYLE_META } from "@/lib/city/buildingFieldStyles";
 import { WINDOW_ATLAS_CONSTANTS } from "@/lib/city/windowAtlas";
+import type { InkStreetManifest } from "./ink/Sites";
 
 const {
   ATLAS_COLS,
@@ -99,6 +100,7 @@ interface InstancedBuildingsProps {
   atlasTexture: THREE.CanvasTexture | null;
   colors: BuildingColors;
   pulseBuildingId?: string | null;
+  inkManifest?: InkStreetManifest | null;
   onHover?: (building: PositionedBuilding | null) => void;
   onSelect?: (building: PositionedBuilding) => void;
   meshRef?: RefObject<THREE.InstancedMesh | null>;
@@ -115,6 +117,7 @@ export const InstancedBuildings = memo(function InstancedBuildings({
   atlasTexture,
   colors,
   pulseBuildingId = null,
+  inkManifest = null,
   onHover,
   onSelect,
   meshRef: externalMeshRef,
@@ -208,8 +211,11 @@ export const InstancedBuildings = memo(function InstancedBuildings({
 
     for (let i = 0; i < count; i++) {
       const b = buildings[i];
-      _position.set(b.x, b.height / 2, b.z);
-      _scale.set(b.width, b.height, b.depth);
+      const inkSite = inkManifest?.byId.get(b.id);
+      const h = inkSite ? inkSite.roofTopY : b.height;
+      const d = inkSite ? b.depth * 0.85 : b.depth;
+      _position.set(b.x, h / 2, b.z);
+      _scale.set(b.width, h, d);
       const rotY = (b as { rotationY?: number }).rotationY;
       if (typeof rotY === "number") {
         _euler.y = rotY;
@@ -247,7 +253,7 @@ export const InstancedBuildings = memo(function InstancedBuildings({
     mesh.geometry.setAttribute("aPulseFlag", pulseAttr);
 
     mesh.count = count;
-  }, [buildings, count, meshRef, uvFrontData, uvSideData, facadeData, pulseData]);
+  }, [buildings, count, meshRef, uvFrontData, uvSideData, facadeData, pulseData, inkManifest]);
 
   const lastFogNear = useRef(0);
   const lastFogFar = useRef(0);
@@ -348,9 +354,11 @@ function createBuildingSignTexture(label: string) {
 export function BuildingSignBoards({
   buildings,
   activeBuildingId,
+  inkManifest = null,
 }: {
   buildings: PositionedBuilding[];
   activeBuildingId?: string | null;
+  inkManifest?: InkStreetManifest | null;
 }) {
   const taggedBuildings = useMemo(() => {
     if (!activeBuildingId) return [];
@@ -360,16 +368,21 @@ export function BuildingSignBoards({
   const signData = useMemo(() => {
     return taggedBuildings.map((b) => {
       const texture = createBuildingSignTexture(b.communityName ?? `@${b.username.replace(/^@/, "")}`);
+      const inkSite = inkManifest?.byId.get(b.id);
+      const effectiveHeight = inkSite ? inkSite.roofTopY : b.height;
+      const effectiveDepth = inkSite ? b.depth * 0.85 : b.depth;
 
       // "Banner size" is the in-world sign plate + housing.
       // Halve the original proportions.
-      const baseSignWidth = THREE.MathUtils.clamp(Math.max(b.width, b.depth) * 1.05, 34, 82);
+      const baseSignWidth = THREE.MathUtils.clamp(Math.max(b.width, effectiveDepth) * 1.05, 34, 82);
       const baseSignHeight = THREE.MathUtils.clamp(baseSignWidth * 0.24, 10, 18);
       const signWidth = baseSignWidth * 0.5;
       const signHeight = baseSignHeight * 0.5;
 
-      const mountY = THREE.MathUtils.clamp(18, 16, Math.max(20, b.height * 0.3));
-      const frontOffset = b.depth / 2 + 4.2;
+      const mountY = inkSite
+        ? Math.min(effectiveHeight + 2.8, 22)
+        : THREE.MathUtils.clamp(18, 16, Math.max(20, effectiveHeight * 0.3));
+      const frontOffset = effectiveDepth / 2 + 4.2;
       const sideOffset = b.width / 2 + 4.2;
 
       return {
@@ -385,7 +398,7 @@ export function BuildingSignBoards({
         sideOffset,
       };
     });
-  }, [taggedBuildings]);
+  }, [taggedBuildings, inkManifest]);
 
   useEffect(() => {
     return () => {
@@ -447,7 +460,13 @@ export function BuildingSignBoards({
   );
 }
 
-export function PulseTargetBuilding({ building }: { building: PositionedBuilding | null }) {
+export function PulseTargetBuilding({
+  building,
+  inkManifest = null,
+}: {
+  building: PositionedBuilding | null;
+  inkManifest?: InkStreetManifest | null;
+}) {
   const materialRef = useRef<THREE.MeshStandardMaterial | null>(null);
 
   useFrame(({ clock }) => {
@@ -460,14 +479,17 @@ export function PulseTargetBuilding({ building }: { building: PositionedBuilding
   });
 
   if (!building) return null;
+  const inkSite = inkManifest?.byId.get(building.id);
+  const h = inkSite ? inkSite.roofTopY : building.height;
+  const d = inkSite ? building.depth * 0.85 : building.depth;
 
   return (
     <mesh
-      position={[building.x, building.height / 2, building.z]}
+      position={[building.x, h / 2, building.z]}
       rotation-y={building.rotationY ?? 0}
       renderOrder={18}
     >
-      <boxGeometry args={[building.width + 4, building.height + 4, building.depth + 4]} />
+      <boxGeometry args={[building.width + 4, h + 4, d + 4]} />
       <meshStandardMaterial
         ref={materialRef}
         color="#ffffff"

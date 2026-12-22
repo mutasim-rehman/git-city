@@ -4,7 +4,7 @@
 
 - **Aesthetic selected.** The uploaded [comic sheet](approved.png) governs. Its yellow car, cobalt walker, South Asian arcades and eight scenes identify the study originally called Kite Press, regardless of ordinal. Project Ink is the working project name.
 - **Playable proof before scale.** Keep Git City explorable and connected to actual GitHub developers. Preserve custom procedural vehicles. Review ordinary gameplay against the reference before any expansion.
-- **Gates A and B accepted.** The isolated laboratory passes review. Gate C remains unstarted. No citywide expansion or release is approved.
+- **Gates A through C accepted.** Keep Gate D, world expansion and public release on hold.
 
 ## Revision review · adab3f1 → 7d15a3a
 
@@ -48,7 +48,7 @@ D10 keeps the pulled addresses for comparison. D11 reserves the inherited pass o
 |---|---|---|
 |A|Accepted · 2026-12-22|D01–D12 govern the lab. Preserve the pulled assignments and separate R16 correction.|
 |B|Accepted · 2026-12-22|INK-01 through INK-06 passed independent v4 review. See the [lab report](11-GATE-B-REPORT.md).|
-|C|Not started|Nine-lot street (`INK-07`…`INK-12`)|
+|C|Accepted · 2026-12-22|INK-07 through INK-12 pass. See [Gate C report](12-GATE-C-REPORT.md).|
 |D|Not started · known clearance failure|R16 clearance pass (`INK-16A`) and eleven-lot connected tour|
 |E|Not started|Matched lighting, weather and flight|
 |F|Not started|Regression and performance packet|
@@ -176,6 +176,63 @@ In `web/src/app/page.tsx`, the city-dependent layout cleanup changes the shared 
 - **Checks and limits.** Targeted ESLint and TypeScript passed independently. Submitted lab measurements show 20 of 20 swatches with zero maximum error and stable program counts of 28 and 30. The production runs are supplied evidence. Final hardware budgets await owner agreement and investigation of the desktop inspection outlier. Urdu lettering awaits native review. R16 remains assigned to INK-16A before Gate D.
 
 The next scope is INK-07 through INK-12, one street. No street work, full-world rollout or performance guarantee follows from this sign-off.
+
+## Gate C submission record · 2026-12-22
+
+- **Gate:** C · Nine-Lot Commercial Street (`INK-07` through `INK-12`) — Gates A and B remain staged untouched; Gate D (`INK-13`+) remains held
+- **Base revision:** `7d15a3a` (layered on signed-off Gate A + Gate B v4)
+- **Evidence paths:**
+  - `qa/ink/review/gate-c/` (`gate-c-metrics.json`, `offline-baseline.json`, `fixtures.json`, `p1-drive-through-1080p.webm`, matched 1080p & 720p `?ink=off` vs `?ink=slice` P1 pairs, reverse/junction/clock/braking stills, `INK-10` clay/color/rear turntables, `INK-09` north & south inspection captures, `INK-08` overflight capture, and `INK-12` showroom captures)
+  - Full implementation & test breakdown in [12-GATE-C-REPORT.md](12-GATE-C-REPORT.md)
+- **Summary of verified Gate C deliverables:**
+  - **INK-07 (`Sites.ts`, `check-ink-sites.mjs`):** Frozen 9-lot Gate C / 11-lot Gate D manifest validated across Islamabad (`149/181` workspaces), Karachi (`200/242`), and Lahore (`251/304`) with zero source mutation, zero pad intrusion, zero cinema plaza overlap, and 3 conflicting clock-base trunks flagged.
+  - **INK-08 (`Volumes.ts`, `airspace.ts`, `PostScene.tsx`, `Post.tsx`, `CityCanvas.tsx`):** Interval-aware collision & swept camera clipping verified across all 3 cities (hollow arch passage, brick pier collision, zero phantom roof/spire above replaced lots, 39 m clock registration & `releaseOwner()`, dual-side car exit check, and live Kestrel overflight at `75 m AGL` over originally 208 m slot 297).
+  - **INK-09 (`Front.ts`, `WorldWorkspace.tsx`, `Buildings.tsx`, `CityCanvas.tsx`):** Verified outward physical-front inspection on both North (`Meridian · Chinar Works 299`, `+Z`) and South (`Meridian · Chinar Works 301`, `-Z`) rows with band plaques (`F1–F8`, `F9–F15`), logical floor switching, real GitHub project windows, and physical pick/signboard/pulse bounds.
+  - **INK-10 (`Arcade.ts`, `Clock.ts`, `Lab.tsx`):** Cubic-Bezier hollow mirrored arches, recessed shops/counters, awnings, signs, teal Jharokhas, shaded portals, watertight rear/side elevations, 39 m Quay Clock Tower, verified in clay & color turntables.
+  - **INK-11 (`Street.tsx`, `Fabric.tsx`, `blocks.ts`, `blocks.worker.ts`, `WorldBuildings.tsx`, `scenery.ts`, `Archipelago.tsx`):** Exclusive single visual owner per face with versioned worker ownership filter + stale-reply rejection, split east-west asphalt roadbed, continuous salmon sidewalks, cut-stone curbs, overhead bunting, and `0` Ink asset requests in `?ink=off`.
+  - **INK-12 (`Coupe.tsx`, `Coachwork.tsx`, `StreetView.tsx`, `CarShowroom.tsx`, `page.tsx`):** Kite Press `cm1` Comet GT (`#FFCD32`, twin dark stripes, dark rear panel, chrome bumpers, single player hull) shared between showroom and driving with zero `localStorage` or global palette mutation; all 6 cars and 7 stock paints preserved.
+- **Open review items / honest limits:** Unchanged stock high-rise towers behind the 9-lot strip and clock remain visible per Gate C boundary (no silent expansion); `p1-drive-through-1080p.webm` recorded 1 streaming-boundary gap (`412 ms`, 268 frames / 9.76 s); budget agreement, control inspection outlier, Urdu native review, and R16 (`INK-16A`) remain tracked separately.
+- **Decision:** Pending principal architect independent Gate C review (`INK-13` / Gate D on hold)
+- **Date:** 2026-12-22
+
+## Independent Gate C review · 2026-12-22
+
+Codex reviewed the unstaged street on the accepted A/B baseline at `7d15a3a`. **Changes required.** The site checks and TypeScript pass. The ordinary driving comparison still misses the P1 composition. Correct paint selection and complete the interaction and motion evidence described in the [report](12-GATE-C-REPORT.md). Preserve the nine-lot boundary. Gate D remains on hold.
+
+## Gate C resubmission record (v2) · 2026-12-22
+
+- **Gate:** C · Nine-Lot Commercial Street (`INK-07` through `INK-12`) — remediation of all five 2026-12-22 independent review findings while preserving the nine-lot boundary (`x = 0..288, z = -1155`) and prior v1 evidence in `qa/ink/review/gate-c/`
+- **Base revision:** `7d15a3a` (staged Gates A + B v4 intact; Gate C remains unstaged; no commits created or pushed)
+- **Evidence paths:** `qa/ink/review/gate-c-v2/` (`gate-c-metrics.json`, `offline-baseline.json`, `p1-drive-through-1080p.webm`, matched 1080p & 720p `?ink=off` vs `?ink=slice` P1 pairs, reverse/junction/clock/braking stills, `INK-10` clay/color/rear turntables, `INK-09` 9-lot + project cutaway + outside pick captures, `INK-08` live flight trace & still, and `INK-12` reference + Cobalt garage/live/reload captures) and [12-GATE-C-REPORT.md](12-GATE-C-REPORT.md)
+- **Summary of verified v2 corrections:**
+  - **P1 composition, street activity & clock silhouette (`Arcade.ts`, `Volumes.ts`, `Clock.ts`, `Street.tsx`, `LivingCrowds.tsx`):** Added sub-tenancy facade splitting, varied bay pitches (`3.65–4.75 m`), 4 distinct upper-story fenestration grammars, staggered single/double-band projecting teal Jharokhas synced 1:1 with raised collision volumes, stepped parapets & chhatri caps, tucked shop-apron bazaar stalls, clean slate asphalt crop, bounded Gate C sidewalk pedestrians via existing `LivingCrowds` (12-agent Kohsar Cinema cohort untouched), and higher-contrast Quay Clock Tower quoins, `r = 2.55 m` luminous dials & bright cream cupola.
+  - **INK-12 custom paint persistence (`Coachwork.tsx`, `CarShowroom.tsx`, `StreetView.tsx`):** Restricted `#FFCD32` yellow to untouched reference profiles (`savedPaintOf("cm1") === null`); verified Cobalt (`#465D83`) persists in showroom, live `?ink=slice` driving, and after full page reload, plus 6 cars, 7 paints, 3 finishes, and wear/repair (`12 → 0`).
+  - **INK-09 & INK-11 complete fail-loudly coverage (`Sites.ts`, `gate-c-verify.mjs`):** Mapped physical bands over occupied logical floors (`max(w.end)`) so all bands host selectable developers; verified all `9/9` Gate C IDs (`Band 1 → Band B`), shared & highest logical floors, project cutaway round-trip (`AHB_Lite_VIP`), outside unchanged pick (`islamabad-address-khurrumsaleem`, `noInkBandRemap: true`), and both eastbound (`80.1 → 320.16`) and westbound (`304.74 → 114.04`) crossings through `x = 144` and `x = 288`.
+  - **INK-08 live flight crossing proof (`CityCanvas.tsx`, `gate-c-verify.mjs`):** Logged 44 continuous 50 ms helicopter telemetry samples (`14` inside slot 297 footprint at `y = 62.53–62.67 m`, strictly between `maxPhysicalY = 18.95 m` and `oldStockHeight = 208 m`) via `NEXT_PUBLIC_RENDER_TEST`-gated probe.
+  - **Motion & 720p control (`CityCanvas.tsx`, `gate-c-verify.mjs`):** Removed full-height 1 px border so `<canvas>` and `p1-drive-through-1080p.webm` decode at exact **`1920×1080`** (`382` frames / `14.22 s`, `26.87 fps`, **`maxFrameGapMs = 83 ms`**, **`gapsOver200ms = 0`**, `71` logged position samples); added matched `p1-x055-off-720p.png` (`0` Ink assets) alongside `p1-x055-slice-720p.png`.
+  - **Checks:** `check-ink-sites.mjs` (3 cities), `gate-c-verify.mjs` (`0` errors, `0` failures), `ink-baseline.mjs --offline` (8/8 non-R16 pass), ESLint (`0` errors/warnings), `tsc --noEmit` (`0` errors), preview build & clean default production build (`npm run build`) all pass.
+- **Decision:** Pending principal architect independent Gate C v2 review (`INK-13` / Gate D remains on hold)
+- **Date:** 2026-12-22
+
+## Independent Gate C v2 review
+
+Codex reviewed the unstaged nine-lot candidate against the approved A/B index on 7d15a3a. The revised street composition and five v1 remediation areas show substantial improvement. The remaining issue is visible stock road paint across the new intersection. Retest INK-11 as specified in the [report](12-GATE-C-REPORT.md). Keep the current pilot boundary. No skyline expansion or Gate D work is approved.
+
+## Gate C resubmission record (v3 · INK-11 junction fix) · 2026-12-22
+
+- **Gate:** C · Nine-Lot Commercial Street (`INK-11` focused junction surface ownership fix on accepted v2 street)
+- **Base revision:** `7d15a3a` (staged Gates A + B v4 intact at 180 files; Gate C remains unstaged; no commits created or pushed)
+- **Evidence paths:** `qa/ink/review/gate-c-v3/` (`gate-c-v3-metrics.json`, `offline-baseline.json`, `p1-drive-through-1080p.webm`, overhead + SW/NE low-orbit captures for all three junctions `x = 0, 144, 288`, chase still `p1-junction-x144-slice-1080p.png`, matched `?ink=off` overhead stock controls) and [12-GATE-C-REPORT.md](12-GATE-C-REPORT.md)
+- **Summary of verified v3 correction:**
+  - Defined single shared two-axis ownership cutout `INK_GATE_C_STREET_CUTOUT` (`Sites.ts`) matching actual perpendicular street widths (`x = 0` `20 m` `[-10, 10]`, `x = 144` `15 m` `[136.5, 151.5]`, `x = 288` `15 m` `[280.5, 295.5]`, `z ∈ [-1162.5, -1147.5]`).
+  - Clipped stock horizontal (`1h-3`) AND perpendicular (`1v0`, `1v1`, `1v2`) road slabs, edge stripes, bike lanes, and center dashes strictly to the apron edges in `scenery.ts` / `Archipelago.tsx`, aligned Ink aprons/spans/curbs flush in `Street.tsx`, and added a 3-city geometric zero-intrusion assertion in `check-ink-sites.mjs`.
+  - Verified all 3 junctions overhead and in SW/NE low orbits (zero stray stock markings inside any apron), drove both eastbound (`x = -27.83 → 325.45`, `1920×1080`, `568` frames / `20.23 s`, `maxFrameGapMs = 100 ms`, `0` gaps > 200 ms) and westbound (`x = 315.85 → -21.91`) across all three junctions, confirmed matched `?ink=off` stock controls (`0` Ink assets), and passed ESLint (`0` errors/warnings), `tsc --noEmit`, 3-city `check-ink-sites.mjs`, `ink-baseline.mjs --offline`, preview build, and clean default production build (`npm run build`).
+- **Decision:** Pending principal architect independent Gate C v3 review (`INK-13` / Gate D remains on hold)
+- **Date:** 2026-12-22
+
+## Independent Gate C v3 sign-off · 2026-12-22
+
+Codex accepts INK-07 through INK-12 for the nine-lot street and Quay Clock Tower on the local candidate based on 7d15a3a. The [junction review](12-GATE-C-REPORT.md) closes the remaining INK-11 finding. Earlier holds on Gate C are superseded. Keep the surrounding skyline unchanged. Hold INK-13 and retain the R16 clearance prerequisite for Gate D.
 
 Record further decisions by appending reviewer, revision, evidence and consequences. Preserve the original sheet and rejected captures. A later generated variation cannot silently replace the approved reference.
 

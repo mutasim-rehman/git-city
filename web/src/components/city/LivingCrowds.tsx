@@ -8,6 +8,7 @@ import { ground } from "@/game/airspace";
 import { WORLD_DESTINATIONS, type WorldDestination } from "@/lib/city/landUse";
 import { citySchedule, isBusinessOpenFactor } from "@/lib/city/schedule";
 import { rainfall } from "./Surfaces";
+import type { InkStreetManifest } from "./ink/Sites";
 
 type AgentBehavior = "walk" | "sit" | "chat" | "work" | "wait";
 
@@ -31,6 +32,12 @@ interface PedAgent {
   accessory: "none" | "bag" | "hardhat" | "cap" | "scarf" | "coat";
   umbrellaColor: string;
   phase: number;
+  /** Optional bounded sidewalk corridor for Gate C commercial street walkers (stays strictly off roadway!). */
+  sidewalkBand?: {
+    minX: number;
+    maxX: number;
+    laneZ: number;
+  };
 }
 
 const SKIN_TONES = ["#e7b18a", "#c98b63", "#a86b49", "#f0c4a0"];
@@ -150,6 +157,130 @@ function createLivingAgents(): PedAgent[] {
   return agents;
 }
 
+/**
+ * Bounded Gate C commercial sidewalk pedestrians using the existing LivingCrowds
+ * character rig (preserves all 14 WORLD_DESTINATIONS cohorts including the 12-agent Kohsar Cinema cohort!).
+ * Walkers stay strictly inside the 9.0–11.6 m salmon sidewalks (never stepping into active road lanes)
+ * and shop/tea patrons stand/sit beside the 12.6–13.8 m shop aprons.
+ */
+function createInkStreetAgents(manifest: InkStreetManifest, startId: number): PedAgent[] {
+  const agents: PedAgent[] = [];
+  const axisZ = manifest.streetAxisZ; // -1155
+  const streetDest: WorldDestination = {
+    id: "ink-meridian-bazaar",
+    name: "Meridian Commercial Street",
+    shortName: "Commercial Street",
+    district: "Meridian",
+    sectorId: 1,
+    family: "retail",
+    archetype: "markaz",
+    x: 144,
+    y: 0,
+    z: axisZ,
+    yaw: 0,
+    radius: 150,
+    openHour: 7,
+    closeHour: 23,
+    interaction: "visit",
+    promptLabel: "Browse commercial street",
+    story: "Commercial bazaar arcade corridor.",
+    soundZone: "commercial",
+    crowdRole: "shopper",
+    trafficRoles: ["taxi", "private", "scooter"],
+  };
+
+  // Warm Kite Press kurta/shalwar & scarf palette matching P1 approved visual reference
+  const BAZAAR_TOPS = [
+    "#F0E4CC", // cream kurta
+    "#2A5C88", // cobalt kameez
+    "#C8464F", // crimson shawl/kurta
+    "#206F73", // teal tunic
+    "#D99536", // saffron kurta
+    "#5E4A78", // plum shawl
+    "#4B7752", // olive kameez
+    "#E5CFAA", // sand shalwar
+  ];
+  const BAZAAR_BOTTOMS = ["#EDE2CC", "#1E2D44", "#2E4057", "#D9CBB2", "#3A4E5E"];
+
+  // 24 walkers distributed along both west (x=18..130) & east (x=158..270) blocks on both sidewalks
+  const blockRanges: Array<[number, number]> = [
+    [18, 128],
+    [160, 270],
+  ];
+  let nextId = startId;
+  for (let bi = 0; bi < blockRanges.length; bi++) {
+    const [minX, maxX] = blockRanges[bi]!;
+    for (const side of [-1, 1] as const) {
+      for (let k = 0; k < 6; k++) {
+        const id = nextId++;
+        const r1 = seeded(id * 19 + 5);
+        const r2 = seeded(id * 23 + 11);
+        const r3 = seeded(id * 29 + 17);
+        const r4 = seeded(id * 31 + 23);
+        const laneZ = axisZ + side * (9.55 + r1 * 1.65); // strictly inside 9.0..11.6 m walk strip!
+        const x = minX + ((k + 0.25 + r2 * 0.5) / 6) * (maxX - minX);
+        const goEast = (k + (side > 0 ? 1 : 0)) % 2 === 0;
+        const tx = goEast ? maxX - 3 - r3 * 12 : minX + 3 + r3 * 12;
+        const tz = laneZ;
+        agents.push({
+          id,
+          dest: streetDest,
+          x,
+          z: laneZ,
+          tx,
+          tz,
+          yaw: Math.atan2(tx - x, tz - laneZ),
+          speed: 1.05 + r4 * 0.55,
+          behavior: k === 2 ? "chat" : "walk",
+          dwell: k === 2 ? 2.5 : r1 * 1.4,
+          heightScale: 0.92 + r2 * 0.16,
+          shoulderScale: 0.9 + r3 * 0.2,
+          topColor: BAZAAR_TOPS[id % BAZAAR_TOPS.length]!,
+          bottomColor: BAZAAR_BOTTOMS[(id + 2) % BAZAAR_BOTTOMS.length]!,
+          skinColor: SKIN_TONES[Math.floor(r4 * SKIN_TONES.length)]!,
+          hairColor: HAIR_COLORS[Math.floor(r1 * HAIR_COLORS.length)]!,
+          accessory: k % 3 === 0 ? "bag" : k % 3 === 1 ? "scarf" : "none",
+          umbrellaColor: UMBRELLAS[id % UMBRELLAS.length]!,
+          phase: r2 * Math.PI * 2,
+          sidewalkBand: { minX, maxX, laneZ },
+        });
+      }
+
+      // 2 shop/tea patrons per block side standing/chatting beside the shop apron (12.6..13.5 m from axis)
+      for (let p = 0; p < 2; p++) {
+        const id = nextId++;
+        const r1 = seeded(id * 37 + 3);
+        const r2 = seeded(id * 41 + 9);
+        const px = minX + (p === 0 ? 0.28 : 0.72) * (maxX - minX);
+        const pz = axisZ + side * (12.6 + r1 * 0.85);
+        agents.push({
+          id,
+          dest: streetDest,
+          x: px,
+          z: pz,
+          tx: px,
+          tz: pz,
+          yaw: side > 0 ? Math.PI : 0, // facing out toward the street / shop counter
+          speed: 0,
+          behavior: p === 0 ? "chat" : "wait",
+          dwell: 99,
+          heightScale: 0.94 + r2 * 0.12,
+          shoulderScale: 0.95,
+          topColor: BAZAAR_TOPS[(id + 3) % BAZAAR_TOPS.length]!,
+          bottomColor: BAZAAR_BOTTOMS[id % BAZAAR_BOTTOMS.length]!,
+          skinColor: SKIN_TONES[id % SKIN_TONES.length]!,
+          hairColor: HAIR_COLORS[id % HAIR_COLORS.length]!,
+          accessory: p === 0 ? "scarf" : "cap",
+          umbrellaColor: UMBRELLAS[id % UMBRELLAS.length]!,
+          phase: r1 * Math.PI * 2,
+          sidewalkBand: { minX, maxX, laneZ: pz },
+        });
+      }
+    }
+  }
+  return agents;
+}
+
 export function LivingCrowds({
   space,
   pose,
@@ -157,6 +288,7 @@ export function LivingCrowds({
   rain,
   snow,
   paused = false,
+  inkManifest = null,
 }: {
   space: Space;
   pose: Point | null;
@@ -164,8 +296,13 @@ export function LivingCrowds({
   rain: number;
   snow: number;
   paused?: boolean;
+  inkManifest?: InkStreetManifest | null;
 }) {
-  const agents = useMemo(() => createLivingAgents(), []);
+  const baseAgents = useMemo(() => createLivingAgents(), []);
+  const agents = useMemo(() => {
+    if (!inkManifest) return baseAgents;
+    return [...baseAgents, ...createInkStreetAgents(inkManifest, 10000)];
+  }, [baseAgents, inkManifest]);
   const meshRef = useRef<T.InstancedMesh>(null);
   const obj = useMemo(() => new T.Object3D(), []);
   const col = useMemo(() => new T.Color(), []);
@@ -223,11 +360,15 @@ export function LivingCrowds({
       } else if (a.dest.crowdRole === "stroller") {
         activeRatio = Math.max(0.1, sched.parkLife);
       }
-      // Medium-distance LOD halves crowd density smoothly to protect FPS
-      if (distToDest > 180) activeRatio *= 0.5;
-      if (seeded(a.id * 7.3) > activeRatio) continue;
+      // Medium-distance LOD halves crowd density smoothly to protect FPS (keep nearby bazaar street lively!)
+      if (!a.sidewalkBand) {
+        if (distToDest > 180) activeRatio *= 0.5;
+        if (seeded(a.id * 7.3) > activeRatio) continue;
+      } else if (distToDest > 320) {
+        continue;
+      }
 
-      const isNear = distToDest < 165;
+      const isNear = a.sidewalkBand ? Math.hypot(a.x - px, a.z - pz) < 195 : distToDest < 165;
       const isSeated = a.behavior === "sit" && rainNow < 0.35;
       const carriesUmbrella = rainNow > 0.1 && seeded(a.id * 11.7) < umbrellaProb;
 
@@ -243,13 +384,21 @@ export function LivingCrowds({
           if (d < 1.1) {
             // Reached shop/waypoint: dwell briefly, then pick next purposeful target inside zone
             a.dwell = a.behavior === "chat" ? 3.5 + seeded(a.id + t) * 4 : 1.2 + seeded(a.id * 3 + Math.floor(t)) * 2.5;
-            const ang = seeded(a.id * 19 + Math.floor(t * 0.5)) * Math.PI * 2;
-            const rad =
-              a.dest.archetype === "bazaar"
-                ? 28 + seeded(a.id * 5 + Math.floor(t)) * 24
-                : 6 + seeded(a.id * 5 + Math.floor(t)) * Math.min(24, a.dest.radius * 0.55);
-            a.tx = a.dest.x + Math.cos(ang) * rad;
-            a.tz = a.dest.z + Math.sin(ang) * rad;
+            if (a.sidewalkBand) {
+              const midX = (a.sidewalkBand.minX + a.sidewalkBand.maxX) * 0.5;
+              a.tx = a.x < midX
+                ? a.sidewalkBand.maxX - 3 - seeded(a.id * 11 + Math.floor(t)) * 18
+                : a.sidewalkBand.minX + 3 + seeded(a.id * 11 + Math.floor(t)) * 18;
+              a.tz = a.sidewalkBand.laneZ;
+            } else {
+              const ang = seeded(a.id * 19 + Math.floor(t * 0.5)) * Math.PI * 2;
+              const rad =
+                a.dest.archetype === "bazaar"
+                  ? 28 + seeded(a.id * 5 + Math.floor(t)) * 24
+                  : 6 + seeded(a.id * 5 + Math.floor(t)) * Math.min(24, a.dest.radius * 0.55);
+              a.tx = a.dest.x + Math.cos(ang) * rad;
+              a.tz = a.dest.z + Math.sin(ang) * rad;
+            }
           } else {
             const stepDist = a.speed * (rainNow > 0.2 ? 1.22 : 1) * dt;
             const nx = a.x + (dx / d) * stepDist;
@@ -258,7 +407,7 @@ export function LivingCrowds({
             const carNear =
               (Math.hypot(px - nx, pz - nz) < 5.2) ||
               space.traffic.some((tp) => Math.hypot(tp.x - nx, tp.z - nz) < 4.4);
-            const blocked = space.block(nx, nz, 0.55) > a.dest.y + 0.45;
+            const blocked = !a.sidewalkBand && space.block(nx, nz, 0.55) > a.dest.y + 0.45;
             if (blocked) {
               // Redirect immediately around obstacle
               a.tx = a.dest.x + (a.dest.x - nx) * 0.4;

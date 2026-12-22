@@ -33,6 +33,7 @@ export function usePost(
   diverted: boolean,
   sandbox: boolean,
   setSandbox: (free: boolean) => void,
+  canStand?: (x: number, z: number) => boolean,
 ) {
   const [profile, set] = useState(() => readPost(city)),
     [page, panel] = useState(""),
@@ -230,9 +231,18 @@ export function usePost(
         return;
       }
     }
-    const offset = 3.6;
-    const x = p.x + Math.cos(p.yaw) * offset,
-      z = p.z - Math.sin(p.yaw) * offset;
+    // Validate exit candidates on both sides before walking (INK-08)
+    const candidates = [3.6, -3.6, 2.8, -2.8, 4.4, -4.4];
+    for (const offset of candidates) {
+      const cx = p.x + Math.cos(p.yaw) * offset,
+        cz = p.z - Math.sin(p.yaw) * offset;
+      if (!canStand || canStand(cx, cz)) {
+        walk({ x: cx, z: cz, y: ground(cx, cz), yaw: p.yaw, speed: 0 });
+        return;
+      }
+    }
+    const x = p.x + Math.cos(p.yaw) * 3.6,
+      z = p.z - Math.sin(p.yaw) * 3.6;
     walk({ x, z, y: ground(x, z), yaw: p.yaw, speed: 0 });
   }
   function talk() {

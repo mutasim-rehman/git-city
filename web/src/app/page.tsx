@@ -318,6 +318,7 @@ export default function Home() {
                   initialCar={car}
                   driver={name}
                   cityLabel={city}
+                  inkMode={inkMode}
                   onStart={enter}
                   back={() => set("license")}
                 />

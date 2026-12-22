@@ -8,6 +8,7 @@ import {FabricCity} from "./Fabric";
 import {HighStreet,lettering} from "./HighStreet";
 import {cell,shops,shell,prepare,buffers,type Block} from "./blocks";
 import {painterlyCompile} from "./painterly";
+import type {InkStreetManifest} from "./ink/Sites";
 
 type Point={x:number;z:number};
 type Pose=Point & {speed?:number;yaw?:number;vx?:number;vz?:number};
@@ -43,10 +44,19 @@ function manifest(buildings:PositionedBuilding[]){
 function bytes(b:Block){return buffers(b).reduce((n,a)=>n+a.byteLength,0)}
 type Props={city:import("@/lib/types").CityId;buildings:PositionedBuilding[];night:boolean;powered:number;space:Space;
   detailAt:Pose|null;air:boolean;route:Point[];target:Point|null;
+  inkManifest?:InkStreetManifest|null;
   progress?:(percent:number)=>void;arrive:()=>void};
-export default function WorldBuildings({city,buildings,night,powered,space,detailAt,air,route,target,progress,arrive}:Props){
+export default function WorldBuildings({city,buildings,night,powered,space,detailAt,air,route,target,inkManifest=null,progress,arrive}:Props){
   const tiles=useMemo(()=>manifest(buildings),[buildings]);
   const atlas=useMemo(()=>lettering(city),[city]);
+  const ownerRevision=inkManifest?inkManifest.digest:"stock";
+  const skipIdsArray=useMemo(()=>(inkManifest?[...inkManifest.ownedIds]:[]),[inkManifest]);
+  const expectedRef=useRef({city,night,revision:ownerRevision,reqId:0});
+  useLayoutEffect(()=>{
+    expectedRef.current.city=city;
+    expectedRef.current.night=night;
+    expectedRef.current.revision=ownerRevision;
+  },[city,night,ownerRevision]);
   const [visible,show]=useState<Block[]>([]);
   const stream=useMemo(()=>({
     cache:new Map<string,Block>(),worker:null as Worker|null,busy:false,ms:0,bytes:0,
@@ -66,7 +76,11 @@ export default function WorldBuildings({city,buildings,night,powered,space,detai
       const worker=new Worker(new URL("./blocks.worker.ts",import.meta.url));
       s.worker=worker;
       worker.onmessage=({data:b}:{data:Block})=>{
-        s.cache.set(b.key,b);s.ms=b.ms;s.busyMs+=b.ms;s.busy=false;s.jobs++;
+        s.busy=false;
+        // Reject stale worker replies before cache insertion (06-PERFORMANCE-ARCHITECTURE & INK-11)
+        const exp=expectedRef.current;
+        if(b.city!==exp.city||b.revision!==exp.revision||b.night!==exp.night)return;
+        s.cache.set(b.key,b);s.ms=b.ms;s.busyMs+=b.ms;s.jobs++;
       };
       worker.onerror=()=>{worker.terminate();s.worker=null;s.busy=false};
     }catch{s.worker=null}
@@ -113,19 +127,42 @@ export default function WorldBuildings({city,buildings,night,powered,space,detai
       const gps=d<700&&route.some(r=>range(t,r)<90);
       const look=range(t,{x:p.x+view.x*165,z:p.z+view.z*165});
       t.priority=Math.min(d,ahead+35,look+85,gps?170:Infinity,target?goal-400:Infinity);
-      if(goal<180){total++;if(active.has(t.key))done++}
+      if(goal<180){total++;const cur=active.get(t.key);if(cur&&cur.revision===ownerRevision&&cur.night===night)done++}
       if(d<285||goal<245||ahead<(air?310:230)||look<180||gps)wanted.push(t);
     }
     wanted.sort((a,b)=>a.priority-b.priority);
-    const pending=wanted.filter(t=>s.cache.get(t.key)?.night!==night);
+    const pending=wanted.filter(t=>{
+      const c=s.cache.get(t.key);
+      return !c||c.night!==night||c.revision!==ownerRevision;
+    });
     const job=pending[0];
     if(job&&!s.busy){
-      if(s.worker){s.busy=true;s.worker.postMessage({key:job.key,lots:job.lots,night,city})}
-      else s.cache.set(job.key,prepare(job.lots,job.key,night,city));
+      const reqId=++expectedRef.current.reqId;
+      if(s.worker){
+        s.busy=true;
+        s.worker.postMessage({
+          key:job.key,
+          lots:job.lots,
+          night,
+          city,
+          skipBuildingIds:skipIdsArray,
+          revision:ownerRevision,
+          requestId:reqId,
+        });
+      } else {
+        s.cache.set(
+          job.key,
+          prepare(job.lots,job.key,night,city,{
+            skipBuildingIds:skipIdsArray,
+            revision:ownerRevision,
+            requestId:reqId,
+          }),
+        );
+      }
     }
     const load=wanted.find(t=>{
       const b=s.cache.get(t.key);
-      return (t.distance<205||range(t,focus)<190||range(t,{x,z})<155)&&b&&b.night===night&&active.get(t.key)!==b;
+      return (t.distance<205||range(t,focus)<190||range(t,{x,z})<155)&&b&&b.night===night&&b.revision===ownerRevision&&active.get(t.key)!==b;
     });
     if(!target&&!load&&!pending.length&&s.stable>=4)s.nextScan=now+80;
     const keep=new Set(wanted.map(t=>t.key));
@@ -172,8 +209,8 @@ export default function WorldBuildings({city,buildings,night,powered,space,detai
     }
   });
   return <>
-    <FabricCity buildings={buildings} powered={powered}/>
+    <FabricCity buildings={buildings} powered={powered} skipBuildingIds={inkManifest?.ownedIds}/>
     <ShopShells/>
-    {visible.map(block=><HighStreet key={block.key+Number(block.night)} block={block} atlas={atlas}/>)}
+    {visible.map(block=><HighStreet key={block.key+Number(block.night)+block.revision} block={block} atlas={atlas}/>)}
   </>;
 }

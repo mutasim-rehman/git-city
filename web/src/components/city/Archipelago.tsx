@@ -1,5 +1,7 @@
 "use client";
 import {scenery} from "@/lib/city/scenery";
+import type {InkStreetManifest} from "./ink/Sites";
+import {INK_GATE_C_STREET_CUTOUT, isTrunkBlockedByInkSite} from "./ink/Sites";
 import {groundFinish} from "./Surfaces"
 import {Planting,type Plant} from "./Planting";
 import { Calder } from "./Calder";
@@ -82,6 +84,7 @@ export function Archipelago({
   mask,
   night,
   target,
+  inkManifest = null,
 }: {
   space: import("@/game/airspace").Space;
   cinematic?: boolean;
@@ -90,8 +93,29 @@ export function Archipelago({
   mask: number;
   night: boolean;
   target: number;
+  inkManifest?: InkStreetManifest | null;
 }) {
-  const g = useMemo(() => scenery(layout, mask), [layout, mask]);
+  const g = useMemo(
+    () =>
+      scenery(
+        layout,
+        mask,
+        inkManifest
+          ? {
+              excludeBuildingIds: inkManifest.ownedIds,
+              excludeTrunk: (x, z) => isTrunkBlockedByInkSite(x, z, inkManifest),
+              splitStreetInterval: {
+                axisZ: INK_GATE_C_STREET_CUTOUT.axisZ,
+                halfZ: INK_GATE_C_STREET_CUTOUT.halfZ,
+                minX: INK_GATE_C_STREET_CUTOUT.minX,
+                maxX: INK_GATE_C_STREET_CUTOUT.maxX,
+                junctionXs: INK_GATE_C_STREET_CUTOUT.junctions.map((j) => j.x),
+              },
+            }
+          : undefined,
+      ),
+    [layout, mask, inkManifest],
+  );
   useLayoutEffect(()=>{
     const clean=g.trunks.map(([x,z,h])=>space.add(x,z,.5,.5,h*.7,"trunk"));
     for(const [x,z,w,d,h] of g.rails)clean.push(space.add(x,z,w,d,h,"rail"));

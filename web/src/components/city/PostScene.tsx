@@ -192,7 +192,7 @@ export function WalkerRig({
             Math.abs(z) < 4190 &&
             h >= surface(x, z) &&
             Math.abs(h - (w.y-bounce.current.height)) < 1.25 &&
-            space.block(x, z, 0.4) < h + 0.4 &&
+            !space.hitsInterval(x, z, 0.4, h + 0.2, h + 1.85) &&
             !(
               Math.abs(x - bus.x) < 1.85 &&
               Math.abs(z - bus.z) < 5.3 &&

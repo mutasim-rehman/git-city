@@ -22,19 +22,24 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { CarVariant } from "./cars";
 import type { NpcTraffic } from "../ai/NpcTraffic";
+import { InkCometOverlay } from "@/components/city/ink/Coupe";
 
 export const paints = [...PALETTE.carPaints];
 export type { PaintFinishMode };
 
-export function paintOf(id: CarVariant) {
+export function savedPaintOf(id: CarVariant): string | null {
   try {
     return (
       paints.find((p) => localStorage.getItem("northstar.paint." + id) === p) ??
-      paints[profiles[id][9]]
+      null
     );
   } catch {
-    return paints[profiles[id][9]];
+    return null;
   }
+}
+
+export function paintOf(id: CarVariant) {
+  return savedPaintOf(id) ?? paints[profiles[id][9]];
 }
 
 // Soft elliptical ground ambient-occlusion contact shadow texture (shared once)
@@ -65,6 +70,7 @@ export function Motor({
   brake,
   damage = 0,
   lightsOn = true,
+  inkStyle = false,
 }: {
   damage?: number;
   id: CarVariant;
@@ -72,6 +78,8 @@ export function Motor({
   finishMode?: PaintFinishMode;
   brake?: React.RefObject<boolean>;
   lightsOn?: boolean;
+  /** Enables Project Ink cm1 Comet GT stripes, rear panel, chrome bumper & player hull (zero global mutation). */
+  inkStyle?: boolean;
 }) {
   const paint = color ?? paintOf(id);
   const coachMaterials = useMemo(() => getAutomotiveMaterials(), []);
@@ -159,6 +167,9 @@ export function Motor({
 
       {/* Flush transparent headlight optical cover lenses */}
       {lampCovers && <mesh geometry={lampCovers} material={lampCoverMat} />}
+
+      {/* Project Ink cm1 Comet GT local-axis stripes, rear panel, bumper & single player hull */}
+      {inkStyle && id === "cm1" && <InkCometOverlay bodyGeometry={body} />}
 
       {/* Soft grounded ambient-occlusion contact shadow */}
       <mesh

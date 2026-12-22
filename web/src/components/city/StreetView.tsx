@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import {sample,useLook} from "@/game/input/FreeLook";
 import type {Space} from "@/game/airspace";
-import {Motor,Fleet} from "@/game/content/Coachwork";
+import {Motor,Fleet,savedPaintOf} from "@/game/content/Coachwork";
+import type { InkMode } from "./ink/Mode";
+import { INK_REFERENCE_COUPE_YELLOW } from "./ink/Coupe";
 import {profiles,fleet} from "@/game/content/vehicleShapes";
 import {box,moveBody,type Moving,type Contact} from "@/game/physics/Footprints";
 import {route as shuttleRoute} from "@/game/post";
@@ -117,6 +119,7 @@ export function StreetView({
   onExit,space,airborne,time,paused,walking,onWear,
   inspecting = false,warp,coastal=false,headlights=false,
   hour = 13, rain = 0,
+  inkMode = "off",
   focusBuilding,
   carVariant,
   onVehiclePose,
@@ -133,6 +136,7 @@ export function StreetView({
   onExit: () => void;space:Space;airborne:boolean;time:{current:number};paused:boolean;walking:boolean;
   inspecting?:boolean;headlights?:boolean;coastal?:boolean;warp?:{x:number;z:number;yaw:number}|null;
   hour?: number; rain?: number;
+  inkMode?: InkMode;
   focusBuilding: PositionedBuilding | null;
   carVariant: CarVariant;
   onVehiclePose: (pose: { x: number; z: number; yaw: number; speed: number }) => void;
@@ -512,7 +516,21 @@ export function StreetView({
         <spotLight color="#ffe0ae" target={beamTarget} distance={59} angle={.44} penumbra={.76} intensity={1750} position={[0,.1,-5]} />
         <pointLight color="#ff3937" distance={9} intensity={27} position={[0,1,5]} />
       </group>}
-      <group visible={!airborne} ref={carRef}><Motor id={carVariant} damage={damage} brake={braking}/></group>
+      <group visible={!airborne} ref={carRef}>
+        <Motor
+          id={carVariant}
+          damage={damage}
+          brake={braking}
+          color={
+            inkMode === "slice" &&
+            carVariant === "cm1" &&
+            savedPaintOf("cm1") === null
+              ? INK_REFERENCE_COUPE_YELLOW
+              : undefined
+          }
+          inkStyle={inkMode === "slice" && carVariant === "cm1"}
+        />
+      </group>
       {localPlayerName&&<group ref={localLabelRef} position={[spawnConfig.pos.x, 10.5, spawnConfig.pos.z]}>
         <VehicleLabel name={localPlayerName} color={localPlayerColor} />
       </group>}

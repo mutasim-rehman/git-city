@@ -1,8 +1,8 @@
 # Project Ink  /  Git City
 
-**Kite Press · Gates A and B accepted · Gate C not started**
+**Kite Press · Gates A, B and C accepted · Gate D on hold**
 
-The approved plan covers the art direction and technical architecture against `7d15a3a` (Northstar Rebirth and the painterly merge). The [decision log](10-DECISION-LOG.md) records the review on 22 December 2026. The [v4 lab report](11-GATE-B-REPORT.md) closes INK-01 through INK-06. The next review concerns one nine-lot street. Keep the image with this directory.
+The [street review](12-GATE-C-REPORT.md) accepts the nine-lot pilot and clock against the approved sheet. Gate D and world expansion remain on hold. See the [decision log](10-DECISION-LOG.md) for scope and evidence.
 
 ![User-selected generated comic sheet, eight panels in reading order](approved.png)
 
@@ -33,7 +33,7 @@ Three decisions carry the image. First give walls depth, especially where shop, 
 - [07-VERTICAL-SLICE](07-VERTICAL-SLICE.md) — Playable boundary and camera tour
 - [08-IMPLEMENTATION-TASKS](08-IMPLEMENTATION-TASKS.md) — Work orders and stop points
 - [09-TESTING-AND-ACCEPTANCE](09-TESTING-AND-ACCEPTANCE.md) — Evidence and regression matrix
-- [10-DECISION-LOG](10-DECISION-LOG.md) — Gate A and B sign-offs and review history
+- [10-DECISION-LOG](10-DECISION-LOG.md) — Gate A, B and C sign-offs and review history
 
 ## Non-negotiable outcomes
 
@@ -42,7 +42,7 @@ Three decisions carry the image. First give walls depth, especially where shop, 
 3. Preserve all three city rosters, actual community assignments, project sheets, search, inspection, routing, mobility, multiplayer hooks, activities, stored progress and user choices. A visual district cannot fork gameplay or issue new identities.
 4. Keep the existing procedural vehicle lineage. Treat the figures, street activity, car and typography as equally important as the walls. Review lettering and cultural details with a fluent local reader before release.
 5. First prove the method in a laboratory, then one street, then one connected area. Test rain and altitude there. A frame-time chart cannot excuse a visual miss. A good still cannot excuse a broken route.
-6. Gate B accepts the laboratory. The street still needs its own gameplay comparison. Each later gate needs an explicit decision on its evidence. Keep the last accepted build available. Never use a failed slice as a city template.
+6. Gate C accepts the nine-lot street only. Each later gate needs an explicit decision on its evidence. Keep the last accepted build available. Never use a failed slice as a city template.
 
 ## What counts as close
 

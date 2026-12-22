@@ -14,7 +14,26 @@ type Part = [
   number?,
   number?,
 ];
-export function scenery(layout: CityLayoutResult, mask: number) {
+export interface SceneryOptions {
+  /** Building IDs owned by Project Ink slice (skip old gray plinth, corner trees & street lamps). */
+  excludeBuildingIds?: ReadonlySet<string>;
+  /** Return true to omit conflicting planted trees (both visuals and physical trunk registration). */
+  excludeTrunk?: (x: number, z: number) => boolean;
+  /**
+   * Exact two-axis road & paint cutout owned exclusively by Project Ink:
+   * - Splits horizontal street along axisZ over [minX, maxX] (exact outer edges of end junction aprons)
+   * - Splits perpendicular cross streets at each junction x over [axisZ - halfZ, axisZ + halfZ]
+   *   so zero stock asphalt, edge stripes, bike lanes, or center dashes cross any Ink junction apron.
+   */
+  splitStreetInterval?: {
+    axisZ: number;
+    halfZ?: number;
+    minX: number;
+    maxX: number;
+    junctionXs?: readonly number[];
+  };
+}
+export function scenery(layout: CityLayoutResult, mask: number, options?: SceneryOptions) {
   const stone: Part[] = [],
     leaf: Part[] = [],
     roofs: Part[] = [],
@@ -23,6 +42,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
   const trunks: [number,number,number][]=[];
   const tree = (x: number, z: number, i: number, k: number) => {
     if(onPier(x,z))return;
+    if(options?.excludeTrunk?.(x,z))return;
     const h = 6.5 + ((((k * 17) % 7) + 7) % 7);
     trunks.push([x,z,h]);
 
@@ -175,6 +195,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       }
   });
   for (const [k, b] of layout.buildings.entries()) {
+    if (options?.excludeBuildingIds?.has(b.id)) continue;
     const { x, z, width: w, depth: d, sectorId: i } = b;
     stone.push([x, 0.01, z, w + 3, 0.19, d + 3, "#746056"]);
     if (k % 3 !== 1) tree(x + w * 0.52, z + d * 0.49, i, k);
@@ -244,7 +265,6 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       continue;
     const horizontal = Math.abs(r.z1 - r.z2) < 0.05,
       span = r.id.startsWith("span"),
-      length = Math.hypot(r.x2 - r.x1, r.z2 - r.z1),
       width = r.width;
     const isAvenue = r.roadClass === "avenue";
     const isCommercial = r.roadClass === "commercial";
@@ -252,31 +272,74 @@ export function scenery(layout: CityLayoutResult, mask: number) {
       pair = crossings[k];
     const on = span && pair.every((i) => mask & (1 << i));
     const color = span ? shores[pair[1]].color : "#fff2d9";
-    function add(
-      t: number,
-      side: number,
-      y: number,
-      w: number,
-      h: number,
-      d: number,
-      col: string,
-      lit = false,
-      angle = 0,
+
+    // Split horizontal AND perpendicular road segments around Ink-owned carriageway & junction aprons
+    // so ZERO stock asphalt, edge stripes, bike lanes, or center dashes overlap any Ink street or apron!
+    const split = options?.splitStreetInterval;
+    const subSegments: Array<{ x1: number; z1: number; x2: number; z2: number; clipped: boolean }> = [];
+    if (horizontal && !span && split && Math.abs(r.z1 - split.axisZ) < 1.0) {
+      const lo = Math.min(r.x1, r.x2);
+      const hi = Math.max(r.x1, r.x2);
+      if (lo < split.minX - 0.25) {
+        subSegments.push({ x1: lo, z1: r.z1, x2: Math.min(hi, split.minX), z2: r.z2, clipped: true });
+      }
+      if (hi > split.maxX + 0.25) {
+        subSegments.push({ x1: Math.max(lo, split.maxX), z1: r.z1, x2: hi, z2: r.z2, clipped: true });
+      }
+    } else if (
+      !horizontal &&
+      !span &&
+      split &&
+      split.junctionXs?.some((jx) => Math.abs(r.x1 - jx) < 1.0)
     ) {
-      const x = (r.x1 + r.x2) / 2 + (horizontal ? t : side),
-        z = (r.z1 + r.z2) / 2 + (horizontal ? side : t);
-      (lit ? lamps : stone).push([
-        x,
-        y,
-        z,
-        horizontal ? d : w,
-        h,
-        horizontal ? w : d,
-        col,
-        horizontal ? 0 : -angle,
-        horizontal ? angle : 0,
-      ]);
+      const halfZ = split.halfZ ?? 7.5;
+      const cutMinZ = split.axisZ - halfZ;
+      const cutMaxZ = split.axisZ + halfZ;
+      const lo = Math.min(r.z1, r.z2);
+      const hi = Math.max(r.z1, r.z2);
+      if (lo < cutMinZ - 0.25) {
+        subSegments.push({ x1: r.x1, z1: lo, x2: r.x2, z2: Math.min(hi, cutMinZ), clipped: true });
+      }
+      if (hi > cutMaxZ + 0.25) {
+        subSegments.push({ x1: r.x1, z1: Math.max(lo, cutMaxZ), x2: r.x2, z2: hi, clipped: true });
+      }
+    } else {
+      subSegments.push({ x1: r.x1, z1: r.z1, x2: r.x2, z2: r.z2, clipped: false });
     }
+
+    for (const seg of subSegments) {
+      const length = Math.hypot(seg.x2 - seg.x1, seg.z2 - seg.z1);
+      if (length < 0.5) continue;
+      const halfLen = length * 0.5;
+      function add(
+        t: number,
+        side: number,
+        y: number,
+        w: number,
+        h: number,
+        d: number,
+        col: string,
+        lit = false,
+        angle = 0,
+      ) {
+        // On clipped segments adjacent to an Ink apron, never allow discrete markings/drains to poke past the cut edge
+        if (seg.clipped && d < length - 0.5 && (t - d * 0.5 < -halfLen + 0.05 || t + d * 0.5 > halfLen - 0.05)) {
+          return;
+        }
+        const x = (seg.x1 + seg.x2) / 2 + (horizontal ? t : side),
+          z = (seg.z1 + seg.z2) / 2 + (horizontal ? side : t);
+        (lit ? lamps : stone).push([
+          x,
+          y,
+          z,
+          horizontal ? d : w,
+          h,
+          horizontal ? w : d,
+          col,
+          horizontal ? 0 : -angle,
+          horizontal ? angle : 0,
+        ]);
+      }
     add(0, 0, span ? -1.43 : -0.12, width, span ? 3 : 0.36, length, "#394056");
     for (let t = -length / 2 + 6; t < length / 2; t += 14)
       add(t, 0, 0.114, 0.28, 0.035, 6, isAvenue ? "#ffd778" : "#fff0bf");
@@ -346,6 +409,7 @@ export function scenery(layout: CityLayoutResult, mask: number) {
           );
         }
       }
+    }
     }
   }
   // Sculpted urban traffic roundabouts with circular carriageway, yield stripes,

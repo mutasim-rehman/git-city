@@ -7,6 +7,8 @@ import * as T from "three";
 import type {PositionedBuilding} from "@/lib/types";
 import type {Project} from "@/lib/district/district";
 import {hash} from "@/lib/district/architecture";
+import type {InkStreetManifest} from "./ink/Sites";
+import {resolveInkFront,resolveInkPeerAnchorY} from "./ink/Front";
 
 type LinkEvidence=[peer:string,project:string,peerProject:string,topics:string[],terms:string[]];
 type ProjectSheet={projects:Project[];links:LinkEvidence[]};
@@ -53,9 +55,13 @@ function facadeAt(b:PositionedBuilding,level:number){
   return {front:depth+.03,span:b.width*width};
 }
 
-export function WorkspaceCamera({building,level,project=null,projectCount=0}:{building:PositionedBuilding;level:number|null;project?:number|null;projectCount?:number}){
+export function WorkspaceCamera({building,level,project=null,projectCount=0,inkManifest=null}:{building:PositionedBuilding;level:number|null;project?:number|null;projectCount?:number;inkManifest?:InkStreetManifest|null}){
   const {camera}=useThree();
   const points=useMemo(()=>{
+    const inkFront=resolveInkFront(inkManifest,building);
+    if(inkFront){
+      return inkFront.cameraPose(level,project,projectCount);
+    }
     const {front,span}=facadeAt(building,level??1);
     const z=building.z+front,y=level===null?Math.min(building.height*.58,22):5+(level-.5)*3.5;
     if(project!==null&&level!==null){
@@ -66,7 +72,7 @@ export function WorkspaceCamera({building,level,project=null,projectCount=0}:{bu
     const distance=level===null?Math.max(20,building.height*1.05):Math.min(23,building.width*.61);
     return {eye:new T.Vector3(building.x+distance*.16,y+distance*.12,z+distance),
       target:new T.Vector3(building.x+building.width*.05,y,z)};
-  },[building,level,project,projectCount]);
+  },[building,level,project,projectCount,inkManifest]);
   useFrame((_,dt)=>{
     if(camera.position.distanceToSquared(points.eye)>80**2)camera.position.copy(points.eye);
     else camera.position.lerp(points.eye,1-Math.exp(-dt*13));
@@ -75,14 +81,65 @@ export function WorkspaceCamera({building,level,project=null,projectCount=0}:{bu
   return null;
 }
 
-export function FacadeWorkspaces({building,level,projects,selected,onFloor,onProject,peers}:{
+export function FacadeWorkspaces({building,level,projects,selected,onFloor,onProject,peers,inkManifest=null}:{
   building:PositionedBuilding;level:number|null;projects:Project[];selected:number|null;
   onFloor:(level:number)=>void;onProject:(project:number)=>void;peers:PositionedBuilding[];
+  inkManifest?:InkStreetManifest|null;
 }){
 
   const levels=building.workspaces?.flatMap(w=>Array.from({length:w.end-w.start+1},(_,i)=>({level:w.start+i,user:w.person.username})))??[];
   const cells=projects.slice(0,12);
   const windowsPerRow=Math.min(cells.length,6);
+  const inkFront=resolveInkFront(inkManifest,building);
+
+  if(inkFront){
+    const activeBand=level!==null?inkFront.levelToBand(level):null;
+    const srcAnchorY=resolveInkPeerAnchorY(inkManifest,building);
+    return <>
+      <group position={[building.x,0,building.z]} rotation-y={inkFront.rotY}>
+        {/* One plaque per physical band showing logical floor ranges (no stacked overlapping plaques!) */}
+        {inkFront.site.bands.map(band=>{
+          const isBandActive=activeBand?.band===band.band;
+          const targetFloor=isBandActive&&level!==null?level:band.minFloor;
+          const label=band.minFloor===band.maxFloor?`F${band.minFloor}`:`F${band.minFloor}–${band.maxFloor}`;
+          return <group key={band.band} position={[0,band.centerY,inkFront.outwardFrontDist]}>
+            <mesh position={[0,-1.45,.12]}>
+              <boxGeometry args={[inkFront.span,.14,.22]}/>
+              <meshStandardMaterial color={isBandActive?"#e9ac58":"#787d6d"}/>
+            </mesh>
+            <Html position={[-inkFront.span*.36,0,.55]} center zIndexRange={[10,0]}>
+              <button
+                className="whitespace-nowrap rounded border border-amber-300/70 bg-slate-950/95 px-2 py-1 text-xs text-amber-100"
+                aria-pressed={isBandActive}
+                onClick={()=>onFloor(targetFloor)}
+                title={`Band ${band.band+1} · Logical floors ${label}`}
+              >
+                {isBandActive&&level!==null?`F${level} (${label})`:label}
+              </button>
+            </Html>
+            {/* Project ONLY the selected logical suite onto one dedicated outward-facing plane */}
+            {isBandActive&&level!==null&&cells.map((p,i)=>{
+              const x=inkFront.span*((i%windowsPerRow+.5)/windowsPerRow-.5),depth=.23,cellY=i<6?.45:-.75;
+              return <group key={p.name} position={[x,cellY,depth]}>
+                <mesh onClick={e=>{e.stopPropagation();onProject(i)}}>
+                  <boxGeometry args={[inkFront.span/windowsPerRow*.83,1,.35]}/>
+                  <meshStandardMaterial color={selected===i?"#fbd69b":"#c99b60"} emissive="#f4b462" emissiveIntensity={selected===i?.8:.25}/>
+                </mesh>
+                <Html center zIndexRange={[12,1]} position={[0,0,.23]}>
+                  <button aria-label={`Open ${p.name} window`} title={p.name} onClick={()=>onProject(i)} className="rounded border border-amber-200 bg-slate-900 px-1.5 text-xs text-amber-100">{i+1}</button>
+                </Html>
+                {selected===i&&<RepositoryRoom project={p}/>}
+              </group>;
+            })}
+          </group>;
+        })}
+      </group>
+      {peers.map(p=>{
+        const peerY=resolveInkPeerAnchorY(inkManifest,p);
+        return <Line key={p.id} color="#ffe0a0" lineWidth={2} dashed dashSize={7} gapSize={5} points={[[building.x,srcAnchorY,building.z],[(building.x+p.x)/2,Math.max(peerY,srcAnchorY)+28,(building.z+p.z)/2],[p.x,peerY,p.z]]}/>;
+      })}
+    </>;
+  }
 
   return <>
    <group position={[building.x,0,building.z]}>

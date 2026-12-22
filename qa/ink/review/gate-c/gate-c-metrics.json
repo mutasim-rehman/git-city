@@ -1,0 +1,72 @@
+{
+  "recordedAt": "2026-12-22T09:08:06.414Z",
+  "port": "3098",
+  "labTurntables": {
+    "captured": [
+      "ink10-arcade-clock-clay-front.png",
+      "ink10-arcade-clock-color-front.png",
+      "ink10-arcade-clock-color-rear.png",
+      "ink10-clock-closeup.png"
+    ]
+  },
+  "garageShowroom": {
+    "savedPaintUnmutated": true,
+    "savedPaintValue": null,
+    "finishCycledTo": "Finish: Satin",
+    "allSixCarsCycled": [
+      "Comet GT",
+      "Arrow RS",
+      "Crosstown Taxi",
+      "Pip Hatch",
+      "Summit 4x4",
+      "Regent 58"
+    ],
+    "driveButtonVisible": true
+  },
+  "p1Comparisons": {
+    "off": {
+      "inkAssetRequestsCount": 0,
+      "inkAssets": []
+    },
+    "slice": {
+      "inkAssetRequestsCount": 4,
+      "inkAssets": [
+        "GET /ink/trim.png",
+        "GET /ink/masks.png",
+        "GET /ink/signs.png",
+        "GET /ink/leaves.png"
+      ]
+    }
+  },
+  "driveThroughVideo": {
+    "file": "p1-drive-through-1080p.webm",
+    "mib": 10.36,
+    "encodedFrames": 268,
+    "durationSpanMs": 9757,
+    "avgFps": 27.47,
+    "maxFrameGapMs": 412,
+    "gapsOver200ms": 1
+  },
+  "inspectionChecks": {
+    "north": {
+      "opened": true,
+      "initialFloorHeading": "F1 · Band 1 (F1–F8) · @CheemaMeshal ↗",
+      "topFloorHeading": "F8 · Band 1 (F1–F8) · @mohsinabid ↗",
+      "bandBadgePresent": true,
+      "floorButtonsCount": 9
+    },
+    "south": {
+      "opened": true,
+      "initialFloorHeading": "F1 · Band 1 (F1–F8) · @Tayyaba985 ↗",
+      "topFloorHeading": "F8 · Band 1 (F1–F8) · @AQSA-AHMED99 ↗",
+      "bandBadgePresent": true,
+      "floorButtonsCount": 9
+    }
+  },
+  "flightAboveReplacedRoof": {
+    "captured": "ink08-flight-above-replaced-roof.png",
+    "airborneConfirmed": true,
+    "hudSnippet": "KESTREL　 /　CHASE\nHover\n0 m/s　75 m AGL　82 m ASL\n↑\nAzure Float · 1256 m　▾\n67 m ASL　G · Next pad\nV · Chase\nLight off · B\nMute rotor\nW ↑　S ↓　Arr"
+  },
+  "localErrors": []
+}

@@ -400,14 +400,17 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
 export function FabricCity({
   buildings,
   powered,
+  skipBuildingIds,
 }: {
   buildings: PositionedBuilding[];
   powered: number;
+  skipBuildingIds?: ReadonlySet<string>;
 }) {
   const meshes = useMemo(() => {
     const slots = parcels(),
       cells = new Map<string, number[]>();
     buildings.forEach((b, i) => {
+      if (skipBuildingIds?.has(b.id)) return;
       const key =
         b.sectorId + "/" + Math.floor(b.x / 340) + "/" + Math.floor(b.z / 340);
       if (!cells.has(key)) cells.set(key, []);
@@ -422,7 +425,7 @@ export function FabricCity({
         geometry: f.geometry(),
       };
     });
-  }, [buildings]);
+  }, [buildings, skipBuildingIds]);
   return (
     <>
       {meshes.map(({ key, id, geometry }) => {

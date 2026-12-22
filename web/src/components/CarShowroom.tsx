@@ -6,8 +6,11 @@ import {
   Motor,
   paints,
   paintOf,
+  savedPaintOf,
   type PaintFinishMode,
 } from "@/game/content/Coachwork";
+import type { InkMode } from "@/components/city/ink/Mode";
+import { INK_REFERENCE_COUPE_YELLOW } from "@/components/city/ink/Coupe";
 import { getVehicleLightRig } from "@/game/content/vehicleBuilder";
 import { DuskReflections } from "@/components/city/Festival";
 import { profiles } from "@/game/content/vehicleShapes";
@@ -886,6 +889,7 @@ export function Bay({
   view,
   lights,
   angle,
+  inkStyle = false,
 }: {
   cinematic?: boolean;
   id: CarVariant;
@@ -894,6 +898,7 @@ export function Bay({
   view: number;
   lights: boolean;
   angle: React.RefObject<number>;
+  inkStyle?: boolean;
 }) {
   const { size } = useThree();
   const [w, l, h, H, , , , , R] = profiles[id];
@@ -979,7 +984,7 @@ export function Bay({
 
       <AtelierArchitecture />
 
-      <Motor id={id} color={paint} finishMode={finishMode} lightsOn={lights} />
+      <Motor id={id} color={paint} finishMode={finishMode} lightsOn={lights} inkStyle={inkStyle} />
 
       {/* Subtle forward headlamp projection far ahead of nose (zero under-car hotspot) */}
       {lights && (
@@ -1038,17 +1043,22 @@ export function CarShowroom({
   initialCar,
   driver,
   cityLabel,
+  inkMode = "off",
   onStart,
   back,
 }: {
   initialCar: CarVariant;
   driver: string;
   cityLabel: string;
+  inkMode?: InkMode;
   onStart: (id: CarVariant) => void;
   back: () => void;
 }) {
   const [id, choose] = useState(initialCar),
     [paint, dye] = useState(() => paintOf(initialCar)),
+    [customPaintPicked, setCustomPaintPicked] = useState(
+      () => savedPaintOf(initialCar) !== null,
+    ),
     [finishMode, setFinishMode] = useState<PaintFinishMode>("gloss"),
     [view, show] = useState(0),
     [lights, light] = useState(true);
@@ -1056,11 +1066,14 @@ export function CarShowroom({
     drag = useRef<number | null>(null),
     index = CAR_VARIANTS.indexOf(id),
     spec = streetTuning(id);
+  const inkCoupeActive = inkMode === "slice" && id === "cm1";
+  const displayPaint = inkCoupeActive && !customPaintPicked ? INK_REFERENCE_COUPE_YELLOW : paint;
   function cycle(step: number) {
     const next =
       CAR_VARIANTS[(index + step + CAR_VARIANTS.length) % CAR_VARIANTS.length];
     choose(next);
     dye(paintOf(next));
+    setCustomPaintPicked(savedPaintOf(next) !== null);
     angle.current = 0.82;
   }
   function cycleFinish() {
@@ -1110,7 +1123,7 @@ export function CarShowroom({
           }}
           camera={{ position: [12, 4, -13], near: 0.04, far: 90, fov: 35 }}
         >
-          <Bay {...{ id, paint, finishMode, view, lights, angle }} />
+          <Bay {...{ id, paint: displayPaint, finishMode, view, lights, angle, inkStyle: inkCoupeActive }} />
         </Canvas>
       </div>
       <header>
@@ -1146,6 +1159,7 @@ export function CarShowroom({
               aria-pressed={paint === c}
               onClick={() => {
                 dye(c);
+                setCustomPaintPicked(true);
                 try {
                   localStorage.setItem("northstar.paint." + id, c);
                 } catch {}
