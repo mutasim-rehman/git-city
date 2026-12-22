@@ -1,0 +1,118 @@
+{
+  "trim.png": {
+    "bytes": 291849,
+    "width": 2048,
+    "height": 2048,
+    "totalGutterPx": 258048,
+    "rgbDiffPx": 0,
+    "alphaDiffPx": 0,
+    "mipChecks": {
+      "mip1": {
+        "width": 1024,
+        "height": 1024,
+        "gutterTexels": 4,
+        "bleedPx": 0
+      },
+      "mip2": {
+        "width": 512,
+        "height": 512,
+        "gutterTexels": 2,
+        "bleedPx": 0
+      },
+      "mip3": {
+        "width": 256,
+        "height": 256,
+        "gutterTexels": 1,
+        "bleedPx": 0
+      }
+    },
+    "ok": true
+  },
+  "masks.png": {
+    "bytes": 247602,
+    "width": 2048,
+    "height": 2048,
+    "totalGutterPx": 258048,
+    "rgbDiffPx": 0,
+    "alphaDiffPx": 0,
+    "mipChecks": {
+      "mip1": {
+        "width": 1024,
+        "height": 1024,
+        "gutterTexels": 4,
+        "bleedPx": 0
+      },
+      "mip2": {
+        "width": 512,
+        "height": 512,
+        "gutterTexels": 2,
+        "bleedPx": 0
+      },
+      "mip3": {
+        "width": 256,
+        "height": 256,
+        "gutterTexels": 1,
+        "bleedPx": 0
+      }
+    },
+    "ok": true
+  },
+  "signs.png": {
+    "bytes": 78309,
+    "width": 1024,
+    "height": 1024,
+    "totalGutterPx": 96256,
+    "rgbDiffPx": 0,
+    "alphaDiffPx": 0,
+    "mipChecks": {
+      "mip1": {
+        "width": 512,
+        "height": 512,
+        "gutterTexels": 4,
+        "bleedPx": 0
+      },
+      "mip2": {
+        "width": 256,
+        "height": 256,
+        "gutterTexels": 2,
+        "bleedPx": 0
+      },
+      "mip3": {
+        "width": 128,
+        "height": 128,
+        "gutterTexels": 1,
+        "bleedPx": 0
+      }
+    },
+    "ok": true
+  },
+  "leaves.png": {
+    "bytes": 252079,
+    "width": 1024,
+    "height": 1024,
+    "totalGutterPx": 64512,
+    "rgbDiffPx": 0,
+    "alphaDiffPx": 0,
+    "mipChecks": {
+      "mip1": {
+        "width": 512,
+        "height": 512,
+        "gutterTexels": 4,
+        "bleedPx": 0
+      },
+      "mip2": {
+        "width": 256,
+        "height": 256,
+        "gutterTexels": 2,
+        "bleedPx": 0
+      },
+      "mip3": {
+        "width": 128,
+        "height": 128,
+        "gutterTexels": 1,
+        "bleedPx": 0
+      }
+    },
+    "ok": true
+  }
+}

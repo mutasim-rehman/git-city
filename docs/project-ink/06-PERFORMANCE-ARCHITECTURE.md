@@ -31,7 +31,7 @@ for (const city of ["islamabad","karachi","lahore"]) {
 }
 ```
 
-**The measurement plan is approved. The route baseline and budgets remain open.** The initial Gate B submission recorded three 2.5 s samples per tier at 1280 × 720, with no retained raw frame series. Use them to check the harness only. See the [review](10-DECISION-LOG.md) for the missing evidence. Older `docs/northstar/streaming/README.md` reports 7.0 ms median and 14.0 ms p95 in one 960 × 540 Edge run after streaming changes. It predates this merged control.
+**Gate B accepted the lab measurements. Per-tier budgets remain open.** The v2 control covers four quality tiers. The v3 control covers four routes at medium quality with three comparable starts at each resolution. [The report](11-GATE-B-REPORT.md) records an 8,027.5 ms desktop inspection interval. Investigate this outlier separately before agreeing limits.
 
 Use `web/scripts/visual-route.mjs` and `NEXT_PUBLIC_RENDER_TEST=1` for fixed camera diagnostics only. It expects playwright-core and Edge, with test-specific poses and a default 1200 × 675 viewport. Neither a camera fixture nor `renderer-pair.mjs` proves a playable route. `benchmark-street.cjs` still expects older intro controls and may allow software rendering. Record ordinary player inputs separately. Keep test hooks out of production.
 

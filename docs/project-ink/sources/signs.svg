@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+
+      <g transform="translate(8,8)">
+        <rect width="496" height="240" fill="#14777A"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#FFD3AB" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#FFCD32"/>
+        <circle cx="472" cy="24" r="5" fill="#FFCD32"/>
+        <circle cx="24" cy="216" r="5" fill="#FFCD32"/>
+        <circle cx="472" cy="216" r="5" fill="#FFCD32"/>
+        <path d="M 38,118 L 88,118 L 82,158 L 44,158 Z" fill="#FFCD32" stroke="#171C30" stroke-width="4"/>
+                <path d="M 88,125 C 102,125 102,148 85,148" fill="none" stroke="#FFCD32" stroke-width="5"/>
+                <path d="M 54,108 Q 50,94 58,86 M 70,108 Q 66,94 74,86" fill="none" stroke="#FFF0D6" stroke-width="4" stroke-linecap="round"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFF0D6">MARGALLA CHAI</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#FFCD32" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#FFCD32">TEA &amp; PARATHA</text>
+      </g>
+
+
+      <g transform="translate(520,8)">
+        <rect width="496" height="240" fill="#983E35"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#FFD3AB" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#EDAA29"/>
+        <circle cx="472" cy="24" r="5" fill="#EDAA29"/>
+        <circle cx="24" cy="216" r="5" fill="#EDAA29"/>
+        <circle cx="472" cy="216" r="5" fill="#EDAA29"/>
+        <path d="M 36,102 L 66,112 L 96,102 L 96,154 L 66,164 L 36,154 Z" fill="#EDAA29" stroke="#171C30" stroke-width="4"/>
+                <line x1="66" y1="112" x2="66" y2="164" stroke="#171C30" stroke-width="4"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFF0D6">KITAAB GHAR</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#EDAA29" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#EDAA29">BOOKS &amp; PRESS</text>
+      </g>
+
+
+      <g transform="translate(8,264)">
+        <rect width="496" height="240" fill="#18427C"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#EDAA29" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#44ACAF"/>
+        <circle cx="472" cy="24" r="5" fill="#44ACAF"/>
+        <circle cx="24" cy="216" r="5" fill="#44ACAF"/>
+        <circle cx="472" cy="216" r="5" fill="#44ACAF"/>
+        <rect x="40" y="102" width="52" height="54" rx="6" fill="#44ACAF" stroke="#171C30" stroke-width="4"/>
+                <line x1="40" y1="118" x2="92" y2="118" stroke="#FFF0D6" stroke-width="4"/>
+                <line x1="40" y1="138" x2="92" y2="138" stroke="#171C30" stroke-width="4"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFF0D6">ANARKALI SILK</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#44ACAF" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#44ACAF">CLOTH &amp; TAILOR</text>
+      </g>
+
+
+      <g transform="translate(520,264)">
+        <rect width="496" height="240" fill="#CF6449"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#171C30" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#FFCD32"/>
+        <circle cx="472" cy="24" r="5" fill="#FFCD32"/>
+        <circle cx="24" cy="216" r="5" fill="#FFCD32"/>
+        <circle cx="472" cy="216" r="5" fill="#FFCD32"/>
+        <ellipse cx="66" cy="134" rx="30" ry="22" fill="#FFCD32" stroke="#171C30" stroke-width="4"/>
+                <line x1="52" y1="120" x2="58" y2="146" stroke="#983E35" stroke-width="3.5"/>
+                <line x1="68" y1="118" x2="74" y2="148" stroke="#983E35" stroke-width="3.5"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFF0D6">KOHSAR BAKERY</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#FFCD32" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#FFCD32">FRESH NAAN &amp; RUSK</text>
+      </g>
+
+
+      <g transform="translate(8,520)">
+        <rect width="496" height="240" fill="#343751"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#FFCD32" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#CF6449"/>
+        <circle cx="472" cy="24" r="5" fill="#CF6449"/>
+        <circle cx="24" cy="216" r="5" fill="#CF6449"/>
+        <circle cx="472" cy="216" r="5" fill="#CF6449"/>
+        <circle cx="66" cy="130" r="24" fill="none" stroke="#CF6449" stroke-width="9"/>
+                <circle cx="66" cy="130" r="8" fill="#FFF0D6"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFF0D6">RAVI MOTORS</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#CF6449" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#CF6449">CYCLE &amp; AUTO REPAIR</text>
+      </g>
+
+
+      <g transform="translate(520,520)">
+        <rect width="496" height="240" fill="#103F4D"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#44ACAF" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#FFCD32"/>
+        <circle cx="472" cy="24" r="5" fill="#FFCD32"/>
+        <circle cx="24" cy="216" r="5" fill="#FFCD32"/>
+        <circle cx="472" cy="216" r="5" fill="#FFCD32"/>
+        <path d="M 46,154 L 86,154 L 78,108 L 54,108 Z" fill="#FFCD32" stroke="#171C30" stroke-width="4"/>
+                <path d="M 56,108 Q 66,94 76,108" fill="none" stroke="#FFF0D6" stroke-width="4"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFD3AB">SHALIMAR CAFE</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#FFCD32" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#FFCD32">QAHWA &amp; SWEETS</text>
+      </g>
+
+
+      <g transform="translate(8,776)">
+        <rect width="496" height="240" fill="#525276"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#FFD3AB" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#44ACAF"/>
+        <circle cx="472" cy="24" r="5" fill="#44ACAF"/>
+        <circle cx="24" cy="216" r="5" fill="#44ACAF"/>
+        <circle cx="472" cy="216" r="5" fill="#44ACAF"/>
+        <circle cx="50" cy="132" r="14" fill="none" stroke="#44ACAF" stroke-width="5"/>
+                <circle cx="84" cy="132" r="14" fill="none" stroke="#44ACAF" stroke-width="5"/>
+                <line x1="64" y1="132" x2="70" y2="132" stroke="#44ACAF" stroke-width="5"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFF0D6">SADDAR OPTICS</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#44ACAF" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#44ACAF">FRAMES &amp; WATCHES</text>
+      </g>
+
+
+      <g transform="translate(520,776)">
+        <rect width="496" height="240" fill="#14658A"/>
+        <rect x="8" y="8" width="480" height="224" fill="none" stroke="#FFD3AB" stroke-width="6"/>
+        <rect x="18" y="18" width="460" height="204" fill="none" stroke="#171C30" stroke-width="3"/>
+        <circle cx="24" cy="24" r="5" fill="#EE9970"/>
+        <circle cx="472" cy="24" r="5" fill="#EE9970"/>
+        <circle cx="24" cy="216" r="5" fill="#EE9970"/>
+        <circle cx="472" cy="216" r="5" fill="#EE9970"/>
+        <path d="M 38,132 Q 66,104 94,132 Q 66,160 38,132 Z" fill="#EE9970" stroke="#171C30" stroke-width="4"/>
+                <path d="M 92,132 L 106,118 L 106,146 Z" fill="#EE9970" stroke="#171C30" stroke-width="3"/>
+        <text x="118" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="29" letter-spacing="0.8" fill="#FFF0D6">QUAY FISHERY</text>
+        <line x1="118" y1="130" x2="452" y2="130" stroke="#EE9970" stroke-width="4"/>
+        <text x="118" y="172" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" letter-spacing="1.8" fill="#EE9970">NETS &amp; FRESH CATCH</text>
+      </g>
+
+</svg>

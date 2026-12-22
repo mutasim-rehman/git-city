@@ -2,6 +2,7 @@
 
 import {approachCue} from "@/game/frequency";
 import {Print,type Quality} from "./city/Print";
+import type { InkMode } from "./city/ink/Mode";
 import {PostHUD,usePost} from "./city/Post";
 import {PostScene,WalkerRig} from "./city/PostScene";
 import {LivingDestinations} from "./city/LivingDestinations";
@@ -313,6 +314,8 @@ interface CityCanvasProps {
   initialBiome?: "alpine" | "canyon" | "volcanic" | "tundra" | "cyberpunk";
   /** When true, the player is in the live city (not transition overlay). */
   cityActive?: boolean;
+  /** Project Ink preview mode (off | slice; lab never mounts CityCanvas). */
+  inkMode?: InkMode;
   onPrepared?: () => void;
   onStream?:(value:number)=>void;
 
@@ -480,7 +483,9 @@ export function CityCanvas({
   startInStreetMode = false,
   fullHeight = false,
   initialBiome = "alpine",
-  cityActive = false, onPrepared, onStream,
+  cityActive = false,
+  inkMode = "off",
+  onPrepared, onStream,
 }: CityCanvasProps) {
   const [geoGenSettings, setGeoGenSettings] = useState({
     theme: initialBiome,
@@ -1257,6 +1262,7 @@ export function CityCanvas({
     buildings.find(b=>b.id===navTarget?.id&&Math.hypot(b.x-uiPose.x,b.z-uiPose.z)<65):hovered;
   return (
     <div
+      data-ink-mode={inkMode}
       className={`${live?"in-town":""} relative w-full overflow-hidden border border-emerald-950 bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "min-h-0 flex-1 rounded-none" : "h-[560px] rounded-3xl"}`}
     >
       <CityAmbientAudio pose={playerPoseRef}/>

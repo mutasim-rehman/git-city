@@ -8,6 +8,11 @@ import {
   DEFAULT_CAR_VARIANT,
   type CarVariant,
 } from "@/game/content/cars";
+import {
+  allocateInkSessionToken,
+  parseInkMode,
+  type InkMode,
+} from "@/components/city/ink/Mode";
 import "../components/city/road.css";
 import "../components/city/post.css";
 import "../components/city/relay.css";
@@ -28,6 +33,17 @@ const Garage = dynamic(
 const World = dynamic(
   () => import("@/components/CityCanvas").then((m) => m.CityCanvas),
   { ssr: false },
+);
+const InkLab = dynamic(
+  () => import("@/components/city/ink/Lab").then((m) => m.InkLab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="ns-copy">
+        <small>Loading Project Ink laboratory…</small>
+      </div>
+    ),
+  },
 );
 const cities: CityId[] = ["islamabad", "lahore", "karachi"];
 type Phase = "title" | "license" | "garage" | "departure" | "play";
@@ -76,20 +92,28 @@ export default function Home() {
     [music, sound] = useState(false),
     [free, roam] = useState(false);
   const [destination, address] = useState<string | null>(null),
-    [legacy, old] = useState(false);
+    [legacy, old] = useState(false),
+    [inkMode, setInkMode] = useState<InkMode>("off");
+  const terrainSessionToken = useRef(allocateInkSessionToken());
+  const layoutSessionToken = useRef(allocateInkSessionToken());
   const saved = useRef<{ name: string; city: CityId; free: boolean } | null>(
     null,
   );
   const muted = useRef(false);
   const audio = useRef<HTMLAudioElement>(null);
-  const prepare = phase !== "title";
+  const prepare = phase !== "title" && inkMode !== "lab";
   const layout =
     (legacy || terrain) && data?.city === city ? data.layout : null;
   useEffect(() => {
     const q = new URLSearchParams(location.search);
+    const parsedInk = parseInkMode(location.search);
+    setInkMode(parsedInk);
+    terrainSessionToken.current = allocateInkSessionToken();
+    layoutSessionToken.current = allocateInkSessionToken();
     old(q.get("version") === "2");
     address(q.get("destination"));
     roam(q.has("sandbox"));
+    if (parsedInk === "lab") return;
     try {
       const v = JSON.parse(localStorage.getItem(storage) || "{}");
       const selected =
@@ -135,16 +159,19 @@ export default function Home() {
   useEffect(() => {
     if (!prepare || legacy || terrain) return;
     let active = true;
+    const token = allocateInkSessionToken();
+    terrainSessionToken.current = token;
     void import("@/components/city/terrainCache")
       .then((m) => m.prepareTerrain(tile))
       .then(() => {
-        if (active) ready(true);
+        if (active && terrainSessionToken.current === token) ready(true);
       })
       .catch(() => {
-        if (active) fail("Could not prepare the terrain.");
+        if (active && terrainSessionToken.current === token) fail("Could not prepare the terrain.");
       });
     return () => {
       active = false;
+      terrainSessionToken.current = allocateInkSessionToken();
     };
   }, [prepare, legacy, terrain]);
   useEffect(() => {
@@ -152,17 +179,19 @@ export default function Home() {
     let stale = false,
       layoutTimeout = 0,
       worker: Worker | undefined;
+    const token = allocateInkSessionToken();
+    layoutSessionToken.current = token;
     fail("");
     measure(0);
     receive(null);
     report("Reading the city roster");
     void import("@/components/CarShowroom").catch(() => {
-      if (!stale) fail("The garage could not open.");
+      if (!stale && layoutSessionToken.current === token) fail("The garage could not open.");
     });
     async function build() {
       const { loadWorld } = await import("@/lib/district/world");
       const lots = await loadWorld(city, legacy);
-      if (stale) return;
+      if (stale || layoutSessionToken.current !== token) return;
       report("Laying out streets and addresses");
       const result = await new Promise<CityLayoutResult>((resolve, reject) => {
         function fallback() {
@@ -190,22 +219,23 @@ export default function Home() {
           fallback();
         }
       });
-      if (stale) return;
+      if (stale || layoutSessionToken.current !== token) return;
       if (!result.buildings.length) throw Error("Empty roster");
       receive({ city, layout: result });
       report("Preparing lighting and physics");
       void import("@/components/CityCanvas").catch(() => {
-        if (!stale) fail("The world module could not load.");
+        if (!stale && layoutSessionToken.current === token) fail("The world module could not load.");
       });
     }
     void build().catch(() => {
-      if (!stale)
+      if (!stale && layoutSessionToken.current === token)
         fail(
           "Could not prepare " + city + ". Check your connection and retry.",
         );
     });
     return () => {
       stale = true;
+      layoutSessionToken.current = allocateInkSessionToken();
       clearTimeout(layoutTimeout);
       worker?.terminate();
     };
@@ -246,8 +276,17 @@ export default function Home() {
     history.replaceState(null, "", location.pathname + (q.size ? "?" + q : ""));
     set("departure");
   }
+  if (inkMode === "lab") {
+    return (
+      <main className="ns" data-ink-mode="lab">
+        <SceneBoundary>
+          <InkLab />
+        </SceneBoundary>
+      </main>
+    );
+  }
   return (
-    <main className="ns">
+    <main className="ns" data-ink-mode={inkMode}>
       <SceneBoundary>
         <audio ref={audio} src="/audios/afterhours.mp3" preload="none" loop />
         {(phase === "departure" || phase === "play") && layout && (
@@ -263,6 +302,7 @@ export default function Home() {
               initialBiome="alpine"
               destinationUsername={city === "islamabad" ? destination : null}
               cityActive={phase === "play"}
+              inkMode={inkMode}
               onStream={measure}
               onPrepared={phase === "departure" ? () => set("play") : undefined}
             />

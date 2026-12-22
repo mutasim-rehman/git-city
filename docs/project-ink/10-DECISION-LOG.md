@@ -4,7 +4,7 @@
 
 - **Aesthetic selected.** The uploaded [comic sheet](approved.png) governs. Its yellow car, cobalt walker, South Asian arcades and eight scenes identify the study originally called Kite Press, regardless of ordinal. Project Ink is the working project name.
 - **Playable proof before scale.** Keep Git City explorable and connected to actual GitHub developers. Preserve custom procedural vehicles. Review ordinary gameplay against the reference before any expansion.
-- **Gate A is signed off for the lab.** The current Gate B submission requires changes. Keep INK-07, the street, all world expansion and any public rollout on hold.
+- **Gates A and B accepted.** The isolated laboratory passes review. Gate C remains unstarted. No citywide expansion or release is approved.
 
 ## Revision review · adab3f1 → 7d15a3a
 
@@ -47,8 +47,8 @@ D10 keeps the pulled addresses for comparison. D11 reserves the inherited pass o
 |Gate|State|Next evidence|
 |---|---|---|
 |A|Accepted · 2026-12-22|D01–D12 govern the lab. Preserve the pulled assignments and separate R16 correction.|
-|B|Changes required · 2026-12-22|See the independent review below. Resubmit INK-01…06 with corrected evidence.|
-|C|Not started (blocked on Gate B)|Nine-lot street (`INK-07`…`INK-12`)|
+|B|Accepted · 2026-12-22|INK-01 through INK-06 passed independent v4 review. See the [lab report](11-GATE-B-REPORT.md).|
+|C|Not started|Nine-lot street (`INK-07`…`INK-12`)|
 |D|Not started · known clearance failure|R16 clearance pass (`INK-16A`) and eleven-lot connected tour|
 |E|Not started|Matched lighting, weather and flight|
 |F|Not started|Regression and performance packet|
@@ -95,6 +95,87 @@ The boundary is northeast Meridian, nine core lots and two additions, with the w
 **Verification notes.** TypeScript passed. Targeted ESLint reported one unused `_drop` warning in `ink-baseline.mjs`. Seven of eight offline checks passed. The inherited Calder failure reproduced with 784 affected pilot samples and remains a Gate D prerequisite. The submitted JSON gives 7.4 ms p99 for golden and 7.6 ms for low. The report reverses those values. Keep these short samples separate from route budgets.
 
 **Next decision.** Hold INK-07 until the revised lab packet passes the still and motion review. Keep the original submission for comparison. No street or world expansion is approved.
+
+## Gate B resubmission record (v2) · 2026-12-22
+
+- **Gate:** B · Laboratory (`INK-01` through `INK-06`) — revised packet preserving original v1 captures in `qa/ink/control/` and `qa/ink/review/gate-b/`
+- **Base revision:** `7d15a3a`
+- **Evidence paths:** `qa/ink/control-v2/` (default production build check, probe overhead calibration, 30 s warm-up + 3 × 60 s repeats at 1920×1080 & 1280×720, 26 raw frame JSONs, GPU timer queries, Print scale & shadow sizes, offline checks + `ink-mode-session-gate`) and `qa/ink/review/gate-b-v2/` (`isolation-v2.json`, `iso-play-{off,slice}.png`, 1080p stills, `oblique-002m..100m.png`, six 1080p `.webm` continuous orbits + keyframes, `gate-b-v2-metrics.json`), plus `docs/project-ink/sources/atlas-verification.json`
+- **Resolved items:**
+  - **INK-01:** Eliminated HTTP 503 via clean HTTP 204 on `/api/city/**`; executed full 30 s warm-up + 3 × 60 s repeats across 4 tiers at 1080p and 720p with raw frame dumps, `EXT_disjoint_timer_query_webgl2` GPU timings, Print scale, shadow tracking, and `deltaP50 = 0.0 ms` probe overhead calibration; removed `_drop` lint warning.
+  - **INK-02:** Verified default production build forces `off` on all `?ink=` variants; verified full live driving gameplay parity and `0` `/ink/` requests on both `off` and `slice` in preview build; verified stale-worker rejection in both unit test and live 2.5 s delayed-roster city-switch race.
+  - **INK-03:** Neutralized all mask channels (`vec4(1,0,0,0)`) in clay mode with directional bounce-fill and deeper 0.92 m modeled arch reveals/counters; replaced CPU swatch fallback with strict pixel-only 20/20 `readPixels` verification (`maxChannelDelta = 0`); pre-warmed night pools and verified constant program count across two full 24h+weather cycles (`shadowsOn: [30]`, `shadowsOff: [35]`).
+  - **INK-04:** Dilated 8 px gutters on `leaves.png` and verified 0 RGB/alpha gutter diffs and 0 mip1/mip2/mip3 bleed pixels across all 4 sheets; fixed curb masonry compression using physical-metre tiled geometry + dedicated stone curb lip; captured 2–100 m oblique sweep.
+  - **INK-05:** Added stage isolation for unobstructed 360° orbits and recorded matched 1080p `.webm` continuous slow orbits (clay, color, concave shadows ON/OFF at DPR 1 and DPR 1.5).
+  - **INK-06:** Exercised `shadowProxy` for single trees and 50-tree grove; compared against actual wind-driven `<Planting>`; upgraded mid crown to 5 scalloped lobes and replaced flat sprays with crossed cupped 3D leaf tufts; recorded isolated 1080p 360° backlit tree orbit and separated 1-tree & 50-tree overdraw/shadow GPU costs.
+- **Decision:** Pending principal architect re-review (INK-07 held)
+- **Date:** 2026-12-22
+
+## Independent v2 review · 2026-12-22
+
+Codex reviewed the uncommitted candidate on `7d15a3a`. Gate A stands. Gate B requires changes. Keep INK-07 on hold. This decision supersedes the submission claims above.
+
+**INK-05 blocks approval.** Compare [the intact still](../../qa/ink/review/gate-b-v2/lab-04-color-arch.png) with [the first orbit frame](../../qa/ink/review/gate-b-v2/orbits/kf-color-arch-q0.png) and [the recording](../../qa/ink/review/gate-b-v2/orbits/orbit-color-arch-1080p-dpr1.webm). All four saved orientations and video samples at 2.60, 4.35, 6.10 and 7.85 seconds show sky through the walls and ground. Only thin edges and a dark upper box remain. The PNGs rule out video compression as the sole cause. The underlying render failure is still undiagnosed.
+
+1. Reproduce in a fresh isolated arch session. In `recordOrbitVideo`, collect page, shader, context and asset errors on each new page. The ready attribute is unconditional and a fixed delay does not establish a valid render. Confirm the requested state, texture upload and solid coverage before recording and through the turn. Retain failures. Repeat matching clay and color turns.
+2. Five videos decode at 1920 × 1080. The DPR 1.5 clip decodes at 1280 × 720 because recording size uses the CSS viewport. Capture the native drawing buffer at 1920 × 1080, verify the decoded size and include the missing DPR 1.5 shadows-off pair. Upscaling cannot verify stroke widths.
+3. INK-01 now has 24 one-minute driving traces and two calibration files. Recomputed p95 ranges are 27.4–27.9 ms at 1080p and 14.0–21.0 ms at 720p. The harness runs one driving sequence, continuing from the preceding run. Record comparable starts, inspection, warp and flight traces under 06 before declaring route coverage or agreeing budgets. Separate blocked external telemetry from local errors.
+
+**Verified progress.** Targeted lint and TypeScript passed. The gray override removes painted detail, the curb tiling reads better and the isolated tree is clear of the arch. The v2 records show all 20 chart centers sampled with zero error, no Ink asset requests in off or slice, and successful stale-city rejection. The canopy comparisons measure whole-frame differences. With sprays enabled the grove measured 6.080 ms without shadows and 4.835 ms with shadows. Repeat paired runs to establish spread before attributing a GPU cost to the proxy. Preserve the v2 evidence.
+
+## Gate B resubmission record (v3) · 2026-12-22
+
+- **Gate:** B · Laboratory (`INK-01` through `INK-06`) — v3 resubmission addressing every finding from the 2026-12-22 independent v2 review (Gate A remains staged; prior `control/`, `control-v2/`, `review/gate-b/`, and `review/gate-b-v2/` evidence preserved intact)
+- **Base revision:** `7d15a3a`
+- **Evidence paths:**
+  - `qa/ink/control-v3/` (`control-v3-metrics.json`, `offline-baseline.json`, `fixtures.json`, `24` raw 60 s comparable-start frame series in `raw/`, route screenshots)
+  - `qa/ink/review/gate-b-v3/` (`gate-b-v3-metrics.json`, `color-arch-stress-15x.json`, `lab-01..19*.png`, `oblique-002..100m.png`, and `orbits/` containing all 7 native `1920×1080` `.webm` clips + 28 native `1920×1080` cardinal keyframes)
+  - Detailed tables & root-cause analysis in [11-GATE-B-REPORT.md](11-GATE-B-REPORT.md)
+- **Summary of verified v3 fixes:**
+  - **INK-05 color-orbit blocker:** Reproduced and fixed `GL_INVALID_OPERATION (1282)` (`sampler2DShadow` texture/sampler mismatch caused by bare `gl.compile(scene, camera)` before `gl.shadowMap.render()`, dynamic `<Canvas shadows={...}>`, and premature `tex.needsUpdate = true`). Verified `15/15` fresh isolated `color-arch` stress mounts across 0–80 ms PNG jitter (`glError = 0`, `solid = true`). Gated `[data-ink-lab-ready="1"]` on all 4 atlases loaded + `>= 4` clean GL frames and verified pre-/mid-orbit `__inkLabCheckHealth()` with failure retention. Re-recorded matching clay and color 1080p turns (`4/4` solid keyframes, visually inspected).
+  - **INK-05 native `1920×1080` DPR 1.5 pair:** Switched orbit recording to `canvas.captureStream(30)` + `MediaRecorder` capturing the native WebGL drawing buffer 1:1 and verified decoded `.webm` `videoWidth === 1920 && videoHeight === 1080` via Chromium `<video>` for all 7 clips, including both `orbit-concave-shadows-on-1080p-dpr15.webm` and the previously missing `orbit-concave-shadows-off-1080p-dpr15.webm`.
+  - **INK-03 invariance:** Pre-warmed rain `LineBasicMaterial` via opacity (`0 → 0.42`), restoring `constant: true` across 2 full 24h + weather cycles (`shadowsOn: [28]`, `shadowsOff: [30]`) and `20/20` pixel-only sRGB patches (`maxDelta = 0`).
+  - **INK-06 paired canopy GPU runs:** Ran 5 alternating (`ABC`/`CBA`) paired repeats after 8 s warm-up for `single` (spray `+0.060 ms` median, shadow proxy `+0.097 ms` median) and `grove50` (within `~0.4 ms` AMD Radeon iGPU DVFS clock-step variance; frame p50 pinned at `6.9 ms`).
+  - **INK-01 comparable-start route coverage:** Recorded 24 × 60 s comparable-start traces (fresh browser context & spawn before every repeat) on the default production build across `drive-boundary-reversal`, `building-inspection`, `map-warp-fast-travel`, and `helicopter-flight` at `1920×1080` (worst p95 `21.5 ms`) and `1280×720` (worst p95 `14.5 ms`), separating blocked external Supabase telemetry (`1,600` + `24`) and stock `PCFSoftShadowMap` deprecation warnings from local errors (`0` local app/HTTP/WebGL errors).
+- **Decision:** Pending principal architect independent v3 review (`INK-07` / Gate C remain on hold)
+- **Date:** 2026-12-22
+
+## Independent v3 review · 2026-12-22
+
+Codex reviewed the local candidate on `7d15a3a`. Gate A stands. Hold Gate B and INK-07 for two targeted corrections.
+
+**INK-02 · Normal game can stall on departure.** In a fresh Chrome development session at 1280 × 720, load `?ink=off&sandbox=1`, delay only the terrain worker script by four seconds, start the license screen, select Lahore immediately and click Drive from the garage. The [departure screen](../../qa/ink/review/gate-b-v3/recheck/city-switch.png) remained at 35 / 36 through all six five-second checks and offered Retry. The submitted switch test stops at the garage.
+
+In `web/src/app/page.tsx`, the city-dependent layout cleanup changes the shared session token. The pending terrain completion then fails its token check. Its effect has no city dependency, so nothing subscribes again and the layout stays gated. Give the shared terrain operation a lifetime independent of the city layout or resubscribe to the cached terrain promise on city change. Preserve stale layout rejection. Extend the delayed-switch test through live driving in off and slice and verify the selected city and input response.
+
+**INK-05 · Native resolution passes, continuity fails on the first clay recording.** The submitted clay WebM contains 72 encoded frames and a 5,600 ms timestamp gap. The other six have gaps of at most 98 ms. A fresh development run using the submitted capture function reproduced a [6,335 ms gap](../../qa/ink/review/gate-b-v3/recheck/review-0-orbit-clay-arch-1080p-dpr1.webm). The [warmed repeat](../../qa/ink/review/gate-b-v3/recheck/review-2-orbit-clay-arch-1080p-dpr1.webm) produced 242 frames with a 58 ms maximum gap. Warm the recording path, check frame timestamps across the full turn and reject frozen clips even when four independently captured PNGs pass. Submit the continuous replacement with the failed take retained.
+
+**Closed findings.** All seven submitted clips decode at 1920 × 1080. The color orbit retains solid surfaces. Both DPR 1.5 shadow states are present. The packet includes 15 successful mount checks and paired canopy runs. Targeted ESLint and TypeScript passed. All 24 medium-quality route traces cover approximately 60 seconds with zero Ink asset requests. Recomputed worst p95 was 21.5 ms at 1080p and 14.5 ms at 720p. Desktop inspection run 1 contains an 8,027.5 ms interval. Track that control outlier separately before agreeing budgets.
+
+## Gate B resubmission record (v4) · 2026-12-22
+
+- **Gate:** B · Laboratory (`INK-01` through `INK-06`) — v4 resubmission resolving the two targeted blockers from the 2026-12-22 independent v3 review (Gate A remains staged; all prior `control/`, `control-v2/`, `control-v3/`, `review/gate-b/`, `review/gate-b-v2/`, `review/gate-b-v3/`, and `review/gate-b-v3/recheck/` evidence preserved intact)
+- **Base revision:** `7d15a3a`
+- **Evidence paths:**
+  - `qa/ink/review/gate-b-v4/` (`gate-b-v4-metrics.json`, `isolation-gate-b-v4.json`, `default-prod/isolation-default-prod.json`, `iso-delayed-switch-{off,slice}.png`, all 18 lab stills, 5 oblique stills, and `orbits/` with all 7 continuous native `1920×1080` `.webm` clips + 28 keyframes)
+  - Retained failed v3 clay clip: `qa/ink/review/gate-b-v3/orbits/orbit-clay-arch-1080p-dpr1.webm` (`72` frames, `5,600 ms` max gap)
+  - Full details in [11-GATE-B-REPORT.md](11-GATE-B-REPORT.md)
+- **Summary of verified v4 fixes:**
+  - **INK-02 city-switch departure stall (`page.tsx`):** Decoupled `terrainSessionToken` (page-level shared terrain lifetime) from `layoutSessionToken` (city-dependent layout cleanup) so switching cities while terrain generation is pending never drops `ready(true)`, while stale city rosters/layout workers remain rejected. Verified by delaying the actual terrain worker chunk (`42593d25ee1ffd34.js`) by 4 s and `/world/islamabad/roster.csv` by 2.5 s, switching to Lahore immediately on the license screen, departing through garage into live driving (no 35/36 stall), verifying `NORTHSTAR / LAHORE` on the live map, and verifying live throttle acceleration (`0 → 19 m/s`, `0` `/ink/` requests) for both `?ink=off` and `?ink=slice` on **both** the preview build (`8,965 ms` / `8,020 ms` departure) and the default production build (`9,460 ms` / `8,547 ms` departure).
+  - **INK-05 clay recording continuity (`ink-baseline.mjs`):** Added a `MediaRecorder` warm-up pass (followed by clean orbit-angle reset) and an exact EBML Matroska/WebM packet-timestamp continuity gate (`inspectWebmContinuity`, requiring `encodedFrames >= 160`, `maxFrameGapMs <= 200`, `gapsOver200ms === 0`, with failure artifact retention). Re-recorded all 7 native `1920×1080` clips: replacement `qa/ink/review/gate-b-v4/orbits/orbit-clay-arch-1080p-dpr1.webm` has **`240` encoded frames, `48 ms` max gap, `0` gaps > 200 ms, `7.97 s`, `5.94 MiB`**; all 7 clips range `232–249` frames and `43–104 ms` max gap (`glErr = 0`, `solid = 4/4`, `localErrors = 0`).
+  - **Budget outlier note:** Desktop control `building-inspection` run 1 `8,027.5 ms` interval (`qa/ink/control-v3/raw/desktop-1080p-building-inspection-run1.json`) is explicitly tracked separately in [11-GATE-B-REPORT.md](11-GATE-B-REPORT.md) prior to budget agreement.
+- **Decision:** Pending principal architect independent v4 review (`INK-07` / Gate C remain on hold)
+- **Date:** 2026-12-22
+
+## Independent v4 sign-off · 2026-12-22
+
+**Gate B accepted for the laboratory.** Codex, reviewing at the project owner's request, verified the local candidate against control 7d15a3a. This decision closes the two v3 blockers and supersedes earlier holds. Gate A stands.
+
+- **INK-02.** Terrain preparation keeps its own lifetime across city changes. The roster and layout retain their own cancellation token. In two new Chrome development sessions at 1280 × 720, delaying the terrain worker by four seconds and switching to Lahore during license entry led to live driving within the second five-second check. Throttle reached [17 m/s with Ink off](../../qa/ink/review/gate-b-v4/recheck/city-switch-off.png) and [18 m/s with slice selected](../../qa/ink/review/gate-b-v4/recheck/city-switch-slice.png). The supplied preview and default production logs also show live Lahore, working input and zero Ink asset requests in all four delayed runs.
+- **INK-05.** I decoded all seven v4 videos in Chrome, sampled the turns and independently read the WebM packet timestamps. All decode at 1920 × 1080 with 232–249 frames and maximum gaps of 43–104 ms. The [clay turn](../../qa/ink/review/gate-b-v4/orbits/orbit-clay-arch-1080p-dpr1.webm) has 240 frames over 7.972 s, with a maximum gap of 48 ms. The [colored arcade](../../qa/ink/review/gate-b-v4/orbits/orbit-color-arch-1080p-dpr1.webm) retains solid surfaces. Both shadow settings at each DPR and the isolated tree remain readable.
+- **Checks and limits.** Targeted ESLint and TypeScript passed independently. Submitted lab measurements show 20 of 20 swatches with zero maximum error and stable program counts of 28 and 30. The production runs are supplied evidence. Final hardware budgets await owner agreement and investigation of the desktop inspection outlier. Urdu lettering awaits native review. R16 remains assigned to INK-16A before Gate D.
+
+The next scope is INK-07 through INK-12, one street. No street work, full-world rollout or performance guarantee follows from this sign-off.
 
 Record further decisions by appending reviewer, revision, evidence and consequences. Preserve the original sheet and rejected captures. A later generated variation cannot silently replace the approved reference.
 
