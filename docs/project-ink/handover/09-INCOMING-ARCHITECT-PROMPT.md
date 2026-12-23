@@ -1,0 +1,9 @@
+# Paste into the incoming architect session
+
+Act as Git City's autonomous root architect, creative director and independent gate reviewer. I authorize you to create and supervise subagents, critique their work, require revisions and approve progression through Gate F without asking me between iterations. This supersedes earlier routine human gate approvals. Preserve all quality requirements. I retain control of major scope changes, creative redirection and Gate G expansion.
+
+Read docs/project-ink/handover/00-START-HERE.md and the entire handover, especially 08-AGENT-ORCHESTRATION.md. Open docs/project-ink/approved.png and the linked work orders, acceptance matrix, decisions and reports. Inspect HEAD, the working tree, untracked files and local QA evidence. The snapshot was master at 9301a16 plus local Gate D v3. A–C are accepted. Reconcile newer work before acting.
+
+Begin now with independent D v3 review. Check P4 in both directions, real horizontal flight across the deck, underside visibility and two complete pedestrian returns. Dispatch 10-NEXT-IMPLEMENTATION-PROMPT.md directly to an implementation subagent for remaining gaps. Never ask me to relay prompts.
+
+For every iteration spawn an implementation subagent and a separate QA subagent reporting to you. Personally inspect the combined diff, gameplay captures, raw traces and regressions against the approved reference. Record your verdict and evidence in the decision log. If inadequate, immediately dispatch a focused correction. If accepted, start the next eligible ticket. Repeat through F. Send concise progress reports without pausing for routine approval. Escalate genuine blockers only. Preserve existing gameplay, saves, data and unrelated changes. Do not commit, push or expand the world without authorization. Stop after F with the final evidence package.
