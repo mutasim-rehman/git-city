@@ -1,0 +1,2561 @@
+{
+  "recordedAt": "2026-12-23T17:44:23.964Z",
+  "port": "3099",
+  "phase": "all",
+  "ink18": {
+    "dayControl": {
+      "file": "p2-day-control-hud-1080p.png",
+      "pageInspect": {
+        "blank": false,
+        "bytes": 1529808,
+        "width": 160,
+        "height": 90,
+        "mean": 85.55,
+        "variance": 2079.79,
+        "uniqueApprox": 426,
+        "reason": null
+      },
+      "canvasInspect": {
+        "blank": false,
+        "bytes": 1529284,
+        "width": 160,
+        "height": 90,
+        "mean": 85.47,
+        "variance": 2078.26,
+        "uniqueApprox": 430,
+        "reason": null
+      },
+      "blank": false
+    },
+    "p6": {
+      "hud": {
+        "file": "p6-midnight-hud-1080p.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1321964,
+          "width": 160,
+          "height": 90,
+          "mean": 53.62,
+          "variance": 1059.04,
+          "uniqueApprox": 240,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1321647,
+          "width": 160,
+          "height": 90,
+          "mean": 53.63,
+          "variance": 1059.85,
+          "uniqueApprox": 241,
+          "reason": null
+        },
+        "blank": false
+      },
+      "hidden": {
+        "file": "p6-midnight-hud-hidden-1080p.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1260866,
+          "width": 160,
+          "height": 90,
+          "mean": 52.42,
+          "variance": 1358.67,
+          "uniqueApprox": 270,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1261026,
+          "width": 160,
+          "height": 90,
+          "mean": 52.38,
+          "variance": 1359.13,
+          "uniqueApprox": 272,
+          "reason": null
+        },
+        "blank": false
+      },
+      "probe": {
+        "pose": {
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "yaw": -1.5707963267948966,
+          "speed": 0
+        },
+        "warpCount": 2,
+        "firstPerson": false,
+        "walking": false,
+        "mode": "drive",
+        "hour": 0,
+        "rain": 0,
+        "wetness": 0,
+        "snow": 0,
+        "quality": "high",
+        "inkMode": "slice",
+        "camera": {
+          "x": 297.012,
+          "y": 7.554,
+          "z": -1155
+        },
+        "fixtureView": null,
+        "traffic": [
+          {
+            "x": 24.74,
+            "z": -844.2
+          },
+          {
+            "x": -4.2,
+            "z": -987.31
+          },
+          {
+            "x": 774.14,
+            "z": -1640.39
+          },
+          {
+            "x": -4.2,
+            "z": -1116.9
+          },
+          {
+            "x": 966.49,
+            "z": -1616.85
+          },
+          {
+            "x": 30.11,
+            "z": -424.2
+          },
+          {
+            "x": 123.49,
+            "z": -1476.56
+          },
+          {
+            "x": -4.02,
+            "z": -708.46
+          },
+          {
+            "x": 499.28,
+            "z": -844.2
+          },
+          {
+            "x": 29.84,
+            "z": -844.2
+          },
+          {
+            "x": 93.15,
+            "z": -1458.79
+          },
+          {
+            "x": 360.58,
+            "z": -415.8
+          },
+          {
+            "x": 241.81,
+            "z": -834.4
+          },
+          {
+            "x": 243.28,
+            "z": -844.2
+          },
+          {
+            "x": 886.4,
+            "z": -1646.22
+          },
+          {
+            "x": 757.7,
+            "z": -1635.75
+          },
+          {
+            "x": -4.2,
+            "z": -1132.87
+          },
+          {
+            "x": 156.89,
+            "z": -1494.37
+          },
+          {
+            "x": -4.2,
+            "z": -968.65
+          },
+          {
+            "x": 4.2,
+            "z": -656.46
+          }
+        ],
+        "shuttle": {
+          "x": 5.55,
+          "z": -571,
+          "open": true
+        },
+        "ship": null,
+        "inspectionId": null,
+        "wear": 0,
+        "savedPaint": null,
+        "effectivePaint": "#FFCD32",
+        "gateCSiteIds": [
+          "islamabad-address-mazeem77",
+          "islamabad-address-cheemameshal",
+          "islamabad-address-mtz029",
+          "islamabad-address-ahmad-afaq",
+          "islamabad-address-amirhussain-10p",
+          "islamabad-address-tayyaba985",
+          "islamabad-address-asmamohsin1507",
+          "islamabad-address-aqil54",
+          "islamabad-address-azh0344",
+          "islamabad-address-ellicious",
+          "islamabad-address-ennovationsols"
+        ],
+        "firstOutsideBuildingId": "islamabad-address-khurrumsaleem",
+        "gateCSites": [
+          {
+            "id": "islamabad-address-mazeem77",
+            "slotIndex": 297,
+            "row": "north",
+            "x": 34.66666666666667,
+            "z": -1185.9009000298001,
+            "frontZ": -1172.8271568436749,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 16.800000000000004,
+              "maxX": 52.53333333333334,
+              "minZ": -1198.9746432159254,
+              "maxZ": -1172.8271568436749
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 208,
+            "upperBands": 3,
+            "logicalFloors": 32
+          },
+          {
+            "id": "islamabad-address-cheemameshal",
+            "slotIndex": 298,
+            "row": "north",
+            "x": 72,
+            "z": -1184.6069474342783,
+            "frontZ": -1173.0280524636255,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 54.13333333333333,
+              "maxX": 89.86666666666667,
+              "minZ": -1196.185842404931,
+              "maxZ": -1173.0280524636255
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-mtz029",
+            "slotIndex": 299,
+            "row": "north",
+            "x": 109.33333333333334,
+            "z": -1187.0546244968475,
+            "frontZ": -1174.6054784925302,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 91.46666666666667,
+              "maxX": 127.20000000000002,
+              "minZ": -1199.5037705011648,
+              "maxZ": -1174.6054784925302
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 155.5,
+            "upperBands": 4,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-ahmad-afaq",
+            "slotIndex": 331,
+            "row": "north",
+            "x": 188,
+            "z": -1185.0678711374903,
+            "frontZ": -1172.3785051462005,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1197.7572371287802,
+              "maxZ": -1172.3785051462005
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 162.5,
+            "upperBands": 3,
+            "logicalFloors": 24
+          },
+          {
+            "id": "islamabad-address-amirhussain-10p",
+            "slotIndex": 332,
+            "row": "north",
+            "x": 244,
+            "z": -1185.761124164564,
+            "frontZ": -1174.5484966459674,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1196.9737516831608,
+              "maxZ": -1174.5484966459674
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 15.450000000000001,
+            "originalHeight": 68,
+            "upperBands": 2,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-tayyaba985",
+            "slotIndex": 300,
+            "row": "south",
+            "x": 44,
+            "z": -1125.950192923484,
+            "frontZ": -1137.5084648038487,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 16.8,
+              "maxX": 71.2,
+              "minZ": -1137.5084648038487,
+              "maxZ": -1114.3919210431195
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-asmamohsin1507",
+            "slotIndex": 301,
+            "row": "south",
+            "x": 100,
+            "z": -1125.30447470506,
+            "frontZ": -1137.4408366377745,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 72.8,
+              "maxX": 127.2,
+              "minZ": -1137.4408366377745,
+              "maxZ": -1113.1681127723457
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 71.5,
+            "upperBands": 3,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-aqil54",
+            "slotIndex": 333,
+            "row": "south",
+            "x": 188,
+            "z": -1124.2076550156144,
+            "frontZ": -1136.4596064074642,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1136.4596064074642,
+              "maxZ": -1111.9557036237645
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 152,
+            "upperBands": 3,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-azh0344",
+            "slotIndex": 334,
+            "row": "south",
+            "x": 244,
+            "z": -1124.7664185086119,
+            "frontZ": -1136.0568726576018,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1136.0568726576018,
+              "maxZ": -1113.475964359622
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 78.5,
+            "upperBands": 4,
+            "logicalFloors": 11
+          },
+          {
+            "id": "islamabad-address-ellicious",
+            "slotIndex": 367,
+            "row": "south",
+            "x": 332,
+            "z": -1125.9568583406942,
+            "frontZ": -1139.019522395864,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 304.8,
+              "maxX": 359.2,
+              "minZ": -1139.019522395864,
+              "maxZ": -1112.8941942855245
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 99.5,
+            "upperBands": 2,
+            "logicalFloors": 15
+          },
+          {
+            "id": "islamabad-address-ennovationsols",
+            "slotIndex": 368,
+            "row": "south",
+            "x": 388,
+            "z": -1123.7110771965397,
+            "frontZ": -1135.9304076449148,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 360.8,
+              "maxX": 415.2,
+              "minZ": -1135.9304076449148,
+              "maxZ": -1111.4917467481646
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 113.5,
+            "upperBands": 3,
+            "logicalFloors": 17
+          }
+        ]
+      }
+    },
+    "scrub": {
+      "video": {
+        "file": "ink18-24h-scrub-1080p.webm",
+        "bytes": 7578807,
+        "empty": false,
+        "pixelWidth": 1920,
+        "pixelHeight": 1080,
+        "encodedFrames": 231,
+        "durationSpanMs": 16951,
+        "maxFrameGapMs": 6959,
+        "gapsOver200ms": 1
+      },
+      "samples": [
+        {
+          "tMs": 1798047937328,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 0,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 4,
+          "event": "scrub-0"
+        },
+        {
+          "tMs": 1798047944258,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.001,
+            "y": 8.407,
+            "z": -1155
+          },
+          "hour": 7.5,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 5,
+          "event": "scrub-7.5"
+        },
+        {
+          "tMs": 1798047945721,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 12,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 6,
+          "event": "scrub-12"
+        },
+        {
+          "tMs": 1798047947154,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 16.75,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 7,
+          "event": "scrub-16.75"
+        },
+        {
+          "tMs": 1798047948571,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.92,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 8,
+          "event": "scrub-17.92"
+        },
+        {
+          "tMs": 1798047949986,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 18.58,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 9,
+          "event": "scrub-18.58"
+        },
+        {
+          "tMs": 1798047951405,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 23.5,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 10,
+          "event": "scrub-23.5"
+        },
+        {
+          "tMs": 1798047952334,
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 297.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 23.5,
+          "rain": 0,
+          "wetness": 0,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 10,
+          "event": "snow-toggle"
+        }
+      ]
+    },
+    "powerToggle": {
+      "before": {
+        "pose": {
+          "x": 315,
+          "y": 0,
+          "z": -1155,
+          "yaw": -1.5707963267948966,
+          "speed": 0
+        },
+        "warpCount": 10,
+        "firstPerson": false,
+        "walking": false,
+        "mode": "drive",
+        "hour": 23.5,
+        "rain": 0,
+        "wetness": 0,
+        "snow": 0,
+        "quality": "high",
+        "inkMode": "slice",
+        "camera": {
+          "x": 297.012,
+          "y": 7.554,
+          "z": -1155
+        },
+        "fixtureView": null,
+        "traffic": [
+          {
+            "x": -3.99,
+            "z": -816.4
+          },
+          {
+            "x": -4.2,
+            "z": -879.08
+          },
+          {
+            "x": 911.54,
+            "z": -1639.77
+          },
+          {
+            "x": -4.2,
+            "z": -978.8
+          },
+          {
+            "x": 1096.45,
+            "z": -1497.76
+          },
+          {
+            "x": 4.2,
+            "z": -519.59
+          },
+          {
+            "x": 48.01,
+            "z": -1425.99
+          },
+          {
+            "x": -4.2,
+            "z": -593.98
+          },
+          {
+            "x": 316.62,
+            "z": -844.2
+          },
+          {
+            "x": 32.05,
+            "z": -844.07
+          },
+          {
+            "x": 55.71,
+            "z": -1427.51
+          },
+          {
+            "x": 436.09,
+            "z": -451.65
+          },
+          {
+            "x": 377.93,
+            "z": -834.4
+          },
+          {
+            "x": 85.43,
+            "z": -844.2
+          },
+          {
+            "x": 1026.4,
+            "z": -1581.35
+          },
+          {
+            "x": 891.27,
+            "z": -1645.13
+          },
+          {
+            "x": -4.2,
+            "z": -993.52
+          },
+          {
+            "x": 58.38,
+            "z": -1434.54
+          },
+          {
+            "x": -4.2,
+            "z": -868.83
+          },
+          {
+            "x": 4.2,
+            "z": -757.61
+          }
+        ],
+        "shuttle": {
+          "x": 5.55,
+          "z": -866.28,
+          "open": false
+        },
+        "ship": null,
+        "inspectionId": null,
+        "wear": 0,
+        "savedPaint": null,
+        "effectivePaint": "#FFCD32",
+        "gateCSiteIds": [
+          "islamabad-address-mazeem77",
+          "islamabad-address-cheemameshal",
+          "islamabad-address-mtz029",
+          "islamabad-address-ahmad-afaq",
+          "islamabad-address-amirhussain-10p",
+          "islamabad-address-tayyaba985",
+          "islamabad-address-asmamohsin1507",
+          "islamabad-address-aqil54",
+          "islamabad-address-azh0344",
+          "islamabad-address-ellicious",
+          "islamabad-address-ennovationsols"
+        ],
+        "firstOutsideBuildingId": "islamabad-address-khurrumsaleem",
+        "gateCSites": [
+          {
+            "id": "islamabad-address-mazeem77",
+            "slotIndex": 297,
+            "row": "north",
+            "x": 34.66666666666667,
+            "z": -1185.9009000298001,
+            "frontZ": -1172.8271568436749,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 16.800000000000004,
+              "maxX": 52.53333333333334,
+              "minZ": -1198.9746432159254,
+              "maxZ": -1172.8271568436749
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 208,
+            "upperBands": 3,
+            "logicalFloors": 32
+          },
+          {
+            "id": "islamabad-address-cheemameshal",
+            "slotIndex": 298,
+            "row": "north",
+            "x": 72,
+            "z": -1184.6069474342783,
+            "frontZ": -1173.0280524636255,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 54.13333333333333,
+              "maxX": 89.86666666666667,
+              "minZ": -1196.185842404931,
+              "maxZ": -1173.0280524636255
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-mtz029",
+            "slotIndex": 299,
+            "row": "north",
+            "x": 109.33333333333334,
+            "z": -1187.0546244968475,
+            "frontZ": -1174.6054784925302,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 91.46666666666667,
+              "maxX": 127.20000000000002,
+              "minZ": -1199.5037705011648,
+              "maxZ": -1174.6054784925302
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 155.5,
+            "upperBands": 4,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-ahmad-afaq",
+            "slotIndex": 331,
+            "row": "north",
+            "x": 188,
+            "z": -1185.0678711374903,
+            "frontZ": -1172.3785051462005,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1197.7572371287802,
+              "maxZ": -1172.3785051462005
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 162.5,
+            "upperBands": 3,
+            "logicalFloors": 24
+          },
+          {
+            "id": "islamabad-address-amirhussain-10p",
+            "slotIndex": 332,
+            "row": "north",
+            "x": 244,
+            "z": -1185.761124164564,
+            "frontZ": -1174.5484966459674,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1196.9737516831608,
+              "maxZ": -1174.5484966459674
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 15.450000000000001,
+            "originalHeight": 68,
+            "upperBands": 2,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-tayyaba985",
+            "slotIndex": 300,
+            "row": "south",
+            "x": 44,
+            "z": -1125.950192923484,
+            "frontZ": -1137.5084648038487,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 16.8,
+              "maxX": 71.2,
+              "minZ": -1137.5084648038487,
+              "maxZ": -1114.3919210431195
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-asmamohsin1507",
+            "slotIndex": 301,
+            "row": "south",
+            "x": 100,
+            "z": -1125.30447470506,
+            "frontZ": -1137.4408366377745,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 72.8,
+              "maxX": 127.2,
+              "minZ": -1137.4408366377745,
+              "maxZ": -1113.1681127723457
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 71.5,
+            "upperBands": 3,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-aqil54",
+            "slotIndex": 333,
+            "row": "south",
+            "x": 188,
+            "z": -1124.2076550156144,
+            "frontZ": -1136.4596064074642,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1136.4596064074642,
+              "maxZ": -1111.9557036237645
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 152,
+            "upperBands": 3,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-azh0344",
+            "slotIndex": 334,
+            "row": "south",
+            "x": 244,
+            "z": -1124.7664185086119,
+            "frontZ": -1136.0568726576018,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1136.0568726576018,
+              "maxZ": -1113.475964359622
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 78.5,
+            "upperBands": 4,
+            "logicalFloors": 11
+          },
+          {
+            "id": "islamabad-address-ellicious",
+            "slotIndex": 367,
+            "row": "south",
+            "x": 332,
+            "z": -1125.9568583406942,
+            "frontZ": -1139.019522395864,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 304.8,
+              "maxX": 359.2,
+              "minZ": -1139.019522395864,
+              "maxZ": -1112.8941942855245
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 99.5,
+            "upperBands": 2,
+            "logicalFloors": 15
+          },
+          {
+            "id": "islamabad-address-ennovationsols",
+            "slotIndex": 368,
+            "row": "south",
+            "x": 388,
+            "z": -1123.7110771965397,
+            "frontZ": -1135.9304076449148,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 360.8,
+              "maxX": 415.2,
+              "minZ": -1135.9304076449148,
+              "maxZ": -1111.4917467481646
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 113.5,
+            "upperBands": 3,
+            "logicalFloors": 17
+          }
+        ]
+      }
+    },
+    "warps": [
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 16.75,
+        "rain": 0,
+        "reason": "P2 daytime control"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 0,
+        "rain": 0,
+        "reason": "P6 midnight fixture"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 0,
+        "rain": 0,
+        "reason": "24h scrub"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 7.5,
+        "rain": 0,
+        "reason": "24h scrub"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 12,
+        "rain": 0,
+        "reason": "24h scrub"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 16.75,
+        "rain": 0,
+        "reason": "24h scrub"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 17.92,
+        "rain": 0,
+        "reason": "24h scrub"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 18.58,
+        "rain": 0,
+        "reason": "24h scrub"
+      },
+      {
+        "pose": [
+          315,
+          -1155
+        ],
+        "hour": 23.5,
+        "rain": 0,
+        "reason": "24h scrub"
+      }
+    ]
+  },
+  "ink19": {
+    "dryControl": {
+      "file": "p1-dry-1755-hud-1080p.png",
+      "pageInspect": {
+        "blank": false,
+        "bytes": 1785416,
+        "width": 160,
+        "height": 90,
+        "mean": 66.78,
+        "variance": 1336.53,
+        "uniqueApprox": 284,
+        "reason": null
+      },
+      "canvasInspect": {
+        "blank": false,
+        "bytes": 1785425,
+        "width": 160,
+        "height": 90,
+        "mean": 66.64,
+        "variance": 1335,
+        "uniqueApprox": 287,
+        "reason": null
+      },
+      "blank": false
+    },
+    "p7": {
+      "hud": {
+        "file": "p7-rain-hud-1080p.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1711059,
+          "width": 160,
+          "height": 90,
+          "mean": 58.81,
+          "variance": 1203.8,
+          "uniqueApprox": 229,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1709474,
+          "width": 160,
+          "height": 90,
+          "mean": 58.66,
+          "variance": 1194.41,
+          "uniqueApprox": 228,
+          "reason": null
+        },
+        "blank": false
+      },
+      "hidden": {
+        "file": "p7-rain-hud-hidden-1080p.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1682951,
+          "width": 160,
+          "height": 90,
+          "mean": 57.6,
+          "variance": 1175.83,
+          "uniqueApprox": 214,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1671282,
+          "width": 160,
+          "height": 90,
+          "mean": 57.42,
+          "variance": 1161.86,
+          "uniqueApprox": 215,
+          "reason": null
+        },
+        "blank": false
+      },
+      "probe": {
+        "pose": {
+          "x": 55,
+          "y": 0,
+          "z": -1155,
+          "yaw": -1.5707963267948966,
+          "speed": 0
+        },
+        "warpCount": 14,
+        "firstPerson": false,
+        "walking": false,
+        "mode": "drive",
+        "hour": 17.55,
+        "rain": 0.9461433055635838,
+        "wetness": 0.78,
+        "snow": 0,
+        "quality": "high",
+        "inkMode": "slice",
+        "camera": {
+          "x": 37.012,
+          "y": 7.554,
+          "z": -1155
+        },
+        "fixtureView": null,
+        "traffic": [
+          {
+            "x": -4.2,
+            "z": -708.92
+          },
+          {
+            "x": -153.26,
+            "z": -844.2
+          },
+          {
+            "x": -119.08,
+            "z": -1263.94
+          },
+          {
+            "x": -4.2,
+            "z": -868.57
+          },
+          {
+            "x": 399.76,
+            "z": -1564.36
+          },
+          {
+            "x": 4.2,
+            "z": -653.5
+          },
+          {
+            "x": 48.01,
+            "z": -1425.99
+          },
+          {
+            "x": -4.2,
+            "z": -489.56
+          },
+          {
+            "x": 31.51,
+            "z": -844.2
+          },
+          {
+            "x": -4.2,
+            "z": -720.11
+          },
+          {
+            "x": 55.69,
+            "z": -1427.54
+          },
+          {
+            "x": 436.2,
+            "z": -625.21
+          },
+          {
+            "x": 590.95,
+            "z": -834.4
+          },
+          {
+            "x": -4.02,
+            "z": -815.99
+          },
+          {
+            "x": 99.63,
+            "z": -1264.2
+          },
+          {
+            "x": -44.31,
+            "z": -835.8
+          },
+          {
+            "x": -4.2,
+            "z": -878.58
+          },
+          {
+            "x": 61.99,
+            "z": -1437.03
+          },
+          {
+            "x": -4.2,
+            "z": -763.99
+          },
+          {
+            "x": 4.2,
+            "z": -907.09
+          }
+        ],
+        "shuttle": {
+          "x": -5.55,
+          "z": -571,
+          "open": true
+        },
+        "ship": null,
+        "inspectionId": null,
+        "wear": 0,
+        "savedPaint": null,
+        "effectivePaint": "#FFCD32",
+        "gateCSiteIds": [
+          "islamabad-address-mazeem77",
+          "islamabad-address-cheemameshal",
+          "islamabad-address-mtz029",
+          "islamabad-address-ahmad-afaq",
+          "islamabad-address-amirhussain-10p",
+          "islamabad-address-tayyaba985",
+          "islamabad-address-asmamohsin1507",
+          "islamabad-address-aqil54",
+          "islamabad-address-azh0344",
+          "islamabad-address-ellicious",
+          "islamabad-address-ennovationsols"
+        ],
+        "firstOutsideBuildingId": "islamabad-address-khurrumsaleem",
+        "gateCSites": [
+          {
+            "id": "islamabad-address-mazeem77",
+            "slotIndex": 297,
+            "row": "north",
+            "x": 34.66666666666667,
+            "z": -1185.9009000298001,
+            "frontZ": -1172.8271568436749,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 16.800000000000004,
+              "maxX": 52.53333333333334,
+              "minZ": -1198.9746432159254,
+              "maxZ": -1172.8271568436749
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 208,
+            "upperBands": 3,
+            "logicalFloors": 32
+          },
+          {
+            "id": "islamabad-address-cheemameshal",
+            "slotIndex": 298,
+            "row": "north",
+            "x": 72,
+            "z": -1184.6069474342783,
+            "frontZ": -1173.0280524636255,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 54.13333333333333,
+              "maxX": 89.86666666666667,
+              "minZ": -1196.185842404931,
+              "maxZ": -1173.0280524636255
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-mtz029",
+            "slotIndex": 299,
+            "row": "north",
+            "x": 109.33333333333334,
+            "z": -1187.0546244968475,
+            "frontZ": -1174.6054784925302,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 91.46666666666667,
+              "maxX": 127.20000000000002,
+              "minZ": -1199.5037705011648,
+              "maxZ": -1174.6054784925302
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 155.5,
+            "upperBands": 4,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-ahmad-afaq",
+            "slotIndex": 331,
+            "row": "north",
+            "x": 188,
+            "z": -1185.0678711374903,
+            "frontZ": -1172.3785051462005,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1197.7572371287802,
+              "maxZ": -1172.3785051462005
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 162.5,
+            "upperBands": 3,
+            "logicalFloors": 24
+          },
+          {
+            "id": "islamabad-address-amirhussain-10p",
+            "slotIndex": 332,
+            "row": "north",
+            "x": 244,
+            "z": -1185.761124164564,
+            "frontZ": -1174.5484966459674,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1196.9737516831608,
+              "maxZ": -1174.5484966459674
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 15.450000000000001,
+            "originalHeight": 68,
+            "upperBands": 2,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-tayyaba985",
+            "slotIndex": 300,
+            "row": "south",
+            "x": 44,
+            "z": -1125.950192923484,
+            "frontZ": -1137.5084648038487,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 16.8,
+              "maxX": 71.2,
+              "minZ": -1137.5084648038487,
+              "maxZ": -1114.3919210431195
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-asmamohsin1507",
+            "slotIndex": 301,
+            "row": "south",
+            "x": 100,
+            "z": -1125.30447470506,
+            "frontZ": -1137.4408366377745,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 72.8,
+              "maxX": 127.2,
+              "minZ": -1137.4408366377745,
+              "maxZ": -1113.1681127723457
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 71.5,
+            "upperBands": 3,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-aqil54",
+            "slotIndex": 333,
+            "row": "south",
+            "x": 188,
+            "z": -1124.2076550156144,
+            "frontZ": -1136.4596064074642,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1136.4596064074642,
+              "maxZ": -1111.9557036237645
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 152,
+            "upperBands": 3,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-azh0344",
+            "slotIndex": 334,
+            "row": "south",
+            "x": 244,
+            "z": -1124.7664185086119,
+            "frontZ": -1136.0568726576018,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1136.0568726576018,
+              "maxZ": -1113.475964359622
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 78.5,
+            "upperBands": 4,
+            "logicalFloors": 11
+          },
+          {
+            "id": "islamabad-address-ellicious",
+            "slotIndex": 367,
+            "row": "south",
+            "x": 332,
+            "z": -1125.9568583406942,
+            "frontZ": -1139.019522395864,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 304.8,
+              "maxX": 359.2,
+              "minZ": -1139.019522395864,
+              "maxZ": -1112.8941942855245
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 99.5,
+            "upperBands": 2,
+            "logicalFloors": 15
+          },
+          {
+            "id": "islamabad-address-ennovationsols",
+            "slotIndex": 368,
+            "row": "south",
+            "x": 388,
+            "z": -1123.7110771965397,
+            "frontZ": -1135.9304076449148,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 360.8,
+              "maxX": 415.2,
+              "minZ": -1135.9304076449148,
+              "maxZ": -1111.4917467481646
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 113.5,
+            "upperBands": 3,
+            "logicalFloors": 17
+          }
+        ]
+      }
+    },
+    "shelter": {
+      "video": {
+        "file": "ink19-shelter-then-clear-1080p.webm",
+        "bytes": 4382378,
+        "empty": false,
+        "pixelWidth": 1920,
+        "pixelHeight": 1080,
+        "encodedFrames": 167,
+        "durationSpanMs": 7165,
+        "maxFrameGapMs": 89,
+        "gapsOver200ms": 0
+      },
+      "samples": [
+        {
+          "tMs": 1798047973955,
+          "x": 55,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 37.012,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9461433055635838,
+          "wetness": 0.782,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047974153,
+          "x": 55.05361184676519,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 37.019,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9480282898688585,
+          "wetness": 0.789,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047974347,
+          "x": 55.31988313071544,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 37.107,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9516026442331277,
+          "wetness": 0.796,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047974556,
+          "x": 55.90618690159183,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 37.419,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9532965516849682,
+          "wetness": 0.803,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047974752,
+          "x": 56.731045391465074,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 37.975,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9549311723759943,
+          "wetness": 0.81,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047974961,
+          "x": 57.82908110608738,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 38.787,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9580307809958354,
+          "wetness": 0.817,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047975149,
+          "x": 59.07524913474231,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 39.798,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9594997036609811,
+          "wetness": 0.823,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047975342,
+          "x": 60.69557730950003,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 41.165,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9609172140328468,
+          "wetness": 0.829,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047975551,
+          "x": 62.587521483535085,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 42.81,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9636051326377377,
+          "wetness": 0.835,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047975753,
+          "x": 64.94293956718212,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 44.799,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9648789529954169,
+          "wetness": 0.841,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047975954,
+          "x": 67.3988361992204,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 46.959,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9661081896405773,
+          "wetness": 0.847,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047976152,
+          "x": 70.1245552635391,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 49.365,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9684390988980467,
+          "wetness": 0.852,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047976338,
+          "x": 72.85969501879788,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 51.955,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.969543730436615,
+          "wetness": 0.857,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047976534,
+          "x": 76.10106021739767,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 54.895,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9706096998713335,
+          "wetness": 0.862,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047976720,
+          "x": 79.30799620633738,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 57.737,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9726310177626826,
+          "wetness": 0.866,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047976930,
+          "x": 83.01028443637159,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 61.244,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9735889321409886,
+          "wetness": 0.871,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047977121,
+          "x": 86.77304827788645,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 65.052,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.974513319516054,
+          "wetness": 0.876,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047977318,
+          "x": 90.54667150832134,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 68.665,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9754053533329922,
+          "wetness": 0.88,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047977515,
+          "x": 94.00759242444414,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 72.403,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9770968501575156,
+          "wetness": 0.885,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047977720,
+          "x": 98.09816808353278,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 76.261,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9778984604020026,
+          "wetness": 0.889,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047977914,
+          "x": 101.87415432213868,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 79.978,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9786720142879325,
+          "wetness": 0.893,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047978118,
+          "x": 105.65015185105449,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 83.91,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9801388465052799,
+          "wetness": 0.897,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "drive-rain"
+        },
+        {
+          "tMs": 1798047978367,
+          "x": 110.05514101278912,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 88.185,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9808339868775952,
+          "wetness": 0.901,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047978571,
+          "x": 114.1062770871946,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 92.417,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9425814613893689,
+          "wetness": 0.904,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047978788,
+          "x": 118.05983036088412,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 96.349,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.9058207843951835,
+          "wetness": 0.905,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047978991,
+          "x": 121.6114099838407,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 100.125,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.8365445166254243,
+          "wetness": 0.905,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047979190,
+          "x": 125.06733449824085,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 103.657,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.8039192804770328,
+          "wetness": 0.904,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047979388,
+          "x": 128.4273209435621,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 107.041,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.7725664285384285,
+          "wetness": 0.903,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047979576,
+          "x": 131.42298525821997,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 110.193,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.7134813206502381,
+          "wetness": 0.903,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047979770,
+          "x": 134.59898475392185,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 113.429,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.6856555491448788,
+          "wetness": 0.901,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047979958,
+          "x": 137.67898466336692,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 116.456,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.6589149827282286,
+          "wetness": 0.9,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047980159,
+          "x": 140.66298464710638,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 119.561,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.6085218237641563,
+          "wetness": 0.899,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047980357,
+          "x": 143.0763179777316,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 122.322,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.5847894726373543,
+          "wetness": 0.897,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047980554,
+          "x": 146.11398464367977,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 125.258,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.5619826832044974,
+          "wetness": 0.895,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047980760,
+          "x": 148.81798464357115,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 128.149,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.5190028095757007,
+          "wetness": 0.893,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        },
+        {
+          "tMs": 1798047980950,
+          "x": 151.42598464355154,
+          "y": 0,
+          "z": -1155,
+          "camera": {
+            "x": 130.747,
+            "y": 7.554,
+            "z": -1155
+          },
+          "hour": 17.55,
+          "rain": 0.49876170000224834,
+          "wetness": 0.891,
+          "mode": "drive",
+          "quality": "high",
+          "warpCount": 14,
+          "event": "clear-drying"
+        }
+      ],
+      "wetAfterClear": 0.891
+    },
+    "p4rain": {
+      "file": "p4-rain-glints-hud-1080p.png",
+      "pageInspect": {
+        "blank": false,
+        "bytes": 1452823,
+        "width": 160,
+        "height": 90,
+        "mean": 91.08,
+        "variance": 1739.94,
+        "uniqueApprox": 344,
+        "reason": null
+      },
+      "canvasInspect": {
+        "blank": false,
+        "bytes": 1442949,
+        "width": 160,
+        "height": 90,
+        "mean": 90.23,
+        "variance": 1726.35,
+        "uniqueApprox": 341,
+        "reason": null
+      },
+      "blank": false
+    },
+    "warps": [
+      {
+        "pose": [
+          55,
+          -1155
+        ],
+        "hour": 17.55,
+        "rain": 0,
+        "reason": "P1 dry control"
+      },
+      {
+        "pose": [
+          55,
+          -1155
+        ],
+        "hour": 17.55,
+        "rain": 3,
+        "reason": "P7 rain fixture"
+      },
+      {
+        "pose": [
+          478,
+          -1130
+        ],
+        "hour": 17.55,
+        "rain": 3,
+        "reason": "P4 rain glints"
+      }
+    ]
+  },
+  "ink20": {
+    "p8": {
+      "probe": {
+        "pose": {
+          "x": 390,
+          "y": 0,
+          "z": -1165,
+          "yaw": 1.5707963267948966,
+          "speed": 0
+        },
+        "warpCount": 20,
+        "firstPerson": false,
+        "walking": false,
+        "mode": "aerial",
+        "hour": 16.75,
+        "rain": 0,
+        "wetness": 0.075,
+        "snow": 0,
+        "quality": "high",
+        "inkMode": "slice",
+        "camera": {
+          "x": 2419.2,
+          "y": 2822.4,
+          "z": 2856
+        },
+        "fixtureView": null,
+        "traffic": [
+          {
+            "x": 1060.26,
+            "z": -1561.43
+          },
+          {
+            "x": 124.32,
+            "z": -1477.03
+          },
+          {
+            "x": 86.78,
+            "z": -1453.99
+          },
+          {
+            "x": 795.08,
+            "z": -835.8
+          },
+          {
+            "x": 1134.4,
+            "z": -942.44
+          },
+          {
+            "x": 17.95,
+            "z": -1960.2
+          },
+          {
+            "x": 48.01,
+            "z": -1425.99
+          },
+          {
+            "x": -4.2,
+            "z": -653.97
+          },
+          {
+            "x": -256.85,
+            "z": -844.2
+          },
+          {
+            "x": 80.4,
+            "z": -1449.76
+          },
+          {
+            "x": 55.69,
+            "z": -1427.54
+          },
+          {
+            "x": 727.8,
+            "z": -437.04
+          },
+          {
+            "x": 780.32,
+            "z": -834.4
+          },
+          {
+            "x": 73.59,
+            "z": -1443.84
+          },
+          {
+            "x": 97.99,
+            "z": -1461.62
+          },
+          {
+            "x": 104.77,
+            "z": -1465.71
+          },
+          {
+            "x": 91.87,
+            "z": -1457.77
+          },
+          {
+            "x": 61.74,
+            "z": -1436.66
+          },
+          {
+            "x": -4.2,
+            "z": -711.43
+          },
+          {
+            "x": 47.38,
+            "z": -1416.53
+          }
+        ],
+        "shuttle": {
+          "x": -5.55,
+          "z": -370.49,
+          "open": false
+        },
+        "ship": null,
+        "inspectionId": null,
+        "wear": 0,
+        "savedPaint": null,
+        "effectivePaint": "#FFCD32",
+        "gateCSiteIds": [
+          "islamabad-address-mazeem77",
+          "islamabad-address-cheemameshal",
+          "islamabad-address-mtz029",
+          "islamabad-address-ahmad-afaq",
+          "islamabad-address-amirhussain-10p",
+          "islamabad-address-tayyaba985",
+          "islamabad-address-asmamohsin1507",
+          "islamabad-address-aqil54",
+          "islamabad-address-azh0344",
+          "islamabad-address-ellicious",
+          "islamabad-address-ennovationsols"
+        ],
+        "firstOutsideBuildingId": "islamabad-address-khurrumsaleem",
+        "gateCSites": [
+          {
+            "id": "islamabad-address-mazeem77",
+            "slotIndex": 297,
+            "row": "north",
+            "x": 34.66666666666667,
+            "z": -1185.9009000298001,
+            "frontZ": -1172.8271568436749,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 16.800000000000004,
+              "maxX": 52.53333333333334,
+              "minZ": -1198.9746432159254,
+              "maxZ": -1172.8271568436749
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 208,
+            "upperBands": 3,
+            "logicalFloors": 32
+          },
+          {
+            "id": "islamabad-address-cheemameshal",
+            "slotIndex": 298,
+            "row": "north",
+            "x": 72,
+            "z": -1184.6069474342783,
+            "frontZ": -1173.0280524636255,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 54.13333333333333,
+              "maxX": 89.86666666666667,
+              "minZ": -1196.185842404931,
+              "maxZ": -1173.0280524636255
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-mtz029",
+            "slotIndex": 299,
+            "row": "north",
+            "x": 109.33333333333334,
+            "z": -1187.0546244968475,
+            "frontZ": -1174.6054784925302,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 91.46666666666667,
+              "maxX": 127.20000000000002,
+              "minZ": -1199.5037705011648,
+              "maxZ": -1174.6054784925302
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 155.5,
+            "upperBands": 4,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-ahmad-afaq",
+            "slotIndex": 331,
+            "row": "north",
+            "x": 188,
+            "z": -1185.0678711374903,
+            "frontZ": -1172.3785051462005,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1197.7572371287802,
+              "maxZ": -1172.3785051462005
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 162.5,
+            "upperBands": 3,
+            "logicalFloors": 24
+          },
+          {
+            "id": "islamabad-address-amirhussain-10p",
+            "slotIndex": 332,
+            "row": "north",
+            "x": 244,
+            "z": -1185.761124164564,
+            "frontZ": -1174.5484966459674,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1196.9737516831608,
+              "maxZ": -1174.5484966459674
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 15.450000000000001,
+            "originalHeight": 68,
+            "upperBands": 2,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-tayyaba985",
+            "slotIndex": 300,
+            "row": "south",
+            "x": 44,
+            "z": -1125.950192923484,
+            "frontZ": -1137.5084648038487,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 16.8,
+              "maxX": 71.2,
+              "minZ": -1137.5084648038487,
+              "maxZ": -1114.3919210431195
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-asmamohsin1507",
+            "slotIndex": 301,
+            "row": "south",
+            "x": 100,
+            "z": -1125.30447470506,
+            "frontZ": -1137.4408366377745,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 72.8,
+              "maxX": 127.2,
+              "minZ": -1137.4408366377745,
+              "maxZ": -1113.1681127723457
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 71.5,
+            "upperBands": 3,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-aqil54",
+            "slotIndex": 333,
+            "row": "south",
+            "x": 188,
+            "z": -1124.2076550156144,
+            "frontZ": -1136.4596064074642,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1136.4596064074642,
+              "maxZ": -1111.9557036237645
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 152,
+            "upperBands": 3,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-azh0344",
+            "slotIndex": 334,
+            "row": "south",
+            "x": 244,
+            "z": -1124.7664185086119,
+            "frontZ": -1136.0568726576018,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1136.0568726576018,
+              "maxZ": -1113.475964359622
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 78.5,
+            "upperBands": 4,
+            "logicalFloors": 11
+          },
+          {
+            "id": "islamabad-address-ellicious",
+            "slotIndex": 367,
+            "row": "south",
+            "x": 332,
+            "z": -1125.9568583406942,
+            "frontZ": -1139.019522395864,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 304.8,
+              "maxX": 359.2,
+              "minZ": -1139.019522395864,
+              "maxZ": -1112.8941942855245
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 99.5,
+            "upperBands": 2,
+            "logicalFloors": 15
+          },
+          {
+            "id": "islamabad-address-ennovationsols",
+            "slotIndex": 368,
+            "row": "south",
+            "x": 388,
+            "z": -1123.7110771965397,
+            "frontZ": -1135.9304076449148,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 360.8,
+              "maxX": 415.2,
+              "minZ": -1135.9304076449148,
+              "maxZ": -1111.4917467481646
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 113.5,
+            "upperBands": 3,
+            "logicalFloors": 17
+          }
+        ]
+      },
+      "unchangedDistantTerritory": "Lots outside x=-80..520, z=-1320..-980 remain stock and are not claimed as redesigned."
+    }
+  },
+  "negativeTests": {
+    "frozenIdenticalPair": {
+      "failedAsRequired": true,
+      "identicalBytes": true,
+      "files": [
+        "negative-tests/frozen-a.png",
+        "negative-tests/frozen-b.png"
+      ]
+    },
+    "emptyWebm": {
+      "failedAsRequired": true,
+      "file": "negative-tests/empty.webm"
+    },
+    "daytimeStillAsP6": {
+      "failedAsRequired": true,
+      "mean": 91.34,
+      "file": "negative-tests/daytime-submitted-as-p6.png",
+      "note": "A daytime P2 still is too bright to be midnight P6."
+    }
+  },
+  "localErrors": [],
+  "failures": [
+    "INK-18 24h scrub: video continuity failed: {\"file\":\"ink18-24h-scrub-1080p.webm\",\"bytes\":7578807,\"empty\":false,\"pixelWidth\":1920,\"pixelHeight\":1080,\"encodedFrames\":231,\"durationSpanMs\":16951,\"maxFrameGapMs\":6959,\"gapsOver200ms\":1}",
+    "live capture aborted: page.evaluate: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,SuppressFullscreenFromUnfocusedView,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --enable-webgl --ignore-gpu-blocklist --autoplay-policy=no-user-gesture-required --disable-dev-shm-usage --disk-cache-dir=E:\\git-city\\qa\\ink\\tmp\\chrome-cache-gate-e --user-data-dir=E:\\git-city\\qa\\ink\\tmp\\playwright_chromiumdev_profile-HKInCo --remote-debugging-pipe --no-startup-window\n<launched> pid=26320\n    at probe (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:107:15)\n    at captureInk20 (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:677:39)\n    at async main (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:769:47)"
+  ],
+  "liveAbort": "page.evaluate: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,SuppressFullscreenFromUnfocusedView,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --enable-webgl --ignore-gpu-blocklist --autoplay-policy=no-user-gesture-required --disable-dev-shm-usage --disk-cache-dir=E:\\git-city\\qa\\ink\\tmp\\chrome-cache-gate-e --user-data-dir=E:\\git-city\\qa\\ink\\tmp\\playwright_chromiumdev_profile-HKInCo --remote-debugging-pipe --no-startup-window\n<launched> pid=26320\n    at probe (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:107:15)\n    at captureInk20 (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:677:39)\n    at async main (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:769:47)"
+}

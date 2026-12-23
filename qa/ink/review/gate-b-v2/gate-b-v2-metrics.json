@@ -1,0 +1,1441 @@
+{
+  "meta": {
+    "recordedAt": "2026-12-21T20:41:09.735Z",
+    "gitSha": "7d15a3a",
+    "port": "3098"
+  },
+  "srgbPixelCalibration": {
+    "measured": true,
+    "passed": true,
+    "sampledCount": 20,
+    "expectedCount": 20,
+    "maxChannelDelta": 0,
+    "patches": [
+      {
+        "id": 1,
+        "label": "Ink Contour",
+        "hex": "#171C30",
+        "expected": [
+          23,
+          28,
+          48
+        ],
+        "actual": [
+          23,
+          28,
+          48
+        ],
+        "delta": 0
+      },
+      {
+        "id": 2,
+        "label": "Shadow Violet",
+        "hex": "#343751",
+        "expected": [
+          52,
+          55,
+          81
+        ],
+        "actual": [
+          52,
+          55,
+          81
+        ],
+        "delta": 0
+      },
+      {
+        "id": 3,
+        "label": "Brick Deep",
+        "hex": "#983E35",
+        "expected": [
+          152,
+          62,
+          53
+        ],
+        "actual": [
+          152,
+          62,
+          53
+        ],
+        "delta": 0
+      },
+      {
+        "id": 4,
+        "label": "Brick Sun",
+        "hex": "#CF6449",
+        "expected": [
+          207,
+          100,
+          73
+        ],
+        "actual": [
+          207,
+          100,
+          73
+        ],
+        "delta": 0
+      },
+      {
+        "id": 5,
+        "label": "Plaster Warm",
+        "hex": "#EE9970",
+        "expected": [
+          238,
+          153,
+          112
+        ],
+        "actual": [
+          238,
+          153,
+          112
+        ],
+        "delta": 0
+      },
+      {
+        "id": 6,
+        "label": "Coping Pale",
+        "hex": "#FFD3AB",
+        "expected": [
+          255,
+          211,
+          171
+        ],
+        "actual": [
+          255,
+          211,
+          171
+        ],
+        "delta": 0
+      },
+      {
+        "id": 7,
+        "label": "Joinery Dark",
+        "hex": "#103F4D",
+        "expected": [
+          16,
+          63,
+          77
+        ],
+        "actual": [
+          16,
+          63,
+          77
+        ],
+        "delta": 0
+      },
+      {
+        "id": 8,
+        "label": "Jharokha Teal",
+        "hex": "#14777A",
+        "expected": [
+          20,
+          119,
+          122
+        ],
+        "actual": [
+          20,
+          119,
+          122
+        ],
+        "delta": 0
+      },
+      {
+        "id": 9,
+        "label": "Glint Aqua",
+        "hex": "#44ACAF",
+        "expected": [
+          68,
+          172,
+          175
+        ],
+        "actual": [
+          68,
+          172,
+          175
+        ],
+        "delta": 0
+      },
+      {
+        "id": 10,
+        "label": "Water Blue",
+        "hex": "#14658A",
+        "expected": [
+          20,
+          101,
+          138
+        ],
+        "actual": [
+          20,
+          101,
+          138
+        ],
+        "delta": 0
+      },
+      {
+        "id": 11,
+        "label": "Leaf Shade",
+        "hex": "#163D37",
+        "expected": [
+          22,
+          61,
+          55
+        ],
+        "actual": [
+          22,
+          61,
+          55
+        ],
+        "delta": 0
+      },
+      {
+        "id": 12,
+        "label": "Leaf Olive",
+        "hex": "#51792E",
+        "expected": [
+          81,
+          121,
+          46
+        ],
+        "actual": [
+          81,
+          121,
+          46
+        ],
+        "delta": 0
+      },
+      {
+        "id": 13,
+        "label": "Leaf Sun",
+        "hex": "#A9B63A",
+        "expected": [
+          169,
+          182,
+          58
+        ],
+        "actual": [
+          169,
+          182,
+          58
+        ],
+        "delta": 0
+      },
+      {
+        "id": 14,
+        "label": "Kurta Cobalt",
+        "hex": "#18427C",
+        "expected": [
+          24,
+          66,
+          124
+        ],
+        "actual": [
+          24,
+          66,
+          124
+        ],
+        "delta": 0
+      },
+      {
+        "id": 15,
+        "label": "Bag Ochre",
+        "hex": "#EDAA29",
+        "expected": [
+          237,
+          170,
+          41
+        ],
+        "actual": [
+          237,
+          170,
+          41
+        ],
+        "delta": 0
+      },
+      {
+        "id": 16,
+        "label": "Coupe Yellow",
+        "hex": "#FFCD32",
+        "expected": [
+          255,
+          205,
+          50
+        ],
+        "actual": [
+          255,
+          205,
+          50
+        ],
+        "delta": 0
+      },
+      {
+        "id": 17,
+        "label": "Tail Signal",
+        "hex": "#BF3034",
+        "expected": [
+          191,
+          48,
+          52
+        ],
+        "actual": [
+          191,
+          48,
+          52
+        ],
+        "delta": 0
+      },
+      {
+        "id": 18,
+        "label": "Asphalt Cool",
+        "hex": "#555361",
+        "expected": [
+          85,
+          83,
+          97
+        ],
+        "actual": [
+          85,
+          83,
+          97
+        ],
+        "delta": 0
+      },
+      {
+        "id": 19,
+        "label": "Paving Salmon",
+        "hex": "#CA8D79",
+        "expected": [
+          202,
+          141,
+          121
+        ],
+        "actual": [
+          202,
+          141,
+          121
+        ],
+        "delta": 0
+      },
+      {
+        "id": 20,
+        "label": "Walk Sun",
+        "hex": "#F4BC96",
+        "expected": [
+          244,
+          188,
+          150
+        ],
+        "actual": [
+          244,
+          188,
+          150
+        ],
+        "delta": 0
+      }
+    ]
+  },
+  "programCountInvariance": {
+    "shadowsOn": {
+      "constant": true,
+      "uniqueCounts": [
+        30
+      ],
+      "samples": [
+        {
+          "cycle": 1,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 0,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 2,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 0,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 2,
+          "programs": 30
+        }
+      ]
+    },
+    "shadowsOff": {
+      "constant": true,
+      "uniqueCounts": [
+        35
+      ],
+      "samples": [
+        {
+          "cycle": 1,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 1,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 1,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 1,
+          "hour": 0,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 35
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 2,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 0,
+          "weather": 0,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 35
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 2,
+          "programs": 35
+        }
+      ]
+    }
+  },
+  "canopyCostBreakdown": {
+    "single_noSpray_noShadow": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "probesEnabled": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvasBuffer": {
+        "width": 1920,
+        "height": 1080
+      },
+      "observedRenderTargets": [],
+      "effectivePrintScale": 1,
+      "observedShadowSizes": [],
+      "avgCalls": 9,
+      "avgTriangles": 5212,
+      "gpuQuerySamples": 358,
+      "gpuDisjointDrops": 0,
+      "gpuP50Ms": 4.303,
+      "gpuP95Ms": 9.852,
+      "usedJSHeapMiB": 15,
+      "totalJSHeapMiB": 54,
+      "sampleCount": 360,
+      "p50Ms": 7,
+      "p95Ms": 7.1,
+      "p99Ms": 7.2,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.6,
+      "rawFramesFile": null
+    },
+    "single_withSpray_noShadow": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "probesEnabled": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvasBuffer": {
+        "width": 1920,
+        "height": 1080
+      },
+      "observedRenderTargets": [],
+      "effectivePrintScale": 1,
+      "observedShadowSizes": [],
+      "avgCalls": 10,
+      "avgTriangles": 5548,
+      "gpuQuerySamples": 358,
+      "gpuDisjointDrops": 0,
+      "gpuP50Ms": 4.22,
+      "gpuP95Ms": 10.184,
+      "usedJSHeapMiB": 20,
+      "totalJSHeapMiB": 54,
+      "sampleCount": 360,
+      "p50Ms": 7,
+      "p95Ms": 7.1,
+      "p99Ms": 7.2,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.7,
+      "rawFramesFile": null
+    },
+    "single_withSpray_withShadow": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "probesEnabled": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvasBuffer": {
+        "width": 1920,
+        "height": 1080
+      },
+      "observedRenderTargets": [
+        "1920x1080"
+      ],
+      "effectivePrintScale": 1,
+      "observedShadowSizes": [
+        2048
+      ],
+      "avgCalls": 12,
+      "avgTriangles": 5984,
+      "gpuQuerySamples": 359,
+      "gpuDisjointDrops": 0,
+      "gpuP50Ms": 4.421,
+      "gpuP95Ms": 7.631,
+      "usedJSHeapMiB": 15,
+      "totalJSHeapMiB": 16,
+      "sampleCount": 361,
+      "p50Ms": 7,
+      "p95Ms": 7.1,
+      "p99Ms": 7.2,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.4,
+      "rawFramesFile": null
+    },
+    "grove50_noSpray_noShadow": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "probesEnabled": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvasBuffer": {
+        "width": 1920,
+        "height": 1080
+      },
+      "observedRenderTargets": [],
+      "effectivePrintScale": 1,
+      "observedShadowSizes": [],
+      "avgCalls": 5,
+      "avgTriangles": 104684,
+      "gpuQuerySamples": 357,
+      "gpuDisjointDrops": 0,
+      "gpuP50Ms": 6.05,
+      "gpuP95Ms": 9.177,
+      "usedJSHeapMiB": 15,
+      "totalJSHeapMiB": 20,
+      "sampleCount": 360,
+      "p50Ms": 7,
+      "p95Ms": 7.1,
+      "p99Ms": 7.3,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.5,
+      "rawFramesFile": null
+    },
+    "grove50_withSpray_noShadow": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "probesEnabled": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvasBuffer": {
+        "width": 1920,
+        "height": 1080
+      },
+      "observedRenderTargets": [],
+      "effectivePrintScale": 1,
+      "observedShadowSizes": [],
+      "avgCalls": 6,
+      "avgTriangles": 121484,
+      "gpuQuerySamples": 357,
+      "gpuDisjointDrops": 0,
+      "gpuP50Ms": 6.08,
+      "gpuP95Ms": 9.104,
+      "usedJSHeapMiB": 16,
+      "totalJSHeapMiB": 20,
+      "sampleCount": 360,
+      "p50Ms": 7,
+      "p95Ms": 7.1,
+      "p99Ms": 7.3,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.4,
+      "rawFramesFile": null
+    },
+    "grove50_withSpray_withShadow": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "probesEnabled": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvasBuffer": {
+        "width": 1920,
+        "height": 1080
+      },
+      "observedRenderTargets": [
+        "1920x1080"
+      ],
+      "effectivePrintScale": 1,
+      "observedShadowSizes": [
+        2048
+      ],
+      "avgCalls": 7,
+      "avgTriangles": 142684,
+      "gpuQuerySamples": 358,
+      "gpuDisjointDrops": 0,
+      "gpuP50Ms": 4.835,
+      "gpuP95Ms": 7.99,
+      "usedJSHeapMiB": 15,
+      "totalJSHeapMiB": 20,
+      "sampleCount": 361,
+      "p50Ms": 7,
+      "p95Ms": 7.1,
+      "p99Ms": 7.3,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.5,
+      "rawFramesFile": null
+    }
+  },
+  "obliqueSweepDistancesM": [
+    2,
+    8,
+    25,
+    60,
+    100
+  ],
+  "orbitVideos": [
+    {
+      "file": "orbits/orbit-clay-arch-1080p-dpr1.webm",
+      "bytes": 4378141,
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080"
+    },
+    {
+      "file": "orbits/orbit-color-arch-1080p-dpr1.webm",
+      "bytes": 4260864,
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080"
+    },
+    {
+      "file": "orbits/orbit-concave-shadows-on-1080p-dpr1.webm",
+      "bytes": 4593756,
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080"
+    },
+    {
+      "file": "orbits/orbit-concave-shadows-off-1080p-dpr1.webm",
+      "bytes": 4587290,
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080"
+    },
+    {
+      "file": "orbits/orbit-concave-shadows-on-1080p-dpr15.webm",
+      "bytes": 2357887,
+      "viewport": "1280x720",
+      "dpr": 1.5,
+      "physicalPixels": "1920x1080"
+    },
+    {
+      "file": "orbits/orbit-tree-backlit-1080p-dpr1.webm",
+      "bytes": 4672761,
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080"
+    }
+  ],
+  "diagnostics": {
+    "revision": "ink-v1",
+    "programs": 58,
+    "calls": 6,
+    "triangles": 121484,
+    "geometries": 67,
+    "textures": 9,
+    "srgbCalibration": {
+      "measured": true,
+      "passed": true,
+      "sampledCount": 20,
+      "expectedCount": 20,
+      "maxChannelDelta": 0,
+      "patches": [
+        {
+          "id": 1,
+          "label": "Ink Contour",
+          "hex": "#171C30",
+          "expected": [
+            23,
+            28,
+            48
+          ],
+          "actual": [
+            23,
+            28,
+            48
+          ],
+          "delta": 0
+        },
+        {
+          "id": 2,
+          "label": "Shadow Violet",
+          "hex": "#343751",
+          "expected": [
+            52,
+            55,
+            81
+          ],
+          "actual": [
+            52,
+            55,
+            81
+          ],
+          "delta": 0
+        },
+        {
+          "id": 3,
+          "label": "Brick Deep",
+          "hex": "#983E35",
+          "expected": [
+            152,
+            62,
+            53
+          ],
+          "actual": [
+            152,
+            62,
+            53
+          ],
+          "delta": 0
+        },
+        {
+          "id": 4,
+          "label": "Brick Sun",
+          "hex": "#CF6449",
+          "expected": [
+            207,
+            100,
+            73
+          ],
+          "actual": [
+            207,
+            100,
+            73
+          ],
+          "delta": 0
+        },
+        {
+          "id": 5,
+          "label": "Plaster Warm",
+          "hex": "#EE9970",
+          "expected": [
+            238,
+            153,
+            112
+          ],
+          "actual": [
+            238,
+            153,
+            112
+          ],
+          "delta": 0
+        },
+        {
+          "id": 6,
+          "label": "Coping Pale",
+          "hex": "#FFD3AB",
+          "expected": [
+            255,
+            211,
+            171
+          ],
+          "actual": [
+            255,
+            211,
+            171
+          ],
+          "delta": 0
+        },
+        {
+          "id": 7,
+          "label": "Joinery Dark",
+          "hex": "#103F4D",
+          "expected": [
+            16,
+            63,
+            77
+          ],
+          "actual": [
+            16,
+            63,
+            77
+          ],
+          "delta": 0
+        },
+        {
+          "id": 8,
+          "label": "Jharokha Teal",
+          "hex": "#14777A",
+          "expected": [
+            20,
+            119,
+            122
+          ],
+          "actual": [
+            20,
+            119,
+            122
+          ],
+          "delta": 0
+        },
+        {
+          "id": 9,
+          "label": "Glint Aqua",
+          "hex": "#44ACAF",
+          "expected": [
+            68,
+            172,
+            175
+          ],
+          "actual": [
+            68,
+            172,
+            175
+          ],
+          "delta": 0
+        },
+        {
+          "id": 10,
+          "label": "Water Blue",
+          "hex": "#14658A",
+          "expected": [
+            20,
+            101,
+            138
+          ],
+          "actual": [
+            20,
+            101,
+            138
+          ],
+          "delta": 0
+        },
+        {
+          "id": 11,
+          "label": "Leaf Shade",
+          "hex": "#163D37",
+          "expected": [
+            22,
+            61,
+            55
+          ],
+          "actual": [
+            22,
+            61,
+            55
+          ],
+          "delta": 0
+        },
+        {
+          "id": 12,
+          "label": "Leaf Olive",
+          "hex": "#51792E",
+          "expected": [
+            81,
+            121,
+            46
+          ],
+          "actual": [
+            81,
+            121,
+            46
+          ],
+          "delta": 0
+        },
+        {
+          "id": 13,
+          "label": "Leaf Sun",
+          "hex": "#A9B63A",
+          "expected": [
+            169,
+            182,
+            58
+          ],
+          "actual": [
+            169,
+            182,
+            58
+          ],
+          "delta": 0
+        },
+        {
+          "id": 14,
+          "label": "Kurta Cobalt",
+          "hex": "#18427C",
+          "expected": [
+            24,
+            66,
+            124
+          ],
+          "actual": [
+            24,
+            66,
+            124
+          ],
+          "delta": 0
+        },
+        {
+          "id": 15,
+          "label": "Bag Ochre",
+          "hex": "#EDAA29",
+          "expected": [
+            237,
+            170,
+            41
+          ],
+          "actual": [
+            237,
+            170,
+            41
+          ],
+          "delta": 0
+        },
+        {
+          "id": 16,
+          "label": "Coupe Yellow",
+          "hex": "#FFCD32",
+          "expected": [
+            255,
+            205,
+            50
+          ],
+          "actual": [
+            255,
+            205,
+            50
+          ],
+          "delta": 0
+        },
+        {
+          "id": 17,
+          "label": "Tail Signal",
+          "hex": "#BF3034",
+          "expected": [
+            191,
+            48,
+            52
+          ],
+          "actual": [
+            191,
+            48,
+            52
+          ],
+          "delta": 0
+        },
+        {
+          "id": 18,
+          "label": "Asphalt Cool",
+          "hex": "#555361",
+          "expected": [
+            85,
+            83,
+            97
+          ],
+          "actual": [
+            85,
+            83,
+            97
+          ],
+          "delta": 0
+        },
+        {
+          "id": 19,
+          "label": "Paving Salmon",
+          "hex": "#CA8D79",
+          "expected": [
+            202,
+            141,
+            121
+          ],
+          "actual": [
+            202,
+            141,
+            121
+          ],
+          "delta": 0
+        },
+        {
+          "id": 20,
+          "label": "Walk Sun",
+          "hex": "#F4BC96",
+          "expected": [
+            244,
+            188,
+            150
+          ],
+          "actual": [
+            244,
+            188,
+            150
+          ],
+          "delta": 0
+        }
+      ]
+    },
+    "shaders": [
+      {
+        "key": "ink-v1|masonry|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 39
+      },
+      {
+        "key": "ink-v1|masonry|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 7
+      },
+      {
+        "key": "ink-v1|trim|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "trim",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 6
+      },
+      {
+        "key": "ink-v1|cloth|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 6
+      },
+      {
+        "key": "ink-v1|masonry|m1|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 6
+      },
+      {
+        "key": "ink-v1|clearcoat|m0|k0|a0|f1|l0|s1",
+        "revision": "ink-v1",
+        "materialClass": "clearcoat",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 5
+      },
+      {
+        "key": "ink-v1|glass|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "glass",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 5
+      },
+      {
+        "key": "ink-v1|chrome|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "chrome",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 5
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 5
+      },
+      {
+        "key": "ink-v1|cloth|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 10
+      },
+      {
+        "key": "ink-v1|foliage|m1|k0|a1|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 10
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f0|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 60
+      },
+      {
+        "key": "ink-v1|foliage|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 8
+      },
+      {
+        "key": "ink-v1|masonry|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 10
+      },
+      {
+        "key": "ink-v1|masonry|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|trim|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "trim",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|masonry|m1|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|cloth|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|foliage|m1|k0|a1|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|clearcoat|m0|k0|a0|f1|l1|s1",
+        "revision": "ink-v1",
+        "materialClass": "clearcoat",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|glass|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "glass",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|chrome|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "chrome",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|cloth|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|foliage|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|clay|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|clay|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 6
+      },
+      {
+        "key": "ink-v1|clay|m1|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|clay|m1|k0|a1|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      }
+    ],
+    "atlasGutterCheck": {
+      "ok": true,
+      "regionsChecked": 28,
+      "minGutterPx": 8,
+      "perSheet": {
+        "trim+masks": {
+          "count": 16,
+          "minGutterPx": 8
+        },
+        "signs": {
+          "count": 8,
+          "minGutterPx": 8
+        },
+        "leaves": {
+          "count": 4,
+          "minGutterPx": 8
+        }
+      },
+      "errors": []
+    },
+    "decodedAtlasBytes": 55924053,
+    "languageReviewStatus": {
+      "englishReviewed": true,
+      "urduStatus": "pending-native-reviewer",
+      "note": "Short verified English trade fascias and painted trade emblems authored; Urdu shaping/RTL held until fluent native typography sign-off per 05-ASSET-GRAMMAR and 10-DECISION-LOG."
+    },
+    "creaseStats": {
+      "archKeptEdges": 64,
+      "archRejectedCoplanar": 206,
+      "archRejectedConcave": 0,
+      "concaveKeptEdges": 64,
+      "concaveRejectedCoplanar": 205
+    },
+    "canopyStats": {
+      "broadleafNear": {
+        "trunkTriangles": 380,
+        "lobeTriangles": 1260,
+        "sprayTriangles": 336,
+        "shadowTriangles": 424,
+        "rootMinY": 0
+      },
+      "broadleafMid": {
+        "trunkTriangles": 114,
+        "lobeTriangles": 900,
+        "sprayTriangles": 0,
+        "shadowTriangles": 424,
+        "rootMinY": 0
+      },
+      "pineNear": {
+        "trunkTriangles": 108,
+        "lobeTriangles": 1840,
+        "sprayTriangles": 44,
+        "shadowTriangles": 34,
+        "rootMinY": 0
+      },
+      "shadowProxyExercised": true,
+      "groveInstances": 50
+    }
+  },
+  "errors": []
+}

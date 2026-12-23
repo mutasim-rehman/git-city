@@ -1,0 +1,99 @@
+{
+  "role": "independent-qa",
+  "gateVerdict": null,
+  "recordedAt": "2026-12-23",
+  "head": "9301a16baa3a6ec7648d64c65a5004a2d062fae2",
+  "dirtyGateD": true,
+  "packet": "qa/ink/review/gate-d-v4b",
+  "qaDir": "qa/ink/review/gate-d-v4b-qa",
+  "decode": {
+    "method": "same-origin HTTP Range 206 Chrome seek + canvas extract",
+    "script": "qa/ink/review/gate-d-v4b-qa/decode-range.cjs",
+    "log": "qa/ink/review/gate-d-v4b-qa/decode-log.json",
+    "frames": 55,
+    "identicalConsecutive": 0,
+    "fileProtocolUsed": false
+  },
+  "items": {
+    "p4WalkingBothDirections": {
+      "result": "PASS",
+      "westToEast": true,
+      "eastToWest": true,
+      "railStopX": 482.22,
+      "returnVisibleInVideo": true,
+      "traceSamples": 6,
+      "traceOmitsReturnToCar": true
+    },
+    "p4ApprovedComposition": {
+      "result": "FAIL",
+      "waterBelowWall": true,
+      "southNearestHullReadable": true,
+      "reverseHullsSlivers": true,
+      "netsSmoothMounds": true,
+      "workersSmall": true,
+      "whiteTealFrontage": true
+    },
+    "ink16HorizontalFlight": {
+      "result": "PASS",
+      "inlandStartX": 418,
+      "xRange": [418, 495.01],
+      "z": -1109.43,
+      "beforeWithinBeyond": [17, 5, 3],
+      "ordinaryChase": true,
+      "warpCount": 1,
+      "stationaryClimb": false,
+      "sampleGapMs": 2677,
+      "gapFrom": { "t": 5652, "x": 460.25 },
+      "gapTo": { "t": 8329, "x": 494.4 },
+      "gapTravelM": 34.15,
+      "maxJumpAllowedM": 240.93,
+      "maxJumpHonest": false,
+      "videoContinuousCrossing": true
+    },
+    "waterlineUnderside": {
+      "result": "FAIL",
+      "harnessAtWaterline": true,
+      "undersideVisible": false,
+      "waterContactVisible": false,
+      "sandOnlyFrames": true,
+      "hullOcclusionInSweep": true,
+      "cameraInsideGeometry": true,
+      "hudFreeRoam": true
+    },
+    "ink15TwoReturns": {
+      "result": "PASS_TELEMETRY",
+      "walkerId": 10035,
+      "startPose": { "x": 319.1, "z": -1145.24, "side": "min" },
+      "turnTimesSec": [16.984, 35.301, 54.268, 73.349],
+      "sides": ["max", "min", "max", "min"],
+      "samples": 165,
+      "idSwitches": 0,
+      "ordinaryCamera": true,
+      "videoFrozen": false,
+      "videoDiagnostic": false,
+      "trackedWalkerTurnReadableInPixels": false,
+      "playerUniquePoses": 19,
+      "maxSampleGapMs": 3810
+    },
+    "harnessIntegrity": {
+      "negativesFailedAsRequired": true,
+      "warpTelemetryPersisted": true,
+      "failuresEmpty": true,
+      "failuresEmptyConsistentWithVisuals": false,
+      "attempt1FailedPreserved": true,
+      "attempt2FailedPreserved": true
+    },
+    "offline": {
+      "checkInkSites": { "exit": 0 },
+      "checkInkClearance": { "exit": 0, "passSamples": 121968, "passNonPositive": 0, "ringwaySamples": 5670, "ringwayNonPositive": 0 },
+      "tscNoEmit": { "exit": 0 }
+    }
+  },
+  "remainingBlockers": [
+    "Waterline stills and sweep fail visual underside/water-contact inspection",
+    "P4 walking stills miss approved hull/net/worker reads",
+    "INK-16 saved trace has a 2677 ms hole across the eastern deck",
+    "Harness failures=[] is inconsistent with visual waterline and P4 evidence",
+    "INK-15 WebM does not uniquely show labeled walker 10035 turning"
+  ]
+}

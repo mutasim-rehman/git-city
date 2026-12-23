@@ -1,0 +1,615 @@
+{
+  "method": "same-origin HTTP Range Chrome video seek + canvas extract",
+  "clips": [
+    {
+      "file": "E:/git-city/qa/ink/review/gate-d-v4b/p4-quay-approaches-motion-1080p.webm",
+      "bytes": 20517810,
+      "prefix": "approach",
+      "frames": [
+        {
+          "requested": 1,
+          "landed": 1,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t1.png",
+          "bytes": 1602522,
+          "sha256": "94e8940e6dcb0a82a5e8e752a3822de9a340eedec72faffbe1a6f65b7b80729a",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 2,
+          "landed": 2,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t2.png",
+          "bytes": 2569487,
+          "sha256": "94223112980f90c580c5470a160fb1d1343981372b885bf1c63893ec782c312b",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 4,
+          "landed": 4,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t4.png",
+          "bytes": 1959621,
+          "sha256": "82c0990752dd9754f188de245d19319b4c63ebd3baaf482d5a24c720e86a9c29",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 6,
+          "landed": 6,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t6.png",
+          "bytes": 2360478,
+          "sha256": "aadddb68aeae77a4171b0a4a4e0579c1e38c25f0b86cc5eb1bc8be65a52766ec",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 8,
+          "landed": 8,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t8.png",
+          "bytes": 2724617,
+          "sha256": "751c275021de2ed325ba5849b625071f79e3008e560935749cd944ec1463329b",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 10,
+          "landed": 10,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t10.png",
+          "bytes": 2548872,
+          "sha256": "7d1a4f516f7eb189fac1ba4b7c4b0ec0e5c4dfaecb5b6b3d02fe4c93a6bcb628",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 12,
+          "landed": 12,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t12.png",
+          "bytes": 3094175,
+          "sha256": "cc5b8c698a6e5adc819c09557a13d53b1458bd63913d8f83264be207b872a572",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 14,
+          "landed": 14,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t14.png",
+          "bytes": 2187674,
+          "sha256": "544a445edab6d62cd305bf928e7aa79af93b0b09fc9c135fa7d6d25356ce7963",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 16,
+          "landed": 16,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t16.png",
+          "bytes": 2568275,
+          "sha256": "2f8c50f6ecb52b8fd7047231b0ff2d6be7e3ff6bd5b20f421dd3d5896b1c8460",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 18,
+          "landed": 18,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t18.png",
+          "bytes": 2616339,
+          "sha256": "b6f5ff2b3d8a5281bd357f7702a9304eeefd00d1694179b1d6ce50de1747e535",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 20,
+          "landed": 20,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t20.png",
+          "bytes": 2262786,
+          "sha256": "a022b64b17c5c4364d6328525c2b650f09e6e23f1348acb269dd7b8ecbfc730c",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 22,
+          "landed": 22,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t22.png",
+          "bytes": 2334560,
+          "sha256": "7c8591f04aa975b025d70656ae120b40f209897d8b5d240ebc0a276f36ff641f",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 24,
+          "landed": 24,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t24.png",
+          "bytes": 2079300,
+          "sha256": "d113c7f62dfa514fe30f1dbf2598e148f10b462fc77a0e7891b220e1c61020c2",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 26,
+          "landed": 26,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t26.png",
+          "bytes": 2797195,
+          "sha256": "1a064342c0856c52d5c2917254244651f5b88a9c606ccb182c8509e2e94d3acb",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 28,
+          "landed": 28,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t28.png",
+          "bytes": 2299822,
+          "sha256": "8b8216a2768561807006f0429a4bf2ff30f18cc2e4b15449538b45e437fefa3e",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 29.4,
+          "landed": 29.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "approach-t29p4.png",
+          "bytes": 2627758,
+          "sha256": "0868d86f082db6efe01e0e20cf88071a1031286fc8e29a0033227104f86c3302",
+          "identicalToPrevious": false
+        }
+      ],
+      "rangeRequests": 2,
+      "range206": 1,
+      "meta": {
+        "duration": 29.648,
+        "width": 1920,
+        "height": 1080
+      },
+      "identicalConsecutive": 0
+    },
+    {
+      "file": "E:/git-city/qa/ink/review/gate-d-v4b/p4-quay-airborne-pass-1080p.webm",
+      "bytes": 7406762,
+      "prefix": "flight",
+      "frames": [
+        {
+          "requested": 0.4,
+          "landed": 0.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t0p4.png",
+          "bytes": 3232476,
+          "sha256": "9bc7ca364fa3eeb7baef8fbf7b3e0b3921dde9801b6313fcd1c463ea016f0de6",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 1.5,
+          "landed": 1.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t1p5.png",
+          "bytes": 2641829,
+          "sha256": "22cfed84dad00e400eb0077a348489f1521965847129d19468747c7549830226",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 2.5,
+          "landed": 2.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t2p5.png",
+          "bytes": 2866896,
+          "sha256": "0c045ec1ec1a6f44d3f146771e09f1e831a45066575d3b2fb5ecbfaf5531197b",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 4,
+          "landed": 4,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t4.png",
+          "bytes": 3061480,
+          "sha256": "152fcefd498c26d230a24f80e390fd4a1e1a0f27817c1746dc32ef9084720c2d",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 5,
+          "landed": 5,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t5.png",
+          "bytes": 2694779,
+          "sha256": "09985c04345eee908b7efc47ba914ae3bacdb49e1ec76bd7aa8f6b54bfa64643",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 5.6,
+          "landed": 5.6,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t5p6.png",
+          "bytes": 2557771,
+          "sha256": "eafe5c3dd7eda2324219e1e405fa6f0f6729bd8b5d63f36f42f9399f9d383279",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 6.2,
+          "landed": 6.2,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t6p2.png",
+          "bytes": 2143944,
+          "sha256": "6ff7e8ed2e8a465245fcf49f039a197533e8c22432e01a5eea31d454b2a78ce9",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 6.8,
+          "landed": 6.8,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t6p8.png",
+          "bytes": 2065127,
+          "sha256": "3e94663470374d1a787e023f2c2a4c1260c88add08d8cfdf798b54cc63461686",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 7.4,
+          "landed": 7.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t7p4.png",
+          "bytes": 2084729,
+          "sha256": "ac1bbc51d8977d1202ee811165a2a0998db38dc5d10889a81ac14f266d2caa7c",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 8,
+          "landed": 8,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t8.png",
+          "bytes": 2209041,
+          "sha256": "74a07088ccbb42a0aa8f50fcf7def266dedb0e1b31d7f217e0687e0a08e1fafc",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 8.5,
+          "landed": 8.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t8p5.png",
+          "bytes": 1996642,
+          "sha256": "d8b24c1cef29fe4bd41b8f5346296374541e11e5db06e38f2121d3a225370189",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 9.5,
+          "landed": 9.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t9p5.png",
+          "bytes": 2034359,
+          "sha256": "6fe2eab4d6233301998389ae35dab8999a403a77c165870a9caf601b00bbaf43",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 10.5,
+          "landed": 10.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight-t10p5.png",
+          "bytes": 2097328,
+          "sha256": "119421846f7c4e1b3abd2edc002d1e6e2599c8ca68dfc6634c7e3e85d188e098",
+          "identicalToPrevious": false
+        }
+      ],
+      "rangeRequests": 2,
+      "range206": 1,
+      "meta": {
+        "duration": 10.961,
+        "width": 1920,
+        "height": 1080
+      },
+      "identicalConsecutive": 0
+    },
+    {
+      "file": "E:/git-city/qa/ink/review/gate-d-v4b/p4-quay-waterline-sweep-1080p.webm",
+      "bytes": 10523312,
+      "prefix": "water",
+      "frames": [
+        {
+          "requested": 0.4,
+          "landed": 0.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t0p4.png",
+          "bytes": 1714392,
+          "sha256": "9dd9ed3a048286f36ab84bba76a3eaddbebbbea84d0d864476f5a9676676bef0",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 1.2,
+          "landed": 1.2,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t1p2.png",
+          "bytes": 1822210,
+          "sha256": "af3085b682d472ecaa0abd17a7e22e82dc52aa360a8a5ee4f39b1faa88fbba01",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 2.2,
+          "landed": 2.2,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t2p2.png",
+          "bytes": 2091736,
+          "sha256": "a405e4f4246827b3eccab14b488d25dda19ff47fcd0df67b55173f0cab6c6d51",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 3.2,
+          "landed": 3.2,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t3p2.png",
+          "bytes": 2094421,
+          "sha256": "1fbf037464fb46ad66c02845996559ea79e547b21bb738fcda2cc5b72b505996",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 5,
+          "landed": 5,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t5.png",
+          "bytes": 2199244,
+          "sha256": "4226058ac95b175c566cbafb77d5f3f8b6dd2cd8014529d0f18ab604ec4d1bbe",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 7,
+          "landed": 7,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t7.png",
+          "bytes": 1199133,
+          "sha256": "22b52056c7480d7640b483ad2e4ab9ab1f30c5f2282db248e7e09dfa12de9f9f",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 9,
+          "landed": 9,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t9.png",
+          "bytes": 504464,
+          "sha256": "3d2df5ab985b732477dac3333248b0ea42322509eb2189ef67725a4fdc78ee8d",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 11,
+          "landed": 11,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t11.png",
+          "bytes": 1458683,
+          "sha256": "5c421a5d0dd41d21ce385628dd4d0e124b6eaf08f53b1989d06107410a60d7ec",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 13,
+          "landed": 13,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t13.png",
+          "bytes": 1537654,
+          "sha256": "ee3aca5acf7c89b20493557816c15d66f7e2645836e1653bbacd333a037f77fd",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 15,
+          "landed": 15,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t15.png",
+          "bytes": 923077,
+          "sha256": "7a3ca42b150522cacb206c8960ebbf549f682d76544b41ba0d058dc0e03fdd1b",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 17,
+          "landed": 17,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t17.png",
+          "bytes": 1472163,
+          "sha256": "2f7d88486322f35beec9458547327bfa1bb6149704972f2c05c0de8d4d2c98d3",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 18.8,
+          "landed": 18.8,
+          "width": 1920,
+          "height": 1080,
+          "file": "water-t18p8.png",
+          "bytes": 1040240,
+          "sha256": "2e2e9b53ec138588bc8a893d6d2cce63284aba11651702698f9965cf5128eb1a",
+          "identicalToPrevious": false
+        }
+      ],
+      "rangeRequests": 2,
+      "range206": 1,
+      "meta": {
+        "duration": 19.354,
+        "width": 1920,
+        "height": 1080
+      },
+      "identicalConsecutive": 0
+    },
+    {
+      "file": "E:/git-city/qa/ink/review/gate-d-v4b/ink15-pedestrian-loops-1080p.webm",
+      "bytes": 36737133,
+      "prefix": "loops",
+      "frames": [
+        {
+          "requested": 1,
+          "landed": 1,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t1.png",
+          "bytes": 2213939,
+          "sha256": "b362a4f88d96b25c51a454cd5ed961af2f2b5f6a17c57b576ca4ff0a5d327959",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 8,
+          "landed": 8,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t8.png",
+          "bytes": 2657669,
+          "sha256": "5555b9456c0f774a735daa45a21f08945e17999bfcc90959db631129d9ffce8f",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 16.5,
+          "landed": 16.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t16p5.png",
+          "bytes": 2704725,
+          "sha256": "fe1c7c2624b6bb274e5424c8b369c1a60332d22d5b5a8f45c0ecbd98e95f4bd9",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 17,
+          "landed": 17,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t17.png",
+          "bytes": 2704586,
+          "sha256": "5d61680c052667a504bd937ac575e4dcc25ca6d8f15d2e483f5d849e3ade627d",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 17.5,
+          "landed": 17.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t17p5.png",
+          "bytes": 2473440,
+          "sha256": "cf00de5095377a7a8eaaa27f18a0806029fc0741080aa3005a0ba77568a1e4d5",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 25,
+          "landed": 25,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t25.png",
+          "bytes": 2486226,
+          "sha256": "1ec80d88c99665793ee4ba4d99f75fa30d769b5f33035b89b08fd974826ee1a5",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 34.8,
+          "landed": 34.8,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t34p8.png",
+          "bytes": 2389074,
+          "sha256": "e5297ac8d9f6306d0ed1322438b183fae97469fd71eeaa46f6376ec2f755e731",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 35.3,
+          "landed": 35.3,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t35p3.png",
+          "bytes": 2429176,
+          "sha256": "ba746c7dc34c0ae87b7931ddf08d1fc542d9e1c871556ca0b3295238a62bbee2",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 45,
+          "landed": 45,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t45.png",
+          "bytes": 2561897,
+          "sha256": "e2d8c1c4a95b19343f9e2856c02810f883d8028c32385a61b08077f8651fe919",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 53.8,
+          "landed": 53.8,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t53p8.png",
+          "bytes": 2687430,
+          "sha256": "1272344372f1092fe45bbdbf9e4a1449d8be985b99af6c161750b5b85a9e72df",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 54.3,
+          "landed": 54.3,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t54p3.png",
+          "bytes": 2686952,
+          "sha256": "b6bc686844dbb02c97a0a0d3c872d3342bf59b4c8e1bb0a8baac1d304f41e8af",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 64,
+          "landed": 64,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t64.png",
+          "bytes": 2162398,
+          "sha256": "066575eb7c0b2b3d1c665611c95d267e7c06bdfebc1c77b293825ed2b8806373",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 72.8,
+          "landed": 72.8,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t72p8.png",
+          "bytes": 2396823,
+          "sha256": "4c1a79de1a9245c64ef21f7a2769b9b26b00866d8629f3a3707578b7127ec8f8",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 73.2,
+          "landed": 73.2,
+          "width": 1920,
+          "height": 1080,
+          "file": "loops-t73p2.png",
+          "bytes": 2399023,
+          "sha256": "d7a331c991ac9ffabf8bf820b1ed6e3558c233c243c3d04452b0a28c6f4cc73e",
+          "identicalToPrevious": false
+        }
+      ],
+      "rangeRequests": 14,
+      "range206": 13,
+      "meta": {
+        "duration": 73.44,
+        "width": 1920,
+        "height": 1080
+      },
+      "identicalConsecutive": 0
+    }
+  ]
+}

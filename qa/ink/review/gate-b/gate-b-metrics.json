@@ -1,0 +1,517 @@
+{
+  "meta": {
+    "recordedAt": "2026-12-21T18:11:18.353Z",
+    "gitSha": "7d15a3a",
+    "port": "3098"
+  },
+  "shots": {
+    "golden": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBuffer": {
+        "width": 1440,
+        "height": 900
+      },
+      "sampleCount": 290,
+      "avgCalls": 123,
+      "avgTriangles": 20240,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.5,
+      "usedJSHeapMiB": 18,
+      "totalJSHeapMiB": 35,
+      "p50Ms": 6.9,
+      "p95Ms": 7.1,
+      "p99Ms": 7.4
+    },
+    "lab-10-grove-50": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBuffer": {
+        "width": 1440,
+        "height": 900
+      },
+      "sampleCount": 261,
+      "avgCalls": 72,
+      "avgTriangles": 186564,
+      "stallsOver50ms": 0,
+      "missedFrames30fps": 0,
+      "longestFrameMs": 7.9,
+      "usedJSHeapMiB": 19,
+      "totalJSHeapMiB": 37,
+      "p50Ms": 6.9,
+      "p95Ms": 7.1,
+      "p99Ms": 7.4
+    },
+    "lab-18-low-tier-noshadow": {
+      "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "timerExt": true,
+      "dpr": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvasBuffer": {
+        "width": 1440,
+        "height": 900
+      },
+      "sampleCount": 261,
+      "avgCalls": 74,
+      "avgTriangles": 10668,
+      "stallsOver50ms": 1,
+      "missedFrames30fps": 1,
+      "longestFrameMs": 1264,
+      "usedJSHeapMiB": 24,
+      "totalJSHeapMiB": 37,
+      "p50Ms": 6.9,
+      "p95Ms": 7.1,
+      "p99Ms": 7.6
+    }
+  },
+  "errors": [],
+  "diagnostics": {
+    "revision": "ink-v1",
+    "programs": 26,
+    "calls": 74,
+    "triangles": 10668,
+    "geometries": 75,
+    "textures": 8,
+    "srgbMaxChannelDelta": 0,
+    "shaders": [
+      {
+        "key": "ink-v1|masonry|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 5
+      },
+      {
+        "key": "ink-v1|masonry|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|trim|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "trim",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|cloth|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|masonry|m1|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|clearcoat|m0|k0|a0|f1|l0|s1",
+        "revision": "ink-v1",
+        "materialClass": "clearcoat",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|glass|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "glass",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|chrome|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "chrome",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|cloth|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|foliage|m1|k0|a1|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f0|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 13
+      }
+    ],
+    "atlasGutterCheck": {
+      "ok": true,
+      "regionsChecked": 28,
+      "minGutterPx": 8,
+      "errors": []
+    },
+    "decodedAtlasBytes": 55924053,
+    "languageReviewStatus": {
+      "englishReviewed": true,
+      "urduStatus": "pending-native-reviewer",
+      "note": "Short verified English trade fascias and painted trade emblems authored; Urdu shaping/RTL held until fluent native typography sign-off per 05-ASSET-GRAMMAR and 10-DECISION-LOG."
+    },
+    "creaseStats": {
+      "archKeptEdges": 64,
+      "archRejectedCoplanar": 206,
+      "archRejectedConcave": 0,
+      "concaveKeptEdges": 64,
+      "concaveRejectedCoplanar": 205
+    },
+    "canopyStats": {
+      "broadleafNear": {
+        "trunkTriangles": 380,
+        "lobeTriangles": 1260,
+        "sprayTriangles": 70,
+        "shadowTriangles": 264,
+        "rootMinY": 0
+      },
+      "broadleafMid": {
+        "trunkTriangles": 114,
+        "lobeTriangles": 240,
+        "sprayTriangles": 0,
+        "shadowTriangles": 264,
+        "rootMinY": 0
+      },
+      "pineNear": {
+        "trunkTriangles": 108,
+        "lobeTriangles": 1840,
+        "sprayTriangles": 44,
+        "shadowTriangles": 34,
+        "rootMinY": 0
+      },
+      "groveInstances": 0
+    }
+  },
+  "modeChecks": {
+    "typoRejected": true,
+    "legacyRejected": true
+  },
+  "diagnosticsAfterCycle": {
+    "revision": "ink-v1",
+    "programs": 18,
+    "calls": 7,
+    "triangles": 2924,
+    "geometries": 88,
+    "textures": 8,
+    "srgbMaxChannelDelta": 0,
+    "shaders": [
+      {
+        "key": "ink-v1|masonry|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 16
+      },
+      {
+        "key": "ink-v1|masonry|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|trim|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "trim",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|cloth|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|masonry|m1|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|clearcoat|m0|k0|a0|f1|l0|s1",
+        "revision": "ink-v1",
+        "materialClass": "clearcoat",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|glass|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "glass",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|chrome|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "chrome",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|cloth|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|foliage|m1|k0|a1|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 3
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f0|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 28
+      },
+      {
+        "key": "ink-v1|clay|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 10
+      },
+      {
+        "key": "ink-v1|clay|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 3
+      },
+      {
+        "key": "ink-v1|clay|m1|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|clay|m1|k0|a1|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|foliage|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|masonry|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 5
+      },
+      {
+        "key": "ink-v1|masonry|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|trim|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "trim",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|cloth|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|masonry|m1|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|clearcoat|m0|k0|a0|f1|l1|s1",
+        "revision": "ink-v1",
+        "materialClass": "clearcoat",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|glass|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "glass",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|chrome|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "chrome",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|cloth|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|foliage|m1|k0|a1|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      }
+    ],
+    "atlasGutterCheck": {
+      "ok": true,
+      "regionsChecked": 28,
+      "minGutterPx": 8,
+      "errors": []
+    },
+    "decodedAtlasBytes": 55924053,
+    "languageReviewStatus": {
+      "englishReviewed": true,
+      "urduStatus": "pending-native-reviewer",
+      "note": "Short verified English trade fascias and painted trade emblems authored; Urdu shaping/RTL held until fluent native typography sign-off per 05-ASSET-GRAMMAR and 10-DECISION-LOG."
+    },
+    "creaseStats": {
+      "archKeptEdges": 64,
+      "archRejectedCoplanar": 206,
+      "archRejectedConcave": 0,
+      "concaveKeptEdges": 64,
+      "concaveRejectedCoplanar": 205
+    },
+    "canopyStats": {
+      "broadleafNear": {
+        "trunkTriangles": 380,
+        "lobeTriangles": 1260,
+        "sprayTriangles": 70,
+        "shadowTriangles": 264,
+        "rootMinY": 0
+      },
+      "broadleafMid": {
+        "trunkTriangles": 114,
+        "lobeTriangles": 240,
+        "sprayTriangles": 0,
+        "shadowTriangles": 264,
+        "rootMinY": 0
+      },
+      "pineNear": {
+        "trunkTriangles": 108,
+        "lobeTriangles": 1840,
+        "sprayTriangles": 44,
+        "shadowTriangles": 34,
+        "rootMinY": 0
+      },
+      "groveInstances": 0
+    }
+  }
+}

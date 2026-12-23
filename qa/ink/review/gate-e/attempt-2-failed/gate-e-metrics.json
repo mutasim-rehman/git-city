@@ -1,0 +1,461 @@
+{
+  "recordedAt": "2026-12-23T17:32:26.555Z",
+  "port": "3099",
+  "phase": "all",
+  "ink18": {
+    "dayControl": {
+      "file": "p2-day-control-hud-1080p.png",
+      "pageInspect": {
+        "blank": false,
+        "bytes": 1573483,
+        "width": 160,
+        "height": 90,
+        "mean": 84.54,
+        "variance": 2780.7,
+        "uniqueApprox": 476,
+        "reason": null
+      },
+      "canvasInspect": {
+        "blank": false,
+        "bytes": 1574900,
+        "width": 160,
+        "height": 90,
+        "mean": 84.53,
+        "variance": 2783.42,
+        "uniqueApprox": 477,
+        "reason": null
+      },
+      "blank": false
+    },
+    "p6": {
+      "hud": {
+        "file": "p6-midnight-hud-1080p.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1323042,
+          "width": 160,
+          "height": 90,
+          "mean": 51.19,
+          "variance": 1119.12,
+          "uniqueApprox": 291,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1322886,
+          "width": 160,
+          "height": 90,
+          "mean": 51.19,
+          "variance": 1120.1,
+          "uniqueApprox": 291,
+          "reason": null
+        },
+        "blank": false
+      },
+      "hidden": {
+        "file": "p6-midnight-hud-hidden-1080p.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1322515,
+          "width": 160,
+          "height": 90,
+          "mean": 51.18,
+          "variance": 1120.27,
+          "uniqueApprox": 290,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1322248,
+          "width": 160,
+          "height": 90,
+          "mean": 51.18,
+          "variance": 1120.17,
+          "uniqueApprox": 293,
+          "reason": null
+        },
+        "blank": false
+      },
+      "probe": {
+        "pose": {
+          "x": 322.74902537214484,
+          "y": 0,
+          "z": -1151.4,
+          "yaw": -1.5707963267948966,
+          "speed": 6.957581064399007e-25
+        },
+        "warpCount": 2,
+        "firstPerson": false,
+        "walking": true,
+        "mode": "walk",
+        "hour": 0,
+        "rain": 0,
+        "wetness": 0,
+        "snow": 0,
+        "quality": "high",
+        "inkMode": "slice",
+        "camera": {
+          "x": 317.359,
+          "y": 2.743,
+          "z": -1151.4
+        },
+        "fixtureView": null,
+        "traffic": [
+          {
+            "x": 199.09,
+            "z": -844.2
+          },
+          {
+            "x": -4.2,
+            "z": -1236.89
+          },
+          {
+            "x": 563.04,
+            "z": -1597.99
+          },
+          {
+            "x": -4.2,
+            "z": -1330.51
+          },
+          {
+            "x": 698.84,
+            "z": -1618.21
+          },
+          {
+            "x": 148.2,
+            "z": -385.26
+          },
+          {
+            "x": 313.19,
+            "z": -1552.07
+          },
+          {
+            "x": 156.73,
+            "z": -739.2
+          },
+          {
+            "x": 727.8,
+            "z": -899.24
+          },
+          {
+            "x": 287.84,
+            "z": -844.2
+          },
+          {
+            "x": 257.33,
+            "z": -1535.28
+          },
+          {
+            "x": 188.43,
+            "z": -415.8
+          },
+          {
+            "x": 138.4,
+            "z": -915.49
+          },
+          {
+            "x": 387.57,
+            "z": -310.8
+          },
+          {
+            "x": 650.64,
+            "z": -1610.91
+          },
+          {
+            "x": 548.83,
+            "z": -1595.83
+          },
+          {
+            "x": -4.37,
+            "z": -1389.76
+          },
+          {
+            "x": 346.09,
+            "z": -1560.97
+          },
+          {
+            "x": -4.2,
+            "z": -1182.22
+          },
+          {
+            "x": 4.2,
+            "z": -548.62
+          }
+        ],
+        "shuttle": {
+          "x": 5.55,
+          "z": -280.95,
+          "open": false
+        },
+        "ship": null,
+        "inspectionId": null,
+        "wear": 0,
+        "savedPaint": null,
+        "effectivePaint": "#FFCD32",
+        "gateCSiteIds": [
+          "islamabad-address-mazeem77",
+          "islamabad-address-cheemameshal",
+          "islamabad-address-mtz029",
+          "islamabad-address-ahmad-afaq",
+          "islamabad-address-amirhussain-10p",
+          "islamabad-address-tayyaba985",
+          "islamabad-address-asmamohsin1507",
+          "islamabad-address-aqil54",
+          "islamabad-address-azh0344",
+          "islamabad-address-ellicious",
+          "islamabad-address-ennovationsols"
+        ],
+        "firstOutsideBuildingId": "islamabad-address-khurrumsaleem",
+        "gateCSites": [
+          {
+            "id": "islamabad-address-mazeem77",
+            "slotIndex": 297,
+            "row": "north",
+            "x": 34.66666666666667,
+            "z": -1185.9009000298001,
+            "frontZ": -1172.8271568436749,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 16.800000000000004,
+              "maxX": 52.53333333333334,
+              "minZ": -1198.9746432159254,
+              "maxZ": -1172.8271568436749
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 208,
+            "upperBands": 3,
+            "logicalFloors": 32
+          },
+          {
+            "id": "islamabad-address-cheemameshal",
+            "slotIndex": 298,
+            "row": "north",
+            "x": 72,
+            "z": -1184.6069474342783,
+            "frontZ": -1173.0280524636255,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 54.13333333333333,
+              "maxX": 89.86666666666667,
+              "minZ": -1196.185842404931,
+              "maxZ": -1173.0280524636255
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-mtz029",
+            "slotIndex": 299,
+            "row": "north",
+            "x": 109.33333333333334,
+            "z": -1187.0546244968475,
+            "frontZ": -1174.6054784925302,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 91.46666666666667,
+              "maxX": 127.20000000000002,
+              "minZ": -1199.5037705011648,
+              "maxZ": -1174.6054784925302
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 155.5,
+            "upperBands": 4,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-ahmad-afaq",
+            "slotIndex": 331,
+            "row": "north",
+            "x": 188,
+            "z": -1185.0678711374903,
+            "frontZ": -1172.3785051462005,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1197.7572371287802,
+              "maxZ": -1172.3785051462005
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 162.5,
+            "upperBands": 3,
+            "logicalFloors": 24
+          },
+          {
+            "id": "islamabad-address-amirhussain-10p",
+            "slotIndex": 332,
+            "row": "north",
+            "x": 244,
+            "z": -1185.761124164564,
+            "frontZ": -1174.5484966459674,
+            "frontSign": 1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1196.9737516831608,
+              "maxZ": -1174.5484966459674
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 15.450000000000001,
+            "originalHeight": 68,
+            "upperBands": 2,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-tayyaba985",
+            "slotIndex": 300,
+            "row": "south",
+            "x": 44,
+            "z": -1125.950192923484,
+            "frontZ": -1137.5084648038487,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 16.8,
+              "maxX": 71.2,
+              "minZ": -1137.5084648038487,
+              "maxZ": -1114.3919210431195
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 57.5,
+            "upperBands": 2,
+            "logicalFloors": 8
+          },
+          {
+            "id": "islamabad-address-asmamohsin1507",
+            "slotIndex": 301,
+            "row": "south",
+            "x": 100,
+            "z": -1125.30447470506,
+            "frontZ": -1137.4408366377745,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 72.8,
+              "maxX": 127.2,
+              "minZ": -1137.4408366377745,
+              "maxZ": -1113.1681127723457
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 71.5,
+            "upperBands": 3,
+            "logicalFloors": 10
+          },
+          {
+            "id": "islamabad-address-aqil54",
+            "slotIndex": 333,
+            "row": "south",
+            "x": 188,
+            "z": -1124.2076550156144,
+            "frontZ": -1136.4596064074642,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 160.8,
+              "maxX": 215.2,
+              "minZ": -1136.4596064074642,
+              "maxZ": -1111.9557036237645
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 16.55,
+            "originalHeight": 152,
+            "upperBands": 3,
+            "logicalFloors": 23
+          },
+          {
+            "id": "islamabad-address-azh0344",
+            "slotIndex": 334,
+            "row": "south",
+            "x": 244,
+            "z": -1124.7664185086119,
+            "frontZ": -1136.0568726576018,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 216.8,
+              "maxX": 271.2,
+              "minZ": -1136.0568726576018,
+              "maxZ": -1113.475964359622
+            },
+            "roofTopY": 20.05,
+            "maxPhysicalY": 22.45,
+            "originalHeight": 78.5,
+            "upperBands": 4,
+            "logicalFloors": 11
+          },
+          {
+            "id": "islamabad-address-ellicious",
+            "slotIndex": 367,
+            "row": "south",
+            "x": 332,
+            "z": -1125.9568583406942,
+            "frontZ": -1139.019522395864,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 304.8,
+              "maxX": 359.2,
+              "minZ": -1139.019522395864,
+              "maxZ": -1112.8941942855245
+            },
+            "roofTopY": 13.05,
+            "maxPhysicalY": 13.05,
+            "originalHeight": 99.5,
+            "upperBands": 2,
+            "logicalFloors": 15
+          },
+          {
+            "id": "islamabad-address-ennovationsols",
+            "slotIndex": 368,
+            "row": "south",
+            "x": 388,
+            "z": -1123.7110771965397,
+            "frontZ": -1135.9304076449148,
+            "frontSign": -1,
+            "bounds": {
+              "minX": 360.8,
+              "maxX": 415.2,
+              "minZ": -1135.9304076449148,
+              "maxZ": -1111.4917467481646
+            },
+            "roofTopY": 16.55,
+            "maxPhysicalY": 18.95,
+            "originalHeight": 113.5,
+            "upperBands": 3,
+            "logicalFloors": 17
+          }
+        ]
+      }
+    }
+  },
+  "ink19": {},
+  "ink20": {},
+  "negativeTests": {
+    "frozenIdenticalPair": {
+      "failedAsRequired": true,
+      "identicalBytes": true,
+      "files": [
+        "negative-tests/frozen-a.png",
+        "negative-tests/frozen-b.png"
+      ]
+    },
+    "emptyWebm": {
+      "failedAsRequired": true,
+      "file": "negative-tests/empty.webm"
+    },
+    "daytimeStillAsP6": {
+      "failedAsRequired": true,
+      "mean": 91.34,
+      "file": "negative-tests/daytime-submitted-as-p6.png",
+      "note": "A daytime P2 still is too bright to be midnight P6."
+    }
+  },
+  "localErrors": [],
+  "failures": [
+    "live capture aborted: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Scene/i })\n    - locator resolved to <button class=\"tools-toggle\">☰　Scene</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - performing click action\n      - <canvas width=\"1920\" height=\"1080\" data-engine=\"three.js r183\"></canvas> from <div>…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - performing click action\n      - <canvas width=\"1920\" height=\"1080\" data-engine=\"three.js r183\"></canvas> from <div>…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    51 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - performing click action\n       - <canvas width=\"1920\" height=\"1080\" data-engine=\"three.js r183\"></canvas> from <div>…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n\n    at captureInk18 (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:462:50)\n    at async main (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:710:47)"
+  ],
+  "liveAbort": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Scene/i })\n    - locator resolved to <button class=\"tools-toggle\">☰　Scene</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - performing click action\n      - <canvas width=\"1920\" height=\"1080\" data-engine=\"three.js r183\"></canvas> from <div>…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - performing click action\n      - <canvas width=\"1920\" height=\"1080\" data-engine=\"three.js r183\"></canvas> from <div>…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    51 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - performing click action\n       - <canvas width=\"1920\" height=\"1080\" data-engine=\"three.js r183\"></canvas> from <div>…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n\n    at captureInk18 (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:462:50)\n    at async main (E:\\git-city\\web\\scripts\\gate-e-verify.mjs:710:47)"
+}

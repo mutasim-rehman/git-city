@@ -1,0 +1,359 @@
+{
+  "flight": {
+    "sampleCount": 108,
+    "tRange": [
+      104,
+      10814
+    ],
+    "xRange": [
+      418,
+      656.35
+    ],
+    "zUnique": [
+      -1109.43
+    ],
+    "airborneCount": 103,
+    "beforeCount": 43,
+    "withinCount": 11,
+    "beyondCount": 49,
+    "withinXRange": [
+      442.1,
+      483.24
+    ],
+    "maxSampleIntervalMs": 147,
+    "maxSampleIntervalAt": {
+      "i": 48,
+      "from": {
+        "t": 4815,
+        "x": 437,
+        "y": 29.49,
+        "z": -1109.43,
+        "agl": 29.49,
+        "speed": 32.75,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 416.914,
+          "y": 38.049,
+          "z": -1108.268
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      "to": {
+        "t": 4962,
+        "x": 442.1,
+        "y": 26.67,
+        "z": -1109.43,
+        "agl": 26.61,
+        "speed": 35.84,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 421.996,
+          "y": 35.224,
+          "z": -1108.527
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      "dt": 147,
+      "jump": 5.100000000000023
+    },
+    "maxJumpM": 8.83,
+    "maxJumpAt": {
+      "i": 80,
+      "from": {
+        "t": 8003,
+        "x": 601.4,
+        "y": 22.16,
+        "z": -1109.43,
+        "agl": 57.05,
+        "speed": 61.27,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 581.275,
+          "y": 30.712,
+          "z": -1109.426
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      "to": {
+        "t": 8144,
+        "x": 610.23,
+        "y": 22.16,
+        "z": -1109.43,
+        "agl": 52.8,
+        "speed": 58.86,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 590.11,
+          "y": 30.712,
+          "z": -1109.428
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      "dt": 141,
+      "jump": 8.830000000000041
+    },
+    "firstBeyond": {
+      "t": 6025,
+      "x": 489.11,
+      "y": 22.24,
+      "z": -1109.43,
+      "agl": 28.82,
+      "speed": 50.83,
+      "landed": false,
+      "mode": "ship",
+      "camera": {
+        "x": 468.983,
+        "y": 30.792,
+        "z": -1109.283
+      },
+      "fixtureView": null,
+      "warpCount": 1
+    },
+    "firstXOver494": {
+      "t": 6202,
+      "x": 497.18,
+      "y": 22.2,
+      "z": -1109.43,
+      "agl": 32.85,
+      "speed": 52.26,
+      "landed": false,
+      "mode": "ship",
+      "camera": {
+        "x": 477.058,
+        "y": 30.756,
+        "z": -1109.318
+      },
+      "fixtureView": null,
+      "warpCount": 1
+    },
+    "firstXOver540": {
+      "t": 7005,
+      "x": 541.61,
+      "y": 22.16,
+      "z": -1109.43,
+      "agl": 54.93,
+      "speed": 57.63,
+      "landed": false,
+      "mode": "ship",
+      "camera": {
+        "x": 521.483,
+        "y": 30.714,
+        "z": -1109.403
+      },
+      "fixtureView": null,
+      "warpCount": 1
+    },
+    "firstXOver600": {
+      "t": 8003,
+      "x": 601.4,
+      "y": 22.16,
+      "z": -1109.43,
+      "agl": 57.05,
+      "speed": 61.27,
+      "landed": false,
+      "mode": "ship",
+      "camera": {
+        "x": 581.275,
+        "y": 30.712,
+        "z": -1109.426
+      },
+      "fixtureView": null,
+      "warpCount": 1
+    },
+    "endPose": {
+      "t": 10814,
+      "x": 656.35,
+      "y": 22.16,
+      "z": -1109.43,
+      "agl": 30.47,
+      "speed": 2.24,
+      "landed": false,
+      "mode": "ship",
+      "camera": {
+        "x": 636.23,
+        "y": 30.712,
+        "z": -1109.432
+      },
+      "fixtureView": null,
+      "warpCount": 1
+    },
+    "warpCounts": [
+      1
+    ],
+    "fixtureViews": 0,
+    "modes": [
+      "ship"
+    ]
+  },
+  "approaches": {
+    "sampleCount": 6,
+    "events": [
+      {
+        "event": "exit-car",
+        "x": 431.37,
+        "z": -1106.4,
+        "y": 0,
+        "cameraY": 2.743
+      },
+      {
+        "event": "crossed-minus-1110-west-to-east",
+        "x": 456.4,
+        "z": -1109.65,
+        "y": 0.06,
+        "cameraY": 2.803
+      },
+      {
+        "event": "p4-south",
+        "x": 478.5,
+        "z": -1098.06,
+        "y": 0.06,
+        "cameraY": 2.803
+      },
+      {
+        "event": "p4-reverse",
+        "x": 478.57,
+        "z": -1114.5,
+        "y": 0.06,
+        "cameraY": 2.803
+      },
+      {
+        "event": "rail-stop",
+        "x": 482.23,
+        "z": -1114.44,
+        "y": 0.06,
+        "cameraY": 2.803
+      },
+      {
+        "event": "crossed-minus-1110-east-to-west",
+        "x": 459.84,
+        "z": -1110.14,
+        "y": 0.06,
+        "cameraY": 2.803
+      }
+    ]
+  },
+  "ink15": {
+    "traceMatch": true,
+    "clipMatch": true,
+    "v4cTrace": "d01ebd462803b47981e9efe85ccbdc2ce75493c84f998691feb56b2e1e1596d1",
+    "v4bTrace": "d01ebd462803b47981e9efe85ccbdc2ce75493c84f998691feb56b2e1e1596d1",
+    "v4cClip": "15dffbe70cd814501686a0290e613e1f7bd8a171c9ec2c87beece8509762f048",
+    "v4bClip": "15dffbe70cd814501686a0290e613e1f7bd8a171c9ec2c87beece8509762f048"
+  },
+  "tour": {
+    "sampleCount": 566,
+    "warpCountDuringTour": 0,
+    "reloadsDuringTour": 0,
+    "warpNonZeroSamples": 0,
+    "modes": [
+      "drive",
+      "walk",
+      "first-person"
+    ],
+    "events": [
+      "tour-start-street-c",
+      "parked-at-market",
+      "exit-car-market",
+      "ink14-idle-cafe-promenade",
+      "ink14-walk-p2-cafe-promenade",
+      "ink14-sprint",
+      "ink14-jump",
+      "ink14-first-person",
+      "inside-pocket-garden",
+      "kohsar-cinema-r17-interacted",
+      "reenter-car-after-garden-cinema",
+      "parked-at-quay-entry",
+      "exit-car-quay",
+      "quay-waterside-rail-stop",
+      "p4-quay-south",
+      "p4-quay-reverse-north",
+      "reenter-car-after-quay",
+      "crossed-ringway-merge-z1380",
+      "crossed-calder-cutbanks-z1585"
+    ],
+    "maxX": 482.49,
+    "minZ": -1583.92,
+    "failures": [],
+    "localErrors": []
+  },
+  "videos": [
+    {
+      "file": "E:\\git-city\\qa\\ink\\review\\gate-d-v4c\\p4-quay-approaches-motion-1080p.webm",
+      "bytes": 26581570,
+      "encodedFrames": 755,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "durationSpanMs": 33088,
+      "maxFrameGapMs": 125,
+      "gapsOver200ms": 0
+    },
+    {
+      "file": "E:\\git-city\\qa\\ink\\review\\gate-d-v4c\\p4-quay-waterline-sweep-1080p.webm",
+      "bytes": 13646758,
+      "encodedFrames": 478,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "durationSpanMs": 20116,
+      "maxFrameGapMs": 86,
+      "gapsOver200ms": 0
+    },
+    {
+      "file": "E:\\git-city\\qa\\ink\\review\\gate-d-v4c\\p4-quay-airborne-pass-1080p.webm",
+      "bytes": 7981468,
+      "encodedFrames": 250,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "durationSpanMs": 10707,
+      "maxFrameGapMs": 84,
+      "gapsOver200ms": 0
+    },
+    {
+      "file": "E:\\git-city\\qa\\ink\\review\\gate-d-v4c\\ink15-pedestrian-loops-1080p.webm",
+      "bytes": 36737133,
+      "encodedFrames": 1741,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "durationSpanMs": 73440,
+      "maxFrameGapMs": 89,
+      "gapsOver200ms": 0
+    },
+    {
+      "file": "E:\\git-city\\qa\\ink\\review\\gate-d-v4c-connected-tour\\gate-d-connected-tour-1080p.webm",
+      "bytes": 112620267,
+      "encodedFrames": 4172,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "durationSpanMs": 184373,
+      "maxFrameGapMs": 104,
+      "gapsOver200ms": 0
+    },
+    {
+      "file": "E:\\git-city\\qa\\ink\\review\\gate-d-v4c-connected-tour\\ink15-pedestrian-loops-1080p.webm",
+      "bytes": 14763743,
+      "encodedFrames": 524,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "durationSpanMs": 21908,
+      "maxFrameGapMs": 93,
+      "gapsOver200ms": 0
+    },
+    {
+      "file": "E:\\git-city\\qa\\ink\\review\\gate-d-v4c\\attempt-1-flight-fail\\p4-quay-airborne-pass-1080p.webm",
+      "bytes": 8189110,
+      "encodedFrames": 256,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "durationSpanMs": 11509,
+      "maxFrameGapMs": 257,
+      "gapsOver200ms": 1
+    }
+  ]
+}

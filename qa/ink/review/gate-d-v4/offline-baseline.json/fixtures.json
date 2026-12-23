@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "recordedAt": "2026-12-23T09:47:06.964Z",
+    "gitSha": "9301a16",
+    "nodeVersion": "v24.11.1",
+    "platform": "win32 10.0.26300 (x64)",
+    "cpu": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics",
+    "cpuCores": 12,
+    "totalMemGiB": 15.27
+  },
+  "fixtures": {
+    "islamabad": {
+      "roster.csv": {
+        "bytes": 1530822,
+        "sha256": "cdf5127d117c88e748d625bbc8f676ca7169fc10e4fda7dbe9ba719117084319"
+      },
+      "communities.json": {
+        "bytes": 9157,
+        "sha256": "c1dd97a6d4c8b89d31dba37456ccea839aee6598a535ca8a81c24b260cab94fc"
+      }
+    },
+    "karachi": {
+      "roster.csv": {
+        "bytes": 1812478,
+        "sha256": "864aeab82c38e5942aaedae7c578e198b86d0073c2de83be3cda22359765f519"
+      },
+      "communities.json": {
+        "bytes": 49,
+        "sha256": "c1af90aaf244197d13fa3ac1fb2e5a82673474a42c55500c6cc68c59ddc5d45b"
+      }
+    },
+    "lahore": {
+      "roster.csv": {
+        "bytes": 2267161,
+        "sha256": "2181cc4cb234daa0a30b106d61603ec124cfc0294a2e9c70cd35024052f40acd"
+      },
+      "communities.json": {
+        "bytes": 56,
+        "sha256": "ba14f324932ba2bef3cdb2a2f7c8ec7e833e01a73bfcc9bfd692ee7b2e04eb18"
+      }
+    }
+  }
+}

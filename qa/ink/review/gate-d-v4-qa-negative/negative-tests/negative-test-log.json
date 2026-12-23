@@ -1,0 +1,106 @@
+{
+  "recordedAt": "2026-12-23T09:54:20.491Z",
+  "v3Flight": {
+    "source": "E:\\git-city\\qa\\ink\\review\\gate-d-v3\\gate-d-v3-metrics.json",
+    "sampleCount": 40,
+    "allStuckAt432Neg1148": true,
+    "expected": "FAIL",
+    "assertionPass": false,
+    "failedAsRequired": true,
+    "result": {
+      "pass": false,
+      "reasons": [
+        "stationary or short horizontal travel: xSpan=0.00 m",
+        "stuck telemetry / stationary ascent: 1 unique airborne xz",
+        "no airborne samples within deck footprint x∈[440,484], z∈[-1150,-1060]",
+        "no airborne samples beyond deck maxX=484 toward water at valid z"
+      ],
+      "sampleCount": 40,
+      "airborneCount": 21,
+      "xSpan": 0,
+      "zSpan": 0,
+      "xRange": [
+        432,
+        432
+      ],
+      "zRange": [
+        -1148,
+        -1148
+      ],
+      "beforeCount": 21,
+      "withinCount": 0,
+      "beyondCount": 0,
+      "uniqueAirborneXZ": 1,
+      "deck": {
+        "minX": 440,
+        "maxX": 484,
+        "minZ": -1150,
+        "maxZ": -1060,
+        "deckY": 0.06,
+        "railX": 483.35,
+        "entryZ": -1110,
+        "wallOuterX": 484,
+        "seaY": -7
+      }
+    }
+  },
+  "frozenPngCase": {
+    "source": [
+      "E:\\git-city\\qa\\ink\\review\\gate-d-v3\\root-review-frames\\loops-t5.png",
+      "E:\\git-city\\qa\\ink\\review\\gate-d-v3\\root-review-frames\\loops-t18.png"
+    ],
+    "expected": "FAIL",
+    "moving": false,
+    "failedAsRequired": true,
+    "motion": {
+      "mean": 0,
+      "max": 0,
+      "moving": false,
+      "identicalBytes": true,
+      "bytes": 1732450
+    },
+    "note": "Root-review PNGs loops-t5.png and loops-t18.png are byte-identical and must be rejected as frozen."
+  },
+  "v3LoopsDecode": {
+    "source": "E:\\git-city\\qa\\ink\\review\\gate-d-v3\\ink15-pedestrian-loops-1080p.webm",
+    "method": "Chrome video seek with HTTP Range requests, then canvas pixel compare",
+    "motion": {
+      "duration": 61.08,
+      "width": 1920,
+      "height": 1080,
+      "sampleTimesSec": [
+        5,
+        18,
+        35,
+        50
+      ],
+      "pairs": [
+        {
+          "fromT": 5,
+          "toT": 18,
+          "mean": 4.277064043209877,
+          "max": 406,
+          "changedRatio": 0.6166801697530864
+        },
+        {
+          "fromT": 18,
+          "toT": 35,
+          "mean": 4.14016975308642,
+          "max": 384,
+          "changedRatio": 0.6057098765432098
+        },
+        {
+          "fromT": 35,
+          "toT": 50,
+          "mean": 3.8966261574074075,
+          "max": 377,
+          "changedRatio": 0.5452758487654321
+        }
+      ],
+      "identicalPairs": 0,
+      "minMean": 3.8966261574074075,
+      "moving": true
+    },
+    "note": "Recorded separately from the frozen PNG negative case. Root-review extraction hashes may differ if that seek path stalled on the first frame."
+  }
+}

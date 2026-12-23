@@ -1,0 +1,212 @@
+{
+  "role": "independent-qa",
+  "gateVerdict": null,
+  "recordedAt": "2026-12-23",
+  "head": "9301a16baa3a6ec7648d64c65a5004a2d062fae2",
+  "dirtyGateD": true,
+  "indexEmpty": true,
+  "packet": "qa/ink/review/gate-d-v4c",
+  "connectedTour": "qa/ink/review/gate-d-v4c-connected-tour",
+  "qaDir": "qa/ink/review/gate-d-v4c-qa",
+  "temp": "E:\\git-city\\qa\\ink\\tmp",
+  "cFreeBytesObserved": [240324608, 256204800],
+  "recapture": false,
+  "rebuild": false,
+  "decode": {
+    "method": "same-origin HTTP Range 206 Chrome seek + canvas extract",
+    "script": "qa/ink/review/gate-d-v4c-qa/decode-range.cjs",
+    "log": "qa/ink/review/gate-d-v4c-qa/decode-log.json",
+    "framesDir": "qa/ink/review/gate-d-v4c-qa/frames",
+    "identicalConsecutive": 0,
+    "fileProtocolUsed": false,
+    "clips": [
+      {
+        "file": "p4-quay-approaches-motion-1080p.webm",
+        "durationSec": 33.088,
+        "extractedFrames": 17,
+        "rangeRequests": 11,
+        "range206": 10,
+        "encodedFrames": 755,
+        "maxFrameGapMs": 125,
+        "gapsOver200ms": 0
+      },
+      {
+        "file": "p4-quay-waterline-sweep-1080p.webm",
+        "durationSec": 20.116,
+        "extractedFrames": 13,
+        "rangeRequests": 2,
+        "range206": 1,
+        "encodedFrames": 478,
+        "maxFrameGapMs": 86,
+        "gapsOver200ms": 0
+      },
+      {
+        "file": "p4-quay-airborne-pass-1080p.webm",
+        "durationSec": 10.707,
+        "extractedFrames": 14,
+        "rangeRequests": 2,
+        "range206": 1,
+        "encodedFrames": 250,
+        "maxFrameGapMs": 84,
+        "gapsOver200ms": 0
+      },
+      {
+        "file": "ink15-pedestrian-loops-1080p.webm",
+        "durationSec": 73.44,
+        "extractedFrames": 14,
+        "rangeRequests": 13,
+        "range206": 12,
+        "encodedFrames": 1741,
+        "maxFrameGapMs": 89,
+        "gapsOver200ms": 0
+      },
+      {
+        "file": "gate-d-connected-tour-1080p.webm",
+        "durationSec": 184.373,
+        "extractedFrames": 11,
+        "rangeRequests": 24,
+        "range206": 23,
+        "encodedFrames": 4172,
+        "maxFrameGapMs": 104,
+        "gapsOver200ms": 0
+      }
+    ]
+  },
+  "items": {
+    "p4WalkingBothDirections": {
+      "result": "PASS",
+      "westToEast": true,
+      "eastToWest": true,
+      "railStopX": 482.23,
+      "returnVisibleInVideo": true,
+      "traceSamples": 6,
+      "traceOmitsReturnToCar": true,
+      "returnedPoseMetrics": { "x": 436.84, "z": -1109.98 },
+      "southCameraY": 2.803,
+      "reverseCameraY": 2.803,
+      "southRequiredReads": {
+        "waterLeft": true,
+        "stallsRight": true,
+        "hullsBelowWall": true,
+        "hangingWeightedNets": true,
+        "workersReadable": true,
+        "paleTealFrontage": true
+      },
+      "reverseHullsSlivers": true,
+      "reverseViewEmpty": false
+    },
+    "waterlineUnderside": {
+      "result": "PASS",
+      "visibleWater": true,
+      "sandSlopeOrWallContact": true,
+      "cameraInsideGeometry": false,
+      "hullsFrameButDoNotOccludeContact": true,
+      "diagnosticCamerasAroundX522": true,
+      "cameraCoordinatesTreatedAsProof": false,
+      "v4cThresholdRerun": [
+        { "file": "p4-quay-waterline-wall-water-contact-slice-1080p.png", "waterRatio": 0.4779, "sandRatio": 0.1615, "hullRatio": 0.2493, "pass": true },
+        { "file": "p4-quay-waterline-cross-section-slice-1080p.png", "waterRatio": 0.4704, "sandRatio": 0.1814, "hullRatio": 0.2121, "pass": true },
+        { "file": "p4-quay-waterline-shore-seam-north-slice-1080p.png", "waterRatio": 0.4772, "sandRatio": 0.2413, "hullRatio": 0.1032, "pass": true },
+        { "file": "p4-quay-waterline-south-wall-contact-slice-1080p.png", "waterRatio": 0.474, "sandRatio": 0.2365, "hullRatio": 0.1593, "pass": true }
+      ],
+      "v4bSandOnlyRejected": true,
+      "v4bThresholdRerun": [
+        { "file": "p4-quay-waterline-underside-entry-slice-1080p.png", "waterRatio": 0.0377, "sandRatio": 0.554, "pass": false },
+        { "file": "p4-quay-waterline-wall-deck-junction-slice-1080p.png", "waterRatio": 0.0468, "sandRatio": 0.4975, "pass": false },
+        { "file": "p4-quay-waterline-shore-seam-north-slice-1080p.png", "waterRatio": 0.0422, "sandRatio": 0.5729, "pass": false },
+        { "file": "p4-quay-waterline-south-wall-contact-slice-1080p.png", "waterRatio": 0.0344, "sandRatio": 0.5479, "hullRatio": 0.5858, "pass": false }
+      ]
+    },
+    "ink16Flight": {
+      "crossingOntoWater": "PASS",
+      "samplingThroughStills": "PASS",
+      "beyondStillOverWaterPixels": "FAIL",
+      "sampleCount": 108,
+      "xRange": [418, 656.35],
+      "z": -1109.43,
+      "withinCount": 11,
+      "withinXRange": [442.1, 483.24],
+      "midStillSamples": [
+        { "t": 5311, "x": 455.43 },
+        { "t": 5422, "x": 460.43 },
+        { "t": 5504, "x": 463.63 },
+        { "t": 5614, "x": 468.89 },
+        { "t": 5710, "x": 473.36 }
+      ],
+      "maxSampleIntervalMs": 147,
+      "maxJumpM": 8.83,
+      "firstBeyond": { "t": 6025, "x": 489.11 },
+      "endPose": { "t": 10814, "x": 656.35, "y": 22.16, "agl": 30.47 },
+      "mode": "ship",
+      "warpCount": 1,
+      "fixtureViewSamples": 0,
+      "bathymetry": {
+        "seaY": -7,
+        "x656_35": { "land": -8.32, "depthM": 1.32, "overWater": true },
+        "firstOppositeLandX": 659.5,
+        "x660": { "land": -6.52, "overWater": false }
+      },
+      "beyondStillPixels": "Kestrel over far bank; water in chase foreground",
+      "lateChaseT10p5": "craft over far-bank paving; water not in frame",
+      "ticketRequiresBeyondStillOverWater": false,
+      "attempt1FlightFailPreserved": true
+    },
+    "ink15": {
+      "result": "PASS",
+      "freshCapture": false,
+      "copiedFromV4b": true,
+      "traceSha256": "d01ebd462803b47981e9efe85ccbdc2ce75493c84f998691feb56b2e1e1596d1",
+      "clipSha256": "15dffbe70cd814501686a0290e613e1f7bd8a171c9ec2c87beece8509762f048",
+      "hashesMatchV4b": true,
+      "walkerId": 10035,
+      "turns": ["max", "min", "max", "min"],
+      "sampleCount": 165,
+      "ordinaryWalkingCamera": true
+    },
+    "connectedTour": {
+      "result": "PASS",
+      "sampleCount": 566,
+      "warpCountDuringTour": 0,
+      "reloadsDuringTour": 0,
+      "failures": [],
+      "localErrors": [],
+      "maxFrameGapMs": 104,
+      "gapsOver200ms": 0,
+      "p2MatchesAcceptedV2": true,
+      "p3MatchesAcceptedV2": true,
+      "p5MatchesAcceptedV2": true
+    },
+    "harnessIntegrity": {
+      "negativesFailedAsRequired": true,
+      "v3FlightRejected": true,
+      "frozenPngRejected": true,
+      "emptyWebmRejected": true,
+      "blankStillRejected": true,
+      "seekTimeoutRejected": true,
+      "v4bWaterlineRejected": true,
+      "liveFailuresEmpty": true,
+      "failuresEmptyIsVisualProof": false,
+      "moorings": [
+        { "id": "quay-boat-north", "x": 498, "z": -1138, "minBedClearanceM": 2.01 },
+        { "id": "quay-boat-mid-north", "x": 498, "z": -1118, "minBedClearanceM": 1.9 },
+        { "id": "quay-boat-mid-south", "x": 498, "z": -1096, "minBedClearanceM": 1.67 },
+        { "id": "quay-boat-south", "x": 500, "z": -1075, "minBedClearanceM": 2.07 }
+      ]
+    },
+    "offline": {
+      "checkInkSitesExit": 0,
+      "checkInkClearanceExit": 0,
+      "tscNoEmitExit": 0,
+      "passMinGapM": 0.555,
+      "ringwayMinGapM": 0.3894,
+      "productionRebuild": false
+    }
+  },
+  "remainingLimits": [
+    "Reverse walking hulls remain slivers under the rail.",
+    "Diagnostic waterline cameras compress the shore gap.",
+    "Labeled beyond still shows the Kestrel over the far bank; x=656.35 remains over water by bathymetry.",
+    "attempt-1-flight-fail remains a failed flight take.",
+    "Clean production rebuild not run under C: pressure."
+  ]
+}

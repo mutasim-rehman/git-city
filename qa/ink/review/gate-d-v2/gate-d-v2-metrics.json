@@ -1,0 +1,5853 @@
+{
+  "recordedAt": "2026-12-22T21:25:26.901Z",
+  "port": "3099",
+  "phase1MatchedStills": {
+    "offInkAssetRequests": 0
+  },
+  "phase1PedestrianLoopsVideo": {
+    "file": "ink15-pedestrian-loops-1080p.webm",
+    "mib": 13.66,
+    "pixelWidth": 1920,
+    "pixelHeight": 1080,
+    "encodedFrames": 526,
+    "durationSpanMs": 21909,
+    "avgFps": 24.01,
+    "maxFrameGapMs": 81,
+    "maxGapWindowMs": [
+      1288,
+      1369
+    ],
+    "gapsOver200ms": 0
+  },
+  "phase2UninterruptedTour": {
+    "warpCountDuringTour": 0,
+    "reloadsDuringTour": 0,
+    "stopsVisited": {
+      "streetCAndMarketPark": {
+        "x": 308.01,
+        "z": -1155
+      },
+      "kohsarCinemaR17": {
+        "promptVisible": true,
+        "cinemaVisitedRecorded": true
+      },
+      "workingQuay": {
+        "reachedX": 482.47,
+        "reachedZ": -1109.41,
+        "crossedOntoQuayDeck": true,
+        "stoppedAtWatersideRail": true
+      },
+      "calderPassApproach": {
+        "endX": -0.03,
+        "endZ": -1584.87,
+        "minZReached": -1584.87,
+        "maxXReached": 482.47,
+        "crossedRingwayMergeZ1380": true,
+        "crossedCutBanksZ1580": true
+      }
+    },
+    "poseTransitions": {
+      "onCafeSidewalkNotRoadway": true,
+      "walkZ": -1146.16,
+      "walkSpeed": 4.4,
+      "sprintSpeed": 9,
+      "firstPersonVerified": true
+    },
+    "interactions": [
+      {
+        "type": "kohsar-cinema-E",
+        "promptVisible": true,
+        "visitedStorage": "[\"dest-kohsar-cinema\"]"
+      }
+    ],
+    "video": {
+      "file": "gate-d-connected-tour-1080p.webm",
+      "mib": 107.78,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 4254,
+      "durationSpanMs": 184946,
+      "avgFps": 23,
+      "maxFrameGapMs": 136,
+      "maxGapWindowMs": [
+        120337,
+        120473
+      ],
+      "gapsOver200ms": 0
+    },
+    "sampleCount": 573,
+    "trace": [
+      {
+        "tMs": 950,
+        "x": 55,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 0,
+        "mode": "drive",
+        "warpCount": 0,
+        "event": "tour-start-street-c"
+      },
+      {
+        "tMs": 1202,
+        "x": 55.12,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 2.06,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 1460,
+        "x": 55.71,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 4.27,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 1788,
+        "x": 57.33,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 7.21,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 2093,
+        "x": 59.62,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 9.86,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 2410,
+        "x": 63.11,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.81,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 2729,
+        "x": 67.33,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 15.6,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 3047,
+        "x": 72.4,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 17.09,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 3359,
+        "x": 77.72,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.33,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 3687,
+        "x": 83.07,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.88,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 4024,
+        "x": 88.94,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 17.54,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 4334,
+        "x": 94.08,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.82,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 4668,
+        "x": 99.65,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 17.14,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 4975,
+        "x": 104.96,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.38,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 5318,
+        "x": 110.89,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.85,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 5666,
+        "x": 116.46,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 17.17,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 5983,
+        "x": 121.78,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.41,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 6229,
+        "x": 126.01,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 17.31,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 6550,
+        "x": 131.41,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.55,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 6883,
+        "x": 136.96,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 17.06,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 7220,
+        "x": 142.56,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.26,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 7530,
+        "x": 147.57,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.67,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 7846,
+        "x": 153.14,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.99,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 8160,
+        "x": 158.45,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.23,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 8490,
+        "x": 164.04,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.74,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 8814,
+        "x": 169.4,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 17.29,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 9115,
+        "x": 174.52,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 16.57,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 9444,
+        "x": 179.82,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.82,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 9769,
+        "x": 183.92,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.84,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 10101,
+        "x": 187.82,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.04,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 10456,
+        "x": 191.73,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.51,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 10778,
+        "x": 195.51,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.02,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 11093,
+        "x": 199.23,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.44,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 11412,
+        "x": 202.83,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.99,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 11746,
+        "x": 206.7,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.19,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 12093,
+        "x": 210.47,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.71,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 12395,
+        "x": 214.09,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 10.95,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 12712,
+        "x": 217.71,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 13027,
+        "x": 221.29,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 10.74,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 13383,
+        "x": 225.2,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.02,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 13731,
+        "x": 229.14,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.68,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 14031,
+        "x": 232.58,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 10.96,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 14336,
+        "x": 235.99,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.17,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 14674,
+        "x": 239.95,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.64,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 14988,
+        "x": 243.38,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 10.92,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 15233,
+        "x": 246.21,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.45,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 15546,
+        "x": 249.79,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.81,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 15796,
+        "x": 252.66,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.21,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 16134,
+        "x": 256.44,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.72,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 16433,
+        "x": 259.89,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 16756,
+        "x": 263.49,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.18,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 17078,
+        "x": 267.27,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.87,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 17412,
+        "x": 271.13,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.07,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 17719,
+        "x": 274.49,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.48,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 18044,
+        "x": 278.07,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.03,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 18365,
+        "x": 281.95,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.23,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 18678,
+        "x": 285.56,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.78,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 18998,
+        "x": 289.22,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.02,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 19319,
+        "x": 292.73,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.38,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 19629,
+        "x": 296.08,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.41,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 19971,
+        "x": 299.46,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 6.94,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 20281,
+        "x": 301.68,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 6.18,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 20604,
+        "x": 303.69,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 5.38,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 20918,
+        "x": 305.45,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 5.79,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 21224,
+        "x": 307.13,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 3.93,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 21521,
+        "x": 308.01,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 0,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 21531,
+        "x": 308.01,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 0,
+        "mode": "drive",
+        "warpCount": 0,
+        "event": "parked-at-market"
+      },
+      {
+        "tMs": 22278,
+        "x": 307.94,
+        "y": 0,
+        "z": -1151.4,
+        "yaw": -1.571,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "exit-car-market"
+      },
+      {
+        "tMs": 22524,
+        "x": 309.26,
+        "y": 0,
+        "z": -1151.16,
+        "yaw": -1.801,
+        "speed": 8.43,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 22764,
+        "x": 311.35,
+        "y": 0,
+        "z": -1151.04,
+        "yaw": -1.551,
+        "speed": 8.97,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 23071,
+        "x": 314.08,
+        "y": 0,
+        "z": -1150.7,
+        "yaw": -1.644,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 23375,
+        "x": 316.81,
+        "y": 0,
+        "z": -1150.57,
+        "yaw": -1.774,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 23693,
+        "x": 319.04,
+        "y": 0,
+        "z": -1150.41,
+        "yaw": -1.734,
+        "speed": 4.69,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 24002,
+        "x": 320.33,
+        "y": 0,
+        "z": -1150.17,
+        "yaw": -1.63,
+        "speed": 4.41,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 24316,
+        "x": 320.33,
+        "y": 0,
+        "z": -1150.17,
+        "yaw": -2.188,
+        "speed": 0.06,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 24600,
+        "x": 320.59,
+        "y": 0,
+        "z": -1149.74,
+        "yaw": -2.714,
+        "speed": 3.94,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 24867,
+        "x": 320.85,
+        "y": 0,
+        "z": -1148.62,
+        "yaw": -2.947,
+        "speed": 4.39,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 25148,
+        "x": 321.09,
+        "y": 0,
+        "z": -1147.42,
+        "yaw": -2.947,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 25485,
+        "x": 321.6,
+        "y": 0,
+        "z": -1146.05,
+        "yaw": -2.835,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 25770,
+        "x": 321.7,
+        "y": 0,
+        "z": -1145.51,
+        "yaw": -2.808,
+        "speed": 0.49,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 26031,
+        "x": 321.7,
+        "y": 0,
+        "z": -1145.51,
+        "yaw": -2.284,
+        "speed": 0.02,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 26288,
+        "x": 321.7,
+        "y": 0,
+        "z": -1145.51,
+        "yaw": -1.791,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 26864,
+        "x": 321.7,
+        "y": 0,
+        "z": -1145.51,
+        "yaw": -1.502,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "ink14-idle-cafe-promenade"
+      },
+      {
+        "tMs": 29115,
+        "x": 331.21,
+        "y": 0,
+        "z": -1146.16,
+        "yaw": -1.502,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "ink14-walk-p2-cafe-promenade"
+      },
+      {
+        "tMs": 29881,
+        "x": 337.8,
+        "y": 0,
+        "z": -1146.35,
+        "yaw": -1.502,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "ink14-sprint"
+      },
+      {
+        "tMs": 30170,
+        "x": 340.36,
+        "y": 0,
+        "z": -1146.38,
+        "yaw": -1.502,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "ink14-jump"
+      },
+      {
+        "tMs": 31603,
+        "x": 345.36,
+        "y": 0,
+        "z": -1146.73,
+        "yaw": -1.502,
+        "speed": 0,
+        "mode": "first-person",
+        "warpCount": 0,
+        "event": "ink14-first-person"
+      },
+      {
+        "tMs": 32566,
+        "x": 345.36,
+        "y": 0,
+        "z": -1146.73,
+        "yaw": -1.502,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 32874,
+        "x": 345.36,
+        "y": 0,
+        "z": -1146.73,
+        "yaw": -0.948,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 33148,
+        "x": 345.36,
+        "y": 0,
+        "z": -1146.73,
+        "yaw": -0.394,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 33437,
+        "x": 345.36,
+        "y": 0,
+        "z": -1146.73,
+        "yaw": 0.18,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 33734,
+        "x": 345.36,
+        "y": 0,
+        "z": -1146.73,
+        "yaw": 0.777,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 34033,
+        "x": 344.21,
+        "y": 0,
+        "z": -1147.17,
+        "yaw": 1.369,
+        "speed": 8.32,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 34369,
+        "x": 341.33,
+        "y": 0,
+        "z": -1147.18,
+        "yaw": 1.517,
+        "speed": 8.99,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 34670,
+        "x": 339.04,
+        "y": 0,
+        "z": -1147.6,
+        "yaw": 1.419,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 34950,
+        "x": 336.57,
+        "y": 0,
+        "z": -1147.97,
+        "yaw": 1.419,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 35263,
+        "x": 333.76,
+        "y": 0,
+        "z": -1148.05,
+        "yaw": 1.449,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 35588,
+        "x": 330.84,
+        "y": 0,
+        "z": -1148.24,
+        "yaw": 1.619,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 35910,
+        "x": 328.01,
+        "y": 0,
+        "z": -1148.57,
+        "yaw": 1.541,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 36264,
+        "x": 325.09,
+        "y": 0,
+        "z": -1148.74,
+        "yaw": 1.353,
+        "speed": 5.57,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 36565,
+        "x": 323.68,
+        "y": 0,
+        "z": -1148.84,
+        "yaw": 1.554,
+        "speed": 4.42,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 36906,
+        "x": 323.2,
+        "y": 0,
+        "z": -1149.09,
+        "yaw": 0.962,
+        "speed": 6.7,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 37232,
+        "x": 321.5,
+        "y": 0,
+        "z": -1151.22,
+        "yaw": 0.55,
+        "speed": 8.97,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 37522,
+        "x": 319.81,
+        "y": 0,
+        "z": -1153.27,
+        "yaw": 0.73,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 37801,
+        "x": 318.22,
+        "y": 0,
+        "z": -1155.05,
+        "yaw": 0.73,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 38083,
+        "x": 316.51,
+        "y": 0,
+        "z": -1156.96,
+        "yaw": 0.73,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 38415,
+        "x": 314.5,
+        "y": 0,
+        "z": -1159.22,
+        "yaw": 0.73,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 38713,
+        "x": 312.79,
+        "y": 0,
+        "z": -1161.2,
+        "yaw": 0.569,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 39001,
+        "x": 311.66,
+        "y": 0,
+        "z": -1162.76,
+        "yaw": 0.758,
+        "speed": 4.78,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 39270,
+        "x": 311,
+        "y": 0,
+        "z": -1163.83,
+        "yaw": 0.357,
+        "speed": 7.2,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 39575,
+        "x": 310.91,
+        "y": 0,
+        "z": -1166.33,
+        "yaw": -0.031,
+        "speed": 8.96,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 39850,
+        "x": 310.52,
+        "y": 0,
+        "z": -1168.89,
+        "yaw": 0.191,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 40162,
+        "x": 310.39,
+        "y": 0,
+        "z": -1171,
+        "yaw": 0.18,
+        "speed": 4.69,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 40483,
+        "x": 310.21,
+        "y": 0,
+        "z": -1172.38,
+        "yaw": -0.094,
+        "speed": 4.41,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 40488,
+        "x": 310.22,
+        "y": 0,
+        "z": -1172.43,
+        "yaw": -0.114,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "inside-pocket-garden"
+      },
+      {
+        "tMs": 41061,
+        "x": 310.22,
+        "y": 0,
+        "z": -1172.43,
+        "yaw": -0.137,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 41348,
+        "x": 310.22,
+        "y": 0,
+        "z": -1172.43,
+        "yaw": -0.681,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 41628,
+        "x": 310.59,
+        "y": 0,
+        "z": -1172.58,
+        "yaw": -1.248,
+        "speed": 6.18,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 41918,
+        "x": 312.95,
+        "y": 0,
+        "z": -1172.9,
+        "yaw": -1.477,
+        "speed": 8.93,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 42211,
+        "x": 315.51,
+        "y": 0,
+        "z": -1173.14,
+        "yaw": -1.477,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 42502,
+        "x": 318.18,
+        "y": 0,
+        "z": -1173.39,
+        "yaw": -1.477,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 42784,
+        "x": 320.73,
+        "y": 0,
+        "z": -1173.63,
+        "yaw": -1.477,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 43075,
+        "x": 323.29,
+        "y": 0,
+        "z": -1173.88,
+        "yaw": -1.477,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 43357,
+        "x": 325.71,
+        "y": 0,
+        "z": -1173.81,
+        "yaw": -1.636,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 43652,
+        "x": 328.38,
+        "y": 0,
+        "z": -1173.97,
+        "yaw": -1.531,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 43963,
+        "x": 331.29,
+        "y": 0,
+        "z": -1174.06,
+        "yaw": -1.411,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 44266,
+        "x": 333.33,
+        "y": 0,
+        "z": -1174.15,
+        "yaw": -1.576,
+        "speed": 4.72,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 44564,
+        "x": 333.66,
+        "y": 0,
+        "z": -1174.15,
+        "yaw": -1.265,
+        "speed": 0.24,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 44863,
+        "x": 335.28,
+        "y": 0,
+        "z": -1175.36,
+        "yaw": -0.846,
+        "speed": 8.8,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 45137,
+        "x": 337.04,
+        "y": 0,
+        "z": -1176.13,
+        "yaw": -0.846,
+        "speed": 8.99,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 45433,
+        "x": 338.82,
+        "y": 0,
+        "z": -1178.05,
+        "yaw": -0.814,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 45714,
+        "x": 340.7,
+        "y": 0,
+        "z": -1179.83,
+        "yaw": -0.814,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 45993,
+        "x": 342.59,
+        "y": 0,
+        "z": -1181.12,
+        "yaw": -0.814,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 46275,
+        "x": 344.18,
+        "y": 0,
+        "z": -1182.26,
+        "yaw": -0.62,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 46556,
+        "x": 345.99,
+        "y": 0,
+        "z": -1184.3,
+        "yaw": -0.676,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 46834,
+        "x": 347.56,
+        "y": 0,
+        "z": -1186.26,
+        "yaw": -0.676,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 47114,
+        "x": 349.11,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.676,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 47381,
+        "x": 350.44,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.676,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 47672,
+        "x": 351.9,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.497,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 47964,
+        "x": 353.13,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.497,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 48241,
+        "x": 354.1,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.283,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 48522,
+        "x": 354.8,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.283,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 48803,
+        "x": 355.49,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.283,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 49094,
+        "x": 356.18,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.175,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 49389,
+        "x": 356.61,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.294,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 49690,
+        "x": 356.8,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.051,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 49963,
+        "x": 356.99,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.075,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 50247,
+        "x": 357.17,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.075,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 50527,
+        "x": 357.37,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.075,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 50852,
+        "x": 357.58,
+        "y": 0,
+        "z": -1187.54,
+        "yaw": -0.075,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 51126,
+        "x": 357.76,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.075,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 51419,
+        "x": 357.97,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.075,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 51705,
+        "x": 358.11,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.04,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 52012,
+        "x": 358.01,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.093,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 52297,
+        "x": 358.03,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.066,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 52581,
+        "x": 358.2,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.066,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 52866,
+        "x": 358.08,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.011,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 53164,
+        "x": 358.03,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.146,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 53447,
+        "x": 358,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 53730,
+        "x": 358.07,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 54009,
+        "x": 358.13,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 54290,
+        "x": 358.19,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 54562,
+        "x": 358.25,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 54842,
+        "x": 358.31,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 55129,
+        "x": 358.38,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 55406,
+        "x": 358.44,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 55681,
+        "x": 358.5,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 55960,
+        "x": 358.56,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.025,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 56245,
+        "x": 358.45,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.116,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 56563,
+        "x": 358.34,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.052,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 56837,
+        "x": 358.18,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.091,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 57150,
+        "x": 358.13,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.067,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 57426,
+        "x": 358.13,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.09,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 57725,
+        "x": 358.08,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.071,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 58002,
+        "x": 358.07,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.115,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 58284,
+        "x": 358.1,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.053,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 58595,
+        "x": 358.25,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.053,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 58867,
+        "x": 358.16,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.153,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 59152,
+        "x": 358.14,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.034,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 59425,
+        "x": 358.22,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.034,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 59704,
+        "x": 358.31,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.034,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 59990,
+        "x": 358.4,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.034,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 60265,
+        "x": 358.48,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": -0.034,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 60558,
+        "x": 358.39,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.127,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 60821,
+        "x": 358.31,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 61099,
+        "x": 358.29,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 61371,
+        "x": 358.28,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 61653,
+        "x": 358.27,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 61931,
+        "x": 358.25,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 62214,
+        "x": 358.24,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 62499,
+        "x": 358.22,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 62773,
+        "x": 358.21,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 63048,
+        "x": 358.2,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 63333,
+        "x": 358.18,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 63609,
+        "x": 358.17,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 63900,
+        "x": 358.15,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 64174,
+        "x": 358.14,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 65776,
+        "x": 358.13,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.006,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "kohsar-cinema-r17-interacted"
+      },
+      {
+        "tMs": 66064,
+        "x": 358.13,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 0.521,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 66372,
+        "x": 358.13,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 1.11,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 66638,
+        "x": 358.13,
+        "y": 0,
+        "z": -1187.6,
+        "yaw": 1.688,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 66923,
+        "x": 356.91,
+        "y": 0,
+        "z": -1186.95,
+        "yaw": 2.226,
+        "speed": 8.44,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 67197,
+        "x": 355.23,
+        "y": 0,
+        "z": -1185.33,
+        "yaw": 2.259,
+        "speed": 8.98,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 67486,
+        "x": 353.33,
+        "y": 0,
+        "z": -1183.39,
+        "yaw": 2.321,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 67801,
+        "x": 351.29,
+        "y": 0,
+        "z": -1181.49,
+        "yaw": 2.321,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 68080,
+        "x": 349.42,
+        "y": 0,
+        "z": -1179.75,
+        "yaw": 2.321,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 68357,
+        "x": 347.57,
+        "y": 0,
+        "z": -1178.03,
+        "yaw": 2.321,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 68679,
+        "x": 345.48,
+        "y": 0,
+        "z": -1176.07,
+        "yaw": 2.321,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 68954,
+        "x": 343.72,
+        "y": 0,
+        "z": -1174.44,
+        "yaw": 2.321,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 69280,
+        "x": 341.74,
+        "y": 0,
+        "z": -1172.17,
+        "yaw": 2.551,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 69604,
+        "x": 339.78,
+        "y": 0,
+        "z": -1170.03,
+        "yaw": 2.354,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 69915,
+        "x": 337.79,
+        "y": 0,
+        "z": -1168.05,
+        "yaw": 2.354,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 70214,
+        "x": 336.65,
+        "y": 0,
+        "z": -1166.91,
+        "yaw": 2.354,
+        "speed": 4.5,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 70481,
+        "x": 335.74,
+        "y": 0,
+        "z": -1166.08,
+        "yaw": 2.212,
+        "speed": 7.52,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 70764,
+        "x": 333.47,
+        "y": 0,
+        "z": -1164.98,
+        "yaw": 1.991,
+        "speed": 8.97,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 71060,
+        "x": 331.12,
+        "y": 0,
+        "z": -1163.93,
+        "yaw": 1.991,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 71336,
+        "x": 328.94,
+        "y": 0,
+        "z": -1162.96,
+        "yaw": 1.991,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 71643,
+        "x": 326.24,
+        "y": 0,
+        "z": -1161.75,
+        "yaw": 1.991,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 71925,
+        "x": 323.98,
+        "y": 0,
+        "z": -1160.74,
+        "yaw": 1.991,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 72256,
+        "x": 321.27,
+        "y": 0,
+        "z": -1159.6,
+        "yaw": 1.834,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 72563,
+        "x": 318.57,
+        "y": 0,
+        "z": -1158.82,
+        "yaw": 1.949,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 72857,
+        "x": 316.14,
+        "y": 0,
+        "z": -1157.85,
+        "yaw": 1.949,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 73159,
+        "x": 313.56,
+        "y": 0,
+        "z": -1156.83,
+        "yaw": 1.949,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 74249,
+        "x": 308.04,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 0,
+        "mode": "drive",
+        "warpCount": 0,
+        "event": "reenter-car-after-garden-cinema"
+      },
+      {
+        "tMs": 74574,
+        "x": 308.3,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 2.8,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 74870,
+        "x": 309.28,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 5.45,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 75197,
+        "x": 311.29,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 8.39,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 75508,
+        "x": 313.94,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 11.04,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 75856,
+        "x": 318.01,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.01,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 76158,
+        "x": 321.83,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.29,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 76496,
+        "x": 326.3,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.76,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 76817,
+        "x": 330.32,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.31,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 77130,
+        "x": 334.41,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.55,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 77478,
+        "x": 338.86,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.02,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 77815,
+        "x": 342.92,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.2,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 78118,
+        "x": 346.99,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.44,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 78451,
+        "x": 351.08,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.8,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 78777,
+        "x": 355.3,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.93,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 79082,
+        "x": 359.31,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.48,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 79409,
+        "x": 363.67,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.68,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 79728,
+        "x": 367.76,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.05,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 80066,
+        "x": 372.03,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.25,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 80386,
+        "x": 376.03,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.42,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 80626,
+        "x": 379.03,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.17,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 80916,
+        "x": 382.91,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.45,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 81224,
+        "x": 387.03,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 81524,
+        "x": 390.88,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.28,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 81863,
+        "x": 395.16,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.8,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 82188,
+        "x": 399.19,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.35,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 82504,
+        "x": 403.33,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.77,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 82837,
+        "x": 407.64,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 13.28,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 83155,
+        "x": 411.77,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.52,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 83522,
+        "x": 416.43,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.95,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 83833,
+        "x": 420.47,
+        "y": 0,
+        "z": -1155,
+        "yaw": -1.571,
+        "speed": 12.19,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 84137,
+        "x": 423.73,
+        "y": 0,
+        "z": -1154.93,
+        "yaw": -1.708,
+        "speed": 7.39,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 84458,
+        "x": 425.96,
+        "y": 0,
+        "z": -1154.52,
+        "yaw": -1.941,
+        "speed": 6.45,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 84793,
+        "x": 427.97,
+        "y": 0,
+        "z": -1153.58,
+        "yaw": -2.207,
+        "speed": 6.92,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 85116,
+        "x": 429.62,
+        "y": 0,
+        "z": -1152.19,
+        "yaw": -2.465,
+        "speed": 6.12,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 85358,
+        "x": 430.54,
+        "y": 0,
+        "z": -1150.97,
+        "yaw": -2.651,
+        "speed": 6.83,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 85687,
+        "x": 431.49,
+        "y": 0,
+        "z": -1148.83,
+        "yaw": -2.915,
+        "speed": 8.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 86026,
+        "x": 431.89,
+        "y": 0,
+        "z": -1146.12,
+        "yaw": -3.194,
+        "speed": 9.01,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 86273,
+        "x": 431.79,
+        "y": 0,
+        "z": -1143.92,
+        "yaw": -3.178,
+        "speed": 9.72,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 86514,
+        "x": 431.79,
+        "y": 0,
+        "z": -1141.59,
+        "yaw": -3.053,
+        "speed": 9.12,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 86900,
+        "x": 431.99,
+        "y": 0,
+        "z": -1138.22,
+        "yaw": -3.181,
+        "speed": 9.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 87238,
+        "x": 431.83,
+        "y": 0,
+        "z": -1135.01,
+        "yaw": -3.154,
+        "speed": 9.84,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 87552,
+        "x": 431.93,
+        "y": 0,
+        "z": -1132.14,
+        "yaw": -3.032,
+        "speed": 9.3,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 87872,
+        "x": 432.11,
+        "y": 0,
+        "z": -1129.08,
+        "yaw": -3.217,
+        "speed": 9.81,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 88125,
+        "x": 431.94,
+        "y": 0,
+        "z": -1126.72,
+        "yaw": -3.19,
+        "speed": 9.21,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 88466,
+        "x": 431.93,
+        "y": 0,
+        "z": -1123.7,
+        "yaw": -3.073,
+        "speed": 7.01,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 88752,
+        "x": 432.03,
+        "y": 0,
+        "z": -1121.72,
+        "yaw": -3.149,
+        "speed": 6.33,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 89084,
+        "x": 431.99,
+        "y": 0,
+        "z": -1119.66,
+        "yaw": -3.2,
+        "speed": 5.53,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 89437,
+        "x": 431.91,
+        "y": 0,
+        "z": -1117.76,
+        "yaw": -3.102,
+        "speed": 6.04,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 89760,
+        "x": 432.02,
+        "y": 0,
+        "z": -1115.92,
+        "yaw": -3.075,
+        "speed": 6.03,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 90086,
+        "x": 432.09,
+        "y": 0,
+        "z": -1114.06,
+        "yaw": -3.236,
+        "speed": 2.47,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 90334,
+        "x": 432.16,
+        "y": 0,
+        "z": -1113.53,
+        "yaw": -3.262,
+        "speed": 0,
+        "mode": "drive",
+        "warpCount": 0,
+        "event": "parked-at-quay-entry"
+      },
+      {
+        "tMs": 91006,
+        "x": 428.55,
+        "y": 0,
+        "z": -1114.08,
+        "yaw": -3.255,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "exit-car-quay"
+      },
+      {
+        "tMs": 91287,
+        "x": 428.55,
+        "y": 0,
+        "z": -1114.08,
+        "yaw": -2.721,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 91568,
+        "x": 428.55,
+        "y": 0,
+        "z": -1114.08,
+        "yaw": -2.126,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 91859,
+        "x": 429.97,
+        "y": 0,
+        "z": -1113.59,
+        "yaw": -1.714,
+        "speed": 8.77,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 92175,
+        "x": 429.97,
+        "y": 0,
+        "z": -1113.18,
+        "yaw": -1.714,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 92459,
+        "x": 430.1,
+        "y": 0,
+        "z": -1112.81,
+        "yaw": -1.714,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 92733,
+        "x": 430.18,
+        "y": 0,
+        "z": -1112.46,
+        "yaw": -1.714,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 93018,
+        "x": 430.53,
+        "y": 0,
+        "z": -1112.1,
+        "yaw": -1.714,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 93334,
+        "x": 431.25,
+        "y": 0,
+        "z": -1111.69,
+        "yaw": -1.714,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 93626,
+        "x": 432.97,
+        "y": 0,
+        "z": -1111.38,
+        "yaw": -1.561,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 93934,
+        "x": 435.63,
+        "y": 0,
+        "z": -1111.33,
+        "yaw": -1.72,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 94211,
+        "x": 438.24,
+        "y": 0,
+        "z": -1111.11,
+        "yaw": -1.729,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 94493,
+        "x": 440.73,
+        "y": 0.06,
+        "z": -1111.06,
+        "yaw": -1.556,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 94817,
+        "x": 443.56,
+        "y": 0.06,
+        "z": -1110.81,
+        "yaw": -1.581,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 95097,
+        "x": 446.15,
+        "y": 0.06,
+        "z": -1110.78,
+        "yaw": -1.581,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 95373,
+        "x": 448.66,
+        "y": 0.06,
+        "z": -1110.69,
+        "yaw": -1.744,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 95655,
+        "x": 451.18,
+        "y": 0.06,
+        "z": -1110.44,
+        "yaw": -1.579,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 95995,
+        "x": 453.48,
+        "y": 0.06,
+        "z": -1110.08,
+        "yaw": -1.647,
+        "speed": 4.67,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 96298,
+        "x": 455.46,
+        "y": 0.06,
+        "z": -1110.06,
+        "yaw": -1.58,
+        "speed": 8.64,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 96540,
+        "x": 457.45,
+        "y": 0.06,
+        "z": -1110.04,
+        "yaw": -1.58,
+        "speed": 8.98,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 96824,
+        "x": 460.14,
+        "y": 0.06,
+        "z": -1110.01,
+        "yaw": -1.58,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 97106,
+        "x": 462.59,
+        "y": 0.06,
+        "z": -1109.99,
+        "yaw": -1.58,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 97381,
+        "x": 465.08,
+        "y": 0.06,
+        "z": -1109.97,
+        "yaw": -1.58,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 97686,
+        "x": 467.84,
+        "y": 0.06,
+        "z": -1109.94,
+        "yaw": -1.58,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 97956,
+        "x": 470.26,
+        "y": 0.06,
+        "z": -1109.92,
+        "yaw": -1.58,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 98277,
+        "x": 473.12,
+        "y": 0.06,
+        "z": -1109.9,
+        "yaw": -1.58,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 98577,
+        "x": 475.92,
+        "y": 0.06,
+        "z": -1109.87,
+        "yaw": -1.58,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 98880,
+        "x": 478,
+        "y": 0.06,
+        "z": -1109.85,
+        "yaw": -1.58,
+        "speed": 4.79,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 99137,
+        "x": 479.01,
+        "y": 0.06,
+        "z": -1109.88,
+        "yaw": -1.34,
+        "speed": 2.99,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 100348,
+        "x": 482.47,
+        "y": 0.06,
+        "z": -1109.41,
+        "yaw": -1.682,
+        "speed": 3.92,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "quay-waterside-rail-stop"
+      },
+      {
+        "tMs": 100657,
+        "x": 482.47,
+        "y": 0.06,
+        "z": -1109.41,
+        "yaw": -1.094,
+        "speed": 0.07,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 100936,
+        "x": 482.47,
+        "y": 0.06,
+        "z": -1109.41,
+        "yaw": -0.527,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 101215,
+        "x": 482.47,
+        "y": 0.06,
+        "z": -1109.41,
+        "yaw": 0.004,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 101497,
+        "x": 482.47,
+        "y": 0.06,
+        "z": -1109.41,
+        "yaw": 0.568,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 101842,
+        "x": 482.09,
+        "y": 0.06,
+        "z": -1109.59,
+        "yaw": 1.195,
+        "speed": 3.77,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 102088,
+        "x": 481.06,
+        "y": 0.06,
+        "z": -1109.68,
+        "yaw": 1.567,
+        "speed": 4.37,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 102368,
+        "x": 479.86,
+        "y": 0.06,
+        "z": -1109.84,
+        "yaw": 1.41,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 102664,
+        "x": 478.56,
+        "y": 0.06,
+        "z": -1109.93,
+        "yaw": 1.472,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 102979,
+        "x": 478.49,
+        "y": 0.06,
+        "z": -1109.94,
+        "yaw": 2.027,
+        "speed": 0.09,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 103267,
+        "x": 478.49,
+        "y": 0.06,
+        "z": -1109.94,
+        "yaw": 2.547,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 103565,
+        "x": 478.33,
+        "y": 0.06,
+        "z": -1109.01,
+        "yaw": 3.195,
+        "speed": 4.29,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 103893,
+        "x": 478.22,
+        "y": 0.06,
+        "z": -1107.58,
+        "yaw": 3.005,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 104192,
+        "x": 478.05,
+        "y": 0.06,
+        "z": -1106.29,
+        "yaw": 3.005,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 104502,
+        "x": 478,
+        "y": 0.06,
+        "z": -1104.94,
+        "yaw": 3.06,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 104791,
+        "x": 477.9,
+        "y": 0.06,
+        "z": -1103.67,
+        "yaw": 3.06,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 105070,
+        "x": 477.8,
+        "y": 0.06,
+        "z": -1102.43,
+        "yaw": 3.06,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 105378,
+        "x": 477.69,
+        "y": 0.06,
+        "z": -1101.14,
+        "yaw": 3.06,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 105688,
+        "x": 477.57,
+        "y": 0.06,
+        "z": -1099.71,
+        "yaw": 3.06,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 106025,
+        "x": 477.48,
+        "y": 0.06,
+        "z": -1098.26,
+        "yaw": 3.173,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 107279,
+        "x": 477.56,
+        "y": 0.06,
+        "z": -1097.27,
+        "yaw": 3.039,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "p4-quay-south"
+      },
+      {
+        "tMs": 107553,
+        "x": 477.56,
+        "y": 0.06,
+        "z": -1097.27,
+        "yaw": 2.54,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 107838,
+        "x": 477.56,
+        "y": 0.06,
+        "z": -1097.27,
+        "yaw": 2.017,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 108135,
+        "x": 477.56,
+        "y": 0.06,
+        "z": -1097.27,
+        "yaw": 1.354,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 108468,
+        "x": 477.56,
+        "y": 0.06,
+        "z": -1097.27,
+        "yaw": 0.702,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 108754,
+        "x": 477.42,
+        "y": 0.06,
+        "z": -1097.79,
+        "yaw": 0.114,
+        "speed": 3.98,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 109055,
+        "x": 477.44,
+        "y": 0.06,
+        "z": -1099.08,
+        "yaw": 0.041,
+        "speed": 4.39,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 109323,
+        "x": 477.39,
+        "y": 0.06,
+        "z": -1100.27,
+        "yaw": 0.041,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 109593,
+        "x": 477.34,
+        "y": 0.06,
+        "z": -1101.43,
+        "yaw": 0.041,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 109894,
+        "x": 477.29,
+        "y": 0.06,
+        "z": -1102.78,
+        "yaw": 0.041,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 110177,
+        "x": 477.24,
+        "y": 0.06,
+        "z": -1103.96,
+        "yaw": 0.041,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 110466,
+        "x": 477.21,
+        "y": 0.06,
+        "z": -1105.24,
+        "yaw": -0.067,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 110761,
+        "x": 477.36,
+        "y": 0.06,
+        "z": -1106.53,
+        "yaw": -0.024,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 111052,
+        "x": 477.39,
+        "y": 0.06,
+        "z": -1107.85,
+        "yaw": -0.024,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 111376,
+        "x": 477.42,
+        "y": 0.06,
+        "z": -1109.28,
+        "yaw": -0.024,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 111656,
+        "x": 477.45,
+        "y": 0.06,
+        "z": -1110.5,
+        "yaw": -0.024,
+        "speed": 4.4,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 112682,
+        "x": 477.45,
+        "y": 0.06,
+        "z": -1110.57,
+        "yaw": -0.024,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0,
+        "event": "p4-quay-reverse-north"
+      },
+      {
+        "tMs": 112985,
+        "x": 477.45,
+        "y": 0.06,
+        "z": -1110.57,
+        "yaw": 0.49,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 113278,
+        "x": 477.45,
+        "y": 0.06,
+        "z": -1110.57,
+        "yaw": 1.059,
+        "speed": 0,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 113557,
+        "x": 475.71,
+        "y": 0.06,
+        "z": -1110.82,
+        "yaw": 1.641,
+        "speed": 8.7,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 113838,
+        "x": 473.22,
+        "y": 0.06,
+        "z": -1110.57,
+        "yaw": 1.67,
+        "speed": 8.99,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 114144,
+        "x": 470.44,
+        "y": 0.06,
+        "z": -1110.3,
+        "yaw": 1.67,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 114495,
+        "x": 467.29,
+        "y": 0.06,
+        "z": -1110.31,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 114781,
+        "x": 464.69,
+        "y": 0.06,
+        "z": -1110.26,
+        "yaw": 1.624,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 115055,
+        "x": 462.27,
+        "y": 0.06,
+        "z": -1110.13,
+        "yaw": 1.624,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 115334,
+        "x": 459.75,
+        "y": 0.06,
+        "z": -1109.99,
+        "yaw": 1.624,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 115636,
+        "x": 458.03,
+        "y": 0.06,
+        "z": -1109.93,
+        "yaw": 1.463,
+        "speed": 4.5,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 115917,
+        "x": 455.93,
+        "y": 0.06,
+        "z": -1110.2,
+        "yaw": 1.443,
+        "speed": 8.86,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 116208,
+        "x": 453.35,
+        "y": 0.06,
+        "z": -1110.53,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 116498,
+        "x": 450.69,
+        "y": 0.06,
+        "z": -1110.87,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 116787,
+        "x": 448.11,
+        "y": 0.06,
+        "z": -1111.2,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 117060,
+        "x": 445.61,
+        "y": 0.06,
+        "z": -1111.52,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 117356,
+        "x": 443.01,
+        "y": 0.06,
+        "z": -1111.86,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 117668,
+        "x": 440.23,
+        "y": 0.06,
+        "z": -1112.21,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 117945,
+        "x": 437.74,
+        "y": 0,
+        "z": -1112.53,
+        "yaw": 1.443,
+        "speed": 9,
+        "mode": "walk",
+        "warpCount": 0
+      },
+      {
+        "tMs": 119037,
+        "x": 432.17,
+        "y": 0,
+        "z": -1113.51,
+        "yaw": -3.266,
+        "speed": 0,
+        "mode": "drive",
+        "warpCount": 0,
+        "event": "reenter-car-after-quay"
+      },
+      {
+        "tMs": 119333,
+        "x": 432.18,
+        "y": 0,
+        "z": -1113.61,
+        "yaw": -3.278,
+        "speed": -1.33,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 119607,
+        "x": 432.25,
+        "y": 0,
+        "z": -1114.04,
+        "yaw": -3.346,
+        "speed": -2.75,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 119886,
+        "x": 432.45,
+        "y": 0,
+        "z": -1114.86,
+        "yaw": -3.466,
+        "speed": -4.17,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 120152,
+        "x": 432.83,
+        "y": 0,
+        "z": -1115.86,
+        "yaw": -3.609,
+        "speed": -5.42,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 120421,
+        "x": 433.61,
+        "y": 0,
+        "z": -1117.24,
+        "yaw": -3.807,
+        "speed": -6.83,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 120689,
+        "x": 434.83,
+        "y": 0,
+        "z": -1118.64,
+        "yaw": -4.021,
+        "speed": -8,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 120977,
+        "x": 436.61,
+        "y": 0,
+        "z": -1119.96,
+        "yaw": -4.267,
+        "speed": -8,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 121243,
+        "x": 438.39,
+        "y": 0,
+        "z": -1120.73,
+        "yaw": -4.471,
+        "speed": -5.84,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 121509,
+        "x": 438.77,
+        "y": 0,
+        "z": -1121,
+        "yaw": -4.505,
+        "speed": 1.41,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 121860,
+        "x": 438.15,
+        "y": 0,
+        "z": -1120.91,
+        "yaw": -4.599,
+        "speed": 4.19,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 122195,
+        "x": 436.37,
+        "y": 0,
+        "z": -1120.85,
+        "yaw": -4.826,
+        "speed": 6.3,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 122532,
+        "x": 434.36,
+        "y": 0,
+        "z": -1121.22,
+        "yaw": -5.074,
+        "speed": 7.36,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 122826,
+        "x": 432.47,
+        "y": 0,
+        "z": -1122.06,
+        "yaw": -5.315,
+        "speed": 6.64,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 123144,
+        "x": 430.93,
+        "y": 0,
+        "z": -1123.23,
+        "yaw": -5.547,
+        "speed": 5.92,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 123391,
+        "x": 429.89,
+        "y": 0,
+        "z": -1124.46,
+        "yaw": -5.74,
+        "speed": 6.81,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 123688,
+        "x": 428.92,
+        "y": 0,
+        "z": -1126.29,
+        "yaw": -5.986,
+        "speed": 6.05,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 123951,
+        "x": 428.56,
+        "y": 0,
+        "z": -1127.55,
+        "yaw": -6.142,
+        "speed": 7.81,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 124254,
+        "x": 428.43,
+        "y": 0,
+        "z": -1130.49,
+        "yaw": -6.457,
+        "speed": 9.77,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 124582,
+        "x": 429.09,
+        "y": 0,
+        "z": -1133.47,
+        "yaw": -6.561,
+        "speed": 9.94,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 124910,
+        "x": 429.76,
+        "y": 0,
+        "z": -1136.63,
+        "yaw": -6.372,
+        "speed": 10.07,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 125194,
+        "x": 430.13,
+        "y": 0,
+        "z": -1139.52,
+        "yaw": -6.521,
+        "speed": 9.35,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 125534,
+        "x": 430.99,
+        "y": 0,
+        "z": -1142.48,
+        "yaw": -6.599,
+        "speed": 8.12,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 125821,
+        "x": 431.61,
+        "y": 0,
+        "z": -1144.81,
+        "yaw": -6.383,
+        "speed": 7.4,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 126114,
+        "x": 431.72,
+        "y": 0,
+        "z": -1146.87,
+        "yaw": -6.152,
+        "speed": 6.72,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 126414,
+        "x": 431.34,
+        "y": 0,
+        "z": -1148.9,
+        "yaw": -5.905,
+        "speed": 5.96,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 126719,
+        "x": 430.59,
+        "y": 0,
+        "z": -1150.56,
+        "yaw": -5.687,
+        "speed": 6.4,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 127027,
+        "x": 429.46,
+        "y": 0,
+        "z": -1152.06,
+        "yaw": -5.46,
+        "speed": 6.8,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 127332,
+        "x": 427.9,
+        "y": 0,
+        "z": -1153.34,
+        "yaw": -5.217,
+        "speed": 6.04,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 127631,
+        "x": 426.21,
+        "y": 0,
+        "z": -1154.17,
+        "yaw": -4.995,
+        "speed": 8.34,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 127960,
+        "x": 423.12,
+        "y": 0,
+        "z": -1154.73,
+        "yaw": -4.69,
+        "speed": 11.42,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 128207,
+        "x": 420.59,
+        "y": 0,
+        "z": -1154.66,
+        "yaw": -4.64,
+        "speed": 10.86,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 128551,
+        "x": 416.77,
+        "y": 0,
+        "z": -1154.63,
+        "yaw": -4.795,
+        "speed": 12.26,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 128871,
+        "x": 412.71,
+        "y": 0,
+        "z": -1154.73,
+        "yaw": -4.641,
+        "speed": 15.04,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 129208,
+        "x": 407.54,
+        "y": 0,
+        "z": -1154.53,
+        "yaw": -4.785,
+        "speed": 16.66,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 129572,
+        "x": 401.44,
+        "y": 0,
+        "z": -1154.82,
+        "yaw": -4.651,
+        "speed": 16.9,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 129914,
+        "x": 395.6,
+        "y": 0,
+        "z": -1154.57,
+        "yaw": -4.765,
+        "speed": 17.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 130231,
+        "x": 390.24,
+        "y": 0,
+        "z": -1154.91,
+        "yaw": -4.743,
+        "speed": 16.61,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 130580,
+        "x": 384.36,
+        "y": 0,
+        "z": -1154.68,
+        "yaw": -4.59,
+        "speed": 17.26,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 130900,
+        "x": 379,
+        "y": 0,
+        "z": -1154.41,
+        "yaw": -4.845,
+        "speed": 16.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 131207,
+        "x": 373.78,
+        "y": 0,
+        "z": -1155.04,
+        "yaw": -4.751,
+        "speed": 16.67,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 131509,
+        "x": 369.03,
+        "y": 0,
+        "z": -1154.97,
+        "yaw": -4.597,
+        "speed": 17.3,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 131835,
+        "x": 363.38,
+        "y": 0,
+        "z": -1154.72,
+        "yaw": -4.848,
+        "speed": 16.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 132078,
+        "x": 359.16,
+        "y": 0,
+        "z": -1155.26,
+        "yaw": -4.813,
+        "speed": 17.39,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 132458,
+        "x": 353.21,
+        "y": 0,
+        "z": -1155.24,
+        "yaw": -4.537,
+        "speed": 16.55,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 132786,
+        "x": 347.43,
+        "y": 0,
+        "z": -1154.68,
+        "yaw": -4.789,
+        "speed": 16.83,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 133107,
+        "x": 342.17,
+        "y": 0,
+        "z": -1155,
+        "yaw": -4.685,
+        "speed": 17.19,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 133412,
+        "x": 336.81,
+        "y": 0,
+        "z": -1154.5,
+        "yaw": -4.557,
+        "speed": 16.8,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 133730,
+        "x": 331.56,
+        "y": 0,
+        "z": -1154.14,
+        "yaw": -4.855,
+        "speed": 17.16,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 134044,
+        "x": 326.31,
+        "y": 0,
+        "z": -1154.83,
+        "yaw": -4.766,
+        "speed": 16.4,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 134306,
+        "x": 322.1,
+        "y": 0,
+        "z": -1154.85,
+        "yaw": -4.591,
+        "speed": 17.1,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 134546,
+        "x": 317.89,
+        "y": 0,
+        "z": -1154.41,
+        "yaw": -4.666,
+        "speed": 16.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 134869,
+        "x": 312.66,
+        "y": 0,
+        "z": -1154.62,
+        "yaw": -4.915,
+        "speed": 16.86,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 135199,
+        "x": 307.17,
+        "y": 0,
+        "z": -1155.36,
+        "yaw": -4.66,
+        "speed": 17.18,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 135512,
+        "x": 301.88,
+        "y": 0,
+        "z": -1154.75,
+        "yaw": -4.53,
+        "speed": 16.61,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 135829,
+        "x": 296.63,
+        "y": 0,
+        "z": -1154.26,
+        "yaw": -4.831,
+        "speed": 16.97,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 136147,
+        "x": 291.35,
+        "y": 0,
+        "z": -1154.83,
+        "yaw": -4.742,
+        "speed": 17.51,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 136459,
+        "x": 286.23,
+        "y": 0,
+        "z": -1154.72,
+        "yaw": -4.64,
+        "speed": 16.79,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 136804,
+        "x": 280.42,
+        "y": 0,
+        "z": -1154.83,
+        "yaw": -4.871,
+        "speed": 17.26,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 137146,
+        "x": 274.52,
+        "y": 0,
+        "z": -1155.28,
+        "yaw": -4.6,
+        "speed": 16.6,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 137401,
+        "x": 270.39,
+        "y": 0,
+        "z": -1154.85,
+        "yaw": -4.626,
+        "speed": 17.31,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 137653,
+        "x": 265.86,
+        "y": 0,
+        "z": -1154.77,
+        "yaw": -4.884,
+        "speed": 16.86,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 137947,
+        "x": 261.18,
+        "y": 0,
+        "z": -1155.52,
+        "yaw": -4.816,
+        "speed": 17.29,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 138270,
+        "x": 255.85,
+        "y": 0,
+        "z": -1155.63,
+        "yaw": -4.593,
+        "speed": 16.53,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 138613,
+        "x": 250,
+        "y": 0,
+        "z": -1155.43,
+        "yaw": -4.873,
+        "speed": 17.19,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 138880,
+        "x": 245.81,
+        "y": 0,
+        "z": -1156.09,
+        "yaw": -4.858,
+        "speed": 16.59,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 139208,
+        "x": 240.29,
+        "y": 0,
+        "z": -1156.37,
+        "yaw": -4.593,
+        "speed": 16.9,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 139543,
+        "x": 234.47,
+        "y": 0,
+        "z": -1156.08,
+        "yaw": -4.828,
+        "speed": 17.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 139897,
+        "x": 228.53,
+        "y": 0,
+        "z": -1156.69,
+        "yaw": -4.703,
+        "speed": 16.72,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 140208,
+        "x": 223.24,
+        "y": 0,
+        "z": -1156.36,
+        "yaw": -4.606,
+        "speed": 16.89,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 140566,
+        "x": 217.41,
+        "y": 0,
+        "z": -1156.28,
+        "yaw": -4.84,
+        "speed": 17.35,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 140827,
+        "x": 212.87,
+        "y": 0,
+        "z": -1156.62,
+        "yaw": -4.644,
+        "speed": 16.9,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 141174,
+        "x": 207.08,
+        "y": 0,
+        "z": -1155.88,
+        "yaw": -4.562,
+        "speed": 17.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 141507,
+        "x": 201.74,
+        "y": 0,
+        "z": -1155.54,
+        "yaw": -4.809,
+        "speed": 16.61,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 141749,
+        "x": 197.62,
+        "y": 0,
+        "z": -1155.87,
+        "yaw": -4.74,
+        "speed": 16.94,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 142111,
+        "x": 191.54,
+        "y": 0,
+        "z": -1155.62,
+        "yaw": -4.604,
+        "speed": 17.36,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 142449,
+        "x": 185.9,
+        "y": 0,
+        "z": -1155.43,
+        "yaw": -4.798,
+        "speed": 16.56,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 142795,
+        "x": 180.04,
+        "y": 0,
+        "z": -1155.47,
+        "yaw": -4.53,
+        "speed": 17.22,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 143128,
+        "x": 174.48,
+        "y": 0,
+        "z": -1154.52,
+        "yaw": -4.639,
+        "speed": 16.42,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 143463,
+        "x": 168.89,
+        "y": 0,
+        "z": -1154.64,
+        "yaw": -4.902,
+        "speed": 16.73,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 143774,
+        "x": 163.62,
+        "y": 0,
+        "z": -1155.29,
+        "yaw": -4.655,
+        "speed": 16.91,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 144114,
+        "x": 158.1,
+        "y": 0,
+        "z": -1154.67,
+        "yaw": -4.57,
+        "speed": 17.41,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 144465,
+        "x": 152.16,
+        "y": 0,
+        "z": -1154.48,
+        "yaw": -4.927,
+        "speed": 16.76,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 144803,
+        "x": 147.21,
+        "y": 0,
+        "z": -1155.53,
+        "yaw": -4.863,
+        "speed": 11.42,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 145127,
+        "x": 143.4,
+        "y": 0,
+        "z": -1155.82,
+        "yaw": -4.618,
+        "speed": 10.4,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 145473,
+        "x": 139.98,
+        "y": 0,
+        "z": -1155.59,
+        "yaw": -4.736,
+        "speed": 10.72,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 145802,
+        "x": 136.53,
+        "y": 0,
+        "z": -1155.73,
+        "yaw": -4.73,
+        "speed": 9.92,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 146125,
+        "x": 133.13,
+        "y": 0,
+        "z": -1155.59,
+        "yaw": -4.599,
+        "speed": 10.05,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 146377,
+        "x": 130.62,
+        "y": 0,
+        "z": -1155.41,
+        "yaw": -4.736,
+        "speed": 10.75,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 146728,
+        "x": 126.96,
+        "y": 0,
+        "z": -1155.52,
+        "yaw": -4.709,
+        "speed": 10.1,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 147071,
+        "x": 123.36,
+        "y": 0,
+        "z": -1155.44,
+        "yaw": -4.659,
+        "speed": 10.57,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 147400,
+        "x": 120.09,
+        "y": 0,
+        "z": -1155.27,
+        "yaw": -4.655,
+        "speed": 9.81,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 147729,
+        "x": 116.84,
+        "y": 0,
+        "z": -1155.09,
+        "yaw": -4.701,
+        "speed": 10.35,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 148056,
+        "x": 113.44,
+        "y": 0,
+        "z": -1155.12,
+        "yaw": -4.752,
+        "speed": 10.67,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 148372,
+        "x": 110.18,
+        "y": 0,
+        "z": -1155.25,
+        "yaw": -4.757,
+        "speed": 9.91,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 148638,
+        "x": 107.41,
+        "y": 0,
+        "z": -1155.37,
+        "yaw": -4.757,
+        "speed": 10.76,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 148969,
+        "x": 103.91,
+        "y": 0,
+        "z": -1155.53,
+        "yaw": -4.757,
+        "speed": 9.96,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 149212,
+        "x": 101.31,
+        "y": 0,
+        "z": -1155.65,
+        "yaw": -4.757,
+        "speed": 10.67,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 149524,
+        "x": 98.18,
+        "y": 0,
+        "z": -1155.79,
+        "yaw": -4.757,
+        "speed": 9.95,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 149843,
+        "x": 94.7,
+        "y": 0,
+        "z": -1155.91,
+        "yaw": -4.689,
+        "speed": 10.27,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 150185,
+        "x": 91.33,
+        "y": 0,
+        "z": -1155.78,
+        "yaw": -4.642,
+        "speed": 10.58,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 150503,
+        "x": 87.89,
+        "y": 0,
+        "z": -1155.61,
+        "yaw": -4.717,
+        "speed": 9.97,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 150819,
+        "x": 84.76,
+        "y": 0,
+        "z": -1155.64,
+        "yaw": -4.738,
+        "speed": 10.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 151154,
+        "x": 81.34,
+        "y": 0,
+        "z": -1155.73,
+        "yaw": -4.74,
+        "speed": 10.88,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 151467,
+        "x": 77.98,
+        "y": 0,
+        "z": -1155.82,
+        "yaw": -4.74,
+        "speed": 10.3,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 151777,
+        "x": 74.75,
+        "y": 0,
+        "z": -1155.91,
+        "yaw": -4.74,
+        "speed": 10.66,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 152097,
+        "x": 71.49,
+        "y": 0,
+        "z": -1156,
+        "yaw": -4.74,
+        "speed": 9.9,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 152425,
+        "x": 68.03,
+        "y": 0,
+        "z": -1156.1,
+        "yaw": -4.74,
+        "speed": 10.41,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 152726,
+        "x": 65.11,
+        "y": 0,
+        "z": -1156.18,
+        "yaw": -4.74,
+        "speed": 10.66,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 153028,
+        "x": 61.85,
+        "y": 0,
+        "z": -1156.27,
+        "yaw": -4.74,
+        "speed": 9.9,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 153271,
+        "x": 59.61,
+        "y": 0,
+        "z": -1156.31,
+        "yaw": -4.679,
+        "speed": 10.87,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 153582,
+        "x": 56.1,
+        "y": 0,
+        "z": -1156.11,
+        "yaw": -4.631,
+        "speed": 10.07,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 153918,
+        "x": 52.72,
+        "y": 0,
+        "z": -1155.94,
+        "yaw": -4.709,
+        "speed": 10.2,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 154240,
+        "x": 49.44,
+        "y": 0,
+        "z": -1155.94,
+        "yaw": -4.718,
+        "speed": 10.93,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 154535,
+        "x": 46.24,
+        "y": 0,
+        "z": -1155.95,
+        "yaw": -4.719,
+        "speed": 10.21,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 154862,
+        "x": 42.94,
+        "y": 0,
+        "z": -1155.98,
+        "yaw": -4.719,
+        "speed": 10.95,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 155159,
+        "x": 39.73,
+        "y": 0,
+        "z": -1156,
+        "yaw": -4.719,
+        "speed": 10.23,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 155403,
+        "x": 37,
+        "y": 0,
+        "z": -1156.01,
+        "yaw": -4.719,
+        "speed": 10.89,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 155717,
+        "x": 33.84,
+        "y": 0,
+        "z": -1156.01,
+        "yaw": -4.663,
+        "speed": 10.17,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 156032,
+        "x": 30.57,
+        "y": 0,
+        "z": -1155.79,
+        "yaw": -4.607,
+        "speed": 10.72,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 156351,
+        "x": 27.27,
+        "y": 0,
+        "z": -1155.46,
+        "yaw": -4.656,
+        "speed": 9.96,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 156671,
+        "x": 23.95,
+        "y": 0,
+        "z": -1155.32,
+        "yaw": -4.697,
+        "speed": 10.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 157017,
+        "x": 20.83,
+        "y": 0,
+        "z": -1155.36,
+        "yaw": -4.859,
+        "speed": 6.49,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 157319,
+        "x": 18.92,
+        "y": 0,
+        "z": -1155.73,
+        "yaw": -5.078,
+        "speed": 5.77,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 157647,
+        "x": 17.03,
+        "y": 0,
+        "z": -1156.59,
+        "yaw": -5.329,
+        "speed": 6.09,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 157985,
+        "x": 15.24,
+        "y": 0,
+        "z": -1158.08,
+        "yaw": -5.597,
+        "speed": 9.02,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 158305,
+        "x": 13.6,
+        "y": 0,
+        "z": -1160.46,
+        "yaw": -5.887,
+        "speed": 9.56,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 158617,
+        "x": 12.48,
+        "y": 0,
+        "z": -1163.1,
+        "yaw": -5.849,
+        "speed": 9.77,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 158937,
+        "x": 10.98,
+        "y": 0,
+        "z": -1165.96,
+        "yaw": -5.632,
+        "speed": 9.78,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 159265,
+        "x": 9.25,
+        "y": 0,
+        "z": -1168.46,
+        "yaw": -5.754,
+        "speed": 9.96,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 159585,
+        "x": 7.79,
+        "y": 0,
+        "z": -1171.32,
+        "yaw": -5.859,
+        "speed": 10.28,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 159904,
+        "x": 6.22,
+        "y": 0,
+        "z": -1174.26,
+        "yaw": -5.678,
+        "speed": 9.66,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 160236,
+        "x": 4.49,
+        "y": 0,
+        "z": -1176.89,
+        "yaw": -5.786,
+        "speed": 10.39,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 160548,
+        "x": 3.01,
+        "y": 0,
+        "z": -1179.78,
+        "yaw": -5.866,
+        "speed": 11.13,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 160855,
+        "x": 1.78,
+        "y": 0,
+        "z": -1183.05,
+        "yaw": -6.095,
+        "speed": 13.76,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 161178,
+        "x": 1.4,
+        "y": 0,
+        "z": -1187.77,
+        "yaw": -6.426,
+        "speed": 16.69,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 161491,
+        "x": 1.85,
+        "y": 0,
+        "z": -1192.64,
+        "yaw": -6.241,
+        "speed": 17.28,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 161793,
+        "x": 1.33,
+        "y": 0,
+        "z": -1197.94,
+        "yaw": -6.137,
+        "speed": 16.52,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 162103,
+        "x": 1,
+        "y": 0,
+        "z": -1203.17,
+        "yaw": -6.377,
+        "speed": 16.88,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 162404,
+        "x": 1.34,
+        "y": 0,
+        "z": -1208.17,
+        "yaw": -6.249,
+        "speed": 17.27,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 162730,
+        "x": 0.86,
+        "y": 0,
+        "z": -1213.48,
+        "yaw": -6.151,
+        "speed": 16.51,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 163026,
+        "x": 0.57,
+        "y": 0,
+        "z": -1217.88,
+        "yaw": -6.372,
+        "speed": 16.81,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 163337,
+        "x": 0.93,
+        "y": 0,
+        "z": -1223.74,
+        "yaw": -6.24,
+        "speed": 17.09,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 163644,
+        "x": 0.69,
+        "y": 0,
+        "z": -1228.51,
+        "yaw": -6.26,
+        "speed": 16.41,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 163887,
+        "x": 0.74,
+        "y": 0,
+        "z": -1232.46,
+        "yaw": -6.37,
+        "speed": 17.34,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 164216,
+        "x": 0.83,
+        "y": 0,
+        "z": -1238.41,
+        "yaw": -6.171,
+        "speed": 16.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 164544,
+        "x": 0.4,
+        "y": 0,
+        "z": -1244.05,
+        "yaw": -6.319,
+        "speed": 16.82,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 164871,
+        "x": 0.67,
+        "y": 0,
+        "z": -1249.31,
+        "yaw": -6.315,
+        "speed": 16.99,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 165190,
+        "x": 0.53,
+        "y": 0,
+        "z": -1254.86,
+        "yaw": -6.189,
+        "speed": 17.31,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 165432,
+        "x": 0.33,
+        "y": 0,
+        "z": -1258.81,
+        "yaw": -6.351,
+        "speed": 16.75,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 165732,
+        "x": 0.6,
+        "y": 0.02,
+        "z": -1263.52,
+        "yaw": -6.279,
+        "speed": 17,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 165980,
+        "x": 0.38,
+        "y": 0.05,
+        "z": -1267.95,
+        "yaw": -6.151,
+        "speed": 16.36,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 166228,
+        "x": 0.05,
+        "y": 0.05,
+        "z": -1272.14,
+        "yaw": -6.328,
+        "speed": 17.25,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 166570,
+        "x": 0.4,
+        "y": 0.03,
+        "z": -1277.77,
+        "yaw": -6.312,
+        "speed": 16.45,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 166815,
+        "x": 0.31,
+        "y": 0.02,
+        "z": -1282.01,
+        "yaw": -6.167,
+        "speed": 17.34,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 167130,
+        "x": 0.07,
+        "y": 0.01,
+        "z": -1287.41,
+        "yaw": -6.409,
+        "speed": 16.58,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 167455,
+        "x": 0.67,
+        "y": 0,
+        "z": -1292.69,
+        "yaw": -6.313,
+        "speed": 17.13,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 167700,
+        "x": 0.61,
+        "y": -0.01,
+        "z": -1296.92,
+        "yaw": -6.164,
+        "speed": 16.53,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 168029,
+        "x": 0.38,
+        "y": 0,
+        "z": -1302.47,
+        "yaw": -6.418,
+        "speed": 17.03,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 168347,
+        "x": 1.05,
+        "y": 0.02,
+        "z": -1307.74,
+        "yaw": -6.331,
+        "speed": 16.27,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 168667,
+        "x": 0.87,
+        "y": 0.04,
+        "z": -1313.03,
+        "yaw": -6.13,
+        "speed": 16.82,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 168969,
+        "x": 0.49,
+        "y": 0.08,
+        "z": -1318.01,
+        "yaw": -6.389,
+        "speed": 17.03,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 169295,
+        "x": 1.03,
+        "y": 0.16,
+        "z": -1323.53,
+        "yaw": -6.294,
+        "speed": 16.23,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 169629,
+        "x": 0.75,
+        "y": 0.24,
+        "z": -1329.09,
+        "yaw": -6.198,
+        "speed": 16.74,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 169920,
+        "x": 0.71,
+        "y": 0.32,
+        "z": -1334.13,
+        "yaw": -6.404,
+        "speed": 17.13,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 170239,
+        "x": 1.01,
+        "y": 0.44,
+        "z": -1339.46,
+        "yaw": -6.199,
+        "speed": 16.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 170591,
+        "x": 0.66,
+        "y": 0.59,
+        "z": -1344.8,
+        "yaw": -6.312,
+        "speed": 16.92,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 170935,
+        "x": 1.08,
+        "y": 0.78,
+        "z": -1351.2,
+        "yaw": -6.317,
+        "speed": 17.49,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 171295,
+        "x": 0.72,
+        "y": 0.95,
+        "z": -1357.13,
+        "yaw": -6.095,
+        "speed": 16.65,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 171633,
+        "x": 0.15,
+        "y": 1.2,
+        "z": -1362.66,
+        "yaw": -6.364,
+        "speed": 16.78,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 171897,
+        "x": 0.45,
+        "y": 1.39,
+        "z": -1366.8,
+        "yaw": -6.329,
+        "speed": 16.18,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 172122,
+        "x": 0.38,
+        "y": 1.58,
+        "z": -1370.93,
+        "yaw": -6.085,
+        "speed": 16.89,
+        "mode": "drive",
+        "warpCount": 0,
+        "event": "crossed-ringway-merge-z1380"
+      },
+      {
+        "tMs": 172444,
+        "x": -0.59,
+        "y": 1.82,
+        "z": -1376.11,
+        "yaw": -6.175,
+        "speed": 17.25,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 172785,
+        "x": -0.61,
+        "y": 2.12,
+        "z": -1382.01,
+        "yaw": -6.457,
+        "speed": 16.59,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 173096,
+        "x": -0.06,
+        "y": 2.4,
+        "z": -1386.71,
+        "yaw": -6.256,
+        "speed": 17.22,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 173399,
+        "x": -0.4,
+        "y": 2.74,
+        "z": -1392.33,
+        "yaw": -6.228,
+        "speed": 16.42,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 173707,
+        "x": -0.3,
+        "y": 3.06,
+        "z": -1397.35,
+        "yaw": -6.425,
+        "speed": 16.63,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 174024,
+        "x": 0.08,
+        "y": 3.37,
+        "z": -1402.05,
+        "yaw": -6.22,
+        "speed": 16.88,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 174379,
+        "x": -0.22,
+        "y": 3.75,
+        "z": -1407.87,
+        "yaw": -6.338,
+        "speed": 17.16,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 174709,
+        "x": 0.65,
+        "y": 4.18,
+        "z": -1414.05,
+        "yaw": -6.472,
+        "speed": 16.84,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 174950,
+        "x": 1.17,
+        "y": 4.45,
+        "z": -1417.92,
+        "yaw": -6.235,
+        "speed": 16.28,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 175273,
+        "x": 0.58,
+        "y": 4.84,
+        "z": -1423.47,
+        "yaw": -6.134,
+        "speed": 16.79,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 175575,
+        "x": 0.25,
+        "y": 5.21,
+        "z": -1428.45,
+        "yaw": -6.419,
+        "speed": 17.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 175884,
+        "x": 0.87,
+        "y": 5.58,
+        "z": -1433.49,
+        "yaw": -6.334,
+        "speed": 16.65,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 176180,
+        "x": 0.75,
+        "y": 5.94,
+        "z": -1438.22,
+        "yaw": -6.092,
+        "speed": 17.09,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 176486,
+        "x": 0.04,
+        "y": 6.36,
+        "z": -1443.77,
+        "yaw": -6.328,
+        "speed": 16.29,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 176813,
+        "x": 0.49,
+        "y": 6.75,
+        "z": -1448.73,
+        "yaw": -6.419,
+        "speed": 16.5,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 177127,
+        "x": 0.72,
+        "y": 7.17,
+        "z": -1454.23,
+        "yaw": -6.155,
+        "speed": 16.82,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 177459,
+        "x": 0.19,
+        "y": 7.61,
+        "z": -1459.74,
+        "yaw": -6.316,
+        "speed": 17.14,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 177769,
+        "x": 0.61,
+        "y": 8.02,
+        "z": -1464.74,
+        "yaw": -6.427,
+        "speed": 16.42,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 178087,
+        "x": 0.93,
+        "y": 8.45,
+        "z": -1470.1,
+        "yaw": -6.18,
+        "speed": 17.15,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 178380,
+        "x": 0.53,
+        "y": 8.86,
+        "z": -1475.17,
+        "yaw": -6.302,
+        "speed": 16.43,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 178690,
+        "x": 0.88,
+        "y": 9.3,
+        "z": -1480.47,
+        "yaw": -6.365,
+        "speed": 16.61,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 179007,
+        "x": 0.9,
+        "y": 9.72,
+        "z": -1485.47,
+        "yaw": -6.151,
+        "speed": 17,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 179269,
+        "x": 0.56,
+        "y": 10.02,
+        "z": -1489.1,
+        "yaw": -6.282,
+        "speed": 16.48,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 179583,
+        "x": 1.09,
+        "y": 10.52,
+        "z": -1494.93,
+        "yaw": -6.475,
+        "speed": 16.95,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 179858,
+        "x": 1.66,
+        "y": 10.94,
+        "z": -1499.91,
+        "yaw": -6.192,
+        "speed": 16.23,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 180177,
+        "x": 1.07,
+        "y": 11.39,
+        "z": -1505.14,
+        "yaw": -6.19,
+        "speed": 16.58,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 180520,
+        "x": 1.07,
+        "y": 11.88,
+        "z": -1510.66,
+        "yaw": -6.433,
+        "speed": 16.71,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 180862,
+        "x": 1.45,
+        "y": 12.38,
+        "z": -1516.48,
+        "yaw": -6.15,
+        "speed": 16.79,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 181184,
+        "x": 0.81,
+        "y": 12.83,
+        "z": -1521.7,
+        "yaw": -6.237,
+        "speed": 17.13,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 181492,
+        "x": 0.88,
+        "y": 13.29,
+        "z": -1526.98,
+        "yaw": -6.385,
+        "speed": 16.37,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 181806,
+        "x": 1.03,
+        "y": 13.78,
+        "z": -1532.32,
+        "yaw": -6.134,
+        "speed": 16.88,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 182125,
+        "x": 0.32,
+        "y": 14.24,
+        "z": -1537.57,
+        "yaw": -6.231,
+        "speed": 17.38,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 182427,
+        "x": 0.32,
+        "y": 14.66,
+        "z": -1542.37,
+        "yaw": -6.389,
+        "speed": 16.7,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 182740,
+        "x": 0.55,
+        "y": 15.14,
+        "z": -1547.67,
+        "yaw": -6.175,
+        "speed": 16.83,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 183064,
+        "x": 0.04,
+        "y": 15.63,
+        "z": -1553.19,
+        "yaw": -6.289,
+        "speed": 16.92,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 183368,
+        "x": 0.29,
+        "y": 16.07,
+        "z": -1558.17,
+        "yaw": -6.387,
+        "speed": 17.43,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 183684,
+        "x": 0.44,
+        "y": 16.56,
+        "z": -1563.54,
+        "yaw": -6.165,
+        "speed": 16.67,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 184006,
+        "x": -0.03,
+        "y": 17.02,
+        "z": -1568.82,
+        "yaw": -6.304,
+        "speed": 16.78,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 184341,
+        "x": 0.33,
+        "y": 17.51,
+        "z": -1574.33,
+        "yaw": -6.37,
+        "speed": 17.19,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 184630,
+        "x": 0.43,
+        "y": 17.92,
+        "z": -1579.08,
+        "yaw": -6.148,
+        "speed": 16.51,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 184942,
+        "x": -0.03,
+        "y": 18.4,
+        "z": -1584.59,
+        "yaw": -6.325,
+        "speed": 16.73,
+        "mode": "drive",
+        "warpCount": 0
+      },
+      {
+        "tMs": 184948,
+        "x": -0.03,
+        "y": 18.43,
+        "z": -1584.87,
+        "yaw": -6.335,
+        "speed": 16.69,
+        "mode": "drive",
+        "warpCount": 0,
+        "event": "crossed-calder-cutbanks-z1585"
+      }
+    ]
+  },
+  "capturedFiles": [
+    "p2-cafe-garden-off-1080p.png",
+    "p5-garden-clock-sky-off-1080p.png",
+    "p4-quay-south-off-1080p.png",
+    "p3-calder-bend-off-1080p.png",
+    "p5-garden-clock-sky-slice-1080p.png",
+    "p4-quay-approach-west-to-east-slice-1080p.png",
+    "p4-quay-approach-east-to-west-slice-1080p.png",
+    "p4-quay-underside-flight-1080p.png",
+    "p3-ringway-merge-slice-1080p.png",
+    "p3-calder-bend-slice-1080p.png",
+    "ink15-pedestrian-loops-1080p.webm",
+    "p2-cafe-garden-slice-1080p.png",
+    "ink14-walker-first-person-slice.png",
+    "p2-pocket-garden-walker-slice-1080p.png",
+    "p4-quay-south-slice-1080p.png",
+    "p4-quay-reverse-north-slice-1080p.png",
+    "p3-calder-tour-end-slice-1080p.png",
+    "gate-d-connected-tour-1080p.webm"
+  ],
+  "localErrors": [],
+  "failures": []
+}

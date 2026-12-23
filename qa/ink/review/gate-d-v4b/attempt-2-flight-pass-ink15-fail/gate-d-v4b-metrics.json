@@ -1,0 +1,1816 @@
+{
+  "recordedAt": "2026-12-23T16:21:26.471Z",
+  "port": "3099",
+  "deckBounds": {
+    "minX": 440,
+    "maxX": 484,
+    "minZ": -1150,
+    "maxZ": -1060,
+    "deckY": 0.06,
+    "railX": 483.35,
+    "entryZ": -1110,
+    "wallOuterX": 484,
+    "seaY": -7
+  },
+  "negativeTests": {
+    "recordedAt": "2026-12-23T16:14:05.774Z",
+    "v3Flight": {
+      "source": "E:\\git-city\\qa\\ink\\review\\gate-d-v3\\gate-d-v3-metrics.json",
+      "sampleCount": 40,
+      "allStuckAt432Neg1148": true,
+      "expected": "FAIL",
+      "assertionPass": false,
+      "failedAsRequired": true,
+      "result": {
+        "pass": false,
+        "reasons": [
+          "stationary or short horizontal travel: xSpan=0.00 m",
+          "stuck telemetry / stationary ascent: 1 unique airborne xz",
+          "no airborne samples within deck footprint x∈[440,484], z∈[-1150,-1060]",
+          "no airborne samples beyond deck maxX=484 toward water at valid z"
+        ],
+        "sampleCount": 40,
+        "airborneCount": 21,
+        "xSpan": 0,
+        "zSpan": 0,
+        "xRange": [
+          432,
+          432
+        ],
+        "zRange": [
+          -1148,
+          -1148
+        ],
+        "beforeCount": 21,
+        "withinCount": 0,
+        "beyondCount": 0,
+        "uniqueAirborneXZ": 1,
+        "deck": {
+          "minX": 440,
+          "maxX": 484,
+          "minZ": -1150,
+          "maxZ": -1060,
+          "deckY": 0.06,
+          "railX": 483.35,
+          "entryZ": -1110,
+          "wallOuterX": 484,
+          "seaY": -7
+        }
+      }
+    },
+    "frozenPngCase": {
+      "source": [
+        "E:\\git-city\\qa\\ink\\review\\gate-d-v4b\\negative-tests\\frozen-identical-a.png",
+        "E:\\git-city\\qa\\ink\\review\\gate-d-v4b\\negative-tests\\frozen-identical-b.png"
+      ],
+      "preservedFrom": "E:\\git-city\\qa\\ink\\review\\gate-d-v3\\p4-quay-south-slice-1080p.png",
+      "expected": "FAIL",
+      "moving": false,
+      "failedAsRequired": true,
+      "motion": {
+        "mean": 0,
+        "max": 0,
+        "moving": false,
+        "identicalBytes": true,
+        "bytes": 1648704
+      },
+      "note": "Identical pair copied from preserved v3 P4 south still. Deleted loops-t5.png / loops-t18.png are not required."
+    },
+    "emptyWebmCase": {
+      "source": "E:\\git-city\\qa\\ink\\review\\gate-d-v4b\\negative-tests\\empty-0byte.webm",
+      "expected": "FAIL",
+      "failedAsRequired": true,
+      "inspect": {
+        "file": "empty-0byte.webm",
+        "bytes": 0,
+        "empty": true
+      },
+      "note": "0-byte WebM is written and kept; live capture must reject this class of take."
+    },
+    "blankStillCase": {
+      "source": "E:\\git-city\\qa\\ink\\review\\gate-d-v4b\\negative-tests\\blank-near-uniform.png",
+      "expected": "FAIL",
+      "failedAsRequired": true,
+      "inspect": {
+        "blank": true,
+        "bytes": 6143,
+        "width": 160,
+        "height": 90,
+        "mean": 0,
+        "variance": 0,
+        "uniqueApprox": 1,
+        "reason": "near-uniform still"
+      },
+      "note": "Near-uniform black 1920×1080 PNG must be rejected as blank and kept on disk."
+    },
+    "seekTimeoutCase": {
+      "expected": "FAIL",
+      "failedAsRequired": true,
+      "result": {
+        "timedOut": true,
+        "error": "video seek timeout at t=1"
+      },
+      "note": "A seek that does not complete must reject; timeout is not treated as a successful grab."
+    },
+    "v3LoopsDecode": {
+      "source": "E:\\git-city\\qa\\ink\\review\\gate-d-v3\\ink15-pedestrian-loops-1080p.webm",
+      "method": "Chrome video seek with HTTP Range requests, then canvas pixel compare",
+      "motion": {
+        "duration": 61.08,
+        "width": 1920,
+        "height": 1080,
+        "sampleTimesSec": [
+          5,
+          18,
+          35,
+          50
+        ],
+        "pairs": [
+          {
+            "fromT": 5,
+            "toT": 18,
+            "mean": 4.277064043209877,
+            "max": 406,
+            "changedRatio": 0.6166801697530864
+          },
+          {
+            "fromT": 18,
+            "toT": 35,
+            "mean": 4.14016975308642,
+            "max": 384,
+            "changedRatio": 0.6057098765432098
+          },
+          {
+            "fromT": 35,
+            "toT": 50,
+            "mean": 3.8966261574074075,
+            "max": 377,
+            "changedRatio": 0.5452758487654321
+          }
+        ],
+        "identicalPairs": 0,
+        "minMean": 3.8966261574074075,
+        "moving": true
+      },
+      "note": "Recorded separately from the frozen PNG negative case. Root-review extraction hashes may differ if that seek path stalled on the first frame."
+    }
+  },
+  "p4QuayApproachesAndSightlines": {
+    "railX": 482.21,
+    "parkedCar": {
+      "x": 431.32,
+      "z": -1110
+    },
+    "returnedPose": {
+      "x": 436.69,
+      "z": -1110.22
+    },
+    "stoppedAtWatersideRail": true,
+    "returnedToCarOffQuay": true,
+    "southCamera": {
+      "x": 478.581,
+      "y": 2.803,
+      "z": -1103.452
+    },
+    "reverseCamera": {
+      "x": 478.713,
+      "y": 2.803,
+      "z": -1109.318
+    },
+    "southWalkingHeight": true,
+    "reverseWalkingHeight": true,
+    "crossedWestToEast": true,
+    "crossedEastToWest": true,
+    "sampleCount": 6,
+    "video": {
+      "file": "p4-quay-approaches-motion-1080p.webm",
+      "bytes": 20397250,
+      "empty": false,
+      "mib": 19.45,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 689,
+      "durationSpanMs": 29938,
+      "avgFps": 23.01,
+      "maxFrameGapMs": 152,
+      "maxGapWindowMs": [
+        12691,
+        12843
+      ],
+      "gapsOver200ms": 0
+    },
+    "southStill": {
+      "file": "p4-quay-south-slice-1080p.png",
+      "canvasFile": "p4-quay-south-slice-1080p.canvas.png",
+      "pageInspect": {
+        "blank": false,
+        "bytes": 1644574,
+        "width": 160,
+        "height": 90,
+        "mean": 119.37,
+        "variance": 1865.57,
+        "uniqueApprox": 506,
+        "reason": null
+      },
+      "canvasInspect": {
+        "blank": false,
+        "bytes": 1647619,
+        "width": 160,
+        "height": 90,
+        "mean": 119.29,
+        "variance": 1866.75,
+        "uniqueApprox": 507,
+        "reason": null
+      },
+      "glLost": false,
+      "blank": false
+    },
+    "reverseStill": {
+      "file": "p4-quay-reverse-north-slice-1080p.png",
+      "canvasFile": "p4-quay-reverse-north-slice-1080p.canvas.png",
+      "pageInspect": {
+        "blank": false,
+        "bytes": 1736882,
+        "width": 160,
+        "height": 90,
+        "mean": 122.94,
+        "variance": 1619.39,
+        "uniqueApprox": 465,
+        "reason": null
+      },
+      "canvasInspect": {
+        "blank": false,
+        "bytes": 1735995,
+        "width": 160,
+        "height": 90,
+        "mean": 122.96,
+        "variance": 1619.02,
+        "uniqueApprox": 458,
+        "reason": null
+      },
+      "glLost": false,
+      "blank": false
+    },
+    "cameraMode": "ordinary walking chase camera",
+    "videoPixelMotion": {
+      "duration": 29.938,
+      "width": 1920,
+      "height": 1080,
+      "sampleTimesSec": [
+        1,
+        6,
+        12,
+        18
+      ],
+      "pairs": [
+        {
+          "fromT": 1,
+          "toT": 6,
+          "mean": 149.82065586419753,
+          "max": 608,
+          "changedRatio": 0.9988850308641976
+        },
+        {
+          "fromT": 6,
+          "toT": 12,
+          "mean": 144.85843171296295,
+          "max": 579,
+          "changedRatio": 0.9998206018518518
+        },
+        {
+          "fromT": 12,
+          "toT": 18,
+          "mean": 143.4282098765432,
+          "max": 580,
+          "changedRatio": 0.9980864197530864
+        }
+      ],
+      "identicalPairs": 0,
+      "minMean": 143.4282098765432,
+      "moving": true
+    }
+  },
+  "ink16WaterlineSweep": {
+    "cameraMode": "northstarView diagnostic, asserted against live camera pose",
+    "builtSolidNote": "Quay.ts builds a solid masonry seawall from deck y=0.06 to y=-10.5; sweep records wall/water contact rather than an invented cavity.",
+    "samples": [
+      {
+        "label": "underside-entry",
+        "requested": [
+          496.5,
+          -5.4,
+          -1110,
+          483.2,
+          -0.8,
+          -1110
+        ],
+        "camera": {
+          "x": 496.5,
+          "y": -5.4,
+          "z": -1110
+        },
+        "mode": "drive",
+        "fixtureView": [
+          496.5,
+          -5.4,
+          -1110,
+          483.2,
+          -0.8,
+          -1110
+        ],
+        "cameraY": -5.4,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "wall-deck-junction",
+        "requested": [
+          495,
+          -4.8,
+          -1118,
+          483.4,
+          0.2,
+          -1116
+        ],
+        "camera": {
+          "x": 495,
+          "y": -4.8,
+          "z": -1118
+        },
+        "mode": "drive",
+        "fixtureView": [
+          495,
+          -4.8,
+          -1118,
+          483.4,
+          0.2,
+          -1116
+        ],
+        "cameraY": -4.8,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "shore-seam-north",
+        "requested": [
+          492.5,
+          -5.1,
+          -1158,
+          482,
+          -1.2,
+          -1148
+        ],
+        "camera": {
+          "x": 492.5,
+          "y": -5.1,
+          "z": -1158
+        },
+        "mode": "drive",
+        "fixtureView": [
+          492.5,
+          -5.1,
+          -1158,
+          482,
+          -1.2,
+          -1148
+        ],
+        "cameraY": -5.1,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "south-wall-contact",
+        "requested": [
+          493,
+          -5,
+          -1054,
+          482.5,
+          -1,
+          -1062
+        ],
+        "camera": {
+          "x": 493,
+          "y": -5,
+          "z": -1054
+        },
+        "mode": "drive",
+        "fixtureView": [
+          493,
+          -5,
+          -1054,
+          482.5,
+          -1,
+          -1062
+        ],
+        "cameraY": -5,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1146",
+        "requested": [
+          496.2,
+          -5.3,
+          -1146,
+          483.3,
+          -0.6,
+          -1146
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1146
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1142",
+        "requested": [
+          496.2,
+          -5.3,
+          -1142,
+          483.3,
+          -0.6,
+          -1142
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1142
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1138",
+        "requested": [
+          496.2,
+          -5.3,
+          -1138,
+          483.3,
+          -0.6,
+          -1138
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1138
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1134",
+        "requested": [
+          496.2,
+          -5.3,
+          -1134,
+          483.3,
+          -0.6,
+          -1134
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1134
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1130",
+        "requested": [
+          496.2,
+          -5.3,
+          -1130,
+          483.3,
+          -0.6,
+          -1130
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1130
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1126",
+        "requested": [
+          496.2,
+          -5.3,
+          -1126,
+          483.3,
+          -0.6,
+          -1126
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1126
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1122",
+        "requested": [
+          496.2,
+          -5.3,
+          -1122,
+          483.3,
+          -0.6,
+          -1122
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1122
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1118",
+        "requested": [
+          496.2,
+          -5.3,
+          -1118,
+          483.3,
+          -0.6,
+          -1118
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1118
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1114",
+        "requested": [
+          496.2,
+          -5.3,
+          -1114,
+          483.3,
+          -0.6,
+          -1114
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1114
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1110",
+        "requested": [
+          496.2,
+          -5.3,
+          -1110,
+          483.3,
+          -0.6,
+          -1110
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1110
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1106",
+        "requested": [
+          496.2,
+          -5.3,
+          -1106,
+          483.3,
+          -0.6,
+          -1106
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1106
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1102",
+        "requested": [
+          496.2,
+          -5.3,
+          -1102,
+          483.3,
+          -0.6,
+          -1102
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1102
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1098",
+        "requested": [
+          496.2,
+          -5.3,
+          -1098,
+          483.3,
+          -0.6,
+          -1098
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1098
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1094",
+        "requested": [
+          496.2,
+          -5.3,
+          -1094,
+          483.3,
+          -0.6,
+          -1094
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1094
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1090",
+        "requested": [
+          496.2,
+          -5.3,
+          -1090,
+          483.3,
+          -0.6,
+          -1090
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1090
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1086",
+        "requested": [
+          496.2,
+          -5.3,
+          -1086,
+          483.3,
+          -0.6,
+          -1086
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1086
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1082",
+        "requested": [
+          496.2,
+          -5.3,
+          -1082,
+          483.3,
+          -0.6,
+          -1082
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1082
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1078",
+        "requested": [
+          496.2,
+          -5.3,
+          -1078,
+          483.3,
+          -0.6,
+          -1078
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1078
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1074",
+        "requested": [
+          496.2,
+          -5.3,
+          -1074,
+          483.3,
+          -0.6,
+          -1074
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1074
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1070",
+        "requested": [
+          496.2,
+          -5.3,
+          -1070,
+          483.3,
+          -0.6,
+          -1070
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1070
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      },
+      {
+        "label": "sweep-z--1066",
+        "requested": [
+          496.2,
+          -5.3,
+          -1066,
+          483.3,
+          -0.6,
+          -1066
+        ],
+        "camera": {
+          "x": 496.2,
+          "y": -5.3,
+          "z": -1066
+        },
+        "cameraY": -5.3,
+        "atWaterline": true,
+        "notWalkingFreeRoam": true
+      }
+    ],
+    "stills": [
+      {
+        "file": "p4-quay-waterline-underside-entry-slice-1080p.png",
+        "canvasFile": "p4-quay-waterline-underside-entry-slice-1080p.canvas.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1161250,
+          "width": 160,
+          "height": 90,
+          "mean": 138.76,
+          "variance": 1481.08,
+          "uniqueApprox": 233,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1160659,
+          "width": 160,
+          "height": 90,
+          "mean": 138.78,
+          "variance": 1479.85,
+          "uniqueApprox": 234,
+          "reason": null
+        },
+        "glLost": false,
+        "blank": false
+      },
+      {
+        "file": "p4-quay-waterline-wall-deck-junction-slice-1080p.png",
+        "canvasFile": "p4-quay-waterline-wall-deck-junction-slice-1080p.canvas.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1396608,
+          "width": 160,
+          "height": 90,
+          "mean": 136.91,
+          "variance": 1638.23,
+          "uniqueApprox": 253,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1397677,
+          "width": 160,
+          "height": 90,
+          "mean": 136.9,
+          "variance": 1638.22,
+          "uniqueApprox": 253,
+          "reason": null
+        },
+        "glLost": false,
+        "blank": false
+      },
+      {
+        "file": "p4-quay-waterline-shore-seam-north-slice-1080p.png",
+        "canvasFile": "p4-quay-waterline-shore-seam-north-slice-1080p.canvas.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1846938,
+          "width": 160,
+          "height": 90,
+          "mean": 145.71,
+          "variance": 1304.56,
+          "uniqueApprox": 333,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1847188,
+          "width": 160,
+          "height": 90,
+          "mean": 145.72,
+          "variance": 1306.09,
+          "uniqueApprox": 331,
+          "reason": null
+        },
+        "glLost": false,
+        "blank": false
+      },
+      {
+        "file": "p4-quay-waterline-south-wall-contact-slice-1080p.png",
+        "canvasFile": "p4-quay-waterline-south-wall-contact-slice-1080p.canvas.png",
+        "pageInspect": {
+          "blank": false,
+          "bytes": 1136020,
+          "width": 160,
+          "height": 90,
+          "mean": 160.76,
+          "variance": 1214.91,
+          "uniqueApprox": 247,
+          "reason": null
+        },
+        "canvasInspect": {
+          "blank": false,
+          "bytes": 1135880,
+          "width": 160,
+          "height": 90,
+          "mean": 160.78,
+          "variance": 1214.51,
+          "uniqueApprox": 250,
+          "reason": null
+        },
+        "glLost": false,
+        "blank": false
+      }
+    ],
+    "video": {
+      "file": "p4-quay-waterline-sweep-1080p.webm",
+      "bytes": 10591071,
+      "empty": false,
+      "mib": 10.1,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 468,
+      "durationSpanMs": 19441,
+      "avgFps": 24.07,
+      "maxFrameGapMs": 81,
+      "maxGapWindowMs": [
+        2273,
+        2354
+      ],
+      "gapsOver200ms": 0
+    },
+    "allLabeledShotsAtWaterline": true,
+    "videoPixelMotion": {
+      "duration": 19.441,
+      "width": 1920,
+      "height": 1080,
+      "sampleTimesSec": [
+        0.4,
+        1.2,
+        2.2,
+        3.2
+      ],
+      "pairs": [
+        {
+          "fromT": 0.4,
+          "toT": 1.2,
+          "mean": 8.58143711419753,
+          "max": 231,
+          "changedRatio": 0.8928684413580247
+        },
+        {
+          "fromT": 1.2,
+          "toT": 2.2,
+          "mean": 100.58964506172839,
+          "max": 612,
+          "changedRatio": 0.9995659722222222
+        },
+        {
+          "fromT": 2.2,
+          "toT": 3.2,
+          "mean": 1.4682195216049383,
+          "max": 196,
+          "changedRatio": 0.2738445216049383
+        }
+      ],
+      "identicalPairs": 0,
+      "minMean": 1.4682195216049383,
+      "moving": true
+    }
+  },
+  "ink16AirborneCrossing": {
+    "helicopterEngaged": true,
+    "controls": "H launch, W climb, ArrowUp cyclic forward, ordinary chase camera",
+    "startPose": {
+      "t": 6,
+      "x": 418,
+      "y": 16.63,
+      "z": -1109.43,
+      "agl": 0.08,
+      "speed": 0,
+      "landed": true,
+      "mode": "ship",
+      "camera": {
+        "x": 398.836,
+        "y": 25.185,
+        "z": -1103.293
+      },
+      "fixtureView": null,
+      "warpCount": 1
+    },
+    "endPose": {
+      "t": 8779,
+      "x": 496.97,
+      "y": 17.9,
+      "z": -1109.43,
+      "agl": 28.44,
+      "speed": 23.16,
+      "landed": false,
+      "mode": "ship",
+      "camera": {
+        "x": 476.849,
+        "y": 26.457,
+        "z": -1108.915
+      },
+      "fixtureView": null,
+      "warpCount": 1
+    },
+    "evaluation": {
+      "pass": true,
+      "reasons": [],
+      "sampleCount": 33,
+      "airborneCount": 29,
+      "xSpan": 78.97,
+      "zSpan": 0,
+      "xRange": [
+        418,
+        496.97
+      ],
+      "zRange": [
+        -1109.43,
+        -1109.43
+      ],
+      "beforeCount": 17,
+      "withinCount": 5,
+      "beyondCount": 7,
+      "uniqueAirborneXZ": 20,
+      "deck": {
+        "minX": 440,
+        "maxX": 484,
+        "minZ": -1150,
+        "maxZ": -1060,
+        "deckY": 0.06,
+        "railX": 483.35,
+        "entryZ": -1110,
+        "wallOuterX": 484,
+        "seaY": -7
+      }
+    },
+    "video": {
+      "file": "p4-quay-airborne-pass-1080p.webm",
+      "bytes": 7892878,
+      "empty": false,
+      "mib": 7.53,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 265,
+      "durationSpanMs": 11284,
+      "avgFps": 23.48,
+      "maxFrameGapMs": 99,
+      "maxGapWindowMs": [
+        4213,
+        4312
+      ],
+      "gapsOver200ms": 0
+    },
+    "samples": [
+      {
+        "t": 6,
+        "x": 418,
+        "y": 16.63,
+        "z": -1109.43,
+        "agl": 0.08,
+        "speed": 0,
+        "landed": true,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 25.185,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 148,
+        "x": 418,
+        "y": 16.63,
+        "z": -1109.43,
+        "agl": 0.08,
+        "speed": 0,
+        "landed": true,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 25.185,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 284,
+        "x": 418,
+        "y": 18.05,
+        "z": -1109.43,
+        "agl": 1.5,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 26.605,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 426,
+        "x": 418,
+        "y": 19,
+        "z": -1109.43,
+        "agl": 2.45,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 27.558,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 569,
+        "x": 418,
+        "y": 21.41,
+        "z": -1109.43,
+        "agl": 4.86,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 29.961,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 700,
+        "x": 418,
+        "y": 24.19,
+        "z": -1109.43,
+        "agl": 7.64,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 32.749,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 831,
+        "x": 418,
+        "y": 27.24,
+        "z": -1109.43,
+        "agl": 10.69,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 35.798,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 962,
+        "x": 418,
+        "y": 30.14,
+        "z": -1109.43,
+        "agl": 13.59,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 38.698,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 1104,
+        "x": 418,
+        "y": 34.38,
+        "z": -1109.43,
+        "agl": 17.83,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 42.939,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 1234,
+        "x": 418,
+        "y": 37.91,
+        "z": -1109.43,
+        "agl": 21.36,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 46.47,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 1240,
+        "x": 418,
+        "y": 37.91,
+        "z": -1109.43,
+        "agl": 21.36,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 46.47,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4002,
+        "x": 418,
+        "y": 44.95,
+        "z": -1109.43,
+        "agl": 28.4,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 53.507,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4013,
+        "x": 418,
+        "y": 44.95,
+        "z": -1109.43,
+        "agl": 28.4,
+        "speed": 0,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 398.836,
+          "y": 53.507,
+          "z": -1103.293
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4134,
+        "x": 418.45,
+        "y": 44.67,
+        "z": -1109.43,
+        "agl": 44.67,
+        "speed": 5.91,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 399.01,
+          "y": 53.22,
+          "z": -1104.235
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4247,
+        "x": 419.44,
+        "y": 43.71,
+        "z": -1109.43,
+        "agl": 43.71,
+        "speed": 10.46,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 399.777,
+          "y": 52.261,
+          "z": -1105.162
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4384,
+        "x": 421.19,
+        "y": 42.04,
+        "z": -1109.43,
+        "agl": 42.04,
+        "speed": 15.2,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 401.353,
+          "y": 50.595,
+          "z": -1106.02
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4507,
+        "x": 423.23,
+        "y": 40.22,
+        "z": -1109.43,
+        "agl": 40.22,
+        "speed": 19.05,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 403.305,
+          "y": 48.78,
+          "z": -1106.637
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4642,
+        "x": 426.26,
+        "y": 37.79,
+        "z": -1109.43,
+        "agl": 37.79,
+        "speed": 23.28,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 406.261,
+          "y": 46.345,
+          "z": -1107.234
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4760,
+        "x": 428.99,
+        "y": 35.79,
+        "z": -1109.43,
+        "agl": 35.79,
+        "speed": 26.27,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 408.954,
+          "y": 44.347,
+          "z": -1107.606
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 4871,
+        "x": 431.94,
+        "y": 33.8,
+        "z": -1109.43,
+        "agl": 33.8,
+        "speed": 28.96,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 411.872,
+          "y": 42.351,
+          "z": -1107.907
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 5008,
+        "x": 436.6,
+        "y": 30.89,
+        "z": -1109.43,
+        "agl": 30.89,
+        "speed": 32.48,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 416.507,
+          "y": 39.442,
+          "z": -1108.251
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 5150,
+        "x": 441.4,
+        "y": 28.15,
+        "z": -1109.43,
+        "agl": 28.09,
+        "speed": 35.45,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 421.294,
+          "y": 36.701,
+          "z": -1108.502
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 5272,
+        "x": 445.84,
+        "y": 25.84,
+        "z": -1109.43,
+        "agl": 25.78,
+        "speed": 37.78,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 425.728,
+          "y": 34.395,
+          "z": -1108.675
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 5379,
+        "x": 450.35,
+        "y": 24.11,
+        "z": -1109.43,
+        "agl": 24.05,
+        "speed": 39.84,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 430.233,
+          "y": 32.668,
+          "z": -1108.81
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 5519,
+        "x": 455.92,
+        "y": 22.85,
+        "z": -1109.43,
+        "agl": 22.79,
+        "speed": 42.06,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 435.804,
+          "y": 31.41,
+          "z": -1108.938
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 5528,
+        "x": 455.92,
+        "y": 22.85,
+        "z": -1109.43,
+        "agl": 22.79,
+        "speed": 42.06,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 435.804,
+          "y": 31.41,
+          "z": -1108.938
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 8167,
+        "x": 488.84,
+        "y": 20.99,
+        "z": -1109.43,
+        "agl": 27.44,
+        "speed": 1.65,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 468.766,
+          "y": 29.547,
+          "z": -1107.974
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 8277,
+        "x": 489.2,
+        "y": 20.99,
+        "z": -1109.43,
+        "agl": 27.62,
+        "speed": 5.56,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 469.111,
+          "y": 29.547,
+          "z": -1108.188
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 8415,
+        "x": 490.51,
+        "y": 20.99,
+        "z": -1109.43,
+        "agl": 28.28,
+        "speed": 11.36,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 470.412,
+          "y": 29.547,
+          "z": -1108.47
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 8528,
+        "x": 492.06,
+        "y": 20.56,
+        "z": -1109.43,
+        "agl": 28.63,
+        "speed": 15.37,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 471.954,
+          "y": 29.118,
+          "z": -1108.64
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 8642,
+        "x": 493.96,
+        "y": 19.61,
+        "z": -1109.43,
+        "agl": 28.63,
+        "speed": 18.93,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 473.847,
+          "y": 28.162,
+          "z": -1108.774
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 8762,
+        "x": 496.61,
+        "y": 18.11,
+        "z": -1109.43,
+        "agl": 28.46,
+        "speed": 22.71,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 476.49,
+          "y": 26.662,
+          "z": -1108.901
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      },
+      {
+        "t": 8779,
+        "x": 496.97,
+        "y": 17.9,
+        "z": -1109.43,
+        "agl": 28.44,
+        "speed": 23.16,
+        "landed": false,
+        "mode": "ship",
+        "camera": {
+          "x": 476.849,
+          "y": 26.457,
+          "z": -1108.915
+        },
+        "fixtureView": null,
+        "warpCount": 1
+      }
+    ],
+    "cameraMode": "ordinary Kestrel chase camera",
+    "warpCountBefore": 1,
+    "warpCountAfter": 1,
+    "videoPixelMotion": {
+      "duration": 11.284,
+      "width": 1920,
+      "height": 1080,
+      "sampleTimesSec": [
+        0.4,
+        1.5,
+        3,
+        5
+      ],
+      "pairs": [
+        {
+          "fromT": 0.4,
+          "toT": 1.5,
+          "mean": 112.53004436728395,
+          "max": 588,
+          "changedRatio": 0.9605150462962962
+        },
+        {
+          "fromT": 1.5,
+          "toT": 3,
+          "mean": 60.80809799382716,
+          "max": 615,
+          "changedRatio": 0.9602488425925926
+        },
+        {
+          "fromT": 3,
+          "toT": 5,
+          "mean": 125.62617669753087,
+          "max": 586,
+          "changedRatio": 0.9994618055555555
+        }
+      ],
+      "identicalPairs": 0,
+      "minMean": 60.80809799382716,
+      "moving": true
+    }
+  },
+  "ink15TrackedPedestrianLoops": {
+    "trackedAgentId": 10035,
+    "startTurn": null,
+    "startSide": null,
+    "expectedSides": [
+      "min",
+      null,
+      "min",
+      null
+    ],
+    "observedSides": [],
+    "turnEvents": [],
+    "sampleCount": 688,
+    "xRangeObserved": [
+      324.6,
+      324.6
+    ],
+    "overlapConflicts": 0,
+    "idSwitches": 0,
+    "cameraClearanceMinM": 2.87,
+    "ordinaryPlayerCamera": true,
+    "shuttleMoved": true,
+    "trafficObserved": 688,
+    "trafficMoved": true,
+    "cinemaCohortNote": "LivingCrowds cinema generation left unchanged; probe still reports only Gate D market walkers.",
+    "stallGeometry": {
+      "cafeTables": [
+        [
+          317.5,
+          -1141.4
+        ],
+        [
+          324,
+          -1141.4
+        ],
+        [
+          332.5,
+          -1141.4
+        ],
+        [
+          341,
+          -1141.4
+        ],
+        [
+          374,
+          -1140.5
+        ],
+        [
+          382.5,
+          -1140.5
+        ]
+      ],
+      "rickshaw": [
+        299.5,
+        -1141.6
+      ],
+      "walkStrip": {
+        "minZ": -1146,
+        "maxZ": -1143.4
+      }
+    },
+    "video": {
+      "file": "ink15-pedestrian-loops-1080p.webm",
+      "bytes": 61869386,
+      "empty": false,
+      "mib": 59,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 3585,
+      "durationSpanMs": 149884,
+      "avgFps": 23.92,
+      "maxFrameGapMs": 88,
+      "maxGapWindowMs": [
+        10754,
+        10842
+      ],
+      "gapsOver200ms": 0
+    },
+    "signalsNote": "NpcTraffic signal holds remain on the x=0 corridor (z=-315..-840); market follow logs live traffic and shuttle poses.",
+    "videoPixelMotion": {
+      "duration": 149.884,
+      "width": 1920,
+      "height": 1080,
+      "sampleTimesSec": [
+        5,
+        44.965199999999996,
+        82.4362,
+        119.90719999999999
+      ],
+      "pairs": [
+        {
+          "fromT": 5,
+          "toT": 44.965199999999996,
+          "mean": 10.239533179012346,
+          "max": 470,
+          "changedRatio": 0.743479938271605
+        },
+        {
+          "fromT": 44.965199999999996,
+          "toT": 82.4362,
+          "mean": 3.2619907407407407,
+          "max": 461,
+          "changedRatio": 0.6141473765432098
+        },
+        {
+          "fromT": 82.4362,
+          "toT": 119.90719999999999,
+          "mean": 62.41137538580247,
+          "max": 416,
+          "changedRatio": 0.9996701388888889
+        }
+      ],
+      "identicalPairs": 0,
+      "minMean": 3.2619907407407407,
+      "moving": true
+    },
+    "cameraMode": "ordinary player walking camera"
+  },
+  "capturedFiles": [
+    "p4-quay-south-slice-1080p.png",
+    "p4-quay-south-slice-1080p.canvas.png",
+    "p4-quay-reverse-north-slice-1080p.png",
+    "p4-quay-reverse-north-slice-1080p.canvas.png",
+    "p4-quay-approaches-motion-1080p.webm",
+    "p4-approaches-trace.json",
+    "p4-quay-waterline-underside-entry-slice-1080p.png",
+    "p4-quay-waterline-underside-entry-slice-1080p.canvas.png",
+    "p4-quay-waterline-wall-deck-junction-slice-1080p.png",
+    "p4-quay-waterline-wall-deck-junction-slice-1080p.canvas.png",
+    "p4-quay-waterline-shore-seam-north-slice-1080p.png",
+    "p4-quay-waterline-shore-seam-north-slice-1080p.canvas.png",
+    "p4-quay-waterline-south-wall-contact-slice-1080p.png",
+    "p4-quay-waterline-south-wall-contact-slice-1080p.canvas.png",
+    "p4-quay-waterline-sweep-1080p.webm",
+    "p4-quay-airborne-climb-slice-1080p.png",
+    "p4-quay-airborne-climb-slice-1080p.canvas.png",
+    "p4-quay-airborne-pass-slice-1080p.png",
+    "p4-quay-airborne-pass-slice-1080p.canvas.png",
+    "p4-quay-airborne-beyond-slice-1080p.png",
+    "p4-quay-airborne-beyond-slice-1080p.canvas.png",
+    "p4-quay-airborne-pass-1080p.webm",
+    "ink16-flight-trace.json",
+    "ink15-pedestrian-loops-1080p.webm",
+    "ink15-loop-trace.json"
+  ],
+  "localErrors": [],
+  "failures": [
+    "INK-15 walker #10035 never completed a starting endpoint turn",
+    "INK-15 missing saved start pose",
+    "INK-15 did not observe opposite→start→opposite→start after endpoint start: {\"startSide\":null,\"expectedSides\":[\"min\",null,\"min\",null],\"observedSides\":[],\"turnEvents\":[]}"
+  ],
+  "warpTelemetry": {
+    "afterSet": 1,
+    "afterFrames": 1,
+    "persisted": true
+  }
+}

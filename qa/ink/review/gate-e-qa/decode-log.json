@@ -1,0 +1,360 @@
+{
+  "method": "same-origin HTTP Range Chrome video seek + canvas extract",
+  "clips": [
+    {
+      "file": "E:/git-city/qa/ink/review/gate-e/ink18-24h-scrub-1080p.webm",
+      "bytes": 7578807,
+      "prefix": "scrub",
+      "frames": [
+        {
+          "requested": 0.4,
+          "landed": 0.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t0p4.png",
+          "bytes": 2235709,
+          "sha256": "8813e15fbd2883e19e31661116616485c63a2ee415761f3630b7fb9657ab1e4c",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 1.235,
+          "landed": 1.235,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t1p235.png",
+          "bytes": 2638657,
+          "sha256": "fc62ee0267f5f97c085254b36f6e7983eb151411f26a7031e8dce7032c8afa5d",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 1.485,
+          "landed": 1.485,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t1p485.png",
+          "bytes": 2723861,
+          "sha256": "485245842ce016ddcec0667ccb9a5ceec9d5476c933a8b5ee05d0c1d6ecf6e39",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 1.5,
+          "landed": 1.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t1p5.png",
+          "bytes": 2723861,
+          "sha256": "485245842ce016ddcec0667ccb9a5ceec9d5476c933a8b5ee05d0c1d6ecf6e39",
+          "identicalToPrevious": true
+        },
+        {
+          "requested": 3,
+          "landed": 3,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t3.png",
+          "bytes": 2723861,
+          "sha256": "485245842ce016ddcec0667ccb9a5ceec9d5476c933a8b5ee05d0c1d6ecf6e39",
+          "identicalToPrevious": true
+        },
+        {
+          "requested": 4.915,
+          "landed": 4.915,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t4p915.png",
+          "bytes": 2723861,
+          "sha256": "485245842ce016ddcec0667ccb9a5ceec9d5476c933a8b5ee05d0c1d6ecf6e39",
+          "identicalToPrevious": true
+        },
+        {
+          "requested": 5,
+          "landed": 5,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t5.png",
+          "bytes": 2723861,
+          "sha256": "485245842ce016ddcec0667ccb9a5ceec9d5476c933a8b5ee05d0c1d6ecf6e39",
+          "identicalToPrevious": true
+        },
+        {
+          "requested": 8.344,
+          "landed": 8.343999,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t8p344.png",
+          "bytes": 2723861,
+          "sha256": "485245842ce016ddcec0667ccb9a5ceec9d5476c933a8b5ee05d0c1d6ecf6e39",
+          "identicalToPrevious": true
+        },
+        {
+          "requested": 8.694,
+          "landed": 8.694,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t8p694.png",
+          "bytes": 2329252,
+          "sha256": "92150eb74b672b7293636a23bc5f54f8217042d1a7d4a6508fe1ea6b1c385b41",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 15,
+          "landed": 15,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t15.png",
+          "bytes": 2663210,
+          "sha256": "605bf6e77fa288d7baa4806a3233bf77cdffc6629894c981e5ee44ea0ef2312c",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 16.5,
+          "landed": 16.5,
+          "width": 1920,
+          "height": 1080,
+          "file": "scrub-t16p5.png",
+          "bytes": 2645835,
+          "sha256": "34b0dfbca9a932d00580b5290832a9bcf953c8eff030d182f704e5de90772c60",
+          "identicalToPrevious": false
+        }
+      ],
+      "rangeRequests": 2,
+      "range206": 1,
+      "meta": {
+        "duration": 16.951,
+        "width": 1920,
+        "height": 1080
+      },
+      "identicalConsecutive": 5
+    },
+    {
+      "file": "E:/git-city/qa/ink/review/gate-e/ink19-shelter-then-clear-1080p.webm",
+      "bytes": 4382378,
+      "prefix": "shelter",
+      "frames": [
+        {
+          "requested": 0.3,
+          "landed": 0.3,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t0p3.png",
+          "bytes": 2158984,
+          "sha256": "6eeef0165e278cc8754eaa3d8b71b97ce153b71f99fc1cea4d2117df983a86f4",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 1.2,
+          "landed": 1.2,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t1p2.png",
+          "bytes": 2488704,
+          "sha256": "5956b3727a3bab2caebf5595e8188a4d9e93ef014eed5fc8307138024e93e7ab",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 2.4,
+          "landed": 2.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t2p4.png",
+          "bytes": 2367533,
+          "sha256": "0fd9bcfabd531884ed44a58a2f9388262b50e23b23d58c5a20c593a1dd6e52c5",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 3.6,
+          "landed": 3.6,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t3p6.png",
+          "bytes": 2444509,
+          "sha256": "1c8d2e040f9643ae8d9622099f70bb8d7abb0248c7fff3ecb9d9bc1ac6ba4c12",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 4.4,
+          "landed": 4.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t4p4.png",
+          "bytes": 2540244,
+          "sha256": "3b321e2c6d5b165802ba352268c148da51e07b3fd2b233d3981a26d7f4b3d2f5",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 5.2,
+          "landed": 5.2,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t5p2.png",
+          "bytes": 2299639,
+          "sha256": "fa7f0d705b98c85b30a6d95b364ad2b54649d608a03b763968dd62b0267af7dc",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 6,
+          "landed": 6,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t6.png",
+          "bytes": 2283250,
+          "sha256": "5bd9557352739c0138b0a5111100dbdcc6530d0203b0c05c55bcf1c2a32fbd4d",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 6.8,
+          "landed": 6.8,
+          "width": 1920,
+          "height": 1080,
+          "file": "shelter-t6p8.png",
+          "bytes": 1959272,
+          "sha256": "d25fcfeafef9f22e77ae7a035ac3dc8d094a2e415a0858af6fa85379412f0e25",
+          "identicalToPrevious": false
+        }
+      ],
+      "rangeRequests": 2,
+      "range206": 1,
+      "meta": {
+        "duration": 7.165,
+        "width": 1920,
+        "height": 1080
+      },
+      "identicalConsecutive": 0
+    },
+    {
+      "file": "E:/git-city/qa/ink/review/gate-e/attempt-4-failed/ink20-flight-1080p.webm",
+      "bytes": 30965117,
+      "prefix": "flight4",
+      "frames": [
+        {
+          "requested": 0.4,
+          "landed": 0.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t0p4.png",
+          "bytes": 1660550,
+          "sha256": "c55638aa522c3ace51a2f642e44f8352e29351e157c27b1059462926bbf29ebf",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 2,
+          "landed": 2,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t2.png",
+          "bytes": 2256646,
+          "sha256": "1e3437bc060e8143b0c0d166ddbab0a24d7fb19e3b949fa13676a2b17bb9f3c3",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 5,
+          "landed": 5,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t5.png",
+          "bytes": 2425805,
+          "sha256": "e5987dc258ac9ed4f2b4fafd76294b290a1ccd76f19cc1b5f4656001f5906b5a",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 8,
+          "landed": 8,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t8.png",
+          "bytes": 2248812,
+          "sha256": "945464ec5aabe818844a11ddf634816ae7aba96d19cc4dcec88c052f74e2ea76",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 12,
+          "landed": 12,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t12.png",
+          "bytes": 2636942,
+          "sha256": "c196e476e27bdb088ec83942906358cdf911470f8decb7854543b8e90e2a6cb3",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 16,
+          "landed": 16,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t16.png",
+          "bytes": 2747935,
+          "sha256": "1497f5ab738657f5256a225a33c33d77e387c6ae8901aea88a68b29888a672ad",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 20,
+          "landed": 20,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t20.png",
+          "bytes": 2354307,
+          "sha256": "3ffdc86c5eaf35b093b548737696c8894a99e7dd9a0a279028419fad1f265fd3",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 24,
+          "landed": 24,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t24.png",
+          "bytes": 2235349,
+          "sha256": "394409c21e35c87facd4dfb4ce49c80c3adefbd03fbd3dce6d10da7b22268ce2",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 28,
+          "landed": 28,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t28.png",
+          "bytes": 1994400,
+          "sha256": "a85dda72fc2725e3d163bd2be9271fc7c997c35fbe2b5145071528bff15708a2",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 32,
+          "landed": 32,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t32.png",
+          "bytes": 1940605,
+          "sha256": "2723776ce1492db1d3322cb2ac1e2c68328ebc4c86ba6029e3c4fffe82a87f50",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 36,
+          "landed": 36,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t36.png",
+          "bytes": 1906924,
+          "sha256": "1ea62823f0f1d693475986f79a86cb030085e5a79a9c391f9612a32a3e5238e9",
+          "identicalToPrevious": false
+        },
+        {
+          "requested": 39.4,
+          "landed": 39.4,
+          "width": 1920,
+          "height": 1080,
+          "file": "flight4-t39p4.png",
+          "bytes": 2354843,
+          "sha256": "c656bce649745e1b66b3a3982313938d78a7cae21615d789d961876cdddba755",
+          "identicalToPrevious": false
+        }
+      ],
+      "rangeRequests": 11,
+      "range206": 10,
+      "meta": {
+        "duration": 39.954,
+        "width": 1920,
+        "height": 1080
+      },
+      "identicalConsecutive": 0
+    }
+  ]
+}

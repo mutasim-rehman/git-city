@@ -1,0 +1,86 @@
+{
+  "file": "orbits/review-0-orbit-clay-arch-1080p-dpr1.webm",
+  "bytes": 1208984,
+  "mimeType": "video/webm;codecs=vp9",
+  "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+  "viewport": "1920x1080",
+  "dpr": 1,
+  "physicalPixels": "1920x1080",
+  "decodedWidth": 1920,
+  "decodedHeight": 1080,
+  "decodedDurationSec": 8.2,
+  "decodedLumaRange": 108.7,
+  "nonBlankDecodedFrame": true,
+  "preHealth": {
+    "atlasesReady": true,
+    "glError": 0,
+    "shadersOk": true,
+    "solidCoverage": {
+      "passed": true,
+      "solidSamples": 18,
+      "totalSamples": 20,
+      "ratio": 0.9,
+      "skyRef": [
+        251,
+        189,
+        159
+      ],
+      "groundPixel": [
+        113,
+        118,
+        141
+      ],
+      "centerPixel": [
+        114,
+        119,
+        142
+      ]
+    }
+  },
+  "keyframeHealth": [
+    {
+      "quadrant": 0,
+      "glError": 0,
+      "solidPassed": true,
+      "solidRatio": 0.9,
+      "pngDims": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "quadrant": 1,
+      "glError": 0,
+      "solidPassed": true,
+      "solidRatio": 0.9,
+      "pngDims": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "quadrant": 2,
+      "glError": 0,
+      "solidPassed": true,
+      "solidRatio": 1,
+      "pngDims": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "quadrant": 3,
+      "glError": 0,
+      "solidPassed": true,
+      "solidRatio": 0.9,
+      "pngDims": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  ],
+  "contextLostCount": 0,
+  "localErrors": [],
+  "blockedExternalCount": 0,
+  "passed": true
+}

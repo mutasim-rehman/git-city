@@ -1,0 +1,230 @@
+{
+  "role": "independent-read-only-qa",
+  "gateVerdict": null,
+  "recordedAt": "2026-12-23T18:10:00.000Z",
+  "workspace": "E:/git-city",
+  "head": "9301a16baa3a6ec7648d64c65a5004a2d062fae2",
+  "headNote": "HEAD 9301a16 plus uncommitted Gate D+E work",
+  "tempTmp": "E:/git-city/qa/ink/tmp",
+  "cFreeMB": {
+    "assignmentNote": 10,
+    "duringQaMinObserved": 75.84,
+    "duringQaMaxObserved": 149.37,
+    "afterOfflineChecks": 75.84
+  },
+  "constraintsHonored": {
+    "editedGameSource": false,
+    "recaptured": false,
+    "rebuilt": false,
+    "committed": false,
+    "pushed": false,
+    "signedOffGate": false,
+    "browserRecaptureSkipped": true,
+    "decodeMethod": "same-origin HTTP Range 206, one Chrome at a time"
+  },
+  "latestPacket": {
+    "dir": "qa/ink/review/gate-e",
+    "metricsRecordedAt": "2026-12-23T17:44:23.964Z",
+    "failures": [
+      "INK-18 24h scrub: video continuity failed maxFrameGapMs=6959 gapsOver200ms=1 encodedFrames=231 durationSpanMs=16951",
+      "live capture aborted during INK-20 northstarProbe: Target page, context or browser has been closed"
+    ],
+    "missingFlightEvidence": {
+      "hChase": true,
+      "hCockpit": true,
+      "hLanding": true,
+      "kiteReplay": true,
+      "towerOrbit": true,
+      "ink20FlightWebm": true
+    },
+    "connectedTourDirPresent": false
+  },
+  "p6": {
+    "files": [
+      "p6-midnight-hud-1080p.png",
+      "p6-midnight-hud-hidden-1080p.png"
+    ],
+    "pixelSize": [1920, 1080],
+    "meanLumaHudOn": 53.62,
+    "meanLumaHudHidden": 52.42,
+    "ordinaryWalkingCamera": true,
+    "warmDoorOrOpening": true,
+    "readableRoute": true,
+    "skyPreserved": true,
+    "bloomWashOfLetteringObserved": false,
+    "filmBlackRouteObserved": false,
+    "clockVisibleInP6SidewalkFraming": false,
+    "upperFloorWindowPoolsObserved": false,
+    "hudHiddenActuallyHidden": false,
+    "hudStillVisibleWhenHidden": [
+      "NORTHSTAR FREE ROAM",
+      "Free roam",
+      "Scene",
+      "Park guide",
+      "minimap",
+      "4 m/s",
+      "help bar"
+    ],
+    "approvedP6Differences": [
+      "clock absent from sidewalk framing",
+      "upper windows dark",
+      "weaker window pools",
+      "less dense night street"
+    ],
+    "storedProbeAfterEnsureDrive": {
+      "mode": "drive",
+      "walking": false,
+      "hour": 0,
+      "note": "stored probe is post-capture ensureDrive; pixels show walking camera"
+    }
+  },
+  "p7": {
+    "files": [
+      "p7-rain-hud-1080p.png",
+      "p7-rain-hud-hidden-1080p.png"
+    ],
+    "pixelSize": [1920, 1080],
+    "meanLumaHudOn": 58.81,
+    "p1ChasePose": true,
+    "yellowRear": true,
+    "rainStrokes": true,
+    "readableLane": true,
+    "carTaillightBarsVisible": true,
+    "redTaillightFragmentsOnAsphaltObserved": false,
+    "indoorStreaksObserved": false,
+    "hardParticleSquaresObserved": false,
+    "mirrorAsphaltObserved": false,
+    "hudHiddenActuallyHidden": false,
+    "recordedHour": 17.55,
+    "recordedRain": 0.9461433055635838,
+    "recordedWetness": 0.78
+  },
+  "p8h": {
+    "latestP8LiveOverview": true,
+    "latestP8ImagePlane": false,
+    "latestP8BlankCellsObserved": false,
+    "latestP8HudHiddenActuallyHidden": false,
+    "distantTerritoryStockObserved": true,
+    "reportClaimsFullRedesign": false,
+    "latestHChasePresent": false,
+    "latestHCockpitPresent": false,
+    "latestHLandingPresent": false,
+    "latestTowerOrbitPresent": false,
+    "latestKiteReplayPresent": false,
+    "latestInk20FlightWebmPresent": false,
+    "attempt4FlightStillsPresent": true,
+    "attempt4FlightCamerasAreWalkingOrGround": true,
+    "attempt4P8IsWalkingCamera": true,
+    "attempt4Failure": "H did not enter helicopter: \"walk\"",
+    "attempt4FlightProbe": {
+      "mode": "walk",
+      "walking": true,
+      "ship": null
+    }
+  },
+  "webm": {
+    "ink18-24h-scrub-1080p.webm": {
+      "packet": "latest",
+      "bytes": 7578807,
+      "width": 1920,
+      "height": 1080,
+      "encodedFrames": 231,
+      "durationSec": 16.951,
+      "durationSpanMs": 16951,
+      "maxFrameGapMs": 6959,
+      "gapsOver200ms": 1,
+      "largeGap": { "fromMs": 1435, "toMs": 8394, "gapMs": 6959 },
+      "frozenIdenticalSeekHashes": true,
+      "frozenSha256": "485245842ce016ddcec0667ccb9a5ceec9d5476c933a8b5ee05d0c1d6ecf6e39",
+      "frozenSeekTimesSec": [1.485, 1.5, 3.0, 4.915, 5.0, 8.344],
+      "cameraInDecodedFrames": "drive chase"
+    },
+    "ink19-shelter-then-clear-1080p.webm": {
+      "packet": "latest",
+      "bytes": 4382378,
+      "width": 1920,
+      "height": 1080,
+      "encodedFrames": 167,
+      "durationSec": 7.165,
+      "durationSpanMs": 7165,
+      "maxFrameGapMs": 89,
+      "gapsOver200ms": 0,
+      "identicalConsecutiveSeekFrames": 0,
+      "rainStrokesVisibleAtEndSec": 6.8,
+      "lastClearDryingRain": 0.49876170000224834,
+      "wetAfterClear": 0.891
+    },
+    "ink20-flight-1080p.webm": {
+      "latestPresent": false,
+      "attempt4": {
+        "bytes": 30965117,
+        "width": 1920,
+        "height": 1080,
+        "encodedFrames": 939,
+        "durationSec": 39.954,
+        "durationSpanMs": 39954,
+        "maxFrameGapMs": 140,
+        "gapsOver200ms": 0,
+        "identicalConsecutiveSeekFrames": 0,
+        "decodedFramesAreFlightCameras": false,
+        "decodedFramesAreWalkingOrGroundCameras": true
+      }
+    },
+    "failedScrubGapsMs": {
+      "attempt1": 6727,
+      "attempt4": 6668
+    }
+  },
+  "negatives": {
+    "frozenIdenticalPair": {
+      "failedAsRequired": true,
+      "sha256A": "dca2b851381644b554fddc9792654c035397568dc880bb66ff4693eb1c5eae9c",
+      "sha256B": "dca2b851381644b554fddc9792654c035397568dc880bb66ff4693eb1c5eae9c",
+      "identicalBytes": true
+    },
+    "emptyWebm": {
+      "failedAsRequired": true,
+      "bytes": 0
+    },
+    "daytimeStillAsP6": {
+      "failedAsRequired": true,
+      "mean": 91.34,
+      "visuallyDaytime": true,
+      "sha256": "dca2b851381644b554fddc9792654c035397568dc880bb66ff4693eb1c5eae9c"
+    }
+  },
+  "offlineChecks": {
+    "ran": true,
+    "checkInkSites": {
+      "exit": 0,
+      "gateDSites": 11,
+      "workspaces": { "islamabad": 181, "karachi": 242, "lahore": 304 }
+    },
+    "checkInkClearance": {
+      "exit": 0,
+      "passSamples": 121968,
+      "passMinGap": 0.555,
+      "ringwayMinGap": 0.3894
+    },
+    "tscNoEmit": { "exit": 0 },
+    "eslintRerun": false,
+    "productionRebuildRerun": false
+  },
+  "otherFacts": {
+    "p1SliceLeftoverRain": true,
+    "connectedTourSkipped": true,
+    "productionRebuildSkipped": true,
+    "hudHiddenStillsStillShowHud": ["p6", "p7", "p8"],
+    "attempt1Failures": [
+      "INK-18 scrub gap 6727 ms",
+      "P7 rain index 0.454",
+      "Aerial view click timeout"
+    ],
+    "attempt2Failures": ["Scene button click intercepted by canvas"],
+    "attempt3Failures": ["Aerial view click timeout"],
+    "attempt4Failures": [
+      "INK-18 scrub gap 6668 ms",
+      "H did not enter helicopter: walk"
+    ]
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "recordedAt": "2026-12-23T18:29:58.237Z",
+  "stills": [
+    {
+      "file": "p6-midnight-hud-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1321964,
+      "mean": 53.62,
+      "variance": 1059.04,
+      "uniqueApprox": 240,
+      "sha256": "40b16ee7466f0c360ce7bb089ce3f8d79cab524ce63eec59cc4f233d703d79c1"
+    },
+    {
+      "file": "p6-midnight-hud-hidden-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1260866,
+      "mean": 52.42,
+      "variance": 1358.67,
+      "uniqueApprox": 270,
+      "sha256": "aa06e2875afd4b6452dc36d0e96992adc980f1d4eb79853aa50fc8cde5a948ef"
+    },
+    {
+      "file": "p2-day-control-hud-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1529808,
+      "mean": 85.55,
+      "variance": 2079.79,
+      "uniqueApprox": 426,
+      "sha256": "ddbce75332bbc29dbbbaec31ec67655415225e6cdc7da00518c8b9f8867b9568"
+    },
+    {
+      "file": "p7-rain-hud-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1711059,
+      "mean": 58.81,
+      "variance": 1203.8,
+      "uniqueApprox": 229,
+      "sha256": "b7769b5dba73d6bf65b83c7ce3490718fdf98590d8c1804f639c79988f23719e"
+    },
+    {
+      "file": "p7-rain-hud-hidden-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1682951,
+      "mean": 57.6,
+      "variance": 1175.83,
+      "uniqueApprox": 214,
+      "sha256": "62ef44f7d8f5bb13c1cd1115b8566d090d0e47f13ab62d0745a04af43fd84b54"
+    },
+    {
+      "file": "p1-dry-1755-hud-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1785416,
+      "mean": 66.78,
+      "variance": 1336.53,
+      "uniqueApprox": 284,
+      "sha256": "2f5a7b60cfa3b7fc97784828007af8517af3517a9fe98b29328f32ca779b1c40"
+    },
+    {
+      "file": "p8-aerial-hud-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2476236,
+      "mean": 150.41,
+      "variance": 3369.01,
+      "uniqueApprox": 250,
+      "sha256": "a1c7eab5fda2b28f37fabe58d6de7d9e4a3dcb45322c9a1cee1de645b141720d"
+    },
+    {
+      "file": "p8-aerial-hud-hidden-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2476454,
+      "mean": 150.41,
+      "variance": 3372.84,
+      "uniqueApprox": 250,
+      "sha256": "767223a47de26f99c77a808b88b97be0ca2da7bf1ddcc80ea0d4591fc81fcfbd"
+    },
+    {
+      "file": "p1-slice-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1787605,
+      "mean": 64.92,
+      "variance": 1388.31,
+      "uniqueApprox": 271,
+      "sha256": "859a874d9a524caeffc3fed2ee922450cb0fa01a8520f150c18d417af049b86c"
+    },
+    {
+      "file": "p2-slice-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1547024,
+      "mean": 82.96,
+      "variance": 1980.02,
+      "uniqueApprox": 416,
+      "sha256": "536ec5dc0237e1392e63afd8e67db65efb7a21a46483b9fde856083cdac68310"
+    },
+    {
+      "file": "p3-slice-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2302316,
+      "mean": 102.42,
+      "variance": 1956.42,
+      "uniqueApprox": 348,
+      "sha256": "bf82bd61116930a16a73a26210292be71bd0f2f9dad905dcdc51d707dbefacbc"
+    },
+    {
+      "file": "p4-slice-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1615057,
+      "mean": 121.71,
+      "variance": 1825.12,
+      "uniqueApprox": 416,
+      "sha256": "b4729fc5f29eefcc7a771148e3813c041320e713575a380c9d4cc5c152512366"
+    },
+    {
+      "file": "p5-slice-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2366510,
+      "mean": 118.17,
+      "variance": 2520.87,
+      "uniqueApprox": 440,
+      "sha256": "acda4e2bdfe94fc3a8eef0a1959db2b9a34f807b77577502a6ee72cdc539f8d3"
+    },
+    {
+      "file": "p4-rain-glints-hud-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1452823,
+      "mean": 91.08,
+      "variance": 1739.94,
+      "uniqueApprox": 344,
+      "sha256": "57720a359eff3cfd9e53d35927382b6fde8fbaa435fa5d66fffda3b20b39bffb"
+    },
+    {
+      "file": "ink18-power-night-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1671815,
+      "mean": 56.2,
+      "variance": 1039.34,
+      "uniqueApprox": 345,
+      "sha256": "fa770311d68136e6d8e2222a4059a900a7a42b791385db9e0a2e8c3e5a303e5c"
+    }
+  ],
+  "attempt4Stills": [
+    {
+      "file": "h-chase-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2416043,
+      "mean": 137.31,
+      "variance": 1087.43,
+      "uniqueApprox": 232,
+      "sha256": "209888546062fb70b93a7e1457346e8abc5bb79f68a6dac11deb99c8d464244b"
+    },
+    {
+      "file": "h-cockpit-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2019904,
+      "mean": 141.43,
+      "variance": 1607.09,
+      "uniqueApprox": 264,
+      "sha256": "34572ceeb9db8a057033672e7d0ee4b005c775ccad0f3e80c86bbd2f2d10354c"
+    },
+    {
+      "file": "h-landing-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1891370,
+      "mean": 128.69,
+      "variance": 1819.21,
+      "uniqueApprox": 318,
+      "sha256": "d3abcdc656eb2845e3e6175f660dc8f94082bc227c51b516fcf99c81fac8c35d"
+    },
+    {
+      "file": "kite-replay-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1887628,
+      "mean": 129.26,
+      "variance": 1808.64,
+      "uniqueApprox": 320,
+      "sha256": "fd62a10852654f320374ed045b81b6c1a4a4dab2a4b8705a8db5c5683217b86f"
+    },
+    {
+      "file": "p8-aerial-hud-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2266752,
+      "mean": 93.48,
+      "variance": 669.47,
+      "uniqueApprox": 180,
+      "sha256": "81d977fca6aa66e8a7705a29cbfa8a56d29655c30af6f8f1cc58bcb761d5ecb3"
+    },
+    {
+      "file": "tower-orbit-0-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2158306,
+      "mean": 146.1,
+      "variance": 1383.02,
+      "uniqueApprox": 298,
+      "sha256": "28efb36de6ef4638273e660f718b6490abd8e52c9c32db41a3505ed699114f5c"
+    },
+    {
+      "file": "tower-orbit-4-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1970747,
+      "mean": 149.24,
+      "variance": 1683.89,
+      "uniqueApprox": 256,
+      "sha256": "1141cc8740e05c9ba800c4309ec2769cc21ed72fea0b927cd6cad6c9eabfcd60"
+    },
+    {
+      "file": "tower-orbit-7-1080p.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2097296,
+      "mean": 151.85,
+      "variance": 1625.23,
+      "uniqueApprox": 310,
+      "sha256": "b51e2a28129bcba768587f7c389236597f1149345d4e99e60cf83ad4fafd992e"
+    }
+  ],
+  "negatives": {
+    "frozenIdenticalPair": {
+      "identicalBytes": true,
+      "sha256A": "dca2b851381644b554fddc9792654c035397568dc880bb66ff4693eb1c5eae9c",
+      "sha256B": "dca2b851381644b554fddc9792654c035397568dc880bb66ff4693eb1c5eae9c",
+      "bytesA": 1488305,
+      "bytesB": 1488305,
+      "wouldFailPixelMotionCheck": true
+    },
+    "emptyWebm": {
+      "bytes": 0,
+      "wouldFailEmptyCheck": true
+    },
+    "daytimeStillAsP6": {
+      "file": "daytime-submitted-as-p6.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1488305,
+      "mean": 91.34,
+      "variance": 2467.45,
+      "uniqueApprox": 414,
+      "sha256": "dca2b851381644b554fddc9792654c035397568dc880bb66ff4693eb1c5eae9c",
+      "meanAbove70": true,
+      "p6HudMean": 53.62
+    }
+  },
+  "webm": [
+    {
+      "file": "ink18-24h-scrub-1080p.webm",
+      "bytes": 7578807,
+      "empty": false,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 231,
+      "firstTimestampMs": 0,
+      "lastTimestampMs": 16951,
+      "durationSpanMs": 16951,
+      "maxFrameGapMs": 6959,
+      "gapsOver200ms": 1,
+      "largeGaps": [
+        {
+          "fromMs": 1435,
+          "toMs": 8394,
+          "gapMs": 6959
+        }
+      ]
+    },
+    {
+      "file": "ink19-shelter-then-clear-1080p.webm",
+      "bytes": 4382378,
+      "empty": false,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 167,
+      "firstTimestampMs": 0,
+      "lastTimestampMs": 7165,
+      "durationSpanMs": 7165,
+      "maxFrameGapMs": 89,
+      "gapsOver200ms": 0,
+      "largeGaps": []
+    },
+    {
+      "file": "attempt-4-failed/ink20-flight-1080p.webm",
+      "bytes": 30965117,
+      "empty": false,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 939,
+      "firstTimestampMs": 0,
+      "lastTimestampMs": 39954,
+      "durationSpanMs": 39954,
+      "maxFrameGapMs": 140,
+      "gapsOver200ms": 0,
+      "largeGaps": []
+    },
+    {
+      "file": "attempt-1-failed/ink18-24h-scrub-1080p.webm",
+      "bytes": 3442915,
+      "empty": false,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 135,
+      "firstTimestampMs": 0,
+      "lastTimestampMs": 12554,
+      "durationSpanMs": 12554,
+      "maxFrameGapMs": 6727,
+      "gapsOver200ms": 1,
+      "largeGaps": [
+        {
+          "fromMs": 694,
+          "toMs": 7421,
+          "gapMs": 6727
+        }
+      ]
+    },
+    {
+      "file": "attempt-4-failed/ink18-24h-scrub-1080p.webm",
+      "bytes": 4527944,
+      "empty": false,
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "encodedFrames": 229,
+      "firstTimestampMs": 0,
+      "lastTimestampMs": 16517,
+      "durationSpanMs": 16517,
+      "maxFrameGapMs": 6668,
+      "gapsOver200ms": 1,
+      "largeGaps": [
+        {
+          "fromMs": 3832,
+          "toMs": 10500,
+          "gapMs": 6668
+        }
+      ]
+    }
+  ],
+  "latestPacketMissing": {
+    "hChase": true,
+    "hCockpit": true,
+    "hLanding": true,
+    "kiteReplay": true,
+    "towerOrbit0": true,
+    "ink20Flight": true,
+    "connectedTourDir": false
+  }
+}

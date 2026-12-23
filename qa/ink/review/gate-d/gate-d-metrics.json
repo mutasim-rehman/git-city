@@ -1,0 +1,588 @@
+{
+  "recordedAt": "2026-12-22T20:41:01.345Z",
+  "port": "3099",
+  "controlComparisons": {
+    "offInkAssetsCount": 0,
+    "sliceInkAssets": [
+      "GET /ink/trim.png",
+      "GET /ink/masks.png",
+      "GET /ink/signs.png",
+      "GET /ink/leaves.png"
+    ]
+  },
+  "elevenLotInspection": [
+    {
+      "id": "islamabad-address-mazeem77",
+      "slotIndex": 297,
+      "row": "north",
+      "upperBands": 3,
+      "initHeading": "F1 · Band 1 (F1–F11) · @mazeem77 ↗",
+      "topHeading": "F32 · Band 3 (F23–F32) · @AnisAbidRafique ↗",
+      "topBand": 3
+    },
+    {
+      "id": "islamabad-address-cheemameshal",
+      "slotIndex": 298,
+      "row": "north",
+      "upperBands": 2,
+      "initHeading": "F1 · Band 1 (F1–F4) · @CheemaMeshal ↗",
+      "topHeading": "F8 · Band 2 (F5–F8) · @mohsinabid ↗",
+      "topBand": 2
+    },
+    {
+      "id": "islamabad-address-mtz029",
+      "slotIndex": 299,
+      "row": "north",
+      "upperBands": 4,
+      "initHeading": "F1 · Band 1 (F1–F6) · @MTZ029 ↗",
+      "topHeading": "F23 · Band 4 (F19–F23) · @stackmussa ↗",
+      "topBand": 4
+    },
+    {
+      "id": "islamabad-address-ahmad-afaq",
+      "slotIndex": 331,
+      "row": "north",
+      "upperBands": 3,
+      "initHeading": "F1 · Band 1 (F1–F8) · @ahmad-afaq ↗",
+      "topHeading": "F24 · Band 3 (F17–F24) · @Amirawan3931 ↗",
+      "topBand": 3
+    },
+    {
+      "id": "islamabad-address-amirhussain-10p",
+      "slotIndex": 332,
+      "row": "north",
+      "upperBands": 2,
+      "initHeading": "F1 · Band 1 (F1–F5) · @amirhussain-10p ↗",
+      "topHeading": "F10 · Band 2 (F6–F10) · @Aqeel1989 ↗",
+      "topBand": 2
+    },
+    {
+      "id": "islamabad-address-tayyaba985",
+      "slotIndex": 300,
+      "row": "south",
+      "upperBands": 2,
+      "initHeading": "F1 · Band 1 (F1–F4) · @Tayyaba985 ↗",
+      "topHeading": "F8 · Band 2 (F5–F8) · @AQSA-AHMED99 ↗",
+      "topBand": 2
+    },
+    {
+      "id": "islamabad-address-asmamohsin1507",
+      "slotIndex": 301,
+      "row": "south",
+      "upperBands": 3,
+      "initHeading": "F1 · Band 1 (F1–F4) · @AsmaMohsin1507 ↗",
+      "topHeading": "F10 · Band 3 (F8–F10) · @tayyaburrehmann ↗",
+      "topBand": 3
+    },
+    {
+      "id": "islamabad-address-aqil54",
+      "slotIndex": 333,
+      "row": "south",
+      "upperBands": 3,
+      "initHeading": "F1 · Band 1 (F1–F8) · @aqil54 ↗",
+      "topHeading": "F23 · Band 3 (F17–F23) · @azeemafridi676 ↗",
+      "topBand": 3
+    },
+    {
+      "id": "islamabad-address-azh0344",
+      "slotIndex": 334,
+      "row": "south",
+      "upperBands": 4,
+      "initHeading": "F1 · Band 1 (F1–F3) · @Azh0344 ↗",
+      "topHeading": "F11 · Band 4 (F10–F11) · @BilalGul077 ↗",
+      "topBand": 4
+    },
+    {
+      "id": "islamabad-address-ellicious",
+      "slotIndex": 367,
+      "row": "south",
+      "upperBands": 2,
+      "initHeading": "F1 · Band 1 (F1–F8) · @ellicious ↗",
+      "topHeading": "F15 · Band 2 (F9–F15) · @EngrZiaShirazi ↗",
+      "topBand": 2
+    },
+    {
+      "id": "islamabad-address-ennovationsols",
+      "slotIndex": 368,
+      "row": "south",
+      "upperBands": 3,
+      "initHeading": "F1 · Band 1 (F1–F6) · @ennovationsols ↗",
+      "topHeading": "F17 · Band 3 (F13–F17) · @FaisalRajputISB ↗",
+      "topBand": 3
+    }
+  ],
+  "continuousTour": {
+    "driveToMarket": {
+      "x": 318.20168568020483,
+      "z": -1155,
+      "yaw": -1.5707963267948966,
+      "speed": 0
+    },
+    "walkerPoses": {
+      "parkedX": 318.20168568020483,
+      "walkedX": 331.39036973706226,
+      "walkedZ": -1151.4,
+      "movedOnFoot": true,
+      "returnedToCarWithF": true
+    },
+    "cinemaR17": {
+      "promptVisible": true,
+      "visitedStorage": "[\"dest-kohsar-cinema\"]",
+      "cinemaVisitedRecorded": true
+    },
+    "quayWalkAndRail": {
+      "reachedX": 482.4739497971359,
+      "reachedZ": -1106.4,
+      "crossedOntoQuayDeck": true,
+      "stoppedAtWatersideRail": true
+    }
+  },
+  "calderDriveVideo": {
+    "file": "p3-calder-approach-1080p.webm",
+    "mib": 16.94,
+    "pixelWidth": 1920,
+    "pixelHeight": 1080,
+    "encodedFrames": 474,
+    "durationSpanMs": 16923,
+    "avgFps": 28.01,
+    "maxFrameGapMs": 124,
+    "maxGapWindowMs": [
+      8131,
+      8255
+    ],
+    "gapsOver200ms": 0,
+    "startZ": -1295.15,
+    "endZ": -1587.86,
+    "crossedRingwayMergeZ1380": true,
+    "crossedScenicCutBankZ1580": true,
+    "positionTrace": [
+      {
+        "tMs": 252,
+        "x": 0,
+        "z": -1295.15,
+        "speed": 2.21
+      },
+      {
+        "tMs": 504,
+        "x": 0,
+        "z": -1295.76,
+        "speed": 4.42
+      },
+      {
+        "tMs": 756,
+        "x": 0,
+        "z": -1297.02,
+        "speed": 6.77
+      },
+      {
+        "tMs": 1001,
+        "x": 0,
+        "z": -1298.51,
+        "speed": 8.68
+      },
+      {
+        "tMs": 1271,
+        "x": 0,
+        "z": -1301.24,
+        "speed": 11.33
+      },
+      {
+        "tMs": 1500,
+        "x": 0,
+        "z": -1303.71,
+        "speed": 13.25
+      },
+      {
+        "tMs": 1751,
+        "x": 0,
+        "z": -1307.08,
+        "speed": 15.46
+      },
+      {
+        "tMs": 2001,
+        "x": 0,
+        "z": -1311,
+        "speed": 17.66
+      },
+      {
+        "tMs": 2257,
+        "x": 0,
+        "z": -1315.76,
+        "speed": 18.88
+      },
+      {
+        "tMs": 2500,
+        "x": 0,
+        "z": -1320.14,
+        "speed": 18.88
+      },
+      {
+        "tMs": 2761,
+        "x": 0,
+        "z": -1325.17,
+        "speed": 18.88
+      },
+      {
+        "tMs": 3004,
+        "x": 0,
+        "z": -1329.89,
+        "speed": 18.88
+      },
+      {
+        "tMs": 3251,
+        "x": 0,
+        "z": -1334.29,
+        "speed": 18.88
+      },
+      {
+        "tMs": 3510,
+        "x": 0,
+        "z": -1339.33,
+        "speed": 18.88
+      },
+      {
+        "tMs": 3750,
+        "x": 0,
+        "z": -1343.73,
+        "speed": 18.88
+      },
+      {
+        "tMs": 4000,
+        "x": 0,
+        "z": -1348.14,
+        "speed": 18.88
+      },
+      {
+        "tMs": 4251,
+        "x": 0,
+        "z": -1353.17,
+        "speed": 18.88
+      },
+      {
+        "tMs": 4501,
+        "x": 0,
+        "z": -1357.89,
+        "speed": 18.88
+      },
+      {
+        "tMs": 4755,
+        "x": 0,
+        "z": -1362.93,
+        "speed": 18.88
+      },
+      {
+        "tMs": 5000,
+        "x": 0,
+        "z": -1367.33,
+        "speed": 18.88
+      },
+      {
+        "tMs": 5251,
+        "x": 0,
+        "z": -1372.05,
+        "speed": 18.88
+      },
+      {
+        "tMs": 5502,
+        "x": 0,
+        "z": -1376.77,
+        "speed": 18.88
+      },
+      {
+        "tMs": 5751,
+        "x": 0,
+        "z": -1381.49,
+        "speed": 18.88
+      },
+      {
+        "tMs": 6019,
+        "x": 0,
+        "z": -1386.84,
+        "speed": 18.88
+      },
+      {
+        "tMs": 6256,
+        "x": 0,
+        "z": -1391.25,
+        "speed": 18.88
+      },
+      {
+        "tMs": 6508,
+        "x": 0,
+        "z": -1395.97,
+        "speed": 18.88
+      },
+      {
+        "tMs": 6751,
+        "x": 0,
+        "z": -1400.06,
+        "speed": 18.88
+      },
+      {
+        "tMs": 7007,
+        "x": 0,
+        "z": -1405.41,
+        "speed": 18.88
+      },
+      {
+        "tMs": 7250,
+        "x": 0,
+        "z": -1409.5,
+        "speed": 18.88
+      },
+      {
+        "tMs": 7508,
+        "x": 0,
+        "z": -1414.85,
+        "speed": 18.88
+      },
+      {
+        "tMs": 7751,
+        "x": 0,
+        "z": -1419.25,
+        "speed": 18.88
+      },
+      {
+        "tMs": 8003,
+        "x": 0,
+        "z": -1424.29,
+        "speed": 18.88
+      },
+      {
+        "tMs": 8280,
+        "x": 0,
+        "z": -1429.01,
+        "speed": 18.88
+      },
+      {
+        "tMs": 8501,
+        "x": 0,
+        "z": -1433.1,
+        "speed": 18.88
+      },
+      {
+        "tMs": 8763,
+        "x": 0,
+        "z": -1438.45,
+        "speed": 18.88
+      },
+      {
+        "tMs": 9000,
+        "x": 0,
+        "z": -1442.85,
+        "speed": 18.88
+      },
+      {
+        "tMs": 9258,
+        "x": 0,
+        "z": -1447.89,
+        "speed": 18.88
+      },
+      {
+        "tMs": 9518,
+        "x": 0,
+        "z": -1452.92,
+        "speed": 18.88
+      },
+      {
+        "tMs": 9761,
+        "x": 0,
+        "z": -1457.33,
+        "speed": 18.88
+      },
+      {
+        "tMs": 10001,
+        "x": 0,
+        "z": -1461.73,
+        "speed": 18.88
+      },
+      {
+        "tMs": 10257,
+        "x": 0,
+        "z": -1466.77,
+        "speed": 18.88
+      },
+      {
+        "tMs": 10502,
+        "x": 0,
+        "z": -1471.17,
+        "speed": 18.88
+      },
+      {
+        "tMs": 10768,
+        "x": 0,
+        "z": -1476.21,
+        "speed": 18.88
+      },
+      {
+        "tMs": 11000,
+        "x": 0,
+        "z": -1480.61,
+        "speed": 18.88
+      },
+      {
+        "tMs": 11251,
+        "x": 0,
+        "z": -1485.33,
+        "speed": 18.88
+      },
+      {
+        "tMs": 11505,
+        "x": 0,
+        "z": -1490.37,
+        "speed": 18.88
+      },
+      {
+        "tMs": 11752,
+        "x": 0,
+        "z": -1494.77,
+        "speed": 18.88
+      },
+      {
+        "tMs": 12001,
+        "x": 0,
+        "z": -1499.18,
+        "speed": 18.88
+      },
+      {
+        "tMs": 12255,
+        "x": 0,
+        "z": -1504.53,
+        "speed": 18.88
+      },
+      {
+        "tMs": 12512,
+        "x": 0,
+        "z": -1509.25,
+        "speed": 18.88
+      },
+      {
+        "tMs": 12751,
+        "x": 0,
+        "z": -1513.65,
+        "speed": 18.88
+      },
+      {
+        "tMs": 13006,
+        "x": 0,
+        "z": -1518.69,
+        "speed": 18.88
+      },
+      {
+        "tMs": 13256,
+        "x": 0,
+        "z": -1523.09,
+        "speed": 18.88
+      },
+      {
+        "tMs": 13514,
+        "x": 0,
+        "z": -1528.13,
+        "speed": 18.88
+      },
+      {
+        "tMs": 13765,
+        "x": 0,
+        "z": -1532.85,
+        "speed": 18.88
+      },
+      {
+        "tMs": 14001,
+        "x": 0,
+        "z": -1537.25,
+        "speed": 18.88
+      },
+      {
+        "tMs": 14250,
+        "x": 0,
+        "z": -1541.66,
+        "speed": 18.88
+      },
+      {
+        "tMs": 14502,
+        "x": 0,
+        "z": -1546.69,
+        "speed": 18.88
+      },
+      {
+        "tMs": 14752,
+        "x": 0,
+        "z": -1551.73,
+        "speed": 18.88
+      },
+      {
+        "tMs": 15009,
+        "x": 0,
+        "z": -1556.13,
+        "speed": 18.88
+      },
+      {
+        "tMs": 15251,
+        "x": 0,
+        "z": -1560.54,
+        "speed": 18.88
+      },
+      {
+        "tMs": 15510,
+        "x": 0,
+        "z": -1565.89,
+        "speed": 18.88
+      },
+      {
+        "tMs": 15751,
+        "x": 0,
+        "z": -1570.29,
+        "speed": 18.88
+      },
+      {
+        "tMs": 16000,
+        "x": 0,
+        "z": -1575.01,
+        "speed": 18.88
+      },
+      {
+        "tMs": 16258,
+        "x": 0,
+        "z": -1579.82,
+        "speed": 15.15
+      },
+      {
+        "tMs": 16503,
+        "x": 0,
+        "z": -1583.27,
+        "speed": 11.41
+      },
+      {
+        "tMs": 16751,
+        "x": 0,
+        "z": -1586.02,
+        "speed": 7.41
+      },
+      {
+        "tMs": 17011,
+        "x": 0,
+        "z": -1587.86,
+        "speed": 3.15
+      }
+    ]
+  },
+  "capturedFiles": [
+    "p3-ringway-merge-off-1080p.png",
+    "p3-calder-bend-off-1080p.png",
+    "p2-market-garden-off-1080p.png",
+    "p4-quay-off-1080p.png",
+    "junction-x432-overhead-slice-1080p.png",
+    "p2-market-garden-slice-1080p.png",
+    "p2-walker-cafe-garden-slice-1080p.png",
+    "ink14-walker-first-person-slice.png",
+    "ink13-cinema-r17-slice-1080p.png",
+    "p2-pocket-garden-inside-slice-1080p.png",
+    "p5-garden-clock-slice-1080p.png",
+    "p4-quay-slice-1080p.png",
+    "p4-quay-reverse-north-slice-1080p.png",
+    "p3-ringway-merge-slice-1080p.png",
+    "p3-calder-bend-slice-1080p.png"
+  ],
+  "localErrors": [],
+  "failures": []
+}

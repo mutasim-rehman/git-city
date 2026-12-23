@@ -1,0 +1,495 @@
+[
+  {
+    "t": 8,
+    "x": 418,
+    "y": 16.63,
+    "z": -1109.43,
+    "agl": 0.08,
+    "speed": 0,
+    "landed": true,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 25.185,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 144,
+    "x": 418,
+    "y": 16.63,
+    "z": -1109.43,
+    "agl": 0.08,
+    "speed": 0,
+    "landed": true,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 25.185,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 281,
+    "x": 418,
+    "y": 16.63,
+    "z": -1109.43,
+    "agl": 0.08,
+    "speed": 0,
+    "landed": true,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 25.185,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 412,
+    "x": 418,
+    "y": 18.72,
+    "z": -1109.43,
+    "agl": 2.17,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 27.274,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 561,
+    "x": 418,
+    "y": 20.97,
+    "z": -1109.43,
+    "agl": 4.42,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 29.529,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 695,
+    "x": 418,
+    "y": 23.75,
+    "z": -1109.43,
+    "agl": 7.2,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 32.303,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 821,
+    "x": 418,
+    "y": 26.8,
+    "z": -1109.43,
+    "agl": 10.25,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 35.356,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 952,
+    "x": 418,
+    "y": 29.5,
+    "z": -1109.43,
+    "agl": 12.95,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 38.054,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 1091,
+    "x": 418,
+    "y": 33.8,
+    "z": -1109.43,
+    "agl": 17.25,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 42.357,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 1231,
+    "x": 418,
+    "y": 37.56,
+    "z": -1109.43,
+    "agl": 21.01,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 46.112,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 1253,
+    "x": 418,
+    "y": 38.35,
+    "z": -1109.43,
+    "agl": 21.8,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 46.9,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4017,
+    "x": 418,
+    "y": 45.06,
+    "z": -1109.43,
+    "agl": 28.51,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 53.615,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4021,
+    "x": 418,
+    "y": 45.06,
+    "z": -1109.43,
+    "agl": 28.51,
+    "speed": 0,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.836,
+      "y": 53.615,
+      "z": -1103.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4155,
+    "x": 418.37,
+    "y": 44.53,
+    "z": -1109.43,
+    "agl": 44.53,
+    "speed": 5.37,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 398.969,
+      "y": 53.09,
+      "z": -1104.104
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4304,
+    "x": 419.67,
+    "y": 43.03,
+    "z": -1109.43,
+    "agl": 43.03,
+    "speed": 11.21,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 399.974,
+      "y": 51.582,
+      "z": -1105.293
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4433,
+    "x": 421.39,
+    "y": 41.28,
+    "z": -1109.43,
+    "agl": 41.28,
+    "speed": 15.63,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 401.543,
+      "y": 49.83,
+      "z": -1106.083
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4569,
+    "x": 423.65,
+    "y": 39.22,
+    "z": -1109.43,
+    "agl": 39.22,
+    "speed": 19.7,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 403.705,
+      "y": 47.777,
+      "z": -1106.727
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4697,
+    "x": 426.63,
+    "y": 36.81,
+    "z": -1109.43,
+    "agl": 36.81,
+    "speed": 23.71,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 406.623,
+      "y": 45.363,
+      "z": -1107.284
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4825,
+    "x": 429.91,
+    "y": 34.42,
+    "z": -1109.43,
+    "agl": 34.42,
+    "speed": 27.16,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 409.863,
+      "y": 42.977,
+      "z": -1107.704
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 4981,
+    "x": 434.7,
+    "y": 31.29,
+    "z": -1109.43,
+    "agl": 31.29,
+    "speed": 31.14,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 414.618,
+      "y": 39.842,
+      "z": -1108.122
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 5106,
+    "x": 438.72,
+    "y": 28.88,
+    "z": -1109.43,
+    "agl": 28.88,
+    "speed": 33.86,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 418.629,
+      "y": 37.438,
+      "z": -1108.37
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 5229,
+    "x": 443.01,
+    "y": 26.54,
+    "z": -1109.43,
+    "agl": 26.48,
+    "speed": 36.34,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 422.906,
+      "y": 35.096,
+      "z": -1108.568
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 5359,
+    "x": 448.09,
+    "y": 24.46,
+    "z": -1109.43,
+    "agl": 24.4,
+    "speed": 38.85,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 427.982,
+      "y": 33.011,
+      "z": -1108.745
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 5479,
+    "x": 452.53,
+    "y": 23.38,
+    "z": -1109.43,
+    "agl": 23.32,
+    "speed": 40.75,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 432.415,
+      "y": 31.934,
+      "z": -1108.863
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 5628,
+    "x": 459.16,
+    "y": 22.46,
+    "z": -1109.43,
+    "agl": 22.4,
+    "speed": 43.21,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 439.04,
+      "y": 31.012,
+      "z": -1108.997
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 5652,
+    "x": 460.25,
+    "y": 22.36,
+    "z": -1109.43,
+    "agl": 22.3,
+    "speed": 43.58,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 440.131,
+      "y": 30.91,
+      "z": -1109.015
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 8329,
+    "x": 494.4,
+    "y": 21.33,
+    "z": -1109.43,
+    "agl": 30.57,
+    "speed": 1.66,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 474.328,
+      "y": 29.887,
+      "z": -1107.969
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 8453,
+    "x": 494.85,
+    "y": 21.33,
+    "z": -1109.43,
+    "agl": 30.8,
+    "speed": 6.03,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 474.768,
+      "y": 29.887,
+      "z": -1108.123
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  },
+  {
+    "t": 8473,
+    "x": 495.01,
+    "y": 21.33,
+    "z": -1109.43,
+    "agl": 30.88,
+    "speed": 5.83,
+    "landed": false,
+    "mode": "ship",
+    "camera": {
+      "x": 474.923,
+      "y": 29.887,
+      "z": -1108.181
+    },
+    "fixtureView": null,
+    "warpCount": 1
+  }
+]

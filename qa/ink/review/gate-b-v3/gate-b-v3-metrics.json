@@ -1,0 +1,3048 @@
+{
+  "meta": {
+    "recordedAt": "2026-12-21T21:34:02.892Z",
+    "gitSha": "7d15a3a",
+    "port": "3098"
+  },
+  "srgbPixelCalibration": {
+    "measured": true,
+    "passed": true,
+    "sampledCount": 20,
+    "expectedCount": 20,
+    "maxChannelDelta": 0,
+    "patches": [
+      {
+        "id": 1,
+        "label": "Ink Contour",
+        "hex": "#171C30",
+        "expected": [
+          23,
+          28,
+          48
+        ],
+        "actual": [
+          23,
+          28,
+          48
+        ],
+        "delta": 0
+      },
+      {
+        "id": 2,
+        "label": "Shadow Violet",
+        "hex": "#343751",
+        "expected": [
+          52,
+          55,
+          81
+        ],
+        "actual": [
+          52,
+          55,
+          81
+        ],
+        "delta": 0
+      },
+      {
+        "id": 3,
+        "label": "Brick Deep",
+        "hex": "#983E35",
+        "expected": [
+          152,
+          62,
+          53
+        ],
+        "actual": [
+          152,
+          62,
+          53
+        ],
+        "delta": 0
+      },
+      {
+        "id": 4,
+        "label": "Brick Sun",
+        "hex": "#CF6449",
+        "expected": [
+          207,
+          100,
+          73
+        ],
+        "actual": [
+          207,
+          100,
+          73
+        ],
+        "delta": 0
+      },
+      {
+        "id": 5,
+        "label": "Plaster Warm",
+        "hex": "#EE9970",
+        "expected": [
+          238,
+          153,
+          112
+        ],
+        "actual": [
+          238,
+          153,
+          112
+        ],
+        "delta": 0
+      },
+      {
+        "id": 6,
+        "label": "Coping Pale",
+        "hex": "#FFD3AB",
+        "expected": [
+          255,
+          211,
+          171
+        ],
+        "actual": [
+          255,
+          211,
+          171
+        ],
+        "delta": 0
+      },
+      {
+        "id": 7,
+        "label": "Joinery Dark",
+        "hex": "#103F4D",
+        "expected": [
+          16,
+          63,
+          77
+        ],
+        "actual": [
+          16,
+          63,
+          77
+        ],
+        "delta": 0
+      },
+      {
+        "id": 8,
+        "label": "Jharokha Teal",
+        "hex": "#14777A",
+        "expected": [
+          20,
+          119,
+          122
+        ],
+        "actual": [
+          20,
+          119,
+          122
+        ],
+        "delta": 0
+      },
+      {
+        "id": 9,
+        "label": "Glint Aqua",
+        "hex": "#44ACAF",
+        "expected": [
+          68,
+          172,
+          175
+        ],
+        "actual": [
+          68,
+          172,
+          175
+        ],
+        "delta": 0
+      },
+      {
+        "id": 10,
+        "label": "Water Blue",
+        "hex": "#14658A",
+        "expected": [
+          20,
+          101,
+          138
+        ],
+        "actual": [
+          20,
+          101,
+          138
+        ],
+        "delta": 0
+      },
+      {
+        "id": 11,
+        "label": "Leaf Shade",
+        "hex": "#163D37",
+        "expected": [
+          22,
+          61,
+          55
+        ],
+        "actual": [
+          22,
+          61,
+          55
+        ],
+        "delta": 0
+      },
+      {
+        "id": 12,
+        "label": "Leaf Olive",
+        "hex": "#51792E",
+        "expected": [
+          81,
+          121,
+          46
+        ],
+        "actual": [
+          81,
+          121,
+          46
+        ],
+        "delta": 0
+      },
+      {
+        "id": 13,
+        "label": "Leaf Sun",
+        "hex": "#A9B63A",
+        "expected": [
+          169,
+          182,
+          58
+        ],
+        "actual": [
+          169,
+          182,
+          58
+        ],
+        "delta": 0
+      },
+      {
+        "id": 14,
+        "label": "Kurta Cobalt",
+        "hex": "#18427C",
+        "expected": [
+          24,
+          66,
+          124
+        ],
+        "actual": [
+          24,
+          66,
+          124
+        ],
+        "delta": 0
+      },
+      {
+        "id": 15,
+        "label": "Bag Ochre",
+        "hex": "#EDAA29",
+        "expected": [
+          237,
+          170,
+          41
+        ],
+        "actual": [
+          237,
+          170,
+          41
+        ],
+        "delta": 0
+      },
+      {
+        "id": 16,
+        "label": "Coupe Yellow",
+        "hex": "#FFCD32",
+        "expected": [
+          255,
+          205,
+          50
+        ],
+        "actual": [
+          255,
+          205,
+          50
+        ],
+        "delta": 0
+      },
+      {
+        "id": 17,
+        "label": "Tail Signal",
+        "hex": "#BF3034",
+        "expected": [
+          191,
+          48,
+          52
+        ],
+        "actual": [
+          191,
+          48,
+          52
+        ],
+        "delta": 0
+      },
+      {
+        "id": 18,
+        "label": "Asphalt Cool",
+        "hex": "#555361",
+        "expected": [
+          85,
+          83,
+          97
+        ],
+        "actual": [
+          85,
+          83,
+          97
+        ],
+        "delta": 0
+      },
+      {
+        "id": 19,
+        "label": "Paving Salmon",
+        "hex": "#CA8D79",
+        "expected": [
+          202,
+          141,
+          121
+        ],
+        "actual": [
+          202,
+          141,
+          121
+        ],
+        "delta": 0
+      },
+      {
+        "id": 20,
+        "label": "Walk Sun",
+        "hex": "#F4BC96",
+        "expected": [
+          244,
+          188,
+          150
+        ],
+        "actual": [
+          244,
+          188,
+          150
+        ],
+        "delta": 0
+      }
+    ]
+  },
+  "programCountInvariance": {
+    "shadowsOn": {
+      "constant": true,
+      "uniqueCounts": [
+        28
+      ],
+      "samples": [
+        {
+          "cycle": 1,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 1,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 1,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 1,
+          "hour": 0,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 28
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 2,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 0,
+          "weather": 0,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 28
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 2,
+          "programs": 28
+        }
+      ]
+    },
+    "shadowsOff": {
+      "constant": true,
+      "uniqueCounts": [
+        30
+      ],
+      "samples": [
+        {
+          "cycle": 1,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 0,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 30
+        },
+        {
+          "cycle": 1,
+          "hour": 12,
+          "weather": 2,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 7.5,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 16.75,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 18.58,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 0,
+          "weather": 0,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 17.92,
+          "weather": 3,
+          "programs": 30
+        },
+        {
+          "cycle": 2,
+          "hour": 12,
+          "weather": 2,
+          "programs": 30
+        }
+      ]
+    }
+  },
+  "canopyCostBreakdown": {
+    "single_noSpray_noShadow": {
+      "repeats": [
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 10,
+          "avgTriangles": 5212,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.244,
+          "gpuP95Ms": 10.148,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 20,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.3,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 9.3,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 10,
+          "avgTriangles": 5212,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.195,
+          "gpuP95Ms": 10.308,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 432,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 13.9,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 10,
+          "avgTriangles": 5212,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.201,
+          "gpuP95Ms": 10.495,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.5,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 10,
+          "avgTriangles": 5212,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.313,
+          "gpuP95Ms": 10.392,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.4,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 10,
+          "avgTriangles": 5212,
+          "gpuQuerySamples": 432,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.198,
+          "gpuP95Ms": 10.46,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 434,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.6,
+          "rawFramesFile": null
+        }
+      ],
+      "frameP50": {
+        "median": 6.9,
+        "min": 6.9,
+        "max": 6.9,
+        "spread": 0
+      },
+      "gpuP50": {
+        "median": 4.201,
+        "min": 4.195,
+        "max": 4.313,
+        "spread": 0.118
+      },
+      "gpuP95": {
+        "median": 10.392,
+        "min": 10.148,
+        "max": 10.495,
+        "spread": 0.347
+      },
+      "avgCalls": 10,
+      "avgTriangles": 5212
+    },
+    "single_withSpray_noShadow": {
+      "repeats": [
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 11,
+          "avgTriangles": 5548,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.246,
+          "gpuP95Ms": 7.81,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 20,
+          "sampleCount": 432,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 13.9,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 11,
+          "avgTriangles": 5548,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.412,
+          "gpuP95Ms": 10.053,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 7,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 14,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 11,
+          "avgTriangles": 5548,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.261,
+          "gpuP95Ms": 10.029,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.3,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 11,
+          "avgTriangles": 5548,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.366,
+          "gpuP95Ms": 9.789,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.6,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 11,
+          "avgTriangles": 5548,
+          "gpuQuerySamples": 432,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.356,
+          "gpuP95Ms": 10.116,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 434,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.6,
+          "rawFramesFile": null
+        }
+      ],
+      "frameP50": {
+        "median": 6.9,
+        "min": 6.9,
+        "max": 7,
+        "spread": 0.1
+      },
+      "gpuP50": {
+        "median": 4.356,
+        "min": 4.246,
+        "max": 4.412,
+        "spread": 0.166
+      },
+      "gpuP95": {
+        "median": 10.029,
+        "min": 7.81,
+        "max": 10.116,
+        "spread": 2.306
+      },
+      "avgCalls": 11,
+      "avgTriangles": 5548
+    },
+    "single_withSpray_withShadow": {
+      "repeats": [
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 13,
+          "avgTriangles": 5984,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.445,
+          "gpuP95Ms": 8.678,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 20,
+          "sampleCount": 432,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.1,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 14.1,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 13,
+          "avgTriangles": 5984,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.438,
+          "gpuP95Ms": 7.822,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 20,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 14,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 13,
+          "avgTriangles": 5984,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.444,
+          "gpuP95Ms": 7.961,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 432,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 14,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 13,
+          "avgTriangles": 5984,
+          "gpuQuerySamples": 432,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.463,
+          "gpuP95Ms": 9.144,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 434,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.3,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 13,
+          "avgTriangles": 5984,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.447,
+          "gpuP95Ms": 8.088,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 8.2,
+          "rawFramesFile": null
+        }
+      ],
+      "frameP50": {
+        "median": 6.9,
+        "min": 6.9,
+        "max": 6.9,
+        "spread": 0
+      },
+      "gpuP50": {
+        "median": 4.445,
+        "min": 4.438,
+        "max": 4.463,
+        "spread": 0.025
+      },
+      "gpuP95": {
+        "median": 8.088,
+        "min": 7.822,
+        "max": 9.144,
+        "spread": 1.322
+      },
+      "avgCalls": 13,
+      "avgTriangles": 5984
+    },
+    "grove50_noSpray_noShadow": {
+      "repeats": [
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 6,
+          "avgTriangles": 104684,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 5.251,
+          "gpuP95Ms": 9.401,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 20,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.3,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 6,
+          "avgTriangles": 104684,
+          "gpuQuerySamples": 413,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 5.006,
+          "gpuP95Ms": 9.382,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 416,
+          "p50Ms": 6.9,
+          "p95Ms": 7.2,
+          "p99Ms": 13.9,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 1,
+          "longestFrameMs": 48.6,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 6,
+          "avgTriangles": 104684,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 5.296,
+          "gpuP95Ms": 9.514,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.4,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 6,
+          "avgTriangles": 104684,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.883,
+          "gpuP95Ms": 9.519,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 434,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.4,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 6,
+          "avgTriangles": 104684,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 5.245,
+          "gpuP95Ms": 9.506,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.4,
+          "rawFramesFile": null
+        }
+      ],
+      "frameP50": {
+        "median": 6.9,
+        "min": 6.9,
+        "max": 6.9,
+        "spread": 0
+      },
+      "gpuP50": {
+        "median": 5.245,
+        "min": 4.883,
+        "max": 5.296,
+        "spread": 0.413
+      },
+      "gpuP95": {
+        "median": 9.506,
+        "min": 9.382,
+        "max": 9.519,
+        "spread": 0.137
+      },
+      "avgCalls": 6,
+      "avgTriangles": 104684
+    },
+    "grove50_withSpray_noShadow": {
+      "repeats": [
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 7,
+          "avgTriangles": 121484,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.861,
+          "gpuP95Ms": 9.481,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 21,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.2,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 7,
+          "avgTriangles": 121484,
+          "gpuQuerySamples": 422,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.968,
+          "gpuP95Ms": 9.159,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 424,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 13.9,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 20.8,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 7,
+          "avgTriangles": 121484,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.957,
+          "gpuP95Ms": 9.376,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.2,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 7,
+          "avgTriangles": 121484,
+          "gpuQuerySamples": 431,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.986,
+          "gpuP95Ms": 9.279,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 434,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.1,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.5,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [],
+          "avgCalls": 7,
+          "avgTriangles": 121484,
+          "gpuQuerySamples": 429,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 5.018,
+          "gpuP95Ms": 9.518,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 432,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 14,
+          "rawFramesFile": null
+        }
+      ],
+      "frameP50": {
+        "median": 6.9,
+        "min": 6.9,
+        "max": 6.9,
+        "spread": 0
+      },
+      "gpuP50": {
+        "median": 4.968,
+        "min": 4.861,
+        "max": 5.018,
+        "spread": 0.157
+      },
+      "gpuP95": {
+        "median": 9.376,
+        "min": 9.159,
+        "max": 9.518,
+        "spread": 0.359
+      },
+      "avgCalls": 7,
+      "avgTriangles": 121484
+    },
+    "grove50_withSpray_withShadow": {
+      "repeats": [
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 8,
+          "avgTriangles": 142684,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.854,
+          "gpuP95Ms": 9.491,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 8.8,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 8,
+          "avgTriangles": 142684,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.85,
+          "gpuP95Ms": 9.56,
+          "usedJSHeapMiB": 15,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.3,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 8,
+          "avgTriangles": 142684,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.889,
+          "gpuP95Ms": 9.53,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.5,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 8,
+          "avgTriangles": 142684,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.854,
+          "gpuP95Ms": 9.349,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 18,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 9.7,
+          "rawFramesFile": null
+        },
+        {
+          "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "timerExt": true,
+          "probesEnabled": true,
+          "dpr": 1,
+          "viewport": {
+            "width": 1920,
+            "height": 1080
+          },
+          "canvasBuffer": {
+            "width": 1920,
+            "height": 1080
+          },
+          "observedRenderTargets": [
+            "1920x1080"
+          ],
+          "effectivePrintScale": 1,
+          "observedShadowSizes": [
+            2048
+          ],
+          "avgCalls": 8,
+          "avgTriangles": 142684,
+          "gpuQuerySamples": 430,
+          "gpuDisjointDrops": 0,
+          "gpuP50Ms": 4.814,
+          "gpuP95Ms": 8.744,
+          "usedJSHeapMiB": 16,
+          "totalJSHeapMiB": 17,
+          "sampleCount": 433,
+          "p50Ms": 6.9,
+          "p95Ms": 7.1,
+          "p99Ms": 7.2,
+          "stallsOver50ms": 0,
+          "missedFrames30fps": 0,
+          "longestFrameMs": 7.3,
+          "rawFramesFile": null
+        }
+      ],
+      "frameP50": {
+        "median": 6.9,
+        "min": 6.9,
+        "max": 6.9,
+        "spread": 0
+      },
+      "gpuP50": {
+        "median": 4.854,
+        "min": 4.814,
+        "max": 4.889,
+        "spread": 0.075
+      },
+      "gpuP95": {
+        "median": 9.491,
+        "min": 8.744,
+        "max": 9.56,
+        "spread": 0.816
+      },
+      "avgCalls": 8,
+      "avgTriangles": 142684
+    }
+  },
+  "canopyPairedSummary": {
+    "single": {
+      "repeats": 5,
+      "interleavedOrder": "ABC / CBA alternating after 8s GPU warm-up",
+      "sprayOverdrawDeltaGpuMs": {
+        "median": 0.06,
+        "min": 0.002,
+        "max": 0.217,
+        "spread": 0.215
+      },
+      "shadowProxyDeltaGpuMs": {
+        "median": 0.097,
+        "min": 0.026,
+        "max": 0.199,
+        "spread": 0.173
+      },
+      "rawSprayDeltasMs": [
+        0.002,
+        0.217,
+        0.06,
+        0.053,
+        0.158
+      ],
+      "rawShadowDeltasMs": [
+        0.199,
+        0.026,
+        0.183,
+        0.097,
+        0.091
+      ]
+    },
+    "grove50": {
+      "repeats": 5,
+      "interleavedOrder": "ABC / CBA alternating after 8s GPU warm-up",
+      "sprayOverdrawDeltaGpuMs": {
+        "median": -0.227,
+        "min": -0.39,
+        "max": 0.103,
+        "spread": 0.493
+      },
+      "shadowProxyDeltaGpuMs": {
+        "median": -0.118,
+        "min": -0.204,
+        "max": -0.007,
+        "spread": 0.197
+      },
+      "rawSprayDeltasMs": [
+        -0.39,
+        -0.038,
+        -0.339,
+        0.103,
+        -0.227
+      ],
+      "rawShadowDeltasMs": [
+        -0.007,
+        -0.118,
+        -0.068,
+        -0.132,
+        -0.204
+      ]
+    }
+  },
+  "obliqueSweepDistancesM": [
+    2,
+    8,
+    25,
+    60,
+    100
+  ],
+  "orbitVideos": [
+    {
+      "file": "orbits/orbit-clay-arch-1080p-dpr1.webm",
+      "bytes": 1632459,
+      "mimeType": "video/webm;codecs=vp9",
+      "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080",
+      "decodedWidth": 1920,
+      "decodedHeight": 1080,
+      "decodedDurationSec": 8,
+      "decodedLumaRange": 110.1,
+      "nonBlankDecodedFrame": true,
+      "preHealth": {
+        "atlasesReady": true,
+        "glError": 0,
+        "shadersOk": true,
+        "solidCoverage": {
+          "passed": true,
+          "solidSamples": 18,
+          "totalSamples": 20,
+          "ratio": 0.9,
+          "skyRef": [
+            251,
+            189,
+            159
+          ],
+          "groundPixel": [
+            113,
+            118,
+            141
+          ],
+          "centerPixel": [
+            114,
+            119,
+            142
+          ]
+        }
+      },
+      "keyframeHealth": [
+        {
+          "quadrant": 0,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 0.9,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 1,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 2,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 0.95,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 3,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 0.95,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ],
+      "contextLostCount": 0,
+      "localErrors": [],
+      "blockedExternalCount": 0,
+      "passed": true
+    },
+    {
+      "file": "orbits/orbit-color-arch-1080p-dpr1.webm",
+      "bytes": 7930005,
+      "mimeType": "video/webm;codecs=vp9",
+      "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080",
+      "decodedWidth": 1920,
+      "decodedHeight": 1080,
+      "decodedDurationSec": 8.21,
+      "decodedLumaRange": 181.4,
+      "nonBlankDecodedFrame": true,
+      "preHealth": {
+        "atlasesReady": true,
+        "glError": 0,
+        "shadersOk": true,
+        "solidCoverage": {
+          "passed": true,
+          "solidSamples": 18,
+          "totalSamples": 20,
+          "ratio": 0.9,
+          "skyRef": [
+            251,
+            189,
+            159
+          ],
+          "groundPixel": [
+            112,
+            61,
+            65
+          ],
+          "centerPixel": [
+            87,
+            45,
+            58
+          ]
+        }
+      },
+      "keyframeHealth": [
+        {
+          "quadrant": 0,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 0.9,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 1,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 0.9,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 2,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 3,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 0.9,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ],
+      "contextLostCount": 0,
+      "localErrors": [],
+      "blockedExternalCount": 0,
+      "passed": true
+    },
+    {
+      "file": "orbits/orbit-concave-shadows-on-1080p-dpr1.webm",
+      "bytes": 6207178,
+      "mimeType": "video/webm;codecs=vp9",
+      "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080",
+      "decodedWidth": 1920,
+      "decodedHeight": 1080,
+      "decodedDurationSec": 7.84,
+      "decodedLumaRange": 178.3,
+      "nonBlankDecodedFrame": true,
+      "preHealth": {
+        "atlasesReady": true,
+        "glError": 0,
+        "shadersOk": true,
+        "solidCoverage": {
+          "passed": true,
+          "solidSamples": 20,
+          "totalSamples": 20,
+          "ratio": 1,
+          "skyRef": [
+            251,
+            189,
+            159
+          ],
+          "groundPixel": [
+            96,
+            85,
+            97
+          ],
+          "centerPixel": [
+            151,
+            109,
+            87
+          ]
+        }
+      },
+      "keyframeHealth": [
+        {
+          "quadrant": 0,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 1,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 2,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 3,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ],
+      "contextLostCount": 0,
+      "localErrors": [],
+      "blockedExternalCount": 0,
+      "passed": true
+    },
+    {
+      "file": "orbits/orbit-concave-shadows-off-1080p-dpr1.webm",
+      "bytes": 5971394,
+      "mimeType": "video/webm;codecs=vp9",
+      "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080",
+      "decodedWidth": 1920,
+      "decodedHeight": 1080,
+      "decodedDurationSec": 7.88,
+      "decodedLumaRange": 179.1,
+      "nonBlankDecodedFrame": true,
+      "preHealth": {
+        "atlasesReady": true,
+        "glError": 0,
+        "shadersOk": true,
+        "solidCoverage": {
+          "passed": true,
+          "solidSamples": 20,
+          "totalSamples": 20,
+          "ratio": 1,
+          "skyRef": [
+            251,
+            189,
+            159
+          ],
+          "groundPixel": [
+            151,
+            109,
+            87
+          ],
+          "centerPixel": [
+            151,
+            109,
+            87
+          ]
+        }
+      },
+      "keyframeHealth": [
+        {
+          "quadrant": 0,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 1,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 2,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 3,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ],
+      "contextLostCount": 0,
+      "localErrors": [],
+      "blockedExternalCount": 0,
+      "passed": true
+    },
+    {
+      "file": "orbits/orbit-concave-shadows-on-1080p-dpr15.webm",
+      "bytes": 6096812,
+      "mimeType": "video/webm;codecs=vp9",
+      "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+      "viewport": "1280x720",
+      "dpr": 1.5,
+      "physicalPixels": "1920x1080",
+      "decodedWidth": 1920,
+      "decodedHeight": 1080,
+      "decodedDurationSec": 7.88,
+      "decodedLumaRange": 174.4,
+      "nonBlankDecodedFrame": true,
+      "preHealth": {
+        "atlasesReady": true,
+        "glError": 0,
+        "shadersOk": true,
+        "solidCoverage": {
+          "passed": true,
+          "solidSamples": 20,
+          "totalSamples": 20,
+          "ratio": 1,
+          "skyRef": [
+            251,
+            189,
+            159
+          ],
+          "groundPixel": [
+            96,
+            85,
+            97
+          ],
+          "centerPixel": [
+            151,
+            109,
+            87
+          ]
+        }
+      },
+      "keyframeHealth": [
+        {
+          "quadrant": 0,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 1,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 2,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 3,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ],
+      "contextLostCount": 0,
+      "localErrors": [],
+      "blockedExternalCount": 0,
+      "passed": true
+    },
+    {
+      "file": "orbits/orbit-concave-shadows-off-1080p-dpr15.webm",
+      "bytes": 5883846,
+      "mimeType": "video/webm;codecs=vp9",
+      "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+      "viewport": "1280x720",
+      "dpr": 1.5,
+      "physicalPixels": "1920x1080",
+      "decodedWidth": 1920,
+      "decodedHeight": 1080,
+      "decodedDurationSec": 7.87,
+      "decodedLumaRange": 176,
+      "nonBlankDecodedFrame": true,
+      "preHealth": {
+        "atlasesReady": true,
+        "glError": 0,
+        "shadersOk": true,
+        "solidCoverage": {
+          "passed": true,
+          "solidSamples": 20,
+          "totalSamples": 20,
+          "ratio": 1,
+          "skyRef": [
+            251,
+            189,
+            159
+          ],
+          "groundPixel": [
+            151,
+            109,
+            87
+          ],
+          "centerPixel": [
+            151,
+            109,
+            87
+          ]
+        }
+      },
+      "keyframeHealth": [
+        {
+          "quadrant": 0,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 1,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 2,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 3,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ],
+      "contextLostCount": 0,
+      "localErrors": [],
+      "blockedExternalCount": 0,
+      "passed": true
+    },
+    {
+      "file": "orbits/orbit-tree-backlit-1080p-dpr1.webm",
+      "bytes": 6407376,
+      "mimeType": "video/webm;codecs=vp9",
+      "captureMethod": "canvas.captureStream(30)+MediaRecorder (native WebGL drawing buffer)",
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "physicalPixels": "1920x1080",
+      "decodedWidth": 1920,
+      "decodedHeight": 1080,
+      "decodedDurationSec": 7.95,
+      "decodedLumaRange": 147.3,
+      "nonBlankDecodedFrame": true,
+      "preHealth": {
+        "atlasesReady": true,
+        "glError": 0,
+        "shadersOk": true,
+        "solidCoverage": {
+          "passed": true,
+          "solidSamples": 20,
+          "totalSamples": 20,
+          "ratio": 1,
+          "skyRef": [
+            215,
+            138,
+            139
+          ],
+          "groundPixel": [
+            149,
+            88,
+            76
+          ],
+          "centerPixel": [
+            56,
+            36,
+            51
+          ]
+        }
+      },
+      "keyframeHealth": [
+        {
+          "quadrant": 0,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 1,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 2,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "quadrant": 3,
+          "glError": 0,
+          "solidPassed": true,
+          "solidRatio": 1,
+          "pngDims": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ],
+      "contextLostCount": 0,
+      "localErrors": [],
+      "blockedExternalCount": 0,
+      "passed": true
+    }
+  ],
+  "diagnostics": {
+    "revision": "ink-v1",
+    "programs": 51,
+    "calls": 7,
+    "triangles": 121484,
+    "geometries": 67,
+    "textures": 9,
+    "srgbCalibration": {
+      "measured": true,
+      "passed": true,
+      "sampledCount": 20,
+      "expectedCount": 20,
+      "maxChannelDelta": 0,
+      "patches": [
+        {
+          "id": 1,
+          "label": "Ink Contour",
+          "hex": "#171C30",
+          "expected": [
+            23,
+            28,
+            48
+          ],
+          "actual": [
+            23,
+            28,
+            48
+          ],
+          "delta": 0
+        },
+        {
+          "id": 2,
+          "label": "Shadow Violet",
+          "hex": "#343751",
+          "expected": [
+            52,
+            55,
+            81
+          ],
+          "actual": [
+            52,
+            55,
+            81
+          ],
+          "delta": 0
+        },
+        {
+          "id": 3,
+          "label": "Brick Deep",
+          "hex": "#983E35",
+          "expected": [
+            152,
+            62,
+            53
+          ],
+          "actual": [
+            152,
+            62,
+            53
+          ],
+          "delta": 0
+        },
+        {
+          "id": 4,
+          "label": "Brick Sun",
+          "hex": "#CF6449",
+          "expected": [
+            207,
+            100,
+            73
+          ],
+          "actual": [
+            207,
+            100,
+            73
+          ],
+          "delta": 0
+        },
+        {
+          "id": 5,
+          "label": "Plaster Warm",
+          "hex": "#EE9970",
+          "expected": [
+            238,
+            153,
+            112
+          ],
+          "actual": [
+            238,
+            153,
+            112
+          ],
+          "delta": 0
+        },
+        {
+          "id": 6,
+          "label": "Coping Pale",
+          "hex": "#FFD3AB",
+          "expected": [
+            255,
+            211,
+            171
+          ],
+          "actual": [
+            255,
+            211,
+            171
+          ],
+          "delta": 0
+        },
+        {
+          "id": 7,
+          "label": "Joinery Dark",
+          "hex": "#103F4D",
+          "expected": [
+            16,
+            63,
+            77
+          ],
+          "actual": [
+            16,
+            63,
+            77
+          ],
+          "delta": 0
+        },
+        {
+          "id": 8,
+          "label": "Jharokha Teal",
+          "hex": "#14777A",
+          "expected": [
+            20,
+            119,
+            122
+          ],
+          "actual": [
+            20,
+            119,
+            122
+          ],
+          "delta": 0
+        },
+        {
+          "id": 9,
+          "label": "Glint Aqua",
+          "hex": "#44ACAF",
+          "expected": [
+            68,
+            172,
+            175
+          ],
+          "actual": [
+            68,
+            172,
+            175
+          ],
+          "delta": 0
+        },
+        {
+          "id": 10,
+          "label": "Water Blue",
+          "hex": "#14658A",
+          "expected": [
+            20,
+            101,
+            138
+          ],
+          "actual": [
+            20,
+            101,
+            138
+          ],
+          "delta": 0
+        },
+        {
+          "id": 11,
+          "label": "Leaf Shade",
+          "hex": "#163D37",
+          "expected": [
+            22,
+            61,
+            55
+          ],
+          "actual": [
+            22,
+            61,
+            55
+          ],
+          "delta": 0
+        },
+        {
+          "id": 12,
+          "label": "Leaf Olive",
+          "hex": "#51792E",
+          "expected": [
+            81,
+            121,
+            46
+          ],
+          "actual": [
+            81,
+            121,
+            46
+          ],
+          "delta": 0
+        },
+        {
+          "id": 13,
+          "label": "Leaf Sun",
+          "hex": "#A9B63A",
+          "expected": [
+            169,
+            182,
+            58
+          ],
+          "actual": [
+            169,
+            182,
+            58
+          ],
+          "delta": 0
+        },
+        {
+          "id": 14,
+          "label": "Kurta Cobalt",
+          "hex": "#18427C",
+          "expected": [
+            24,
+            66,
+            124
+          ],
+          "actual": [
+            24,
+            66,
+            124
+          ],
+          "delta": 0
+        },
+        {
+          "id": 15,
+          "label": "Bag Ochre",
+          "hex": "#EDAA29",
+          "expected": [
+            237,
+            170,
+            41
+          ],
+          "actual": [
+            237,
+            170,
+            41
+          ],
+          "delta": 0
+        },
+        {
+          "id": 16,
+          "label": "Coupe Yellow",
+          "hex": "#FFCD32",
+          "expected": [
+            255,
+            205,
+            50
+          ],
+          "actual": [
+            255,
+            205,
+            50
+          ],
+          "delta": 0
+        },
+        {
+          "id": 17,
+          "label": "Tail Signal",
+          "hex": "#BF3034",
+          "expected": [
+            191,
+            48,
+            52
+          ],
+          "actual": [
+            191,
+            48,
+            52
+          ],
+          "delta": 0
+        },
+        {
+          "id": 18,
+          "label": "Asphalt Cool",
+          "hex": "#555361",
+          "expected": [
+            85,
+            83,
+            97
+          ],
+          "actual": [
+            85,
+            83,
+            97
+          ],
+          "delta": 0
+        },
+        {
+          "id": 19,
+          "label": "Paving Salmon",
+          "hex": "#CA8D79",
+          "expected": [
+            202,
+            141,
+            121
+          ],
+          "actual": [
+            202,
+            141,
+            121
+          ],
+          "delta": 0
+        },
+        {
+          "id": 20,
+          "label": "Walk Sun",
+          "hex": "#F4BC96",
+          "expected": [
+            244,
+            188,
+            150
+          ],
+          "actual": [
+            244,
+            188,
+            150
+          ],
+          "delta": 0
+        }
+      ]
+    },
+    "shaders": [
+      {
+        "key": "ink-v1|masonry|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 25
+      },
+      {
+        "key": "ink-v1|masonry|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 5
+      },
+      {
+        "key": "ink-v1|trim|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "trim",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|cloth|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|masonry|m1|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|clearcoat|m0|k0|a0|f1|l0|s1",
+        "revision": "ink-v1",
+        "materialClass": "clearcoat",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|glass|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "glass",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|chrome|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "chrome",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|cloth|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 8
+      },
+      {
+        "key": "ink-v1|foliage|m1|k0|a1|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 8
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f0|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 40
+      },
+      {
+        "key": "ink-v1|masonry|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 10
+      },
+      {
+        "key": "ink-v1|masonry|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|trim|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "trim",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|cloth|m1|k1|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|masonry|m1|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "masonry",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|clearcoat|m0|k0|a0|f1|l1|s1",
+        "revision": "ink-v1",
+        "materialClass": "clearcoat",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|glass|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "glass",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|chrome|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "chrome",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|unlit|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "unlit",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|cloth|m0|k0|a0|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "cloth",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 4
+      },
+      {
+        "key": "ink-v1|foliage|m1|k0|a1|f1|l1|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|clay|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 2
+      },
+      {
+        "key": "ink-v1|clay|m1|k1|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 3
+      },
+      {
+        "key": "ink-v1|clay|m1|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|clay|m1|k0|a1|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "clay",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 1
+      },
+      {
+        "key": "ink-v1|foliage|m0|k0|a0|f1|l0|s0",
+        "revision": "ink-v1",
+        "materialClass": "foliage",
+        "anchorsOk": true,
+        "missingAnchors": [],
+        "compileCount": 6
+      }
+    ],
+    "atlasGutterCheck": {
+      "ok": true,
+      "regionsChecked": 28,
+      "minGutterPx": 8,
+      "perSheet": {
+        "trim+masks": {
+          "count": 16,
+          "minGutterPx": 8
+        },
+        "signs": {
+          "count": 8,
+          "minGutterPx": 8
+        },
+        "leaves": {
+          "count": 4,
+          "minGutterPx": 8
+        }
+      },
+      "errors": []
+    },
+    "decodedAtlasBytes": 55924053,
+    "languageReviewStatus": {
+      "englishReviewed": true,
+      "urduStatus": "pending-native-reviewer",
+      "note": "Short verified English trade fascias and painted trade emblems authored; Urdu shaping/RTL held until fluent native typography sign-off per 05-ASSET-GRAMMAR and 10-DECISION-LOG."
+    },
+    "creaseStats": {
+      "archKeptEdges": 64,
+      "archRejectedCoplanar": 206,
+      "archRejectedConcave": 0,
+      "concaveKeptEdges": 64,
+      "concaveRejectedCoplanar": 205
+    },
+    "canopyStats": {
+      "broadleafNear": {
+        "trunkTriangles": 380,
+        "lobeTriangles": 1260,
+        "sprayTriangles": 336,
+        "shadowTriangles": 424,
+        "rootMinY": 0
+      },
+      "broadleafMid": {
+        "trunkTriangles": 114,
+        "lobeTriangles": 900,
+        "sprayTriangles": 0,
+        "shadowTriangles": 424,
+        "rootMinY": 0
+      },
+      "pineNear": {
+        "trunkTriangles": 108,
+        "lobeTriangles": 1840,
+        "sprayTriangles": 44,
+        "shadowTriangles": 34,
+        "rootMinY": 0
+      },
+      "shadowProxyExercised": true,
+      "groveInstances": 50
+    }
+  },
+  "localErrors": [],
+  "blockedExternalTelemetry": []
+}

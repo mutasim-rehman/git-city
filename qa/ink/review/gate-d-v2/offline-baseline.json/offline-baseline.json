@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "recordedAt": "2026-12-22T21:31:45.645Z",
+    "gitSha": "9301a16",
+    "nodeVersion": "v24.11.1",
+    "platform": "win32 10.0.26300 (x64)",
+    "cpu": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics",
+    "cpuCores": 12,
+    "totalMemGiB": 15.27
+  },
+  "offlineResults": {
+    "check-islands.mjs": {
+      "exitCode": 0,
+      "durationMs": 2613,
+      "stdout": "islamabad 19455 1823 2336 309.5\nkarachi 25844 1823 2336 309.5\nlahore 32560 1823 2336 309.5",
+      "stderr": ""
+    },
+    "check-skyline.mjs": {
+      "exitCode": 0,
+      "durationMs": 169,
+      "stdout": "12 daily flights passed. All gates reachable, clean runs faster, ghost deterministic.\n33 custom rooftop approaches passed.",
+      "stderr": "(node:17224) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/git-city/web/src/game/skyline.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to E:\\git-city\\web\\package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "check-collisions.mjs": {
+      "exitCode": 0,
+      "durationMs": 1195,
+      "stdout": "1710 pass edge sections\n1823 buildings 2872 trees 990 road segments\ncm1 115459 centre samples plus contact and recovery tests\ncm3 115459 centre samples plus contact and recovery tests\ncm4 115459 centre samples plus contact and recovery tests\ncm5 115459 centre samples plus contact and recovery tests\ncm6 115459 centre samples plus contact and recovery tests\ncm7 115459 centre samples plus contact and recovery tests\n0 obstructions []",
+      "stderr": "(node:21212) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/git-city/web/src/game/physics/Footprints.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to E:\\git-city\\web\\package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "check-streaming.mjs": {
+      "exitCode": 0,
+      "durationMs": 9438,
+      "stdout": "{\n  city: 'islamabad',\n  tiles: 237,\n  shops: 35,\n  peak: 558956,\n  total: 150931464\n}\n{\n  city: 'lahore',\n  tiles: 237,\n  shops: 35,\n  peak: 558956,\n  total: 151376520\n}\n{\n  city: 'karachi',\n  tiles: 237,\n  shops: 35,\n  peak: 558956,\n  total: 151109608\n}",
+      "stderr": "(node:15632) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/git-city/web/src/components/city/blocks.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to E:\\git-city\\web\\package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "check-frequency.mjs": {
+      "exitCode": 0,
+      "durationMs": 171,
+      "stdout": "Validated 33 signals across 7 tapes and waterfall clearance.",
+      "stderr": "(node:30636) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/git-city/web/src/game/frequency.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to E:\\git-city\\web\\package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "physics-lab.mjs": {
+      "exitCode": 0,
+      "durationMs": 224,
+      "stdout": "cm1 top m/s 18.88 stop m 13.0 wall damage 24 slalom progress m [ 71, 64, 61, 53, 44 ]\ncm3 top m/s 22.560000000000002 stop m 18.2 wall damage 43 slalom progress m [ 88, 80, 77, 69, 60 ]\ncm4 top m/s 20 stop m 14.5 wall damage 36 slalom progress m [ 75, 66, 63, 55, 45 ]\ncm5 top m/s 20.64 stop m 15.4 wall damage 23 slalom progress m [ 84, 79, 77, 71, 64 ]\ncm6 top m/s 21.12 stop m 16.1 wall damage 50 slalom progress m [ 77, 68, 64, 55, 45 ]\ncm7 top m/s 21.6 stop m 16.7 wall damage 47 slalom progress m [ 76, 65, 61, 51, 41 ]",
+      "stderr": "(node:16172) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/git-city/web/src/game/physics/VehicleController.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to E:\\git-city\\web\\package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "check-living-city.mjs": {
+      "exitCode": 0,
+      "durationMs": 368,
+      "stdout": "RoadGraph: 2336 nodes, 990 segments\nNavigation: 14/14 destinations reachable via A* GPS\nRoundabouts: 3/3 connected and routable\nCorridor elevation integrity: 1925 samples verified above water\nDaily schedule & weather modulation checks PASSED",
+      "stderr": "(node:16240) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/git-city/web/src/lib/city/sound.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to E:\\git-city\\web\\package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "check-calder.mjs": {
+      "exitCode": 0,
+      "durationMs": 1594,
+      "stdout": "{\n  length: 6376.257561691622,\n  grade: 0.1675374881341877,\n  clearance: 0.5549950095473548,\n  samples: 121968,\n  peak: 202.04294728271933\n}",
+      "stderr": "(node:13228) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/git-city/web/src/lib/city/relief.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to E:\\git-city\\web\\package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "ink-mode-session-gate": {
+      "exitCode": 0,
+      "stdout": "{\"staleWorkerRejected\":true,\"whitelistChecked\":true}",
+      "stderr": ""
+    }
+  }
+}

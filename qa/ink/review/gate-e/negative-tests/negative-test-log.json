@@ -1,0 +1,20 @@
+{
+  "frozenIdenticalPair": {
+    "failedAsRequired": true,
+    "identicalBytes": true,
+    "files": [
+      "negative-tests/frozen-a.png",
+      "negative-tests/frozen-b.png"
+    ]
+  },
+  "emptyWebm": {
+    "failedAsRequired": true,
+    "file": "negative-tests/empty.webm"
+  },
+  "daytimeStillAsP6": {
+    "failedAsRequired": true,
+    "mean": 91.34,
+    "file": "negative-tests/daytime-submitted-as-p6.png",
+    "note": "A daytime P2 still is too bright to be midnight P6."
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "recordedAt": "2026-12-23T09:50:00.000Z",
+  "status": "incomplete-visual-packet",
+  "note": "Negative tests completed. One live telemetry pass recorded a real deck crossing and asserted waterline camera poses, but WebGL context loss produced blank 1920x1080 frames and 0-byte WebMs. Those blank captures were discarded. Later live reruns wedged while Windows commit charge was exhausted. INK-15 four-turn ordinary-camera follow was not completed.",
+  "negativeTests": "qa/ink/review/gate-d-v4/negative-tests/negative-test-log.json",
+  "firstLiveTelemetryPass": {
+    "source": "terminal log of node scripts/gate-d-v4-verify.mjs --port 3099, 2026-12-23",
+    "p4": {
+      "railX": 482.21,
+      "stoppedAtWatersideRail": true,
+      "returnedToCarOffQuay": true,
+      "southCamera": { "x": 478.175, "y": 2.803, "z": -1103.876 },
+      "reverseCamera": { "x": 478.12, "y": 2.803, "z": -1109.365 },
+      "southWalkingHeight": true,
+      "reverseWalkingHeight": true,
+      "videoBytes": 0
+    },
+    "waterlineCameraAsserted": true,
+    "waterlineCameraSamples": [
+      { "label": "underside-entry", "camera": { "x": 496.5, "y": -5.4, "z": -1110 } },
+      { "label": "wall-deck-junction", "camera": { "x": 495.0, "y": -4.8, "z": -1118 } },
+      { "label": "shore-seam-north", "camera": { "x": 492.5, "y": -5.1, "z": -1158 } },
+      { "label": "south-wall-contact", "camera": { "x": 493.0, "y": -5.0, "z": -1054 } }
+    ],
+    "flight": {
+      "pass": true,
+      "sampleCount": 33,
+      "airborneCount": 28,
+      "xSpanM": 81.98,
+      "xRange": [418, 499.98],
+      "zRange": [-1109.43, -1109.43],
+      "beforeCount": 15,
+      "withinCount": 9,
+      "beyondCount": 4,
+      "uniqueAirborneXZ": 23,
+      "videoBytes": 0
+    },
+    "ink15": "not completed; third enterPlay timed out after GPU context loss"
+  },
+  "visualPacket": {
+    "stills": "blank due to GL_OUT_OF_MEMORY / CONTEXT_LOST; discarded",
+    "videos": "0-byte WebMs; discarded"
+  }
+}
