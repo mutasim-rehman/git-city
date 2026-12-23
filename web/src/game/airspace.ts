@@ -13,7 +13,23 @@ export const ridgeSites = [
   [680, -2640],
   [-378, 2280],
 ];
+
+let inkDeckHeightOverride: ((x: number, z: number) => number | null) | null = null;
+/**
+ * Register a shared local deck elevation override (used exclusively by Gate D INK-16 working quay
+ * while InkStreet is mounted in slice mode so rendered deck triangles and ground() agree 1:1).
+ */
+export function registerInkDeckOverride(
+  fn: ((x: number, z: number) => number | null) | null,
+) {
+  inkDeckHeightOverride = fn;
+}
+
 export function ground(x: number, z: number) {
+  if (inkDeckHeightOverride) {
+    const h = inkDeckHeightOverride(x, z);
+    if (h !== null) return h;
+  }
   if (urban(x, z) < 0||onPier(x,z)) return 0;
   const road = nearestPass(x, z);
   if (road.distance < 10) return road.y;

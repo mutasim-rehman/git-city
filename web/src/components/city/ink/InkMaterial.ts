@@ -7,7 +7,7 @@ import {
   type InkWeatherState,
 } from "./Palette";
 
-export const INK_SHADER_REVISION = "ink-v1";
+export const INK_SHADER_REVISION = "ink-v2-night";
 
 export type InkMaterialClass =
   | "unlit"
@@ -461,8 +461,12 @@ ${fragDecls}`,
     // Apply hand-authored ink linework (mask.g)
     body = mix(body, uInkPigment, clamp(inkMask.g * inkVisibility, 0.0, 0.95));
 
-    // Selective night emission (mask.a) kept separate from diffuse ramp
-    float nightGlow = smoothstep(0.22, 0.72, uNight) * uPowered * uEmissionStrength;
+    // Selective night emission (mask.a) kept separate from diffuse ramp.
+    // Stable world-space phase keeps a subset of windows lit when Relay is dark.
+    float inkPhase = fract(sin(dot(floor(vInkWorldPos.xz * 0.07), vec2(127.1, 311.7))) * 43758.5453);
+    float districtOn = step(0.7, uPowered);
+    float localOn = mix(step(inkPhase, 0.58), 1.0, districtOn);
+    float nightGlow = smoothstep(0.22, 0.72, uNight) * mix(0.38, 1.0, localOn) * uEmissionStrength;
     body += uEmissionColor * inkMask.a * nightGlow * 1.15;
 
     // Aerial perspective: 35% equal-luma desaturation then blend toward haze

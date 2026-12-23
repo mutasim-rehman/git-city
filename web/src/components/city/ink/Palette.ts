@@ -355,3 +355,59 @@ export function weatherStateFromIndex(skyIndex: number): InkWeatherState {
       return { cloud: 0, rain: 0, mist: 0, snow: 0 };
   }
 }
+
+export function weatherStateFromClimate(front: {
+  cloud: number;
+  rain: number;
+  mist: number;
+  snow: number;
+}): InkWeatherState {
+  return {
+    cloud: front.cloud,
+    rain: front.rain,
+    mist: front.mist,
+    snow: front.snow,
+  };
+}
+
+function hexOf(c: T.Color): string {
+  return `#${c.getHexString()}`;
+}
+
+/**
+ * Preview-only atmosphere derived from the six time keys. Never mutates
+ * lib/city/artDirection.ts. Altitude haze is applied by the caller.
+ */
+export function inkSliceLook(hour: number, weather: InkWeatherState) {
+  const lit = sampleInkLighting(hour, weather);
+  const night = lit.nightWeight;
+  return {
+    background: hexOf(lit.skyHorizon),
+    fog: hexOf(lit.haze),
+    fogNear: lit.hazeNear,
+    fogFar: lit.hazeFar,
+    sun: hexOf(lit.key),
+    sunIntensity:
+      T.MathUtils.lerp(1.15 + (1 - night) * 3.15, 1.08, night) *
+      (1 - 0.42 * weather.cloud),
+    hemiSky: hexOf(lit.fill),
+    hemiGround: hexOf(lit.shade),
+    hemiIntensity: T.MathUtils.lerp(0.7, 0.78, night) + 0.08 * weather.cloud,
+    fill: hexOf(lit.fill),
+    fillIntensity: T.MathUtils.lerp(0.3, 0.4, night),
+    ambient: hexOf(lit.fill),
+    ambientIntensity: T.MathUtils.lerp(0.24, 0.44, night),
+    window: "#FFBF56",
+    lamp: "#FFAE42",
+    nightWeight: night,
+    skyHorizon: hexOf(lit.skyHorizon),
+    skyTop: hexOf(lit.skyTop),
+    sunDirWorld: lit.sunDirWorld.clone(),
+  };
+}
+
+/** Stable per-address 0..1 phase so powered windows do not flicker with hour. */
+export function stableAddressPhase(x: number, z: number): number {
+  const n = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+}

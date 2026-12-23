@@ -32,6 +32,10 @@ export interface SceneryOptions {
     maxX: number;
     junctionXs?: readonly number[];
   };
+  /** Omit the single stock east wharf/warehouse at z=-1143 (sector 1, sign=+1, j=-3) when Ink Quay owns the waterfront. */
+  excludeMeridianNorthWharf?: boolean;
+  /** Clip the stock planted park pad west of x=322 (sector 1, row=-4, col=2) so Ink Pocket Garden owns x=300..319 exclusively. */
+  clipMeridianWestGardenX?: number;
 }
 export function scenery(layout: CityLayoutResult, mask: number, options?: SceneryOptions) {
   const stone: Part[] = [],
@@ -119,11 +123,28 @@ export function scenery(layout: CityLayoutResult, mask: number, options?: Scener
             continue;
           const X = x + (col + 0.5) * s.w,
             Z = z + (row + 0.5) * s.d;
-          stone.push(
-            [X, 0.01, Z, s.w - 20, 0.12, s.d - 20, "#79a268"],
-            [X, 0.11, Z, 6, 0.14, s.d - 18, "#e7cc94"],
-            [X, 0.12, Z, s.w - 16, 0.14, 5, "#e7cc94"],
-          );
+          const clipX = i === 1 && row === -4 && col === 2 ? options?.clipMeridianWestGardenX : undefined;
+          if (clipX !== undefined) {
+            // Preserve the eastern cinema plaza slab strictly east of clipX (leaving x=300..319 cleanly to Ink Pocket Garden!)
+            const origMinX = X - (s.w - 20) * 0.5;
+            const origMaxX = X + (s.w - 20) * 0.5;
+            const newMinX = Math.max(origMinX, clipX);
+            const newW = Math.max(0, origMaxX - newMinX);
+            if (newW > 1) {
+              const newCX = (newMinX + origMaxX) * 0.5;
+              stone.push(
+                [newCX, 0.01, Z, newW, 0.12, s.d - 20, "#79a268"],
+                [X, 0.11, Z, 6, 0.14, s.d - 18, "#e7cc94"],
+                [newCX, 0.12, Z, newW, 0.14, 5, "#e7cc94"],
+              );
+            }
+          } else {
+            stone.push(
+              [X, 0.01, Z, s.w - 20, 0.12, s.d - 20, "#79a268"],
+              [X, 0.11, Z, 6, 0.14, s.d - 18, "#e7cc94"],
+              [X, 0.12, Z, s.w - 16, 0.14, 5, "#e7cc94"],
+            );
+          }
           for (let k = 0; k < 44; k++) {
             const dx = Math.sin(k * 45.6) * 51,
               dz = Math.sin(k * 13.2) * 34;
@@ -156,6 +177,8 @@ export function scenery(layout: CityLayoutResult, mask: number, options?: Scener
           // The outer wharves of Prism Quay and Red Hook now carry the coast road.
           // Keep the warehouses and their foundations out of both approaches.
           if(Math.abs(j)===3 && harbors.some(port=>port.sign===sign && port.z===z && Math.abs(x+sign*w/2-port.x)<35))continue;
+          // Gate D INK-16: omit ONLY the single intersecting wharf/warehouse at (451.6,-1143) when Ink Quay owns the strip
+          if(options?.excludeMeridianNorthWharf && i===1 && sign===1 && j===-3)continue;
           const len = 38 + Math.abs(31 * Math.sin(j * 13 + i));
           stone.push([
             x + sign * (w / 2 + len / 2 - 4),

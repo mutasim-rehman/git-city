@@ -7,6 +7,7 @@ import {Planting,type Plant} from "./Planting"
 import { useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
+import type { InkStreetManifest } from "./ink/Sites";
 // Fracture a shared outcrop along bedding planes. The broad foot is
 // embedded below grade so adjacent fragments meet the same slope.
 function outcrop(detail:number){
@@ -85,7 +86,7 @@ void main(){
   world.y+=smoothstep(0.,5.,d)*swellAmp*(0.16*sin(position.x*0.075+t*1.1)+0.1*sin(position.z*0.145-t*1.45));
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
-const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights,grain;uniform vec3 sunVector;uniform float wet;uniform vec3 veil;uniform vec2 visibility;
+const fragment = `varying vec3 world;varying float d;uniform float t,dark;uniform sampler2D heights,grain;uniform vec3 sunVector;uniform float wet;uniform vec3 veil;uniform vec2 visibility;uniform float inkWater;
 void main(){
   vec3 V=normalize(cameraPosition-world);
   float dist=distance(cameraPosition,world);
@@ -150,7 +151,13 @@ void main(){
   float glint=pow(sunDot,190.);
   float sheen=pow(sunDot,22.)*0.11;
   vec3 sunTint=mix(vec3(1.0,0.92,0.80),vec3(1.0,0.64,0.34),sunWarm);
-  col+=sunTint*(glint*(0.65+0.4*smoothstep(0.15,0.7,wave))+sheen)*(1.-wet*0.75);
+  float horiz=1.0-smoothstep(0.08,0.42,abs(N.x)+abs(N.z));
+  float inkGlint=mix(glint, pow(sunDot,48.)*horiz*0.55, inkWater);
+  float inkSheen=mix(sheen, sheen*0.35*horiz, inkWater);
+  col+=sunTint*(inkGlint*(0.65+0.4*smoothstep(0.15,0.7,wave))+inkSheen)*(1.-wet*0.75);
+  if(inkWater>0.5){
+    col=mix(col, mix(col, vec3(0.18,0.32,0.38), 0.22), wet*0.45);
+  }
 
   // Subtle broken shoreline foam (no solid neon white-green bands!)
   float foamNoise=texture2D(grain,q*0.09+vec2(t*0.012,-t*0.008)).r;
@@ -189,15 +196,46 @@ function atlas(
   t.needsUpdate = true;
   return t;
 }
+function filterGroveForInkQuay(g: Grove, q: { minX: number; maxX: number; minZ: number; maxZ: number }): Grove {
+  const minX = q.minX - 6;
+  const maxX = q.maxX + 8;
+  const minZ = q.minZ - 6;
+  const maxZ = q.maxZ + 6;
+  const keep = (item: Plant) => {
+    const x = item[0];
+    const z = item[2];
+    return !(x >= minX && x <= maxX && z >= minZ && z <= maxZ);
+  };
+  return {
+    trunk: g.trunk.filter(keep),
+    grass: g.grass.filter(keep),
+    pine: g.pine.filter(keep),
+    crown: g.crown.filter(keep),
+    stone: g.stone.filter(keep),
+    wood: g.wood,
+    roof: g.roof,
+  };
+}
+
 export function Calder({
   space,
   plots,
+  inkManifest = null,
 }: {
   night: boolean;
   space: import("@/game/airspace").Space;
   plots: Parameters<typeof atlas>[0];
+  inkManifest?: InkStreetManifest | null;
 }) {
   const {tiles,route}=landscape();
+  const filteredGroves = useMemo(() => {
+    if (inkManifest?.scope !== "gate-d") return null;
+    const q = inkManifest.quay.bounds;
+    return {
+      tiles: tiles.map((t) => filterGroveForInkQuay(t.g, q)),
+      route: filterGroveForInkQuay(route.g, q),
+    };
+  }, [tiles, route, inkManifest]);
   useLayoutEffect(()=>{
     const release=route.barriers.map(b=>space.physical.add(b));
     for(const items of [route.g,...tiles.map(t=>t.g)]){
@@ -217,13 +255,14 @@ export function Calder({
           visibility: { value: new T.Vector2(4250,10000) },
           t: { value: 0 },
           dark: { value: 0 },
+          inkWater: { value: inkManifest ? 1 : 0 },
         },
         vertexShader: vertex,
         fragmentShader: fragment,
         transparent: true,
         depthWrite: false,
       }),
-    [plots],
+    [plots, inkManifest],
   );
   useEffect(
     () => () => {
@@ -248,14 +287,14 @@ export function Calder({
             <meshStandardMaterial vertexColors roughness={1} onBeforeCompile={terrainFinish} />
           </mesh>
           {sea && <mesh geometry={sea} material={water} />}
-          <Forest g={g} />
+          <Forest g={filteredGroves ? filteredGroves.tiles[i] : g} />
         </group>
       ))}
       <Cascade/>
       <mesh geometry={route.geo} receiveShadow>
         <meshStandardMaterial side={T.DoubleSide} vertexColors onBeforeCompile={groundFinish} />
       </mesh>
-      <Forest g={route.g} />
+      <Forest g={filteredGroves ? filteredGroves.route : route.g} />
     </>
   );
 }

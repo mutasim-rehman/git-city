@@ -263,6 +263,20 @@ export function land(x: number, z: number) {
       h = (net.y - 0.45 + max(0, net.distance - halfW * 0.6) * 0.025) * (1 - u) + h * u;
     }
   }
+  // INK-16A: Constrain underlying soil beneath overlapping curved-network / settlement-pad
+  // merges so the 12 m terrain cell diagonal never rises above the Calder pass deck,
+  // blending smoothly back outside both shoulders without altering any road elevation.
+  if (road.distance < 38) {
+    const passCeil = road.y - 0.67 + max(0, road.distance - 11) * 0.033;
+    const keep = 1 - smooth(23, 38, road.distance);
+    if (h > passCeil) h = h * (1 - keep) + passCeil * keep;
+  }
+  if (net.distance < 32 && !(net.allowViaduct && h < -2.5)) {
+    const netHalf = net.width * 0.5 + 2;
+    const netCeil = net.y - 0.45 + max(0, net.distance - netHalf * 0.6) * 0.025;
+    const keepNet = 1 - smooth(netHalf + 11, netHalf + 22, net.distance);
+    if (h > netCeil) h = h * (1 - keepNet) + netCeil * keepNet;
+  }
   if(abs(x)>1520)for(const port of harbors){
     const radius=hypot((x-port.x)/315,(z-port.z)/408)
     if(radius<1.26)h=min(h,-19+smooth(.91,1.26,radius)*150)

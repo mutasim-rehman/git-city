@@ -10,6 +10,7 @@ import {
   sunVector,
 } from "./Surfaces";
 import { atmosphere } from "@/lib/city/artDirection";
+import { inkSliceLook, weatherStateFromClimate } from "./ink/Palette";
 export function useClimate(run: boolean) {
   const [hour, set] = useState(17.35),
     [auto, play] = useState(true),
@@ -150,7 +151,17 @@ export function Almanac({ a }: { a: Climate }) {
     </div>
   );
 }
-export function Air({ a, street }: { a: Climate; street: boolean }) {
+export function Air({
+  a,
+  street,
+  inkPreview = false,
+  hideVisibleRain = false,
+}: {
+  a: Climate;
+  street: boolean;
+  inkPreview?: boolean;
+  hideVisibleRain?: boolean;
+}) {
   const rain =
     useRef<T.LineSegments<T.BufferGeometry, T.LineBasicMaterial>>(null);
   const points = useMemo(() => {
@@ -184,7 +195,7 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
       a.rain > wet.value ? 0.23 : 0.028,
       Math.min(dt, 0.2),
     );
-    m.visible = a.rain + a.snow > 0.01;
+    m.visible = !hideVisibleRain && a.rain + a.snow > 0.01;
     m.material.opacity = a.rain * 0.62 + a.snow * 0.8;
     m.position.copy(camera.position);
     m.position.y -= 26;
@@ -210,13 +221,18 @@ export function Air({ a, street }: { a: Climate; street: boolean }) {
       pos.needsUpdate = true;
     }
     if (scene.fog instanceof T.Fog && street) {
-      const look = atmosphere(a);
+      const look = inkPreview
+        ? inkSliceLook(a.hour, weatherStateFromClimate(a))
+        : atmosphere(a);
       fog.set(look.fog);
       scene.fog.color.lerp(fog, Math.min(1, dt * 3));
       scene.fog.near = T.MathUtils.damp(scene.fog.near, look.fogNear, 3, dt);
+      const altitude = inkPreview
+        ? 2 * Math.max(0, camera.position.y)
+        : Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud);
       scene.fog.far = T.MathUtils.damp(
         scene.fog.far,
-        look.fogFar + Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud),
+        look.fogFar + altitude,
         2,
         dt,
       );

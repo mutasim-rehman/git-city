@@ -63,11 +63,20 @@ const {
   isTrunkBlockedByClock,
   isTrunkBlockedByInkSite,
   INK_GATE_C_STREET_CUTOUT,
+  INK_GATE_D_STREET_CUTOUT,
 } = await import("@/components/city/ink/Sites");
 const {
   buildInkSpaceOverride,
   computeArcadeBayLayout,
 } = await import("@/components/city/ink/Volumes");
+const {
+  deriveQuayBoatMoorings,
+  queryInkQuayDeckY,
+} = await import("@/components/city/ink/Quay");
+const {
+  INK_RICKSHAW_BAY,
+  inspectFleetRoleProfileParity,
+} = await import("@/components/city/ink/Market");
 
 const EXPECTED_GATE_D_WORKSPACES = {
   islamabad: 181,
@@ -325,6 +334,64 @@ for (const city of ["islamabad", "karachi", "lahore"]) {
     assert.ok(hasRoadAt(j.x, -1167), `${city}: missing north connecting road outside x=${j.x} apron`);
     assert.ok(hasRoadAt(j.x, -1143), `${city}: missing south connecting road outside x=${j.x} apron`);
   }
+
+  // 8. Gate D (INK-13..17) 11-lot, 4-junction, Pocket Garden, Market, Quay & CutBank assertions!
+  const gateDOverride = buildInkSpaceOverride(gateD);
+  const gateDSpace = airspace(layout.buildings, gateDOverride);
+  const clippedGateDScenery = scenery(layout, 255, {
+    excludeBuildingIds: gateD.ownedIds,
+    excludeTrunk: (x, z) => isTrunkBlockedByInkSite(x, z, gateD),
+    splitStreetInterval: {
+      axisZ: INK_GATE_D_STREET_CUTOUT.axisZ,
+      halfZ: INK_GATE_D_STREET_CUTOUT.halfZ,
+      minX: INK_GATE_D_STREET_CUTOUT.minX,
+      maxX: INK_GATE_D_STREET_CUTOUT.maxX,
+      junctionXs: INK_GATE_D_STREET_CUTOUT.junctions.map((j) => j.x),
+    },
+    excludeMeridianNorthWharf: true,
+    clipMeridianWestGardenX: 321.5,
+  });
+  const dMinX = INK_GATE_D_STREET_CUTOUT.minX + eps;
+  const dMaxX = INK_GATE_D_STREET_CUTOUT.maxX - eps;
+  const dRoadIntrusions = clippedGateDScenery.stone.filter(([x, y, z, w, h, d]) => {
+    if (y + h * 0.5 <= 0.0) return false;
+    return x + w * 0.5 > dMinX && x - w * 0.5 < dMaxX && z + d * 0.5 > cutMinZ && z - d * 0.5 < cutMaxZ;
+  });
+  assert.equal(dRoadIntrusions.length, 0, `${city}: Gate D 4-junction stock intrusion: ${JSON.stringify(dRoadIntrusions.slice(0, 3))}`);
+
+  // INK-13 Garden 3 m swept capsule route (x=310, z=-1232..-1165) & east forecourt branch (z=-1174, x=310..324)
+  for (let gz = -1232; gz <= -1165; gz += 1.0) {
+    assert.equal(gateDSpace.hitsInterval(310, gz, 0.4, 0.2, 1.85), false, `${city}: garden route blocked at (310,${gz})`);
+  }
+  for (let gx = 310; gx <= 324; gx += 1.0) {
+    assert.equal(gateDSpace.hitsInterval(gx, -1174, 0.4, 0.2, 1.85), false, `${city}: garden forecourt branch blocked at (${gx},-1174)`);
+  }
+  assert.equal(gateDSpace.hitsInterval(304, -1168, 0.4, 0.2, 1.85), true, `${city}: garden south jali rail must block walker`);
+
+  // INK-15 Off-lane rickshaw solid & south walk strip + active lanes completely clear
+  assert.equal(gateDSpace.hitsInterval(INK_RICKSHAW_BAY.x, INK_RICKSHAW_BAY.z, 0.4, 0.2, 1.85), true, `${city}: stationary rickshaw must register solid`);
+  for (let wx = 296; wx <= 420; wx += 2.0) {
+    assert.equal(gateDSpace.hitsInterval(wx, -1144.8, 0.4, 0.2, 1.85), false, `${city}: Gate D south walk strip blocked at (${wx},-1144.8)`);
+  }
+  const fleetParity = inspectFleetRoleProfileParity();
+  assert.ok(fleetParity.length >= 4, `${city}: expected Fleet role profile parity entries`);
+
+  // INK-16 Working Quay entry crossing at z=-1110, deck elevation 0.06, waterside rail blocking, and deep-water boats >= 1.5 m clearance
+  assert.equal(queryInkQuayDeckY(460, -1110, gateD.quay), 0.06, `${city}: quay deck query mismatch`);
+  assert.equal(queryInkQuayDeckY(420, -1110, gateD.quay), null, `${city}: quay deck leaked outside bounds`);
+  for (let qx = 440; qx <= 481.5; qx += 1.5) {
+    assert.equal(gateDSpace.hitsInterval(qx, -1110, 0.4, 0.26, 1.9), false, `${city}: quay crossing blocked at (${qx},-1110)`);
+  }
+  assert.equal(gateDSpace.hitsInterval(gateD.quay.railX, -1110, 0.4, 0.26, 1.9), true, `${city}: quay waterside rail must block walker`);
+  const moorings = deriveQuayBoatMoorings(gateD.quay);
+  assert.ok(moorings.length >= 2, `${city}: expected at least 2 moored quay boats, got ${moorings.length}`);
+  for (const m of moorings) {
+    assert.ok(m.minBedClearanceM >= 1.5, `${city}: boat ${m.id} clearance ${m.minBedClearanceM} m < 1.5 m`);
+  }
+
+  // INK-17 Calder Ringway merge (0,-1380) & pass centerline completely clear
+  assert.equal(gateDSpace.hitsInterval(0, -1380, 2.0, 2.2, 4.0), false, `${city}: Calder Ringway merge blocked`);
+  assert.equal(gateDSpace.hitsInterval(12, -1380, 2.0, 2.2, 4.0), false, `${city}: Calder Ringway east entry blocked`);
 
   const sha = crypto.createHash("sha256").update(JSON.stringify(gateC.sites.map((s) => ({
     slotIndex: s.slotIndex,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import type { Point, Space } from "@/game/airspace";
@@ -37,7 +37,10 @@ interface PedAgent {
     minX: number;
     maxX: number;
     laneZ: number;
+    isGateDMarket?: boolean;
   };
+  /** Count of completed waypoint turns (2 turns = 1 complete return loop). */
+  turnCount?: number;
 }
 
 const SKIN_TONES = ["#e7b18a", "#c98b63", "#a86b49", "#f0c4a0"];
@@ -202,25 +205,35 @@ function createInkStreetAgents(manifest: InkStreetManifest, startId: number): Pe
   ];
   const BAZAAR_BOTTOMS = ["#EDE2CC", "#1E2D44", "#2E4057", "#D9CBB2", "#3A4E5E"];
 
-  // 24 walkers distributed along both west (x=18..130) & east (x=158..270) blocks on both sidewalks
-  const blockRanges: Array<[number, number]> = [
-    [18, 128],
-    [160, 270],
+  // Walkers distributed along Gate C (west/mid blocks) + Gate D market extension block on both sidewalks
+  const blockRanges: Array<[number, number, number]> = [
+    [18, 128, 6],
+    [160, 270, 6],
   ];
+  if (manifest.scope === "gate-d") {
+    // 07-VERTICAL-SLICE: keep cinema cohort of 12 untouched; add max 4 walkers on opposite market extension frontage!
+    // Split into two purposeful shop-front patrols (café terrace 312..346 and east market 352..416) so
+    // each walker completes full shop-to-shop return loops cleanly within ~38-75 s.
+    blockRanges.push([312, 346, 1]);
+    blockRanges.push([352, 416, 1]);
+  }
   let nextId = startId;
   for (let bi = 0; bi < blockRanges.length; bi++) {
-    const [minX, maxX] = blockRanges[bi]!;
+    const [minX, maxX, perSide] = blockRanges[bi]!;
+    const isGateDMarket = minX >= 300;
+    const span = maxX - minX;
+    const endPad = Math.min(12, span * 0.14);
     for (const side of [-1, 1] as const) {
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < perSide; k++) {
         const id = nextId++;
         const r1 = seeded(id * 19 + 5);
         const r2 = seeded(id * 23 + 11);
         const r3 = seeded(id * 29 + 17);
         const r4 = seeded(id * 31 + 23);
         const laneZ = axisZ + side * (9.55 + r1 * 1.65); // strictly inside 9.0..11.6 m walk strip!
-        const x = minX + ((k + 0.25 + r2 * 0.5) / 6) * (maxX - minX);
+        const x = minX + ((k + 0.25 + r2 * 0.5) / perSide) * span;
         const goEast = (k + (side > 0 ? 1 : 0)) % 2 === 0;
-        const tx = goEast ? maxX - 3 - r3 * 12 : minX + 3 + r3 * 12;
+        const tx = goEast ? maxX - 2 - r3 * endPad : minX + 2 + r3 * endPad;
         const tz = laneZ;
         agents.push({
           id,
@@ -230,9 +243,9 @@ function createInkStreetAgents(manifest: InkStreetManifest, startId: number): Pe
           tx,
           tz,
           yaw: Math.atan2(tx - x, tz - laneZ),
-          speed: 1.05 + r4 * 0.55,
+          speed: isGateDMarket ? 1.45 + r4 * 0.2 : 1.05 + r4 * 0.55,
           behavior: k === 2 ? "chat" : "walk",
-          dwell: k === 2 ? 2.5 : r1 * 1.4,
+          dwell: k === 2 ? 2.5 : isGateDMarket ? 0.35 : r1 * 1.4,
           heightScale: 0.92 + r2 * 0.16,
           shoulderScale: 0.9 + r3 * 0.2,
           topColor: BAZAAR_TOPS[id % BAZAAR_TOPS.length]!,
@@ -242,7 +255,8 @@ function createInkStreetAgents(manifest: InkStreetManifest, startId: number): Pe
           accessory: k % 3 === 0 ? "bag" : k % 3 === 1 ? "scarf" : "none",
           umbrellaColor: UMBRELLAS[id % UMBRELLAS.length]!,
           phase: r2 * Math.PI * 2,
-          sidewalkBand: { minX, maxX, laneZ },
+          sidewalkBand: { minX, maxX, laneZ, isGateDMarket },
+          turnCount: 0,
         });
       }
 
@@ -306,6 +320,32 @@ export function LivingCrowds({
   const meshRef = useRef<T.InstancedMesh>(null);
   const obj = useMemo(() => new T.Object3D(), []);
   const col = useMemo(() => new T.Color(), []);
+
+  // NEXT_PUBLIC_RENDER_TEST-gated INK-15 pedestrian loop telemetry probe (absent from default production builds)
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_RENDER_TEST !== "1") return;
+    const w = window as unknown as Record<string, unknown>;
+    w.__inkCrowdProbe = () =>
+      agents
+        .filter((a) => a.sidewalkBand?.isGateDMarket && a.behavior === "walk")
+        .map((a) => ({
+          id: a.id,
+          x: Number(a.x.toFixed(2)),
+          z: Number(a.z.toFixed(2)),
+          tx: Number(a.tx.toFixed(2)),
+          tz: Number(a.tz.toFixed(2)),
+          yaw: Number(a.yaw.toFixed(3)),
+          speed: Number(a.speed.toFixed(2)),
+          turnCount: a.turnCount ?? 0,
+          completedLoops: Math.floor((a.turnCount ?? 0) / 2),
+          minX: a.sidewalkBand!.minX,
+          maxX: a.sidewalkBand!.maxX,
+          laneZ: Number(a.sidewalkBand!.laneZ.toFixed(2)),
+        }));
+    return () => {
+      delete w.__inkCrowdProbe;
+    };
+  }, [agents]);
 
   useFrame(({ clock }, rawDt) => {
     const batch = meshRef.current;
@@ -382,13 +422,20 @@ export function LivingCrowds({
           const dz = a.tz - a.z;
           const d = Math.hypot(dx, dz);
           if (d < 1.1) {
-            // Reached shop/waypoint: dwell briefly, then pick next purposeful target inside zone
-            a.dwell = a.behavior === "chat" ? 3.5 + seeded(a.id + t) * 4 : 1.2 + seeded(a.id * 3 + Math.floor(t)) * 2.5;
+            // Reached shop/waypoint: record turn, dwell briefly, then pick next purposeful target inside zone
+            a.turnCount = (a.turnCount ?? 0) + 1;
+            a.dwell = a.behavior === "chat"
+              ? 3.5 + seeded(a.id + t) * 4
+              : a.sidewalkBand?.isGateDMarket
+                ? 0.45 + seeded(a.id * 3 + Math.floor(t)) * 0.55
+                : 1.2 + seeded(a.id * 3 + Math.floor(t)) * 2.5;
             if (a.sidewalkBand) {
+              const span = a.sidewalkBand.maxX - a.sidewalkBand.minX;
+              const pad = Math.min(18, span * 0.14);
               const midX = (a.sidewalkBand.minX + a.sidewalkBand.maxX) * 0.5;
               a.tx = a.x < midX
-                ? a.sidewalkBand.maxX - 3 - seeded(a.id * 11 + Math.floor(t)) * 18
-                : a.sidewalkBand.minX + 3 + seeded(a.id * 11 + Math.floor(t)) * 18;
+                ? a.sidewalkBand.maxX - 2 - seeded(a.id * 11 + Math.floor(t)) * pad
+                : a.sidewalkBand.minX + 2 + seeded(a.id * 11 + Math.floor(t)) * pad;
               a.tz = a.sidewalkBand.laneZ;
             } else {
               const ang = seeded(a.id * 19 + Math.floor(t * 0.5)) * Math.PI * 2;

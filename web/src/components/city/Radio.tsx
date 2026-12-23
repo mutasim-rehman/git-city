@@ -366,7 +366,7 @@ function landscape(ctx: AudioContext) {
     }
   };
 }
-export function Radio({ l, air, hour = 13 }: { l: Life; air: boolean; hour?: number }) {
+export function Radio({ l, air, hour = 13, hidden = false }: { l: Life; air: boolean; hour?: number; hidden?: boolean }) {
   const ambience = useRef<ReturnType<typeof landscape> | null>(null);
   useEffect(() => {
     ambience.current?.(l, air, wet.value, hour);
@@ -412,9 +412,12 @@ export function Radio({ l, air, hour = 13 }: { l: Life; air: boolean; hour?: num
     };
     const note = (event: Event) => {
       unlock();
-      const { step, complete, final } = (event as CustomEvent).detail;
+      const { step, complete, final, hz: customHz } = (event as CustomEvent).detail ?? {};
       const a = ctx.current!;
-      const base = [293.66, 440, 587.33, 659.25, 880, 987.77][step % 6];
+      const idx = Number.isFinite(step) ? ((Math.trunc(step) % 6) + 6) % 6 : 0;
+      const base = Number.isFinite(customHz)
+        ? customHz
+        : [293.66, 440, 587.33, 659.25, 880, 987.77][idx];
       for (const [i, hz] of (complete
         ? [base, 440, 587.33, 880]
         : [base]
@@ -529,7 +532,7 @@ export function Radio({ l, air, hour = 13 }: { l: Life; air: boolean; hour?: num
         : dial[station],
     preview = dial[hover] || current;
   if (!open)
-    return current && !l.page && !mute && !l.foot ? (
+    return !hidden && current && !l.page && !mute && !l.foot ? (
       <small
         className="frequency"
         style={air ? { top: 18, bottom: "auto", right: "35%" } : undefined}

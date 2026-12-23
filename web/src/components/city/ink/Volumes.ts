@@ -1,5 +1,9 @@
 import type { Kind } from "@/game/physics/Footprints";
 import type { InkClockSpec, InkSiteRecord, InkStreetManifest } from "./Sites";
+import { buildGardenVolumes } from "./Garden";
+import { buildMarketVolumes } from "./Market";
+import { buildQuayVolumes } from "./Quay";
+import { buildCutBankVolumes } from "./CutBank";
 
 export interface InkVolumeDescriptor {
   readonly id: string;
@@ -376,6 +380,14 @@ export function buildInkSpaceOverride(manifest: InkStreetManifest): InkSpaceOver
     volumes.push(...buildSiteVolumes(site));
   }
   volumes.push(...buildClockVolumes(manifest.clock));
+  if (manifest.scope === "gate-d") {
+    volumes.push(
+      ...buildGardenVolumes(manifest.garden),
+      ...buildMarketVolumes(),
+      ...buildQuayVolumes(manifest.quay),
+      ...buildCutBankVolumes(),
+    );
+  }
 
   return Object.freeze({
     manifestDigest: manifest.digest,

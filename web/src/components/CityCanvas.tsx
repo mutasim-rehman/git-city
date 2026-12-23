@@ -12,12 +12,12 @@ import { PostScene, WalkerRig } from "./city/PostScene";
 import { LivingDestinations } from "./city/LivingDestinations";
 import { LivingCrowds } from "./city/LivingCrowds";
 import { DestinationPrompt } from "./city/DestinationPrompt";
-import { stops } from "@/game/post";
+import { route as shuttleRoute, stops } from "@/game/post";
 import { airspace, craft, distance, ground, type Ship } from "@/game/airspace";
 import { Helicopter, Panel, LookPanel, useAviationKeys } from "./city/Aviation";
 import { Ports } from "./city/Kestrel";
 import { snapToDrivingLane } from "@/game/world/RoadGraph";
-import { Festival, FestivalSky, DuskReflections } from "./city/Festival";
+import { Festival, FestivalSky, InkSliceSky, DuskReflections } from "./city/Festival";
 import { FlightScene, FlightHUD, session } from "./city/Skyline";
 import { makeCourse } from "@/game/skyline";
 import { Marina } from "./city/Marina";
@@ -60,6 +60,8 @@ import { INK_REFERENCE_COUPE_YELLOW } from "./city/ink/Coupe";
 import { SkyDome, Stars, SunDisc } from "@/components/city/Sky";
 import { GroundPlane } from "@/components/city/Ground";
 import { atmosphere } from "@/lib/city/artDirection";
+import { inkSliceLook, weatherStateFromClimate } from "./city/ink/Palette";
+import { wet } from "./city/Surfaces";
 import { Motes } from "./city/Motes";
 
 import {
@@ -264,10 +266,12 @@ function StreetTargetTracker({
   enabled,
   buildings,
   onChange,
+  inkManifest = null,
 }: {
   enabled: boolean;
   buildings: PositionedBuilding[];
   onChange: (b: PositionedBuilding | null) => void;
+  inkManifest?: import("./city/ink/Sites").InkStreetManifest | null;
 }) {
   const { camera } = useThree();
   const ray = useMemo(() => new THREE.Ray(), []);
@@ -290,8 +294,11 @@ function StreetTargetTracker({
     let nearest: PositionedBuilding | null = null, best = 145 ** 2;
     for (let dx = -1; dx <= 1; dx++)for (let dz = -1; dz <= 1; dz++) {
       for (const b of grid.get((cx + dx) + ":" + (cz + dz)) ?? []) {
-        box.min.set(b.x - b.width / 2, 0, b.z - b.depth / 2);
-        box.max.set(b.x + b.width / 2, b.height, b.z + b.depth / 2);
+        const inkSite = inkManifest?.byId.get(b.id);
+        const pickH = inkSite ? inkSite.maxPhysicalY : b.height;
+        const pickD = inkSite ? b.depth * 0.85 : b.depth;
+        box.min.set(b.x - b.width / 2, 0, b.z - pickD / 2);
+        box.max.set(b.x + b.width / 2, pickH, b.z + pickD / 2);
         if (ray.intersectBox(box, hit)) {
           const distance = hit.distanceToSquared(ray.origin);
           if (distance < best) { nearest = b; best = distance }
@@ -419,9 +426,14 @@ const BIOME_ENV_THEMES = {
 // Compiled out unless the visual regression build explicitly enables it.
 function CameraFixture({ configure }: { configure: () => void }) {
   useFrame(({ camera, gl }) => {
-    const fixture = window as Window & { northstarView?: number[]; northstarRenderer?: THREE.WebGLRenderer };
+    const fixture = window as Window & {
+      northstarView?: number[];
+      northstarRenderer?: THREE.WebGLRenderer;
+      __inkThreeCamera?: THREE.Camera;
+    };
     configure();
     fixture.northstarRenderer = gl;
+    fixture.__inkThreeCamera = camera;
     const view = fixture.northstarView;
     if (!view) return;
     const [x, y, z, u, h, v] = view;
@@ -432,7 +444,7 @@ function CameraFixture({ configure }: { configure: () => void }) {
 }
 
 // Keep the sun's shadow texels concentrated on the street under the camera.
-function AvenueSun({ a, resolution }: { a: Climate; resolution: number }) {
+function AvenueSun({ a, resolution, sun, sunIntensity }: { a: Climate; resolution: number; sun?: string; sunIntensity?: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
   const budget = useRef({ time: 0, frames: 0 });
@@ -462,8 +474,8 @@ function AvenueSun({ a, resolution }: { a: Climate; resolution: number }) {
   });
   return <>
     <primitive object={target} />
-    <directionalLight ref={light} target={target} color={atmosphere(a).sun}
-      intensity={atmosphere(a).sunIntensity} castShadow
+    <directionalLight ref={light} target={target} color={sun ?? atmosphere(a).sun}
+      intensity={sunIntensity ?? atmosphere(a).sunIntensity} castShadow
       shadow-mapSize-width={resolution} shadow-mapSize-height={resolution}
       shadow-camera-near={250} shadow-camera-far={1050} shadow-normalBias={.055} shadow-bias={-.0002}
       shadow-radius={1.65} shadow-camera-left={-76} shadow-camera-right={76} shadow-camera-top={76} shadow-camera-bottom={-76} />
@@ -581,7 +593,7 @@ export function CityCanvas({
   const [navTarget, setNavTarget] = useState<PositionedBuilding | null>(() => addresses.find(b => b.username.toLowerCase() === destinationUsername?.toLowerCase()) ?? null);
   const [flight, setFlight] = useState<ReturnType<typeof session> | null>(null);
   const inkManifest = useMemo(
-    () => (inkMode === "slice" && !legacy ? getInkStreetManifest({ buildings }, "gate-c") : null),
+    () => (inkMode === "slice" && !legacy ? getInkStreetManifest({ buildings }, "gate-d") : null),
     [inkMode, legacy, buildings],
   );
   const inkSpaceOverride = useMemo(
@@ -1244,8 +1256,28 @@ export function CityCanvas({
     if (code === "KeyL" && !delivery && (!goal || goal.pad) && !ship.landed && distance(ship, airGoal) <= 85) ship.assist = !ship.assist;
   };
   useAviationKeys(airReady, airControl);
+  useEffect(() => {
+    if (!cityActive || paused || legacy || inspection || exploring || photo) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === "Escape" && clean) {
+        setClean(false);
+        return;
+      }
+      // Helicopter C already toggles clean in airControl. Driving C stays rear view.
+      if (e.code === "KeyO" || (e.code === "KeyC" && !ship && (!!foot || !streetMode))) {
+        setClean((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cityActive, paused, legacy, inspection, exploring, photo, clean, ship, foot, streetMode]);
   const onStreet = !legacy && !flight && streetMode;
-  const look = atmosphere(climate);
+  const look = inkMode === "slice" && !legacy
+    ? inkSliceLook(climate.hour, weatherStateFromClimate(climate))
+    : atmosphere(climate);
   const skyStops: [number, string][] = night ? [[0, "#14243D"], [.72, "#263E59"], [1, "#346A78"]] : theme.sky;
   const extent = Math.max(layoutResult.cityBounds.maxX - layoutResult.cityBounds.minX, layoutResult.cityBounds.maxZ - layoutResult.cityBounds.minZ);
   function navigate(place: Place | null) {
@@ -1254,9 +1286,9 @@ export function CityCanvas({
     const p = playerPoseRef.current, curb = place && snapToDrivingLane(roadGraph, place.x, place.z)
     setNavRoute(curb ? aStar(roadGraph, nearestRoadNode(roadGraph, p.x, p.z), nearestRoadNode(roadGraph, curb.x, curb.z)) : [])
   }
-  const [travelTarget,setTravelTarget]=useState<Place|null>(null);
-  const [wear,showWear]=useState(0);
-  const [prepared,setPrepared]=useState(false);
+  const [travelTarget, setTravelTarget] = useState<Place | null>(null);
+  const [wear, showWear] = useState(0);
+  const [prepared, setPrepared] = useState(false);
   const probeStateRef = useRef({
     ship,
     inspection,
@@ -1267,7 +1299,15 @@ export function CityCanvas({
     carVariant,
     inkMode,
     inspect,
+    foot,
+    clock: life.time,
+    climateHour: climate.hour,
+    climateRain: climate.rain,
+    climateSnow: climate.snow,
+    quality,
+    streetMode,
   });
+  const testWarpCountRef = useRef(0);
   probeStateRef.current = {
     ship,
     inspection,
@@ -1278,9 +1318,16 @@ export function CityCanvas({
     carVariant,
     inkMode,
     inspect,
+    foot,
+    clock: life.time,
+    climateHour: climate.hour,
+    climateRain: climate.rain,
+    climateSnow: climate.snow,
+    quality,
+    streetMode,
   };
-  function travel(place:Place){
-    if(!legacy){setTravelTarget(place);return}
+  function travel(place: Place) {
+    if (!legacy) { setTravelTarget(place); return }
     completeTravel(place)
   }
   function completeTravel(place: Place) {
@@ -1306,7 +1353,8 @@ export function CityCanvas({
   return (
     <div
       data-ink-mode={inkMode}
-      className={`${live?"in-town":""} relative w-full overflow-hidden bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "border-0 min-h-0 flex-1 rounded-none" : "border border-emerald-950 h-[560px] rounded-3xl"}`}
+      data-clean={clean ? "true" : "false"}
+      className={`${live ? "in-town" : ""} relative w-full overflow-hidden bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "border-0 min-h-0 flex-1 rounded-none" : "border border-emerald-950 h-[560px] rounded-3xl"}`}
     >
       <CityAmbientAudio pose={playerPoseRef} />
       <Canvas
@@ -1314,14 +1362,14 @@ export function CityCanvas({
         camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4, qualityConfig.cameraFar) }}
       >
         <SpawnBarrier ready={legacy || prepared ? onPrepared : undefined} />
-        {onStreet && !photo && !inspection && quality !== "low" && <Print tier={quality} night={night} />}
+        {onStreet && !photo && !inspection && quality !== "low" && <Print tier={quality} night={night} suppressWetTrace={inkMode === "slice"} />}
         <color attach="background" args={[legacy ? (night ? "#14243D" : "#75B9DA") : look.background]} />
         <fog attach="fog" args={[legacy ? theme.fogColor : look.fog, streetMode ? (legacy ? theme.fogNear : look.fogNear) : extent * .95, streetMode ? (legacy ? theme.fogFar : look.fogFar) : extent * 3.1]} />
 
         {/* Lights */}
         {!onStreet && <ambientLight intensity={theme.ambientIntensity * (night ? .55 : .78)} color={look.ambient} />}
         {onStreet && <ambientLight intensity={look.ambientIntensity} color={look.ambient} />}
-        {onStreet ? <AvenueSun key={quality} a={climate} resolution={qualityConfig.shadowMapSize} /> : <directionalLight
+        {onStreet ? <AvenueSun key={quality} a={climate} resolution={qualityConfig.shadowMapSize} sun={inkMode === "slice" ? look.sun : undefined} sunIntensity={inkMode === "slice" ? look.sunIntensity : undefined} /> : <directionalLight
           position={theme.sunPos}
           intensity={theme.sunIntensity * (night ? .42 : 1.95)}
           color={look.sun}
@@ -1344,9 +1392,9 @@ export function CityCanvas({
         </>}
 
         {/* Sky & atmosphere */}
-        {!legacy && <Air a={climate} street={onStreet} />}
+        {!legacy && <Air a={climate} street={onStreet} inkPreview={inkMode === "slice"} hideVisibleRain={inkMode === "slice"} />}
         {onStreet && <Motes a={climate} />}
-        {legacy ? <SkyDome stops={skyStops} radius={extent * 3.5} /> : <FestivalSky climate={climate} radius={extent * 3.5} weather={weather} />}
+        {legacy ? <SkyDome stops={skyStops} radius={extent * 3.5} /> : inkMode === "slice" ? <InkSliceSky climate={climate} radius={extent * 3.5} /> : <FestivalSky climate={climate} radius={extent * 3.5} weather={weather} />}
         {!legacy && <DuskReflections night={night} storm={climate.cloud > .54} />}{!legacy && <Festival park={layoutResult.park} />}
         {flight && <FlightScene flight={flight} onDelivery={deliver} />}
         {night && climate.cloud < .45 && <Stars />}
@@ -1368,9 +1416,14 @@ export function CityCanvas({
             manifest={inkManifest}
             hour={climate.hour}
             rain={climate.rain}
-            fog={climate.sky === 2 ? 1 : 0}
+            fog={climate.mist}
+            snow={climate.snow}
+            cloud={climate.cloud}
             quality={quality}
             powered={!!(relay.mask & 2)}
+            pose={uiPose ? { x: uiPose.x, z: uiPose.z, yaw: uiPose.yaw, speed: uiPose.speed } : null}
+            air={!!ship}
+            buildings={buildings}
           />
         )}
 
@@ -1378,7 +1431,7 @@ export function CityCanvas({
         {live && life.site >= 0 && <Fireflies index={life.site} solved={!!(life.echoes & (1 << life.site))} />}
         {live && !ship && life.cue && <Arc point={life.cue.point} />}
         {live && !ship && goal && <SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget} />}
-        {(canLaunch || relay.tour && streetMode && !inspection && !exploring) && !flight && !goal && relayRoute.length > 0 && <SignalPath route={relayRoute} graph={roadGraph} x={mail?.x ?? relay.x} z={mail?.z ?? relay.z} stop={!mail && !!relay.task} />}
+        {(canLaunch || relay.tour && streetMode && !inspection && !exploring) && !flight && !goal && relayRoute.length > 0 && <SignalPath route={relayRoute} graph={roadGraph} x={mail?.x ?? relay.x} z={mail?.z ?? relay.z} stop={!mail && !!relay.task} compact={inkMode === "slice"} />}
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
 
@@ -1431,12 +1484,12 @@ export function CityCanvas({
 
         {(streetMode || !legacy) && (
           <>
-            {!legacy&&<Ports space={space}/>}
-            {ship&&!inspection&&<Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light??night} space={space} active={airReady&&!navigation&&!mouse} pose={s=>{playerPoseRef.current={x:s.x,z:s.z,yaw:s.yaw,speed:s.speed}}}/>}
-            {!legacy&&<PostScene space={space} l={life} night={night} pose={uiPose}/>}
-            {!legacy&&<LivingDestinations space={space} hour={climate.hour} rain={climate.rain}/>}
-            {!legacy&&<LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused} inkManifest={inkManifest}/>}
-            {foot&&<WalkerRig walker={foot} l={life} space={space} park={life.park} active={live&&!navigation&&!mouse&&!paused} pose={p=>{playerPoseRef.current=p}}/>}
+            {!legacy && <Ports space={space} />}
+            {ship && !inspection && <Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light ?? night} space={space} active={airReady && !navigation && !mouse} pose={s => { playerPoseRef.current = { x: s.x, z: s.z, yaw: s.yaw, speed: s.speed } }} />}
+            {!legacy && <PostScene space={space} l={life} night={night} pose={uiPose} />}
+            {!legacy && <LivingDestinations space={space} hour={climate.hour} rain={climate.rain} />}
+            {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused} inkManifest={inkManifest} />}
+            {foot && <WalkerRig walker={foot} l={life} space={space} park={life.park} active={live && !navigation && !mouse && !paused} inkMode={inkMode} pose={p => { playerPoseRef.current = p }} />}
             <StreetView onWear={showWear} key={carVariant} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
               hour={climate.hour} rain={climate.rain}
               inkMode={inkMode}
@@ -1476,6 +1529,7 @@ export function CityCanvas({
               enabled={!ship && !flight && streetMode && !inspection}
               buildings={buildings}
               onChange={setStreetFocused}
+              inkManifest={inkManifest}
             />
           </>
         )}
@@ -1484,24 +1538,52 @@ export function CityCanvas({
           <WorkspaceCamera building={inspection} level={level} project={project} projectCount={sheet?.value.projects.length ?? 0} inkManifest={inkManifest} />
           <FacadeWorkspaces building={inspection} level={level} projects={sheet?.value.projects ?? []} selected={project} onFloor={selectLevel} onProject={setProject} peers={peers} inkManifest={inkManifest} />
         </>}
-        {photo&&<PhotoCamera fov={photoFov} capture={capture}/>}
-        {process.env.NEXT_PUBLIC_RENDER_TEST==="1"&&<CameraFixture configure={()=>{
-          Object.assign(window,{
-            northstarSet:(x:number,z:number,hour:number,rain:number,tier:Quality,yaw=0)=>{
-              relay.setWarp({x,z,yaw});
+        {photo && <PhotoCamera fov={photoFov} capture={capture} />}
+        {process.env.NEXT_PUBLIC_RENDER_TEST === "1" && <CameraFixture configure={() => {
+          Object.assign(window, {
+            northstarResetWarpCount: () => {
+              testWarpCountRef.current = 0;
+            },
+            northstarSet: (x: number, z: number, hour: number, rain: number, tier: Quality, yaw = 0) => {
+              testWarpCountRef.current += 1;
+              relay.setWarp({ x, z, yaw });
               climate.play(false);
               climate.set(hour);
               climate.change(rain);
               setQuality(tier);
             },
-            northstarProbe:()=>{
+            northstarProbe: () => {
               const st = probeStateRef.current;
               const s = st.ship;
               const pose = playerPoseRef.current;
               const saved = savedPaintOf(st.carVariant);
               const effectivePaint = saved ?? (st.inkMode === "slice" && st.carVariant === "cm1" ? INK_REFERENCE_COUPE_YELLOW : paintOf(st.carVariant));
+              const cam = (window as Window & { __inkThreeCamera?: { position: { x: number; y: number; z: number } } }).__inkThreeCamera;
+              const traffic = (st.space?.traffic ?? []).slice(0, 48).map((p) => ({
+                x: Number(p.x.toFixed(2)),
+                z: Number(p.z.toFixed(2)),
+              }));
+              const bus = shuttleRoute(st.clock?.current ?? 0);
               return {
-                pose: { x: pose.x, z: pose.z, yaw: pose.yaw, speed: pose.speed },
+                pose: { x: pose.x, y: ground(pose.x, pose.z), z: pose.z, yaw: pose.yaw, speed: pose.speed },
+                warpCount: testWarpCountRef.current,
+                firstPerson: !!life.first,
+                walking: !!st.foot,
+                mode: s ? "ship" : st.foot ? "walk" : st.streetMode === false ? "aerial" : "drive",
+                hour: st.climateHour ?? null,
+                rain: st.climateRain ?? null,
+                wetness: Number(wet.value.toFixed(3)),
+                snow: st.climateSnow ?? null,
+                quality: st.quality ?? null,
+                inkMode: st.inkMode,
+                camera: cam
+                  ? { x: Number(cam.position.x.toFixed(3)), y: Number(cam.position.y.toFixed(3)), z: Number(cam.position.z.toFixed(3)) }
+                  : null,
+                fixtureView: Array.isArray((window as Window & { northstarView?: number[] }).northstarView)
+                  ? [...((window as Window & { northstarView?: number[] }).northstarView as number[])]
+                  : null,
+                traffic,
+                shuttle: { x: Number(bus.x.toFixed(2)), z: Number(bus.z.toFixed(2)), open: !!bus.open },
                 ship: s ? {
                   x: s.x,
                   y: s.y,
@@ -1541,7 +1623,7 @@ export function CityCanvas({
                 })) : [],
               };
             },
-            northstarInspect:(buildingId:string)=>{
+            northstarInspect: (buildingId: string) => {
               const st = probeStateRef.current;
               const target = st.buildings.find((b) => b.id === buildingId) ?? null;
               if (!target) return false;
@@ -1549,19 +1631,19 @@ export function CityCanvas({
               return true;
             },
           });
-        }}/>}
+        }} />}
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
 
       {live && !clean && !navigation && !mouse && <PostHUD l={life} navigating={!!goal} ship={!!ship} />}
       {live && !clean && !navigation && !mouse && !ship && !legacy && <DestinationPrompt pose={uiPose} hour={climate.hour} active={!paused && !inspection && !exploring} />}
-      {cityActive && !legacy && <Radio l={life} air={!!ship} hour={climate.hour} />}
+      {cityActive && !legacy && <Radio l={life} air={!!ship} hour={climate.hour} hidden={clean} />}
       {life.page === "map" && <RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal ? navRoute : relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch} />}
-      {live && !paused && goal && !ship && uiPose && navHint && <div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining ?? distance(goal, uiPose))} m　·　{Math.ceil((navMetrics?.remaining ?? distance(goal, uiPose)) / (foot ? 4 : 18))} s</span></div>}
+      {live && !clean && !paused && goal && !ship && uiPose && navHint && <div className="roadtip"><strong>{navHint.turn}　{Math.round(navHint.dist)} m</strong><span>{goal.name}　·　{Math.round(navMetrics?.remaining ?? distance(goal, uiPose))} m　·　{Math.ceil((navMetrics?.remaining ?? distance(goal, uiPose)) / (foot ? 4 : 18))} s</span></div>}
       {ship && !clean && !inspection && <Panel s={instruments ?? ship} view={view} muted={muted} goal={airGoal} light={light ?? night} space={space} select={choosePad} handle={airControl} />}
-      {cityActive && !life.sandbox && !foot && !ship && !legacy && streetMode && !flight && !inspection && !exploring && <RelayHUD r={relay} city={city} pose={uiPose} fly={() => launch()} />}
-      {(flight ? <FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId) || relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={() => { land(); inspect(flight.course.target) }} /> : <>
-        {canLaunch && toolsOpen && !relay.chart && <button className="launch" onClick={() => launch()}>
+      {cityActive && !clean && !life.sandbox && !foot && !ship && !legacy && streetMode && !flight && !inspection && !exploring && <RelayHUD r={relay} city={city} pose={uiPose} fly={() => launch()} />}
+      {(flight ? (!clean && <FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId) || relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={() => { land(); inspect(flight.course.target) }} />) : <>
+        {canLaunch && !clean && toolsOpen && !relay.chart && <button className="launch" onClick={() => launch()}>
           <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
             <path fill="#ff4262" d="M22 1 44 18 22 40 0 18Z" /><path fill="#ffb73a" d="M22 1V40L0 18Z" />
             <path fill="#fff1bd" d="M0 18Q22 8 44 18Q22 14 0 18M22 39 12 45 28 48 15 57 33 47 18 44Z" />
@@ -1632,7 +1714,7 @@ export function CityCanvas({
         )}
 
         {/* HUD */}
-        {(legacy || !streetMode) && <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+        {!clean && (legacy || !streetMode) && <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
           <div className="w-full max-w-md rounded-2xl border border-emerald-900 bg-black/75 px-4 py-3 text-xs text-slate-100 shadow-[0_0_30px_rgba(6,78,59,0.35)] backdrop-blur-md">
             <div className="flex justify-between gap-3 items-center">
               <div className="min-w-0">

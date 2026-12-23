@@ -107,6 +107,34 @@ export interface InkCinemaReserve {
   readonly approachMaxX: number;
 }
 
+export interface InkGardenSpec {
+  readonly id: "ink-pocket-garden";
+  readonly bounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly pathCenterX: number;
+  readonly pathHalfWidth: number;
+  readonly forecourtBranchZ: number;
+  readonly forecourtBranchHalfWidth: number;
+}
+
+export interface InkQuaySpec {
+  readonly id: "ink-working-quay";
+  readonly deckY: number;
+  readonly bounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly entryZ: number;
+  readonly entryHalfWidth: number;
+  readonly railX: number;
+}
+
 export interface InkStreetManifest {
   readonly scope: "gate-c" | "gate-d";
   readonly revision: "ink-manifest-v1";
@@ -122,6 +150,8 @@ export interface InkStreetManifest {
   readonly affectedCells: readonly string[];
   readonly clock: InkClockSpec;
   readonly cinemaReserve: InkCinemaReserve;
+  readonly garden: InkGardenSpec;
+  readonly quay: InkQuaySpec;
   /** Deterministic FNV-1a hex digest of site IDs, slots, bands, coordinates, and workspaces. */
   readonly digest: string;
 }
@@ -186,6 +216,56 @@ export const INK_GATE_C_STREET_CUTOUT: InkStreetCutoutSpec = Object.freeze({
       maxZ: INK_STREET_AXIS_Z + INK_CURB_HALF_WIDTH,
     }),
   ]),
+});
+
+/**
+ * Exact Gate D roadway & four-junction apron ownership cutout across x=0, 144, 288, and 432
+ * (1v3 waterfront arterial, 15 m wide -> [424.5, 439.5]).
+ */
+export const INK_GATE_D_STREET_CUTOUT: InkStreetCutoutSpec = Object.freeze({
+  axisZ: INK_STREET_AXIS_Z,
+  halfZ: INK_CURB_HALF_WIDTH,
+  minX: -10,
+  maxX: 439.5,
+  junctions: Object.freeze([
+    ...INK_GATE_C_STREET_CUTOUT.junctions,
+    Object.freeze({
+      x: 432,
+      halfWidthX: 7.5,
+      minX: 424.5,
+      maxX: 439.5,
+      minZ: INK_STREET_AXIS_Z - INK_CURB_HALF_WIDTH,
+      maxZ: INK_STREET_AXIS_Z + INK_CURB_HALF_WIDTH,
+    }),
+  ]),
+});
+
+export const INK_GARDEN_SPEC: InkGardenSpec = Object.freeze({
+  id: "ink-pocket-garden",
+  bounds: Object.freeze({
+    minX: 300,
+    maxX: 319,
+    minZ: -1235,
+    maxZ: -1168,
+  }),
+  pathCenterX: 310,
+  pathHalfWidth: 1.65,
+  forecourtBranchZ: -1174,
+  forecourtBranchHalfWidth: 1.65,
+});
+
+export const INK_QUAY_SPEC: InkQuaySpec = Object.freeze({
+  id: "ink-working-quay",
+  deckY: 0.06,
+  bounds: Object.freeze({
+    minX: 440,
+    maxX: 484,
+    minZ: -1150,
+    maxZ: -1060,
+  }),
+  entryZ: -1110,
+  entryHalfWidth: 6.0,
+  railX: 483.35,
 });
 
 /** Upper band counts specified in 07-VERTICAL-SLICE.md (west-to-east). */
@@ -339,6 +419,16 @@ export function isTrunkBlockedByInkSite(
   manifest: InkStreetManifest,
 ): boolean {
   if (isTrunkBlockedByClock(x, z, manifest.clock)) return true;
+  if (manifest.scope === "gate-d") {
+    const g = manifest.garden.bounds;
+    if (x >= g.minX - 1.5 && x <= g.maxX + 1.5 && z >= g.minZ - 1.5 && z <= g.maxZ + 2.5) {
+      return true;
+    }
+    const q = manifest.quay.bounds;
+    if (x >= q.minX - 2.0 && x <= q.maxX + 2.0 && z >= q.minZ - 2.0 && z <= q.maxZ + 2.0) {
+      return true;
+    }
+  }
   for (const s of manifest.sites) {
     if (
       x >= s.bounds.minX - 2.2 &&
@@ -421,9 +511,9 @@ export function compileInkStreetManifest(
       const hasJharokha =
         row === "north"
           ? rowIndex === 0 || rowIndex === 2 || rowIndex === 4
-          : rowIndex === 0 || rowIndex === 2 || rowIndex === 3;
+          : rowIndex === 0 || rowIndex === 2 || rowIndex === 3 || rowIndex === 5;
       const hasShadedPortal =
-        row === "north" ? rowIndex === 1 || rowIndex === 3 : rowIndex === 1;
+        row === "north" ? rowIndex === 1 || rowIndex === 3 : rowIndex === 1 || rowIndex === 4;
 
       const tradeIndex = (rowIndex + (row === "north" ? 0 : 3)) % 6;
       const occupiedMaxFloor = b.workspaces?.length
@@ -517,6 +607,8 @@ export function compileInkStreetManifest(
     affectedCells,
     clock: INK_CLOCK_SPEC,
     cinemaReserve: INK_CINEMA_RESERVE,
+    garden: INK_GARDEN_SPEC,
+    quay: INK_QUAY_SPEC,
     digest,
   });
 }
@@ -589,7 +681,7 @@ const manifestCache = new WeakMap<
 
 export function getInkStreetManifest(
   layout: Pick<CityLayoutResult, "buildings">,
-  scope: "gate-c" | "gate-d" = "gate-c",
+  scope: "gate-c" | "gate-d" = "gate-d",
 ): InkStreetManifest {
   let byScope = manifestCache.get(layout.buildings);
   if (!byScope) {

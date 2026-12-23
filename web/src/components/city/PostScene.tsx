@@ -10,6 +10,12 @@ import { ground, distance, type Space, type Point } from "@/game/airspace";
 import { surface } from "@/lib/city/relief";
 import { useLook, sample, typing } from "@/game/input/FreeLook";
 import type { Life } from "./Post";
+import type { InkMode } from "./ink/Mode";
+import {
+  InkPerson,
+  updateInkWalkerPose,
+  type InkWalkerPivots,
+} from "./ink/Person";
 
 function kit() {
   const parts: T.BufferGeometry[] = [];
@@ -118,6 +124,7 @@ export function WalkerRig({
   park,
   pose,
   active,
+  inkMode = "off",
 }: {
   walker: Walker;
   l: Life;
@@ -125,9 +132,20 @@ export function WalkerRig({
   park: Point;
   pose: (p: Walker) => void;
   active: boolean;
+  inkMode?: InkMode;
 }) {
   const state = useRef(initial);
   const avatar = useRef<T.Group>(null),
+    inkPivots = useRef<InkWalkerPivots>({
+      root: null,
+      torso: null,
+      head: null,
+      leftArm: null,
+      rightArm: null,
+      leftLeg: null,
+      rightLeg: null,
+      satchel: null,
+    }),
     keys = useRef(new Set<string>()),
     bounce = useRef({height:0,velocity:0}),
     stride = useRef(0),
@@ -222,10 +240,26 @@ export function WalkerRig({
     w.y+=jump.height;
     stride.current += dt * w.speed * 1.85;
     const swing = Math.sin(stride.current) * Math.min(0.79, w.speed * 0.12);
-    model.position.set(w.x, w.y + 0.14 + Math.abs(swing) * 0.12, w.z);
-    model.children.forEach((o, i) => {
-      if (i > 0 && i < 5) o.rotation.x = (i === 1 || i === 4 ? 1 : -1) * swing;
-    });
+    if (inkMode === "slice") {
+      // INK-14: Planted-foot named-pivot animation (zero indexed children coupling!)
+      const aheadX = w.x - Math.sin(model.rotation.y) * 0.6;
+      const aheadZ = w.z - Math.cos(model.rotation.y) * 0.6;
+      const slopePitch = Math.atan2(ground(aheadX, aheadZ) - ground(w.x, w.z), 0.6);
+      model.position.set(w.x, w.y + (l.riding ? 0.85 : 0.02), w.z);
+      updateInkWalkerPose(inkPivots.current, {
+        stridePhase: stride.current,
+        speed: w.speed,
+        jumpHeight: bounce.current.height,
+        seated: l.riding,
+        slopePitch,
+        elapsedSec: performance.now() * 0.001,
+      });
+    } else {
+      model.position.set(w.x, w.y + 0.14 + Math.abs(swing) * 0.12, w.z);
+      model.children.forEach((o, i) => {
+        if (i > 0 && i < 5) o.rotation.x = (i === 1 || i === 4 ? 1 : -1) * swing;
+      });
+    }
     target.set(w.x, w.y + (l.riding ? 3.7 : 1.65), w.z);
     const d = l.riding ? 17 : l.first ? 0 : 5.5 * a.zoom,
       p = T.MathUtils.clamp(a.pitch + (l.first ? 0 : 0.2), -1.3, 1.45);
@@ -260,7 +294,11 @@ export function WalkerRig({
   });
   return (
     <group ref={avatar}>
-      <Figure profile={l.profile} />
+      {inkMode === "slice" ? (
+        <InkPerson profile={l.profile} pivotsRef={inkPivots} firstPerson={l.first} />
+      ) : (
+        <Figure profile={l.profile} />
+      )}
       <mesh
         rotation-x={-Math.PI / 2}
         position={[0, 0.012, 0]}

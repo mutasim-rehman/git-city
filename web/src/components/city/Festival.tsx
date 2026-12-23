@@ -4,6 +4,12 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import type { LayoutRect } from "@/lib/city/layout";
 import { PALETTE } from "@/lib/city/palette";
+import {
+  createInkSkyMaterial,
+  createInkUniformBank,
+  updateInkUniformBank,
+} from "./ink/InkMaterial";
+import { weatherStateFromClimate } from "./ink/Palette";
 
 const sky = `
 varying vec3 ray;
@@ -132,6 +138,40 @@ export function FestivalSky({
         vertexShader={`varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`}
         fragmentShader={sky}
       />
+    </mesh>
+  );
+}
+
+/** Preview-only six-key sky. Stock FestivalSky stays on the default path. */
+export function InkSliceSky({
+  radius,
+  climate,
+}: {
+  climate: import("./Climate").Climate;
+  radius: number;
+}) {
+  const dome = useRef<T.Mesh>(null);
+  const bank = useMemo(() => createInkUniformBank(), []);
+  const material = useMemo(() => createInkSkyMaterial(bank), [bank]);
+  useEffect(() => () => material.dispose(), [material]);
+  useFrame(({ camera: cam, clock, gl: renderer }) => {
+    const weather = weatherStateFromClimate(climate);
+    const lit = updateInkUniformBank(bank, {
+      camera: cam,
+      renderer,
+      hour: climate.hour,
+      weather,
+      elapsedSeconds: clock.elapsedTime,
+      shadowsEnabled: true,
+    });
+    material.uniforms.uSkyHorizon.value.copy(lit.skyHorizon);
+    material.uniforms.uSkyTop.value.copy(lit.skyTop);
+    material.uniforms.uSunWorld.value.copy(lit.sunDirWorld);
+    dome.current?.position.copy(cam.position);
+  });
+  return (
+    <mesh ref={dome} renderOrder={-1000} frustumCulled={false} material={material}>
+      <sphereGeometry args={[radius, 40, 32]} />
     </mesh>
   );
 }

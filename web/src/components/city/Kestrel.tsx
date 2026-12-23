@@ -148,6 +148,14 @@ export function Airframe({ cockpit }: { cockpit: boolean }) {
           clearcoatRoughness={0.14}
         />
       </mesh>
+      <mesh position={[0, 2.02, 0.4]} castShadow>
+        <boxGeometry args={[2.92, 0.16, 4.6]} />
+        <meshLambertMaterial color="#e6dfd1" />
+      </mesh>
+      <mesh position={[0, 1.78, 0.4]}>
+        <boxGeometry args={[2.96, 0.08, 4.6]} />
+        <meshLambertMaterial color="#d49b46" />
+      </mesh>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 2.2, 3, 6.65]}>
           <sphereGeometry args={[0.11, 8, 5]} />

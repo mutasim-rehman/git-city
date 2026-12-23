@@ -1,7 +1,11 @@
 "use client";
 import {scenery} from "@/lib/city/scenery";
 import type {InkStreetManifest} from "./ink/Sites";
-import {INK_GATE_C_STREET_CUTOUT, isTrunkBlockedByInkSite} from "./ink/Sites";
+import {
+  INK_GATE_C_STREET_CUTOUT,
+  INK_GATE_D_STREET_CUTOUT,
+  isTrunkBlockedByInkSite,
+} from "./ink/Sites";
 import {groundFinish} from "./Surfaces"
 import {Planting,type Plant} from "./Planting";
 import { Calder } from "./Calder";
@@ -96,8 +100,12 @@ export function Archipelago({
   inkManifest?: InkStreetManifest | null;
 }) {
   const g = useMemo(
-    () =>
-      scenery(
+    () => {
+      const cutout =
+        inkManifest?.scope === "gate-d"
+          ? INK_GATE_D_STREET_CUTOUT
+          : INK_GATE_C_STREET_CUTOUT;
+      return scenery(
         layout,
         mask,
         inkManifest
@@ -105,15 +113,18 @@ export function Archipelago({
               excludeBuildingIds: inkManifest.ownedIds,
               excludeTrunk: (x, z) => isTrunkBlockedByInkSite(x, z, inkManifest),
               splitStreetInterval: {
-                axisZ: INK_GATE_C_STREET_CUTOUT.axisZ,
-                halfZ: INK_GATE_C_STREET_CUTOUT.halfZ,
-                minX: INK_GATE_C_STREET_CUTOUT.minX,
-                maxX: INK_GATE_C_STREET_CUTOUT.maxX,
-                junctionXs: INK_GATE_C_STREET_CUTOUT.junctions.map((j) => j.x),
+                axisZ: cutout.axisZ,
+                halfZ: cutout.halfZ,
+                minX: cutout.minX,
+                maxX: cutout.maxX,
+                junctionXs: cutout.junctions.map((j) => j.x),
               },
+              excludeMeridianNorthWharf: inkManifest.scope === "gate-d",
+              clipMeridianWestGardenX: inkManifest.scope === "gate-d" ? 321.5 : undefined,
             }
           : undefined,
-      ),
+      );
+    },
     [layout, mask, inkManifest],
   );
   useLayoutEffect(()=>{
@@ -143,7 +154,7 @@ export function Archipelago({
   });
   return (
     <>
-      <Calder space={space} night={night} plots={layout.buildings} />
+      <Calder space={space} night={night} plots={layout.buildings} inkManifest={inkManifest} />
       <PortLife mask={mask} />
       <Boulevard space={space}/>
       <Stations stages={stages} mask={mask} />
@@ -282,12 +293,14 @@ export function SignalPath({
   x,
   z,
   stop,
+  compact = false,
 }: {
   route: string[];
   graph: RoadGraph;
   x: number;
   z: number;
   stop: boolean;
+  compact?: boolean;
 }) {
   const marks = useMemo(() => {
     const items: Part[] = [];
@@ -322,14 +335,16 @@ export function SignalPath({
             <ringGeometry args={[14, 16, 36]} />
             <meshBasicMaterial color="#ffca55" toneMapped={false} />
           </mesh>
-          <mesh position={[0, 13, 0]}>
-            <octahedronGeometry args={[5]} />
+          <mesh position={[0, compact ? 4.2 : 13, 0]}>
+            <octahedronGeometry args={[compact ? 1.35 : 5]} />
             <meshBasicMaterial color="#ffcb4a" toneMapped={false} />
           </mesh>
-          <mesh position={[0, 70, 0]}>
-            <cylinderGeometry args={[1, 4, 140, 10]} />
-            <meshBasicMaterial color="#ffce76" transparent depthWrite={false} opacity={0.55} />
-          </mesh>
+          {!compact && (
+            <mesh position={[0, 70, 0]}>
+              <cylinderGeometry args={[1, 4, 140, 10]} />
+              <meshBasicMaterial color="#ffce76" transparent depthWrite={false} opacity={0.55} />
+            </mesh>
+          )}
         </group>
       )}
     </>

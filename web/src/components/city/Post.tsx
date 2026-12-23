@@ -672,7 +672,7 @@ export function PostHUD({
                 </button>
                 <p>
                   {label("KeyF")} walk / drive · {label("KeyE")} horn or talk ·
-                  C rear view · J lights · B shuttle · H helicopter from car · K
+                  C rear view · O hide HUD · J lights · B shuttle · H helicopter from car · K
                   kite · {label("KeyV")} view · {label("KeyM")} map · Q radio
                 </p>
                 <details>

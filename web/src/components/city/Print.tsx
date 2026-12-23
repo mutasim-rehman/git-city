@@ -6,7 +6,15 @@ import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 // A single linear-light resolve. Paired depth samples cancel planar slopes.
 export type Quality = "low" | "medium" | "high" | "ultra";
-export function Print({ tier, night }: { tier: Quality; night: boolean }) {
+export function Print({
+  tier,
+  night,
+  suppressWetTrace = false,
+}: {
+  tier: Quality;
+  night: boolean;
+  suppressWetTrace?: boolean;
+}) {
   const budget = useRef({ age: 0, average: 16, scale: 1 });
   const pass = useMemo(() => {
     const buffer = new T.WebGLRenderTarget(1, 1, {
@@ -25,6 +33,7 @@ export function Print({ tier, night }: { tier: Quality; night: boolean }) {
       invProjection: { value: new T.Matrix4() },
       cameraWorld: { value: new T.Matrix4() },
       haze: { value: new T.Color() },
+      suppressWet: { value: 0 },
     };
     const material = new T.ShaderMaterial({
       uniforms,
@@ -37,6 +46,7 @@ export function Print({ tier, night }: { tier: Quality; night: boolean }) {
  uniform float wet;
  uniform mat4 invProjection,cameraWorld;
  uniform vec3 haze;
+ uniform float suppressWet;
  float z(vec2 p){return planes.x/(1.-texture2D(depthMap,p).r*(1.-planes.x/planes.y));}
  float occlude(float d,float range){return smoothstep(.035,.48,d/range)*(1.-smoothstep(1.,3.5,abs(d)/range));}
  void main(){
@@ -48,7 +58,7 @@ export function Print({ tier, night }: { tier: Quality; night: boolean }) {
  vec3 world=eye+dirWorld*depth;
  // Intersect the reflected ray with visible depth on nearly level road decks.
  // A miss leaves the prefiltered environment intact.
- if(wet>.015 && abs(world.y-.061)<.045 && depth<112. && eye.y>.25){
+ if(suppressWet<.5 && wet>.015 && abs(world.y-.061)<.045 && depth<112. && eye.y>.25){
    vec4 ripple=texture2D(grain,world.xz*.24)-.5;
    float puddle=smoothstep(.34,.65,texture2D(grain,world.xz*.027).a);
    vec3 N=vec3(cameraWorld[0].y,cameraWorld[1].y,cameraWorld[2].y);
@@ -126,6 +136,7 @@ export function Print({ tier, night }: { tier: Quality; night: boolean }) {
     u.pixel.value.set(1 / width, 1 / height);
     u.planes.value.set(cam.near, cam.far);
     Object.assign(u.dark, { value: night ? 1 : 0 });
+    Object.assign(u.suppressWet, { value: suppressWetTrace ? 1 : 0 });
     gl.setRenderTarget(buffer);
     gl.render(scene, camera);
     gl.setRenderTarget(null);

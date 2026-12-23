@@ -1,20 +1,33 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { registerInkDeckOverride } from "@/game/airspace";
+import { sea } from "@/lib/city/relief";
 import { buildSiteArcadeBundle, mergeArcadeBundles } from "./Arcade";
 import { loadInkAtlases, TRIM_REGIONS, type AtlasRegion } from "./Atlas";
 import { buildQuayClockTower } from "./Clock";
 import { createCreaseStripMaterial, createSilhouetteHullMaterial } from "./Contours";
+import { buildInkCalderCutBanks } from "./CutBank";
+import { buildInkPocketGarden } from "./Garden";
 import {
   createInkMaterial,
   createInkUniformBank,
   updateInkUniformBank,
 } from "./InkMaterial";
-import { INK_SWATCHES, weatherStateFromIndex } from "./Palette";
-import { INK_GATE_C_STREET_CUTOUT, type InkStreetManifest } from "./Sites";
+import { buildInkMarketDressing } from "./Market";
+import { INK_SWATCHES, weatherStateFromClimate } from "./Palette";
+import { InkWet } from "./Wet";
+import { buildInkDistantRoofMerges } from "./Roofs";
+import type { PositionedBuilding } from "@/lib/types";
+import { buildInkWorkingQuay, queryInkQuayDeckY } from "./Quay";
+import {
+  INK_GATE_C_STREET_CUTOUT,
+  INK_GATE_D_STREET_CUTOUT,
+  type InkStreetManifest,
+} from "./Sites";
 
 function normGeo(raw: T.BufferGeometry): T.BufferGeometry {
   const g = raw.index ? raw.toNonIndexed() : raw.clone();
@@ -148,15 +161,19 @@ function buildGateCStreetscape(manifest: InkStreetManifest): StreetPavingSet {
 
   const axisZ = manifest.streetAxisZ; // -1155
   const curb = manifest.curbHalfWidth; // 7.5 m
-  const junctions = INK_GATE_C_STREET_CUTOUT.junctions;
+  const isGateD = manifest.scope === "gate-d";
+  const cutout = isGateD ? INK_GATE_D_STREET_CUTOUT : INK_GATE_C_STREET_CUTOUT;
+  const junctions = cutout.junctions;
 
-  // 1. Roadway asphalt between exact junction apron edges (flush to perpendicular street widths:
-  //    x=0 avenue [-10, 10], x=144 street [136.5, 151.5], x=288 street [280.5, 295.5] -> ZERO overlap!)
-  const blockSpans: Array<[number, number]> = [
-    [junctions[0].maxX, junctions[1].minX], // [10.0, 136.5]
-    [junctions[1].maxX, junctions[2].minX], // [151.5, 280.5]
+  // 1. Roadway asphalt between exact junction apron edges (flush to perpendicular street widths -> ZERO overlap!)
+  const blockSpans: Array<[number, number, boolean]> = [
+    [junctions[0].maxX, junctions[1].minX, false], // [10.0, 136.5]
+    [junctions[1].maxX, junctions[2].minX, false], // [151.5, 280.5]
   ];
-  for (const [x0, x1] of blockSpans) {
+  if (isGateD && junctions.length >= 4) {
+    blockSpans.push([junctions[2].maxX, junctions[3].minX, true]); // [295.5, 424.5] market extension & garden block
+  }
+  for (const [x0, x1, isMarketBlock] of blockSpans) {
     const len = x1 - x0;
     const cx = (x0 + x1) * 0.5;
     // Sample ONLY clean slate asphalt strip subU=[0.70, 0.95] (zero repeated baked dashes or patch corners!)
@@ -173,9 +190,10 @@ function buildGateCStreetscape(manifest: InkStreetManifest): StreetPavingSet {
     }
 
     // Continuous salmon sidewalks + cut-stone curb lip on BOTH north and south sides
-    // Flush with perpendicular street curbs (leaving full 20 m / 15 m / 15 m junction clearances!)
-    const walkSpanD = 10.5; // spans 7.5 m .. 18.0 m from axisZ
+    // On the Gate D market block (295.5..424.5), north sidewalk trims cleanly to 5.2 m (ending at z=-1168
+    // flush against the pocket garden perimeter wall & cinema approach, never overlapping garden turf!)
     for (const side of [-1, 1]) {
+      const walkSpanD = isMarketBlock && side === -1 ? 5.2 : 10.5;
       const curbZ = axisZ + side * (curb + 0.16);
       const walkZ = axisZ + side * (curb + 0.32 + walkSpanD * 0.5);
       pavingParts.push(
@@ -201,8 +219,8 @@ function buildGateCStreetscape(manifest: InkStreetManifest): StreetPavingSet {
     }
   }
 
-  // 2. Exact single-owner junction top aprons at x=0 (20×15 m), x=144 (15×15 m), x=288 (15×15 m)
-  //    Flush at y = -0.04 (top 0.070 m) with ZERO stock paving, edge stripes, or center dashes inside!
+  // 2. Exact single-owner junction top aprons (flush at y = -0.04, top 0.070 m, ZERO stock markings inside!)
+  const lastJx = junctions[junctions.length - 1].x;
   for (const j of junctions) {
     const jw = j.maxX - j.minX;
     const jd = j.maxZ - j.minZ;
@@ -211,7 +229,7 @@ function buildGateCStreetscape(manifest: InkStreetManifest): StreetPavingSet {
     // Painted crosswalk zebra bars placed strictly OUTSIDE the apron on Ink approaches only
     for (const dir of [-1, 1]) {
       if (j.x === 0 && dir === -1) continue;
-      if (j.x === 288 && dir === 1) continue;
+      if (j.x === lastJx && dir === 1) continue;
       const cx = (dir === -1 ? j.minX : j.maxX) + dir * 2.2;
       for (let zOff = -5.4; zOff <= 5.4; zOff += 1.8) {
         paintParts.push(new T.BoxGeometry(2.4, 0.024, 0.72).toNonIndexed().translate(cx, 0.086, axisZ + zOff));
@@ -305,9 +323,14 @@ export interface InkStreetProps {
   hour: number;
   rain: number;
   fog: number;
+  snow?: number;
+  cloud?: number;
   quality: "low" | "medium" | "high" | "ultra";
   powered?: boolean;
   showDebugBounds?: boolean;
+  pose?: { x: number; z: number; yaw: number; speed: number } | null;
+  air?: boolean;
+  buildings?: readonly PositionedBuilding[];
 }
 
 /**
@@ -319,9 +342,14 @@ export function InkStreet({
   hour,
   rain,
   fog,
+  snow = 0,
+  cloud = 0,
   quality,
   powered = true,
   showDebugBounds = false,
+  pose = null,
+  air = false,
+  buildings = [],
 }: InkStreetProps) {
   const { gl, camera } = useThree();
   const lowTier = quality === "low";
@@ -331,7 +359,40 @@ export function InkStreet({
     [gl],
   );
 
-  // Compile all 9 commercial arcades + Quay Clock Tower + continuous streetscape ONCE per manifest
+  const boatRefs = useRef<Array<T.Group | null>>([]);
+  const nightPoolMatRef = useRef<T.MeshBasicMaterial | null>(null);
+  const nightPoolMat = useMemo(
+    () =>
+      new T.MeshBasicMaterial({
+        color: "#FFBF56",
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [],
+  );
+  useEffect(() => {
+    nightPoolMatRef.current = nightPoolMat;
+  }, [nightPoolMat]);
+  const isGateD = manifest.scope === "gate-d";
+  const nightPools = useMemo(
+    () =>
+      manifest.sites.map((site) => ({
+        id: site.id,
+        x: site.x,
+        z: site.frontZ + site.frontSign * 1.55,
+      })),
+    [manifest],
+  );
+  const roofMerges = useMemo(
+    () => buildInkDistantRoofMerges(buildings, manifest),
+    [buildings, manifest],
+  );
+  const roofGroupRef = useRef<T.Group>(null);
+
+  // Compile all commercial arcades + Quay Clock Tower + continuous streetscape + Gate D zones ONCE per manifest
   const geometryBundle = useMemo(() => {
     const perSite = manifest.sites.map((site) => buildSiteArcadeBundle(site, "near", true));
     const mergedArcades = mergeArcadeBundles(perSite);
@@ -339,9 +400,20 @@ export function InkStreet({
 
     const clock = buildQuayClockTower(manifest.clock, true);
     const streetscape = buildGateCStreetscape(manifest);
+    const garden = isGateD ? buildInkPocketGarden(manifest.garden) : null;
+    const market = isGateD ? buildInkMarketDressing() : null;
+    const quay = isGateD ? buildInkWorkingQuay(manifest.quay) : null;
+    const cutBank = isGateD ? buildInkCalderCutBanks() : null;
 
-    return { mergedArcades, clock, streetscape };
-  }, [manifest]);
+    return { mergedArcades, clock, streetscape, garden, market, quay, cutBank };
+  }, [manifest, isGateD]);
+
+  // Register shared 1:1 deck height override for INK-16 working quay while InkStreet is mounted
+  useEffect(() => {
+    if (!isGateD) return;
+    registerInkDeckOverride((x, z) => queryInkQuayDeckY(x, z, manifest.quay));
+    return () => registerInkDeckOverride(null);
+  }, [isGateD, manifest.quay]);
 
   const materials = useMemo(() => {
     return {
@@ -351,6 +423,7 @@ export function InkStreet({
         map: atlases.trim,
         maskMap: atlases.masks,
         inkWeight: 0.72,
+        emissionStrength: 1.38,
         lowTier,
       }),
       interiors: createInkMaterial({
@@ -359,6 +432,7 @@ export function InkStreet({
         map: atlases.trim,
         maskMap: atlases.masks,
         inkWeight: 0,
+        emissionStrength: 1.92,
         lowTier,
       }),
       signs: createInkMaterial({
@@ -422,6 +496,77 @@ export function InkStreet({
         color: INK_SWATCHES.accents.lanternWarm,
         lowTier,
       }),
+      gardenTurf: createInkMaterial({
+        bank,
+        materialClass: "foliage",
+        color: "#699C4F",
+        lowTier,
+      }),
+      gardenTrunk: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: "#5C4033",
+        lowTier,
+      }),
+      gardenCrown: createInkMaterial({
+        bank,
+        materialClass: "foliage",
+        color: "#4F8745",
+        lowTier,
+      }),
+      bougainvillea: createInkMaterial({
+        bank,
+        materialClass: "foliage",
+        color: "#C83B78",
+        lowTier,
+      }),
+      rickshawGreen: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: "#1E8255",
+        lowTier,
+      }),
+      saffronYellow: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: INK_SWATCHES.actors[2],
+        lowTier,
+      }),
+      coastalWhite: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: "#F5ECE0",
+        lowTier,
+      }),
+      strataTerracotta: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: "#CE6A48",
+        lowTier,
+      }),
+      strataOchre: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: "#E29B4D",
+        lowTier,
+      }),
+      strataSand: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: "#EFC886",
+        lowTier,
+      }),
+      strataCrease: createInkMaterial({
+        bank,
+        materialClass: "masonry",
+        color: "#6C3B2D",
+        lowTier,
+      }),
+      vertexColored: new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.85,
+        metalness: 0.02,
+      }),
       hull: createSilhouetteHullMaterial(bank, { linePx: 2.15 }),
       crease: createCreaseStripMaterial(bank),
     };
@@ -464,27 +609,65 @@ export function InkStreet({
       geometryBundle.mergedArcades.dispose();
       geometryBundle.clock.dispose();
       geometryBundle.streetscape.dispose();
+      geometryBundle.garden?.dispose();
+      geometryBundle.market?.dispose();
+      geometryBundle.quay?.dispose();
+      geometryBundle.cutBank?.dispose();
+      roofMerges?.dispose();
       Object.values(materials).forEach((m) => m.dispose());
+      nightPoolMat.dispose();
       debugGeo?.dispose();
     };
-  }, [atlases, geometryBundle, materials, debugGeo]);
+  }, [atlases, geometryBundle, materials, debugGeo, nightPoolMat, roofMerges]);
 
   useFrame(({ clock }) => {
-    const weatherIdx = rain > 0.35 ? 3 : fog > 0.35 ? 2 : 0;
-    const weather = weatherStateFromIndex(weatherIdx);
-    updateInkUniformBank(bank, {
+    const t = clock.elapsedTime;
+    const weather = weatherStateFromClimate({
+      cloud: Math.max(cloud, rain > 0.35 ? 1 : fog > 0.35 ? 0.83 : snow > 0.35 ? 0.94 : 0),
+      rain,
+      mist: fog,
+      snow,
+    });
+    const lit = updateInkUniformBank(bank, {
       camera,
       renderer: gl,
       hour,
       weather,
-      elapsedSeconds: clock.elapsedTime,
+      elapsedSeconds: t,
       shadowsEnabled: !lowTier,
       powered: powered ? 1.0 : 0.35,
       linePx: 1.75,
     });
+    if (nightPoolMatRef.current) {
+      nightPoolMatRef.current.opacity =
+        T.MathUtils.smoothstep(lit.nightWeight, 0.28, 0.72) * (powered ? 0.44 : 0.22);
+    }
+    if (roofGroupRef.current) {
+      roofGroupRef.current.visible = air || camera.position.y > 42;
+    }
+    // Gentle deterministic wave bob on moored quay fishing boats (only hull pivot moves!)
+    const moorings = geometryBundle.quay?.moorings;
+    if (moorings) {
+      for (let i = 0; i < moorings.length; i++) {
+        const g = boatRefs.current[i];
+        if (!g) continue;
+        const m = moorings[i];
+        const phase = t * 1.15 + i * 2.1;
+        g.position.set(m.x, sea + Math.sin(phase) * 0.14, m.z);
+        g.rotation.set(Math.sin(phase * 0.8) * 0.025, m.yaw, Math.cos(phase * 0.9) * 0.032);
+      }
+    }
   });
 
-  const { mergedArcades, clock: clockGeo, streetscape } = geometryBundle;
+  const {
+    mergedArcades,
+    clock: clockGeo,
+    streetscape,
+    garden,
+    market,
+    quay,
+    cutBank,
+  } = geometryBundle;
   const cast = !lowTier;
 
   return (
@@ -558,6 +741,8 @@ export function InkStreet({
         material={materials.roadPaint}
         receiveShadow
       />
+      {!air && (
+        <>
       <mesh
         geometry={streetscape.buntingRed}
         material={materials.buntingRed}
@@ -582,6 +767,96 @@ export function InkStreet({
         geometry={streetscape.lanternBulbs}
         material={materials.lanternGlow}
       />
+        </>
+      )}
+
+      {/* 4. INK-13 Shaded Pocket Garden west of Kohsar Cinema (x=300..319, z=-1235..-1168) */}
+      {garden && (
+        <group name="ink-pocket-garden">
+          <mesh geometry={garden.masonry} material={materials.trimMasonry} castShadow={cast} receiveShadow />
+          <mesh geometry={garden.turf} material={materials.gardenTurf} receiveShadow />
+          <mesh geometry={garden.blooms} material={materials.bougainvillea} castShadow={cast} />
+          <mesh geometry={garden.iron} material={materials.accentDark} castShadow={cast} />
+          <mesh geometry={garden.lanternGlow} material={materials.lanternGlow} />
+          <mesh geometry={garden.treeTrunks} material={materials.gardenTrunk} castShadow={cast} />
+          <mesh geometry={garden.treeCrowns} material={materials.gardenCrown} castShadow={cast} receiveShadow />
+        </group>
+      )}
+
+      {/* 5. INK-15 Market-Edge Café Terrace, Patrons, Vendors & Off-Lane Green Rickshaw */}
+      {market && (
+        <group name="ink-market-dressing">
+          <mesh geometry={market.masonry} material={materials.trimMasonry} castShadow={cast} receiveShadow />
+          <mesh geometry={market.rickshawGreen} material={materials.rickshawGreen} castShadow={cast} receiveShadow />
+          <mesh geometry={market.saffronYellow} material={materials.saffronYellow} castShadow={cast} />
+          <mesh geometry={market.darkIron} material={materials.accentDark} castShadow={cast} />
+          <mesh geometry={market.figures} material={materials.vertexColored} castShadow={cast} />
+          <mesh geometry={market.rickshawHull} material={materials.hull} />
+        </group>
+      )}
+
+      {/* 6. INK-16 Working Coastal Quay (x=440..484, z=-1150..-1060) + Three Deep-Water Moored Boats & Activity */}
+      {quay && (
+        <group name="ink-working-quay">
+          <mesh geometry={quay.masonry} material={materials.trimMasonry} castShadow={cast} receiveShadow />
+          <mesh geometry={quay.whitewash} material={materials.coastalWhite} castShadow={cast} receiveShadow />
+          <mesh geometry={quay.coastalTeal} material={materials.clockTeal} castShadow={cast} />
+          <mesh geometry={quay.darkIron} material={materials.accentDark} castShadow={cast} />
+          <mesh geometry={quay.ochreAccent} material={materials.saffronYellow} castShadow={cast} />
+          <mesh geometry={quay.figures} material={materials.vertexColored} castShadow={cast} />
+          {quay.moorings.map((m, i) => (
+            <group
+              key={m.id}
+              position={[m.x, sea, m.z]}
+              rotation={[0, m.yaw, 0]}
+              ref={(el) => {
+                boatRefs.current[i] = el;
+              }}
+            >
+              <mesh geometry={quay.boatGeo} material={materials.vertexColored} castShadow={cast} receiveShadow />
+            </group>
+          ))}
+        </group>
+      )}
+
+      {/* 7. INK-17 Calder Pass Stratified Cut Banks & Discontinuous Sandstone Guard Blocks */}
+      {cutBank && (
+        <group name="ink-calder-cutbank">
+          <mesh geometry={cutBank.guardBlocks} material={materials.trimMasonry} castShadow={cast} receiveShadow />
+          <mesh geometry={cutBank.strataTerracotta} material={materials.strataTerracotta} castShadow={cast} receiveShadow />
+          <mesh geometry={cutBank.strataOchre} material={materials.strataOchre} castShadow={cast} receiveShadow />
+          <mesh geometry={cutBank.strataSand} material={materials.strataSand} castShadow={cast} receiveShadow />
+          <mesh geometry={cutBank.fractureShadow} material={materials.strataCrease} />
+        </group>
+      )}
+
+      <InkWet manifest={manifest} rain={rain} hour={hour} pose={pose} />
+
+      {roofMerges && (
+        <group name="ink-roof-merges" ref={roofGroupRef} visible={air}>
+          <mesh geometry={roofMerges.owned}>
+            <meshLambertMaterial color="#C46A48" />
+          </mesh>
+          <mesh geometry={roofMerges.distant}>
+            <meshLambertMaterial color="#8A6A58" />
+          </mesh>
+        </group>
+      )}
+
+      {/* Night sidewalk pools: one painted pool per frontage, zero real lights. */}
+      {!air && <group name="ink-night-pools">
+        {nightPools.map((pool) => (
+          <mesh
+            key={pool.id}
+            position={[pool.x, 0.235, pool.z]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            renderOrder={2}
+            material={nightPoolMat}
+          >
+            <circleGeometry args={[3.05, 20]} />
+          </mesh>
+        ))}
+      </group>}
 
       {debugGeo && (
         <lineSegments geometry={debugGeo} renderOrder={998}>
