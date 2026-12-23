@@ -151,7 +151,7 @@ async function inspectStillFile(filePath) {
     }
     const mean = n ? sum / n : 0;
     const variance = n ? sum2 / n - mean * mean : 0;
-    const blank = variance < 12 && buckets.size < 8;
+    const blank = (variance < 12 && buckets.size < 8) || mean < 8 || mean > 248;
     return {
       blank,
       bytes,
@@ -228,7 +228,13 @@ async function assertHudHidden(page, filePath, hudOnPath, failures, label, aeria
 }
 
 async function captureReviewStill(page, filePath, failures, label) {
+  await page.waitForTimeout(400);
   await page.screenshot({ path: filePath });
+  let first = await inspectStillFile(filePath);
+  if (first.blank) {
+    await page.waitForTimeout(1600);
+    await page.screenshot({ path: filePath });
+  }
   const canvasPath = filePath.replace(/\.png$/i, ".canvas.png");
   try {
     await page.locator("canvas").screenshot({ path: canvasPath });

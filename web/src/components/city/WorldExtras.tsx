@@ -42,7 +42,7 @@ const exhibits=[
  "Explore the archive beneath the park. The lit portal returns to the surface.",
 ];
 
-export function CityDiscoveries({city,layout,pose,onExplore}:{city:CityId;layout:CityLayoutResult;pose:{x:number;z:number}|null;onExplore:(active:boolean)=>void}){
+export function CityDiscoveries({city,layout,pose,onExplore,hidden=false}:{city:CityId;layout:CityLayoutResult;pose:{x:number;z:number}|null;onExplore:(active:boolean)=>void;hidden?:boolean}){
  const {park}=layout;
  const [opened,setOpened]=useState<number|null>(null);
  const [visit,setVisit]=useState<number|null>(null);
@@ -60,7 +60,7 @@ export function CityDiscoveries({city,layout,pose,onExplore}:{city:CityId;layout
    try{localStorage.setItem("git-city-discoveries",JSON.stringify(next))}catch{}
  }
  return <group position={[x,0,z]}>
-   {visit===null&&<Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[46,45]}><div className="pointer-events-none absolute right-4 top-16"><button className="pointer-events-auto rounded bg-slate-950/95 px-3 py-2 text-xs text-amber-100" onClick={()=>setGuide(v=>!v)}>Park guide</button>{guide&&<section className="pointer-events-auto mt-2 w-64 rounded border border-slate-600 bg-slate-950/95 p-3 text-xs text-slate-100"><p className="mb-2 text-slate-300">Visit a landmark. Your vehicle stays parked.</p>{titles[city].map((title,i)=><button key={title} className="block w-full border-t border-slate-700 py-3 text-left" onClick={()=>{discover(i);setOpened(null);setVisit(i);setGuide(false);onExplore(true)}}>Explore {title}</button>)}</section>}</div></Html>}
+   {visit===null&&!hidden&&<Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[46,45]}><div className="pointer-events-none absolute right-4 top-16"><button className="pointer-events-auto rounded bg-slate-950/95 px-3 py-2 text-xs text-amber-100" onClick={()=>setGuide(v=>!v)}>Park guide</button>{guide&&<section className="pointer-events-auto mt-2 w-64 rounded border border-slate-600 bg-slate-950/95 p-3 text-xs text-slate-100"><p className="mb-2 text-slate-300">Visit a landmark. Your vehicle stays parked.</p>{titles[city].map((title,i)=><button key={title} className="block w-full border-t border-slate-700 py-3 text-left" onClick={()=>{discover(i);setOpened(null);setVisit(i);setGuide(false);onExplore(true)}}>Explore {title}</button>)}</section>}</div></Html>}
    {positions.map(([dx,dz],i)=>{
     const near=pose&&Math.hypot(pose.x-x-dx,pose.z-z-dz)<150;
     return <group key={i} position={[dx,0,dz]}>

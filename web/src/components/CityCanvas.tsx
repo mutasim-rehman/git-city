@@ -1460,7 +1460,7 @@ export function CityCanvas({
           route={(goal ? navRoute : relayRoute).slice(0, 10).map(id => roadGraph.nodes.get(id)!).filter(Boolean)}
           target={travelTarget} arrive={() => { if (travelTarget) { completeTravel(travelTarget); setTravelTarget(null) } }}
           progress={value => { if (value === 100) setPrepared(true); if (!cityActive) onStream?.(value) }} />}
-        {!ship && !flight && !legacy && !relay.chart && !paused && (life.sandbox || life.profile.done > 0) && <CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} />}
+        {!ship && !flight && !legacy && !relay.chart && !paused && (life.sandbox || life.profile.done > 0) && <CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} hidden={clean} />}
         <PulseTargetBuilding building={inspection ? null : pulseBuilding} inkManifest={inkManifest} />
         <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} inkManifest={inkManifest} />
 
