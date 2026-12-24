@@ -1,4 +1,5 @@
 // The Calder watershed. Coordinates in metres, north is negative Z.
+import { cove } from "./harbour";
 import { nearestNetworkRoad, settlementPadAt } from "./roadNetwork";
 export const sea = -7;
 const { sin, cos, abs, min, max, floor, hypot } = Math;
@@ -133,12 +134,21 @@ export function onPier(x:number,z:number){
    return along>=-1.05&&along<=length+1.05&&Math.abs((x-a.x)*dz-(z-a.z)*dx)<=10.5*length;
  }))
 }
+// The floor of each quarter: centre, then half its width and depth. It reaches 20.5 past the last street.
+const floors = [
+  [0, 0, 452.5, 440.5],
+  [0, -840, 452.5, 440.5],
+  [1140, 0, 456.5, 440.5],
+  [-1150, 0, 440.5, 440.5],
+  [0, 840, 452.5, 440.5],
+  [1140, -840, 428.5, 440.5],
+  [-1150, 840, 452.5, 440.5],
+];
+/** Distance outside the city floor. Negative on the floor itself. */
 export function urban(x: number, z: number) {
-  return min(
-    max(abs(x) - 450, abs(z) - 1260),
-    max(abs(x + 1150) - 450, abs(z - 420) - 840),
-    max(abs(x - 1140) - 455, abs(z + 420) - 840),
-  );
+  let d = Infinity;
+  for (const [cx, cz, w, h] of floors) d = min(d, max(abs(x - cx) - w, abs(z - cz) - h));
+  return d;
 }
 const peaks = [
   [680, -2640, 830, 570, 660],
@@ -163,9 +173,46 @@ export function lake(x: number, z: number) {
 export function surface(x: number, z: number) {
   return lake(x, z) < 565 ? 58 : sea;
 }
+/** Spacing of the ground grid in each column and row of 576 units: fine round the city and along the pass. */
+export const gridX = (n: number) => (n >= -4 && n < 4 ? 12 : n >= -6 && n < 6 ? 36 : 96);
+export const gridZ = (n: number) => (n >= -6 && n < 3 ? 12 : n >= -7 && n < 5 ? 36 : 96);
+const nodes = new Map<number, number>();
+function node(x: number, z: number) {
+  const k = (x / 12 + 4096) * 8192 + z / 12 + 4096;
+  let y = nodes.get(k);
+  if (y === undefined) {
+    if (nodes.size > 60000) nodes.clear();
+    nodes.set(k, (y = land(x, z)));
+  }
+  return y;
+}
+/** Height of the ground exactly as it is drawn: flat triangles between the points of the grid. */
+export function drawnLand(x: number, z: number) {
+  const dx = gridX(floor(x / 576)), dz = gridZ(floor(z / 576)), X = floor(x / dx) * dx, Z = floor(z / dz) * dz, u = (x - X) / dx, v = (z - Z) / dz;
+  return node(X, Z) * (1 - max(u, v)) + node(X + dx, Z + dz) * min(u, v) + (u > v ? node(X + dx, Z) : node(X, Z + dz)) * abs(u - v);
+}
+/**
+ * The beck at Kohsar has cut a hollow under the railway viaduct: a still tarn below
+ * the arches, then a run down to the tidal inlet. Each point is x, z, the height of
+ * the bed and half its width.
+ */
+export const beck = [[636, -1766, 38, 3], [617, -1734, 21, 5], [603, -1710, 7.5, 11], [587, -1689, 7, 18], [563, -1675, 6.8, 13], [534, -1666, 4.4, 7], [504, -1652, 0.4, 6.5], [479, -1637, -4.5, 6.5], [462, -1612, -9, 7]] as const;
+/** How far a point is outside the bed of the beck, how high that bed is, and the bank above it. */
+export function beckAt(x: number, z: number) {
+  let out = Infinity, bed = 0, bank = Infinity;
+  if (x < 420 || x > 700 || z < -1810 || z > -1580) return { out, bed, bank };
+  for (let i = 0; i < beck.length - 1; i++) {
+    const [ax, az, ay, ar] = beck[i]!, [bx, bz, by, br] = beck[i + 1]!, dx = bx - ax, dz = bz - az, t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    const d = hypot(ax + dx * t - x, az + dz * t - z) - ar - (br - ar) * t, y = ay + (by - ay) * t, rise = y + 0.5 * max(0, d);
+    if (rise < bank) { bank = rise; out = d; bed = y; }
+  }
+  return { out, bed, bank };
+}
 export function land(x: number, z: number) {
   const edge = urban(x, z);
-  if (edge < -1) return -1.5;
+  // Under the streets. The last few metres are kept, because a quay wall may stand there.
+  // It drops away below the stepped tank in Crown Park.
+  if (edge < -14) return x > -142 && x < -12 && z > -312 && z < -62 ? -6.4 : -1.5;
   const fine = noise(x, z, 39),
     n = noise(x, z, 123),
     m = noise(x, z, 342);
@@ -237,14 +284,22 @@ export function land(x: number, z: number) {
   }
   // River terraces meet the existing quay at street level.
   const delta = smooth(0, 125, edge);
-  h = min(h, -0.64 + max(0, edge) * (0.04 + delta * 0.46) + smooth(-2100, -3000, z) * crag * 0.6);
-  if (edge < 16) h = max(h, -0.8 - max(0, edge) * 0.42);
+  // Past the first fields the slope folds into spurs and gullies, so no hillside is a flat ramp.
+  const fold = smooth(110, 420, edge) * (190 * m + 80 * n + 60 * ridgeCrest - 45 * smooth(0.3, 0, ravine) + 12 * fine);
+  h = min(h, -0.64 + max(0, edge) * (0.04 + delta * 0.46) + max(-0.3 * edge, fold) + smooth(-2100, -3000, z) * crag * 0.6);
+  // The two channels run from quay wall to quay wall. Elsewhere the land meets the streets.
+  const channel = abs(z) < 1290 && abs(abs(x) - 575) < 150;
+  if (channel && edge < 80) h = min(h, -13 + smooth(34, 80, edge) * 40);
+  if (edge < 16) h = channel || h < -6 ? min(h, -13) : edge < 0 ? -1.5 : max(h, -0.8 - edge * 0.42);
   const road = nearestPass(x, z);
   if (road.distance < 94) {
-    // A short uphill cutting and longer downhill bench. Keep the graded
-    // strip wide enough for both triangles touching the outside shoulder.
-    const u = smooth(19, basin < 550 ? 40 : h>road.y+14 ? 76 : 94, road.distance);
+    // Cuttings stay level for a while, so no triangle of ground can cross the road.
+    // On the open side the hill falls away from under the road, and a wall holds it up.
+    const rise = h - road.y, fall = basin < 550 ? 0 : smooth(-4, -15, rise);
+    const u = smooth(19 - 15 * fall, basin < 550 ? 40 : 94 - 42 * max(fall, smooth(4, 14, rise)), road.distance);
     h = (road.y - 0.67 + max(0, road.distance - 11) * 0.033) * (1 - u) + h * u;
+    // Above the road the hill keeps behind the rock wall that is built in front of it.
+    h = min(h, road.y - 0.6 + max(0, road.distance - 25) * 2.2 + max(0, road.distance - 58) ** 2 * 0.2);
     if (lake(x, z) < 450)
       h = min(h, road.y - 0.87 - 34 * smooth(450, 384, lake(x, z)));
   }
@@ -277,9 +332,19 @@ export function land(x: number, z: number) {
     const keepNet = 1 - smooth(netHalf + 11, netHalf + 22, net.distance);
     if (h > netCeil) h = h * (1 - keepNet) + netCeil * keepNet;
   }
+  // Soil never rises over the streets along the edge of the city.
+  if (edge < 60) {
+    let lid = -0.35 + max(0, edge - 22) * 0.12;
+    if (road.distance < 40) lid = max(lid, road.y - 0.6);
+    if (net.distance < 40) lid = max(lid, net.y - 0.4);
+    h = min(h, lid + smooth(40, 60, edge) * 60);
+  }
   if(abs(x)>1520)for(const port of harbors){
     const radius=hypot((x-port.x)/315,(z-port.z)/408)
     if(radius<1.26)h=min(h,-19+smooth(.91,1.26,radius)*150)
   }
+  if (x > 1780 && x < 2140 && abs(z + 840) < 250) h = cove(x, z, h);
+  const cut = beckAt(x, z).bank;
+  if (cut < h) h = min(h, cut + smooth(42, 26, net.distance - net.width / 2) * smooth(486, 512, x) * 60);
   return max(-108, h);
 }
