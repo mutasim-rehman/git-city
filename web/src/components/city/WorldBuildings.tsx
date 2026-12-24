@@ -67,9 +67,9 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
   const root = useMemo(() => new T.Group(), []);
   const squares = useMemo(() => cells(buildings, space.pads), [buildings, space]);
   const work = useMemo(() => ({ live: new Map<string, Shown>(), ready: [] as Built[], asked: new Map<string, Detail>(), worker: null as Worker | null, busy: false, percent: -1, calm: 0, next: 0 }), [squares]);
-  // The lamps of a square are the same at every level of detail, so they are hung once.
-  const lit = useMemo(() => new Map<string, () => void>(), [squares]);
-  useEffect(() => () => { lit.forEach((off) => off()); lit.clear(); }, [lit]);
+  // A closer drawing of a square may hang more lamps. Once they hang they stay, so no light goes out behind you.
+  const lit = useMemo(() => new Map<string, { lamps: number; off: () => void }>(), [squares]);
+  useEffect(() => () => { lit.forEach((l) => l.off()); lit.clear(); }, [lit]);
   const gl = useThree((s) => s.gl);
 
   useLayoutEffect(() => {
@@ -132,7 +132,8 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
     for (let i = 0; i < (waiting ? 8 : 1) && s.ready.length; i++) {
       const b = s.ready.shift()!, old = s.live.get(b.key), fresh = raise(b, b.key);
       root.add(fresh.group);
-      if (!lit.has(b.key)) lit.set(b.key, shine("square " + b.key, b.solid.lamps));
+      const { lamps } = b.solid;
+      if (lamps.length > (lit.get(b.key)?.lamps ?? -1)) lit.set(b.key, { lamps: lamps.length, off: shine("square " + b.key, lamps) });
       if (old) clear(old);
       s.live.set(b.key, fresh);
       if (s.asked.get(b.key) === b.detail) s.asked.delete(b.key);
