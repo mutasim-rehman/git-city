@@ -85,7 +85,7 @@ export const nine: Draw = (p, _high, d, out) => {
   }
   /** Green that grows in the rim and hangs over it. */
   function greens(x: number, z: number, r: number, y: number, from: number, to: number, seed: number, bloom: string) {
-    const q = rnd(seed * 13 + 5), step = fine ? (seed > 9 ? 1.75 : 1.5) : 5.4, n = max(2, round((r * (to - from)) / step));
+    const q = rnd(seed * 13 + 5), step = fine ? (seed > 9 ? 1.8 : 1.6) : 5.4, n = max(2, round((r * (to - from)) / step));
     for (let i = 0; i < n; i++) on(x, z, r, from + ((to - from) * (i + 0.5)) / n, y, () => {
       const k = q(), big = fine ? 0.62 + 0.34 * k : 1.7, end = i === 0 || i === n - 1;
       p.ink(k < 0.3 ? bloom : k < 0.65 ? SAGE : LEAF, M.leaf, { line: 1 }); tuft(p, 0, 0.12, -0.24, [(q() - 0.5) * 0.6, 1, 0.75], big, seed * 31 + i, fine ? 10 : 6, 0.66);
@@ -201,7 +201,7 @@ export const nine: Draw = (p, _high, d, out) => {
 
   /** The ramp from the drive to the front door. */
   function ramp() {
-    const n = [4, 9, 18][d]!, W = 1.5, at = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, [x, y, z] = way(t), a = way(max(0, t - 0.01)), b = way(min(1, t + 0.01)), u = b[0] - a[0], v = b[2] - a[2], l = hypot(u, v); return { y, p: (o: number, h: number): V3 => [x - (v / l) * o, h, z + (u / l) * o] }; });
+    const n = [4, 9, 16][d]!, W = 1.5, at = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, [x, y, z] = way(t), a = way(max(0, t - 0.01)), b = way(min(1, t + 0.01)), u = b[0] - a[0], v = b[2] - a[2], l = hypot(u, v); return { y, p: (o: number, h: number): V3 => [x - (v / l) * o, h, z + (u / l) * o] }; });
     // One long strip between two lines. `turn` makes it face the house, or down.
     const run = (o0: number, h0: number, o1: number, h1: number, turn = false) => { for (let i = 0; i < n; i++) { const a = at[turn ? i + 1 : i]!, b = at[turn ? i : i + 1]!, y = (q: typeof a, h: number) => max(0.02, q.y + h); p.quad(...a.p(o0, y(a, h0)), ...b.p(o0, y(b, h0)), ...b.p(o1, y(b, h1)), ...a.p(o1, y(a, h1))); } };
     p.ink(CEIL, M.lamp, { phase: 8, line: 1 }); run(W - 0.2, -0.5, 0.2 - W, -0.5, true);
@@ -297,11 +297,10 @@ export const nine: Draw = (p, _high, d, out) => {
     lounger(p, fine ? 1 : 0, 2.4, F[7]!.y + 0.05, 3.2, 0, AUB, CREAM, YEL);
   }
 
-  /** A round tub with leaves and flowers. */
+  /** A round tub with a clipped bush. */
   function tub(x: number, y: number, z: number, h: number, paint: string, k: number) {
     p.ink(paint).lathe([[h * 0.16, 0], [h * 0.27, h * 0.34], [h * 0.2, h * 0.34]], x, y, z, fine ? 8 : 5, true);
     p.ink(k % 2 ? LEAF : SAGE, M.leaf).lathe([[h * 0.14, h * 0.32], [h * 0.36, h * 0.58], [h * 0.27, h * 0.86], [0.02, h * 1.02]], x, y, z, fine ? 8 : 4, true, k);
-    if (fine) for (const a of [k, k + 2.6]) { p.ink(MAGENTA, M.leaf, { line: 1 }); tuft(p, x + sin(a) * h * 0.3, y + h * 0.72, z + cos(a) * h * 0.3, [sin(a), 0.6, cos(a)], h * 0.16, k * 9, 8, 0.6); }
   }
 
   /** Every lamp of the house but those in the rooms and at the gate, the same at each level of detail. */
@@ -327,12 +326,12 @@ export const nine: Draw = (p, _high, d, out) => {
       const m = fine ? 12 : 6; p.ink(CREAM, M.plaster, { phase: 122 }).lathe([[r * 0.86, 0], [r, h - 0.4]], x, 0, z, m, true); p.ink(s).lathe([[r - 0.04, h - 0.4], [r - 0.04, h - 0.2]], x, 0, z, m, true); p.ink(CREAM).lathe([[r + 0.04, h - 0.2], [r + 0.04, h], [r - 0.2, h]], x, 0, z, m, false);
       p.ink(C.earth, M.earth); sheetOf(x, z, r - 0.18, h - 0.02, m);
       if (k === 1) tub(x, h - 0.9, z, 3.4, CORAL, 3); else boxBall(p, x, h - 0.1, z, r * 0.62, k ? d : fine ? 1 : 0, LEAF);
-      if (fine) for (let i = 0; i < 5; i++) { const a = i * 1.26 + k; p.ink([CORAL, YEL, MAGENTA][(i + k) % 3]!, M.leaf, { line: 1 }); tuft(p, x + sin(a) * r * 0.66, h + 0.08, z + cos(a) * r * 0.66, [sin(a) * 0.5, 1, cos(a) * 0.5], 0.42, i * 7 + k, 8, 0.6); }
+      if (fine) for (let i = 0; i < 4; i++) { const a = i * 1.57 + k + 0.5; p.ink([CORAL, YEL, MAGENTA][(i + k) % 3]!, M.leaf, { line: 1 }); tuft(p, x + sin(a) * r * 0.66, h + 0.08, z + cos(a) * r * 0.66, [sin(a) * 0.5, 1, cos(a) * 0.5], 0.42, i * 7 + k, 8, 0.6); }
     }
     // A round place to sit by the fire, to the right of the ramp.
     p.at(18.6, 0, 9.8, rad(20), () => {
       p.ink(CREAM, M.block).lathe([[3.7, 0], [3.7, 0.16], [0.02, 0.16]], 0, 0, 0, fine ? 16 : 8, false);
-      p.ink(AUB, M.cloth).lathe([[3.4, 0.16], [3.4, 1.4], [3, 1.4], [3, 0.7], [2.2, 0.7], [2.2, 0.2]], 0, 0, 0, fine ? 10 : 5, false, rad(80), rad(200));
+      p.ink(AUB, M.cloth).lathe([[3.4, 0.16], [3.4, 1.4], [3, 1.4], [3, 0.7], [2.2, 0.7], [2.2, 0.2]], 0, 0, 0, fine ? 8 : 5, false, rad(80), rad(200));
       p.ink(YEL).lathe([[1, 0.4], [0.8, 0.7], [0.3, 0.6]], 0, 0, 0, fine ? 10 : 6, false).ink(NIGHT).lathe([[0.5, 0.16], [0.2, 0.4]], 0, 0, 0, 6, true);
       if (fine) fire(p, 0, 0.6, 0, 1.1, 1.2, 5);
     });
