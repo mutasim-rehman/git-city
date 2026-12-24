@@ -9,6 +9,22 @@ import { seededRng } from "./utils/seededRng";
 
 const COUNT = 280;
 
+// A soft round speck. Without it each point is drawn as a hard square.
+function speck() {
+  const n = 32,
+    pixels = new Uint8Array(n * n * 4).fill(255);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x - 15.5, y - 15.5) / 15.5;
+      pixels[(y * n + x) * 4 + 3] = 255 * Math.max(0, 1 - d) ** 1.5;
+    }
+  const map = new T.DataTexture(pixels, n, n);
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+const round = speck();
+
 export function Motes({ a }: { a: Climate }) {
   const points = useRef<T.Points>(null);
   const { positions, seeds } = useMemo(() => {
@@ -40,7 +56,7 @@ export function Motes({ a }: { a: Climate }) {
     const night = a.day < 0.28;
     mat.color.set(night ? LOOK.night.lamp : a.rain > 0.3 ? LOOK.rain.paper : LOOK.morning.sun);
     mat.opacity = night ? 0.72 : a.rain > 0.4 ? 0.18 : 0.34;
-    mat.size = night ? 0.22 : 0.14;
+    mat.size = night ? 0.2 : 0.11;
   });
 
   return (
@@ -50,7 +66,8 @@ export function Motes({ a }: { a: Climate }) {
       </bufferGeometry>
       <pointsMaterial
         color={LOOK.morning.sun}
-        size={0.16}
+        map={round}
+        size={0.11}
         transparent
         opacity={0.3}
         depthWrite={false}
