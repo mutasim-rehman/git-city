@@ -402,4 +402,65 @@ export function dining(p: Press, d: Level, out: Extras, x: number, y: number, z:
 
 /** Glass walls with rooms behind them, hedges, topiary and pots: see rooms.ts. `inside` draws only the room, for openings you cut yourself. */
 export { LIT_PANES, boxBall, glassWall, hedge, inside, picture, pottedPlant, sofa, topiary, type GlassLook, type HedgeLook, type RoomKind, type RoomLook } from "./rooms";
+/** Roofs of barrel tiles in terracotta or green glaze, chimneys with a tiled hat, and painted wall tiles: see tiles.ts. */
+export { GREEN_GLAZE, TERRACOTTA, barrelRoof, hatChimney, pantiles, tilework, type BarrelLook, type TilePaint } from "./tiles";
+
+/** A thick wall with deep windows, shutters, bars, carved doors and open arches cut through it, and iron balconies: see openings.ts. */
+export { cutWall, ironBalcony, type Opening, type WallLook } from "./openings";
+
+/* ---- tiled roofs and field stone ---- */
+/** Barrel tiles as they come out of the kiln, no two alike. */
+export const TILES = [seen("#c9673f"), seen("#b5502f"), seen("#d58752"), seen("#c05a38"), seen("#cc7444")];
+const GUTTER = seen("#8a3d28");
+/** One slope of barrel tiles that looks along +z. a and b are the ends of the eave, c and e the right and the left end of the upper edge. */
+export function tileSlope(p: Press, a: V3, b: V3, c: V3, e: V3, d: Level, seed = 1, paints: string[] = TILES) {
+  const r = rnd(round(seed * 19) + 7), [x0, y0, z0] = a, x1 = b[0], y1 = c[1], z1 = c[2], L = hypot(y1 - y0, z1 - z0), ny = (z0 - z1) / L, nz = (y1 - y0) / L, fine = d > 1;
+  p.ink(d ? GUTTER : paints[0]!); sheet(p, a, b, c, e);
+  if (!d) return;
+  const n = max(1, round((x1 - x0) / (fine ? 0.86 : 1.8))), step = (x1 - x0) / n, w = step * 0.37, h = fine ? 0.2 : 0.3, at = (t: number, up: number): [number, number] => [y0 + (y1 - y0) * t + ny * up, z0 + (z1 - z0) * t + nz * up];
+  for (let i = 0; i < n; i++) {
+    const x = x0 + (i + 0.5) * step, t = min(1, e[0] > x0 ? (x - x0) / (e[0] - x0) : 1, c[0] < x1 ? (x1 - x) / (x1 - c[0]) : 1), s = r() * 4, q = s + (t * L) / 1.15;
+    if (t < 0.05) continue;
+    const [ay, az] = at(0, 0), [by, bz] = at(0, h), [cy, cz] = at(t, h), [ey, ez] = at(t, 0), uv = [s, 0, s, 0, q, 0, q, 0];
+    p.ink(paints[floor(r() * paints.length)]!, M.ring, { line: 0 }).quad(x - w, ay, az, x, by, bz, x, cy, cz, x - w, ey, ez, uv).quad(x, by, bz, x + w, ay, az, x + w, ey, ez, x, cy, cz, uv);
+    if (fine) p.ink(C.ink, M.paint, { line: 0 }).flat([[x - w, y0], [x + w, y0], [x, y0 + h * ny]], z0 + 0.02);
+  }
+}
+export type TileLook = {
+  /** How far the ends of the ridge stand back from the eaves. 0 is a gable. */ hip?: number; /** Paint and material of the wall under a gable. */ gable?: [string, Matter];
+  trim?: string; /** Beam ends under the two long eaves. */ rafters?: boolean; paints?: string[]; seed?: number;
+};
+/** A low roof of barrel tiles with its ridge along x. The eaves are at y, over walls 2hw wide and 2hd deep. Returns the height of the ridge. */
+export function tiled(p: Press, hw: number, hd: number, y: number, rise: number, over: number, d: Level, o: TileLook = {}) {
+  const { hip = 0, gable, trim = C.bark, rafters = false, paints = TILES, seed = 1 } = o, k = rise / hd, X = hw + over, Z = hd + over, low = y - over * k, top = y + rise, r = hip ? max(0, X - hip) : X, t = 0.14;
+  for (const [i, yaw] of [0, PI].entries()) p.at(0, 0, 0, yaw, () => tileSlope(p, [-X, low, Z], [X, low, Z], [r, top, 0], [-r, top, 0], d, seed + i * 5, paints));
+  if (hip) for (const [i, yaw] of [PI / 2, -PI / 2].entries()) p.at(0, 0, 0, yaw, () => tileSlope(p, [-Z, low, X], [Z, low, X], [0, top, r], [0, top, r], d, seed + 2 + i * 5, paints));
+  else if (gable) for (const yaw of [PI / 2, -PI / 2]) p.at(0, 0, 0, yaw, () => { const g = 2.3; p.ink(...gable).quad(-hd, y, hw, hd, y, hw, 0, top - 0.05, hw, 0, top - 0.05, hw, [-hd * g, y * g, hd * g, y * g, 0, top * g, 0, top * g]); });
+  if (!d) return top;
+  // Boards under the overhang, a gutter, and round tiles along every edge.
+  p.ink(C.pale, M.plank); for (const yaw of [0, PI]) p.at(0, 0, 0, yaw, () => sheet(p, [X, low - t, Z], [-X, low - t, Z], [-r, top - t, 0], [r, top - t, 0]));
+  if (hip) for (const yaw of [PI / 2, -PI / 2]) p.at(0, 0, 0, yaw, () => p.quad(Z, low - t, X, -Z, low - t, X, 0, top - t, r, 0, top - t, r));
+  p.ink(trim); for (const yaw of [0, PI]) p.at(0, 0, 0, yaw, () => { p.box(-X, X, low - 0.22, low, Z - 0.08, Z + 0.03, "bu"); if (rafters && d > 1) { const n = round((2 * X) / 1.5); for (let i = 0; i < n; i++) { const x = -X + ((i + 0.5) * 2 * X) / n; p.box(x - 0.11, x + 0.11, low - 0.4, low - 0.14, hd - 0.1, Z - 0.16, "bu"); } } });
+  if (hip) for (const yaw of [PI / 2, -PI / 2]) p.at(0, 0, 0, yaw, () => p.box(-Z, Z, low - 0.22, low, X - 0.08, X + 0.03, "bu"));
+  p.ink(paints[2] ?? paints[0]!, M.paint); if (r > 0.1) p.rod(-r, top + 0.1, 0, r, top + 0.1, 0, 0.22);
+  for (const e of [-1, 1]) for (const f of [-1, 1]) if (hip || d > 1) p.rod(e * X, low + 0.1, f * Z, e * r, top + 0.1, 0, hip ? 0.2 : 0.17);
+  return top;
+}
+/** A wall of rough field stones, cut like wall() from ../press. Choose the paint first: p.ink(paint, M.crag, { phase }). A larger k makes smaller stones. */
+export function rubble(p: Press, x0: number, x1: number, y0: number, y1: number, holes: Hole[] = [], z = 0, k = 2.3) {
+  const piece = (a: number, b: number, c: number, e: number) => {
+    if (b - a < 1e-3 || e - c < 1e-3) return;
+    const n = ceil((b - a) / 16);
+    for (let i = 0; i < n; i++) { const u = a + ((b - a) * i) / n, v = a + ((b - a) * (i + 1)) / n; p.quad(u, c, z, v, c, z, v, e, z, u, e, z, [u * k, c * k, v * k, c * k, v * k, e * k, u * k, e * k]); }
+  };
+  let at = x0;
+  for (const h of holes) {
+    const l = h.x - h.w / 2, r = h.x + h.w / 2;
+    piece(at, l, y0, y1); piece(l, r, y0, h.foot);
+    for (let i = 0; i + 1 < h.head.length; i++) { const [a, b] = h.head[i]!, [c, e] = h.head[i + 1]!; p.quad(a, b, z, c, e, z, c, y1, z, a, y1, z, [a * k, b * k, c * k, e * k, c * k, y1 * k, a * k, y1 * k]); }
+    at = r;
+  }
+  piece(at, x1, y0, y1);
+}
+
 // --- add new parts above this line ---
