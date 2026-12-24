@@ -3,6 +3,9 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { ground, type Point, type Space } from "@/game/airspace";
+import { HALF } from "@/lib/city/genesis/drive";
+import { beside, walkSide } from "@/lib/city/genesis/roadside";
+import { streets } from "@/lib/city/junctions";
 import { WORLD_DESTINATIONS, type WorldDestination } from "@/lib/city/landUse";
 import { placed, type Placed } from "@/lib/city/places";
 import { citySchedule, isBusinessOpenFactor } from "@/lib/city/schedule";
@@ -11,9 +14,11 @@ import { rainfall } from "./Surfaces";
 
 /** The people who belong to a place: cinema queues, builders, patients, villagers. */
 type Habit = "walk" | "sit" | "chat" | "work" | "wait";
-interface Local { id: number; dest: WorldDestination; x: number; z: number; tx: number; tz: number; yaw: number; speed: number; habit: Habit; dwell: number; size: number; outfit: Outfit; phase: number; v: number; load: boolean; way?: Way }
+/** What their day depends on: where it is, when it is open and who comes. */
+type Haunt = Pick<WorldDestination, "x" | "y" | "z" | "radius" | "sectorId" | "archetype" | "crowdRole" | "openHour" | "closeHour">;
+interface Local { id: number; dest: Haunt; x: number; z: number; tx: number; tz: number; yaw: number; speed: number; habit: Habit; dwell: number; size: number; outfit: Outfit; phase: number; v: number; load: boolean; way?: Way; uphill?: boolean }
 /** A path somebody walks up and down, a little to one side of its middle. */
-interface Way { plot: Placed; path: [number, number][]; step: number; dir: 1 | -1; side: number }
+interface Way { plot: Pick<Placed, "at">; path: [number, number][]; step: number; dir: 1 | -1; side: number }
 
 function seeded(n: number) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -43,7 +48,7 @@ function habit(dest: WorldDestination, j: number, count: number): Habit {
     default: return j % 5 === 0 ? "chat" : "walk";
   }
 }
-const ring = (dest: WorldDestination, r: number) => (dest.archetype === "bazaar" ? 28 + r * 24 : 6 + r * Math.min(24, dest.radius * 0.55));
+const ring = (dest: Haunt, r: number) => (dest.archetype === "bazaar" ? 28 + r * 24 : 6 + r * Math.min(24, dest.radius * 0.55));
 
 /** A corner of someone's path, in the world. */
 function corner({ plot, path, side }: Way, i: number) {
@@ -79,6 +84,27 @@ function locals(): Local[] {
       p.z = az + (bz - az) * (s - i);
       [p.tx, p.tz] = corner(way, way.step);
       p.yaw = Math.atan2(p.tx - p.x, p.tz - p.z);
+    }
+  }
+  return [...out, ...ramblers(id)];
+}
+/** People out for a walk on the footpath of Founder's Drive. Each keeps to a stretch of a hundred paces, so the whole hill has company. */
+function ramblers(id: number): Local[] {
+  const out: Local[] = [], road = streets().streets.find((r) => r.id === "founders"), looks: Look[] = ["kameez", "youth", "dupatta", "elder", "braid", "sadri", "office", "child"];
+  if (!road) return out;
+  const plot: Way["plot"] = { at: (x, z) => [x, z] };
+  for (let a = 14; a < road.length - 60; a += 92) {
+    const e = walkSide(a), path: [number, number][] = [];
+    for (let s = a; s <= a + 84 && s < road.length - 8 && walkSide(s) === e; s += 6) { const [x, , z] = beside({ road, side: e, hw: HALF.road }, s, 1.35); path.push([x, z]); }
+    if (path.length < 4) continue;
+    const [mx, mz] = path[path.length >> 1]!, dest: Haunt = { x: mx, z: mz, y: ground(mx, mz), radius: 40, sectorId: -1, archetype: "park_pavilion", crowdRole: "stroller", openHour: 5, closeHour: 23 };
+    for (let j = 0; j < 2; j++, id++) {
+      const o = outfitFor(id + 1, looks[id % looks.length]), i = 1 + Math.floor(seeded(id * 17 + 3) * (path.length - 2)), way: Way = { plot, path, step: i, dir: j ? 1 : -1, side: (seeded(id * 41 + 5) - 0.5) * 1.3 }, [x, z] = corner(way, i);
+      // Now and then somebody runs.
+      const runs = o.look === "youth" && seeded(id * 3 + 1) < 0.7, p: Local = { id, dest, x, z, tx: x, tz: z, yaw: 0, speed: runs ? 3.9 : 1.4 + seeded(id * 29 + 11) * 0.8, habit: j && !runs ? "chat" : "walk", dwell: 0, size: o.look === "child" ? 0.7 : 0.94 + seeded(id * 31) * 0.12, outfit: o, phase: seeded(id) * 6, v: 0, load: false, way, uphill: true };
+      onward(p, way);
+      p.yaw = Math.atan2(p.tx - p.x, p.tz - p.z);
+      out.push(p);
     }
   }
   return out;
@@ -117,7 +143,8 @@ export function LivingCrowds({ space, pose, hour, rain, snow, paused = false }: 
           } else {
             const step = a.speed * (wet > 0.2 ? 1.22 : 1) * dt, nx = a.x + (dx / d) * step, nz = a.z + (dz / d) * step;
             const car = Math.hypot(px - nx, pz - nz) < 5.6 || space.traffic.some((c) => Math.hypot(c.x - nx, c.z - nz) < 4.4);
-            if (space.block(nx, nz, 0.55, a.dest.y + 2.2) > a.dest.y + 0.45) {
+            const floor = a.uphill ? ground(nx, nz) : a.dest.y;
+            if (space.block(nx, nz, 0.55, floor + 2.2) > floor + 0.45) {
               // Something in the way: turn round, or head back towards the middle.
               if (a.way) { a.way.dir = a.way.dir > 0 ? -1 : 1; onward(a, a.way); a.dwell = 0.6; continue; }
               a.tx = a.dest.x + (a.dest.x - nx) * 0.4;

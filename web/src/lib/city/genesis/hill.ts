@@ -247,5 +247,10 @@ export function clearOf(x: number, z: number) {
   for (const p of LANES) d = min(d, reach(p, x, z)[0]);
   return min(d, beyond(WALL, x, z));
 }
+/** True between the road and the front of a home. Trees would hide the house there. */
+export const inFront = (x: number, z: number) => PLOTS.some((p, i) => {
+  const u = x - p.x, v = z - p.z, out = p.s * u + p.c * v - p.d;
+  return RESIDENCES[i]!.tier !== "palace" && out > 0 && out < 14 && abs(p.c * u - p.s * v) < p.w * 0.86;
+});
 /** Distance to the nearest home. */
 export const homeNear = (x: number, z: number) => PLOTS.reduce((d, p) => min(d, beyond(p, x, z)), Infinity);

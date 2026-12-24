@@ -2,7 +2,7 @@ import { spot, streets, type Spot, type Street } from "@/lib/city/junctions";
 import { LEAN, REACH, rockFoot, type Place } from "@/lib/city/passEdges";
 import { drawnLand, hash } from "@/lib/city/relief";
 import { DRIVES } from "@/lib/city/genesis/drive";
-import { BECK, clearOf, FALLS, homeNear, openView } from "@/lib/city/genesis/hill";
+import { BECK, clearOf, FALLS, homeNear, inFront, openView } from "@/lib/city/genesis/hill";
 import { beside, between, facing, flanks, FRONT, lights, rocks, runs, THICK, type Flank, type Run } from "@/lib/city/genesis/roadside";
 import { floorInk, type Floor } from "../build/floor";
 import { M, type Press } from "../build/press";
@@ -34,7 +34,7 @@ const roll = (f: Flank, s: number, k: number) => hash(round(s * 3) + f.road.inde
 
 /** Plants a tree unless it would stand in a view, on a plot or on a road. */
 function tree(garden: Garden, kind: Species, [x, , z]: Spot | readonly [number, number, number], h: number, wide = 1, room = 2, level?: number) {
-  if (clearOf(x, z) < room) return false;
+  if (clearOf(x, z) < room || inFront(x, z)) return false;
   const y = level ?? drawnLand(x, z), most = openView(x, z) - y;
   if (most < 3) return false;
   if (h > most) { if (most < 5) return false; h = most; if (kind === "chir" || kind === "deodar" || kind === "palm") kind = "blossom"; }
