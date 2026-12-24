@@ -26,11 +26,13 @@ export const WALLS = {
     ...shell(7), left: [-6.4, 0, 3.2, 3.2, 12] as Wall, store: [-6.4, -5.6, 3.2, 2.4, 3.1] as Wall, party: [-3.05, -2.4, 0.18, 5.6, 7] as Wall,
     bench: [-6.6, 4.0, 1.5, 0.45, 1] as Wall, signal: [-9.95, 4.06, 0.15, 0.15, 12.6] as Wall,
   },
+  /** The round glass corner is three walls. The pylon stands at the left, the ticket booth by the glass. */
+  midtown: { ...shell(8), left: [-6.3, -2.4, 3.3, 5.6, 8] as Wall, right: [9.35, -3.9, 0.25, 4.1, 8] as Wall, glass: [5.25, 3.0, 1.35, 0.2, 5] as Wall, bend: [7.4, 2.75, 0.8, 0.2, 5] as Wall, corner: [8.97, 1.6, 0.35, 0.8, 5] as Wall, pylon: [-7.3, 3.0, 1.1, 1.3, 13] as Wall, booth: [9.95, 3.7, 0.72, 0.72, 3] as Wall },
 } satisfies Record<string, Record<string, Wall>>;
 /** The garages that are drawn in ink. The others keep their old building until they stand in this list. */
 export type GarageId = keyof typeof WALLS;
 export const isDrawn = (id: string): id is GarageId => id in WALLS;
 /** How high the roofs reach above the floor. The helicopter keeps clear of this. */
-const TOP: Record<GarageId, number> = { northstar: 13 };
+const TOP: Record<GarageId, number> = { northstar: 13, midtown: 16.5 };
 export const topOf = (id: string) => (isDrawn(id) ? TOP[id] : 8.6);
 export const wallsOf = (id: string): [name: string, wall: Wall][] => (isDrawn(id) ? Object.entries(WALLS[id]) : []);
