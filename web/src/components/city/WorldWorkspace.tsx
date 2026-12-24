@@ -8,6 +8,8 @@ import type {PositionedBuilding} from "@/lib/types";
 import type {Project} from "@/lib/district/district";
 import {hash} from "@/lib/district/architecture";
 import {frontAt,levelY,storeyAt,STOREY} from "@/lib/city/massing";
+import {outside,residenceAt,roofOf} from "@/lib/city/genesis/homes";
+import {ground} from "@/game/airspace";
 import type {InkStreetManifest} from "./ink/Sites";
 import {resolveInkFront,resolveInkPeerAnchorY} from "./ink/Front";
 
@@ -47,6 +49,14 @@ export function WorkspaceCamera({building,level,inkManifest=null}:{building:Posi
     if(inkFront){
       return inkFront.cameraPose(level,null,0);
     }
+    const home=residenceAt(building);
+    if(home){
+      // Stand on the street side, a little to the driveway's side, high enough to see over the wall and the road behind.
+      const deep=building.depth/2,far=deep*1.35+building.height*1.1+10,[x,z]=outside(home,Math.sign(home.gate||1)*deep*.55,far);
+      const eye=new T.Vector3(x,Math.max(home.y+building.height*.62+6,ground(x,z)+5),z);
+      const [u,v]=outside(home,0,deep*.12);
+      return {eye,target:new T.Vector3(u,home.y+building.height*.36,v)};
+    }
     const {front,face}=frontAt(building,level??1);
     const z=building.z+face*front,y=level===null?Math.min(building.height*.58,22):levelY(building.floors??1,level);
     const distance=level===null?Math.max(20,building.height*1.05):Math.min(23,building.width*.61);
@@ -67,7 +77,8 @@ export function FacadeWorkspaces({building,level,projects,onFloor,onProject,peer
   inkManifest?:InkStreetManifest|null;
 }){
 
-  const levels=building.workspaces?.flatMap(w=>Array.from({length:w.end-w.start+1},(_,i)=>({level:w.start+i,user:w.person.username})))??[];
+  // A home on the hill has no floors to pick from. Its rooms are inside.
+  const levels=building.home?[]:building.workspaces?.flatMap(w=>Array.from({length:w.end-w.start+1},(_,i)=>({level:w.start+i,user:w.person.username})))??[];
   const cells=projects.slice(0,12);
   const windowsPerRow=Math.min(cells.length,6);
   const inkFront=resolveInkFront(inkManifest,building);
@@ -146,7 +157,7 @@ export function FacadeWorkspaces({building,level,projects,onFloor,onProject,peer
       </group>;
     })}
    </group>
-   {peers.map(p=><Line key={p.id} color="#ff7a6b" lineWidth={3} dashed dashSize={7} gapSize={5} points={[[building.x,building.height,building.z],[(building.x+p.x)/2,Math.max(p.height,building.height)+35,(building.z+p.z)/2],[p.x,p.height,p.z]]}/>)}
+   {peers.map(p=><Line key={p.id} color="#ff7a6b" lineWidth={3} dashed dashSize={7} gapSize={5} points={[[building.x,roofOf(building),building.z],[(building.x+p.x)/2,Math.max(roofOf(p),roofOf(building))+35,(building.z+p.z)/2],[p.x,roofOf(p),p.z]]}/>)}
   </>;
 }
 

@@ -214,7 +214,7 @@ export const InstancedBuildings = memo(function InstancedBuildings({
       const inkSite = inkManifest?.byId.get(b.id);
       const h = inkSite ? inkSite.roofTopY : b.height;
       const d = inkSite ? b.depth * 0.85 : b.depth;
-      _position.set(b.x, h / 2, b.z);
+      _position.set(b.x, (b.y ?? 0) + h / 2, b.z);
       _scale.set(b.width, h, d);
       const rotY = (b as { rotationY?: number }).rotationY;
       if (typeof rotY === "number") {
@@ -235,7 +235,7 @@ export const InstancedBuildings = memo(function InstancedBuildings({
       const b = buildings[i];
       const d = Math.sqrt(b.x * b.x + b.z * b.z);
       if (d > maxDist) maxDist = d;
-      if (b.height > maxHeight) maxHeight = b.height;
+      maxHeight = Math.max(maxHeight, (b.y ?? 0) + b.height);
     }
     const radius = Math.sqrt(maxDist * maxDist + maxHeight * maxHeight) + 200;
     mesh.boundingSphere = new THREE.Sphere(

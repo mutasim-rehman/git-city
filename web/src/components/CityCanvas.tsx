@@ -62,6 +62,7 @@ import { aStar } from "@/game/routing/aStar";
 import { Air, Almanac, useClimate } from "./city/Climate";
 import { RoadMap } from "./city/OpenRoad";
 import { address, turnInfo, type Place } from "@/game/directions";
+import { aboutHome, awayFrom, residenceAt } from "@/lib/city/genesis/homes";
 import { Radio } from "./city/Radio";
 import { Minimap } from "@/game/ui/Minimap";
 import { NpcTraffic } from "@/game/ai/NpcTraffic";
@@ -251,6 +252,7 @@ function CityAmbientAudio({ pose }: { pose: { current: { x: number; z: number; s
 
 // ─── Street Target Tracker ─────────────────────────────────────────────────────
 
+const UP = new THREE.Vector3(0, 1, 0);
 function StreetTargetTracker({
   enabled,
   buildings,
@@ -266,6 +268,7 @@ function StreetTargetTracker({
   const ray = useMemo(() => new THREE.Ray(), []);
   const box = useMemo(() => new THREE.Box3(), []);
   const hit = useMemo(() => new THREE.Vector3(), []);
+  const own = useMemo(() => new THREE.Ray(), []);
   const last = useRef<PositionedBuilding | null>(null);
   const grid = useMemo(() => {
     const cells = new Map<string, PositionedBuilding[]>();
@@ -286,10 +289,13 @@ function StreetTargetTracker({
         const inkSite = inkManifest?.byId.get(b.id);
         const pickH = inkSite ? inkSite.maxPhysicalY : b.height;
         const pickD = inkSite ? b.depth * 0.85 : b.depth;
-        box.min.set(b.x - b.width / 2, 0, b.z - pickD / 2);
-        box.max.set(b.x + b.width / 2, pickH, b.z + pickD / 2);
-        if (ray.intersectBox(box, hit)) {
-          const distance = hit.distanceToSquared(ray.origin);
+        // Look at it from its own side, so a turned house on the hill is still a plain box.
+        own.origin.set(ray.origin.x - b.x, ray.origin.y, ray.origin.z - b.z); own.direction.copy(ray.direction);
+        if (b.rotationY) { own.origin.applyAxisAngle(UP, -b.rotationY); own.direction.applyAxisAngle(UP, -b.rotationY); }
+        box.min.set(-b.width / 2, b.y ?? 0, -pickD / 2);
+        box.max.set(b.width / 2, (b.y ?? 0) + pickH, pickD / 2);
+        if (own.intersectBox(box, hit)) {
+          const distance = hit.distanceToSquared(own.origin);
           if (distance < best) { nearest = b; best = distance }
         }
       }
@@ -450,6 +456,7 @@ function SpawnBarrier({ ready }: { ready?: () => void }) {
   return null;
 }
 
+const NONE: PositionedBuilding[] = [];
 export function CityCanvas({
   city,
   buildings,
@@ -514,10 +521,13 @@ export function CityCanvas({
     return { x: cx, z: cz + 80 };
   }, [layoutResult.cityBounds, layoutResult.park, buildings, legacy]);
 
-  const addresses = useMemo(() => buildings.flatMap(b => b.communityMembers?.map(m => ({
+  // Homes on Genesis Heights are places to live like any other, but they are not city blocks: only `buildings` is built and flown over.
+  const homes = layoutResult.homes ?? NONE;
+  const everyone = useMemo(() => homes.length ? [...buildings, ...homes] : buildings, [buildings, homes]);
+  const addresses = useMemo(() => everyone.flatMap(b => b.communityMembers?.map(m => ({
     ...b, username: m.username, profileUrl: m.profileUrl, githubId: m.githubId,
     field: m.field, fieldStyle: m.fieldStyle, publicRepos: m.publicRepos, lifetimeCommits: m.lifetimeCommits
-  })) ?? [b]), [buildings]);
+  })) ?? [b]), [everyone]);
 
   const focusBuilding = useMemo(() => {
     if (!focusUsername) return null;
@@ -591,12 +601,13 @@ export function CityCanvas({
   const [level, setLevel] = useState<number | null>(null);
   const [showLinks, setShowLinks] = useState(false);
   const workspace = inspection?.workspaces?.find(w => level !== null && w.start <= level && w.end >= level);
-  const sheet = useWorkspace(city, workspace?.person.username);
+  const sheet = useWorkspace(city, workspace?.person.guest ? undefined : workspace?.person.username);
+  const residence = residenceAt(inspection);
   const peers = useMemo(() => {
     if (!showLinks || !sheet) return [];
     const names = new Set(sheet.value.links.map(link => link[0]));
-    return buildings.filter(b => b.id !== inspection?.id && b.workspaces?.some(w => names.has(w.person.username.toLowerCase())));
-  }, [showLinks, sheet, buildings, inspection?.id]);
+    return everyone.filter(b => b.id !== inspection?.id && b.workspaces?.some(w => names.has(w.person.username.toLowerCase())));
+  }, [showLinks, sheet, everyone, inspection?.id]);
   const inspect = useCallback((building: PositionedBuilding) => {
     setLevel(building.workspaces?.find(w => w.person.username === building.username)?.start ?? null); setInspection(building);
   }, []);
@@ -696,6 +707,7 @@ export function CityCanvas({
 
   const isPlayerInFrontOfBuilding = useMemo(() => {
     if (!streetMode || !streetFocused || !uiPose) return false;
+    if (streetFocused.home) return awayFrom(streetFocused, uiPose.x, uiPose.z) < 30;
     const dx = streetFocused.x - uiPose.x;
     const dz = streetFocused.z - uiPose.z;
     const dist = Math.sqrt(dx * dx + dz * dz);
@@ -708,13 +720,13 @@ export function CityCanvas({
   const beside = useMemo(() => {
     if (!streetMode || !halted || px === undefined || pz === undefined) return null;
     let found: PositionedBuilding | null = null, best = 26;
-    for (const b of buildings) {
-      if (!b.workspaces) continue;
-      const away = Math.hypot(Math.max(0, Math.abs(b.x - px) - b.width / 2), Math.max(0, Math.abs(b.z - pz) - b.depth / 2));
+    for (const b of everyone) {
+      if (!b.workspaces?.length) continue;
+      const away = awayFrom(b, px, pz);
       if (away < best) { best = away; found = b }
     }
     return found;
-  }, [streetMode, halted, px, pz, buildings]);
+  }, [streetMode, halted, px, pz, everyone]);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
@@ -818,9 +830,9 @@ export function CityCanvas({
       if (ship) setInstruments({ ...ship });
       setDots((old) => drivers.length ? drivers.filter((p) => p.track.shown.ready).map((p) => ({ id: p.id, x: p.track.shown.x, z: p.track.shown.z, color: p.paint, name: p.name })) : old.length ? [] : old);
 
-      if (goal && (!ship || ship.landed) && arrival && (distance(goal, playerPoseRef.current) < (navTarget?.workspaces ? 37 : 16) || (!ship && distance(arrival, playerPoseRef.current) < 14 && distance(arrival, goal) < 50))) {
-        if (navTarget) { gameAnalytics.trackBuildingVisit(navTarget.username, navTarget.sectorId); gameAnalytics.trackAction("arrived_at_building") }
-        setToast("Arrived at " + goal.name); setPin(null); setNavTarget(null); setNavQuery(""); setNavRoute([])
+      if (goal && (!ship || ship.landed) && arrival && (distance(goal, playerPoseRef.current) < (navTarget?.workspaces && !navTarget.home ? 37 : 16) || (!ship && distance(arrival, playerPoseRef.current) < 14 && distance(arrival, goal) < 50))) {
+        if (navTarget && !navTarget.guest) { gameAnalytics.trackBuildingVisit(navTarget.username, navTarget.sectorId); gameAnalytics.trackAction("arrived_at_building") }
+        setToast("Arrived at " + (residenceAt(navTarget)?.title ?? goal.name)); setPin(null); setNavTarget(null); setNavQuery(""); setNavRoute([])
         window.setTimeout(() => setToast(null), 2200)
       }
     }, 120)
@@ -828,7 +840,8 @@ export function CityCanvas({
   }, [streetMode, goal, navTarget, ship, arrival, drivers])
   const destinationXZ = goal
   const pulseBuildingId = navTarget?.id ?? focusBuilding?.id ?? null;
-  const pulseBuilding = navTarget ?? focusBuilding ?? null;
+  // A home on the hill has a kite and a chalk ring at its gate instead of a glowing box.
+  const pulseBuilding = (navTarget?.home ? null : navTarget) ?? focusBuilding ?? null;
   const signTagBuildingId = !inspection ? navTarget?.id ?? null : null;
   const signTargetBuildings = useMemo(() => {
     if (!signTagBuildingId) return [];
@@ -881,7 +894,7 @@ export function CityCanvas({
   const computeRouteTo = useCallback((target: PositionedBuilding) => {
     setNavigation(legacy);
     const start = nearestRoadNode(roadGraph, playerPoseRef.current.x, playerPoseRef.current.z);
-    const curb = snapToDrivingLane(roadGraph, target.x, target.z);
+    const door = address(target), curb = snapToDrivingLane(roadGraph, door.x, door.z);
     const goal = nearestRoadNode(roadGraph, curb.x, curb.z);
     const path = aStar(roadGraph, start, goal);
     gameAnalytics.trackAction("route_started");
@@ -1098,7 +1111,7 @@ export function CityCanvas({
     inspection,
     wear,
     space,
-    buildings,
+    buildings: everyone,
     inkManifest,
     carVariant,
     inkMode,
@@ -1117,7 +1130,7 @@ export function CityCanvas({
     inspection,
     wear,
     space,
-    buildings,
+    buildings: everyone,
     inkManifest,
     carVariant,
     inkMode,
@@ -1153,7 +1166,7 @@ export function CityCanvas({
     navigate(null)
   }
   const nearby = streetMode && uiPose ? streetFocused && isPlayerInFrontOfBuilding ? streetFocused :
-    buildings.find(b => b.id === navTarget?.id && Math.hypot(b.x - uiPose.x, b.z - uiPose.z) < 65) ?? (ship || doorway ? null : beside) : hovered;
+    everyone.find(b => b.id === navTarget?.id && (b.home ? awayFrom(b, uiPose.x, uiPose.z) < 30 : Math.hypot(b.x - uiPose.x, b.z - uiPose.z) < 65)) ?? (ship || doorway ? null : beside) : hovered;
   return (
     <div
       data-ink-mode={inkMode}
@@ -1214,7 +1227,7 @@ export function CityCanvas({
         {!legacy && <Harbour mended={!!(life.echoes & 16)} who={playerPoseRef} />}
         {live && life.site >= 0 && <Fireflies index={life.site} solved={!!(life.echoes & (1 << life.site))} />}
         {live && !ship && life.cue && <Arc point={life.cue.point} />}
-        {live && !ship && goal && <SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget} />}
+        {live && !ship && goal && <SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget || !!navTarget.home} compact={!!navTarget?.home} />}
         {(canLaunch || relay.tour && streetMode && !inspection && !exploring) && !flight && !goal && relayRoute.length > 0 && <SignalPath route={relayRoute} graph={roadGraph} x={mail?.x ?? relay.x} z={mail?.z ?? relay.z} stop={!mail && !!relay.task} compact={inkMode === "slice"} />}
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
@@ -1230,7 +1243,7 @@ export function CityCanvas({
 
         {/* Buildings */}
         {(legacy || !streetMode) && <InstancedBuildings
-          buildings={buildings}
+          buildings={everyone}
           atlasTexture={atlasTexture}
           colors={theme.building}
           pulseBuildingId={pulseBuildingId}
@@ -1298,7 +1311,7 @@ export function CityCanvas({
             />
             <StreetTargetTracker
               enabled={!ship && !flight && streetMode && !inspection}
-              buildings={buildings}
+              buildings={everyone}
               onChange={setStreetFocused}
               inkManifest={inkManifest}
             />
@@ -1417,7 +1430,7 @@ export function CityCanvas({
         <kbd>G</kbd><span><strong>{doorway.name}</strong><small>Swap, repair or repaint your car</small></span>
       </button>}
       {cityActive && !legacy && <Radio l={life} air={!!ship} hour={climate.hour} hidden={clean} />}
-      {life.page === "map" && <RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal ? navRoute : relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch} />}
+      {life.page === "map" && <RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} homes={homes} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal ? navRoute : relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch} />}
       {live && !clean && !paused && goal && !ship && uiPose && navHint && <div className="roadtip"><strong>{navHint.turn} in {Math.round(navHint.dist)} m</strong><span>{goal.name}, {Math.round(navMetrics?.remaining ?? distance(goal, uiPose))} m to go</span></div>}
       {ship && !clean && !inspection && <Panel s={instruments ?? ship} view={view} muted={muted} goal={airGoal} light={light ?? night} space={space} select={choosePad} handle={airControl} />}
       {cityActive && !clean && !life.sandbox && !foot && !ship && !legacy && streetMode && !flight && !inspection && !exploring && <RelayHUD r={relay} city={city} pose={uiPose} fly={() => launch()} />}
@@ -1448,24 +1461,25 @@ export function CityCanvas({
               <button className="pp-btn small" onClick={() => setCapture(v => v + 1)}>Save image</button></>}
           </>}
         </div>}
-        {!clean && !legacy && !paused && !inspection && nearby?.workspaces && !photo && <button className="pp-btn look-in" onClick={() => inspect(nearby)}>Who lives here? {streetMode && !ship && <kbd>Z</kbd>}</button>}
+        {!clean && !legacy && !paused && !inspection && !!nearby?.workspaces?.length && !photo && <button className="pp-btn look-in" onClick={() => inspect(nearby)}>Who lives here? {streetMode && !ship && <kbd>Z</kbd>}</button>}
         {inspection && <section aria-label="Building directory" className="pp lobby">
           <button className="pp-btn small" onClick={() => setInspection(null)}>← Back to {ship ? "flying" : streetMode ? "the road" : "the city"}</button>
-          <h2>{inspection.communityName}</h2>
-          <p>{inspection.workspaces?.length} people live here. They share {inspection.workspaces?.reduce((sum, w) => sum + w.person.publicRepos, 0).toLocaleString()} public projects.</p>
+          <h2>{residence?.title ?? inspection.communityName}</h2>
+          <p>{residence ? aboutHome(residence) : !inspection.workspaces?.length ? "Nobody lives here now." : <>{inspection.workspaces.length} people live here. They share {inspection.workspaces.reduce((sum, w) => sum + w.person.publicRepos, 0).toLocaleString()} public projects.</>}</p>
           {workspace && <div className="who">
-            <h3>@{workspace.person.username}</h3>
-            <p>{!sheet ? "Looking up the projects…" : sheet.error ? "The project list did not load." : sheet.value.projects.length ? `Floor ${level}. ${sheet.value.projects.length} ${sheet.value.projects.length === 1 ? "room" : "rooms"}, one for each project.` : "Floor " + level + ". No project details yet."}</p>
+            {residence && <small>Home of</small>}
+            <h3>{workspace.person.guest ?? "@" + workspace.person.username}</h3>
+            {!workspace.person.guest && <><p>{!sheet ? "Looking up the projects…" : sheet.error ? "The project list did not load." : (residence ? "" : `Floor ${level}. `) + (sheet.value.projects.length ? `${sheet.value.projects.length} ${sheet.value.projects.length === 1 ? "room" : "rooms"}, one for each project.` : "No project details yet.")}</p>
             {onVisit && <button className="pp-btn go" onClick={() => onVisit(workspace.person.username)}>Step inside →</button>}
-            <a className="pp-btn small" href={"https://github.com/" + encodeURIComponent(workspace.person.username)} target="_blank" rel="noreferrer">GitHub page ↗</a>
+            <a className="pp-btn small" href={"https://github.com/" + encodeURIComponent(workspace.person.username)} target="_blank" rel="noreferrer">GitHub page ↗</a></>}
             {!!sheet?.value.links.length && <details><summary>Similar projects nearby</summary>
               <button className="pp-btn small" aria-pressed={showLinks} onClick={() => setShowLinks(v => !v)}>{showLinks ? "Hide the lines" : "Show them in the city"}</button>
               {sheet.value.links.map(([peer, own, other, topics]) => <p key={peer}>@{peer}: {own} and {other} ({topics.join(", ")})</p>)}
             </details>}
           </div>}
-          <div className="floors">
+          {!residence && <div className="floors">
             {inspection.workspaces?.map(w => <button key={w.person.id} aria-pressed={workspace === w} onClick={() => setLevel(w.start)}><b>F{w.start}{w.end !== w.start ? `–${w.end}` : ""}</b> @{w.person.username}</button>)}
-          </div>
+          </div>}
         </section>}
 
         {showPerf && perfSample && (
@@ -1494,7 +1508,7 @@ export function CityCanvas({
           return <div className="pp from-above">
             <div>
               <strong>{active ? active.communityName ?? "@" + active.username : city[0].toUpperCase() + city.slice(1)}</strong>
-              <small>{active ? `${fieldDisplayLabel(active)}. ${active.publicRepos.toLocaleString()} projects, ${active.lifetimeCommits.toLocaleString()} commits.` : `${addresses.length.toLocaleString()} people live in ${buildings.length.toLocaleString()} buildings.`}</small>
+              <small>{active?.home ? "Home of " + address(active).name + (active.guest ? "." : `. ${active.publicRepos.toLocaleString()} projects, ${active.lifetimeCommits.toLocaleString()} commits.`) : active ? `${fieldDisplayLabel(active)}. ${active.publicRepos.toLocaleString()} projects, ${active.lifetimeCommits.toLocaleString()} commits.` : `${addresses.length.toLocaleString()} people live in ${everyone.length.toLocaleString()} buildings.`}</small>
             </div>
             <button type="button" className="pp-btn small" onClick={() => setShowReviewModal(true)}>Send feedback</button>
             {legacy && <button type="button" className="pp-btn small" onClick={() => setStreetMode((prev) => !prev)}>{streetMode ? "Aerial" : "Drive"}</button>}
