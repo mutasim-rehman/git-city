@@ -2,7 +2,7 @@ import { M, PI, cos, hole, hood, max, min, reveal, round, seen, sin, wall, type 
 import { type Hole } from "../press";
 
 /** Shapes and paints that belong to Genesis Palace alone: the bow roof, the lotus petal, the colonnade and the window wall. */
-export const IVORY = seen("#f5e7ca"), MARBLE = seen("#fff6e0"), WARM = seen("#e9d0a2"), RED = seen("#bb5b3f"), BRICK = seen("#9a4531"), GOLD = seen("#eeb23e"), HONEY = seen("#ffd27a"), GILT = seen("#d99a3c"), ROOF = seen("#1f7a7c"), INDIGO = seen("#2b3f78"), AZURE = seen("#3f64a4"), ROSE = seen("#c23a45"), BLUSH = seen("#ea7a62"), SHELL = seen("#f8c39c"), DARK = seen("#33303c");
+export const IVORY = seen("#f5e7ca"), MARBLE = seen("#fff6e0"), WARM = seen("#e9d0a2"), RED = seen("#bb5b3f"), BRICK = seen("#9a4531"), GOLD = seen("#eeb23e"), HONEY = seen("#ffd27a"), GILT = seen("#d99a3c"), ROOF = seen("#1f7a7c"), JADE = seen("#57a68c"), INDIGO = seen("#2b3f78"), AZURE = seen("#3f64a4"), ROSE = seen("#c23a45"), BLUSH = seen("#ea7a62"), SHELL = seen("#f8c39c"), DARK = seen("#33303c");
 /** Height of the palace floor above the court and the garden. */
 export const UP = 4.2;
 /** Glass that is always lit after dark. */
@@ -171,8 +171,8 @@ export function parapet(p: Press, x0: number, x1: number, y: number, z: number, 
 /** A slender column that grows out of a lotus and opens into one. */
 export function column(p: Press, x: number, y: number, z: number, h: number, r: number, d: Level, paint = MARBLE, glow = 0.2) {
   p.ink(paint, M.paint, { glow });
-  if (d > 1) p.lathe([[r * 1.65, 0], [r * 1.65, r * 0.7], [r * 0.95, r * 1.1], [r * 1.3, r * 1.9], [r * 0.82, r * 3.2], [r * 0.7, h - r * 2.6], [r * 1.6, h - r * 0.5], [r * 1.6, h]], x, y, z, 6, true);
-  else p.lathe([[r * 1.5, 0], [r * 0.9, r * 2], [r * 0.8, h - r * 2], [r * 1.5, h]], x, y, z, 4, false, PI / 4);
+  if (d > 1) p.lathe([[r * 1.6, 0], [r * 1, r * 0.9], [r * 1.3, r * 1.9], [r * 0.82, r * 3.2], [r * 0.7, h - r * 2.6], [r * 1.6, h - r * 0.4]], x, y, z, 6, true);
+  else p.lathe([[r * 1.1, 0], [r * 0.95, h - r * 1.8], [r * 1.6, h]], x, y, z, 4, false, PI / 4);
 }
 /** An open summer house: columns round a floor at y = 0, a lamp in the middle and a bow roof. Returns the height of the ridge. */
 export function kiosk(p: Press, hw: number, hd: number, h: number, d: Level, o: { nx?: number; nz?: number; rise?: number; over?: number; finials?: number; r?: number; paint?: string } = {}) {

@@ -45,7 +45,7 @@ export function fall(p: Press, x0: number, x1: number, y0: number, y1: number, z
   const n = max(2, round(w * (d > 1 ? 1.5 : 0.6)));
   for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.3 + 0.4 * sin(i * 5.3)) * w) / n, t = 0.035 + 0.03 * sin(i * 3.1) ** 2, a = y0 + h * 0.36 * (1 + sin(i * 7.7)) * 0.5, b = y1 - h * 0.3 * (1 + sin(i * 4.1)) * 0.5, q = z + 0.13; p.quad(x - t, a, q, x + t, a, q, x + t * 0.5, b, q, x - t * 0.5, b, q); }
   p.box(x0, x1, y1 - 0.05, y1 + 0.04, z - 0.14, z + 0.09, "bd");
-  if (d > 1) for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.5) * w) / n; p.lathe([[0.24, 0], [0.16, 0.13], [0.02, 0.17]], x, y0, z + 0.26 + 0.1 * sin(i * 2.3), 5, false); }
+  if (d > 1) for (let i = 0, m = max(2, round(w / 1.4)); i < m; i++) { const x = x0 + ((i + 0.5) * w) / m; p.lathe([[0.42, 0], [0.02, 0.22]], x, y0, z + 0.3 + 0.12 * sin(i * 2.3), 5, false); }
 }
 
 /* ---- fountains ---- */
@@ -54,7 +54,7 @@ export type FountainLook = { stone?: string; tile?: string; /** How many bowls s
 function stroke(p: Press, at: (t: number) => V3, n: number, r: number) { for (let i = 0; i < n; i++) p.rod(...at(i / n), ...at((i + 1) / n), r); }
 /** A round fountain with its basin at y. r is the radius of the basin. Returns its height. */
 export function fountain(p: Press, x: number, z: number, y: number, r: number, d: Level, o: FountainLook = {}) {
-  const { stone = C.white, tile = C.teal, tiers = 2, jets = 8, hue = 3, bud = C.brass } = o, n = d > 1 ? 20 : d ? 12 : 8, low = 0.62;
+  const { stone = C.white, tile = C.teal, tiers = 2, jets = 8, hue = 3, bud = C.brass } = o, n = d > 1 ? 16 : d ? 10 : 8, low = 0.62;
   const bowls = Array.from({ length: tiers }, (_, i) => ({ y: low + r * (0.44 + 0.4 * i), r: r * (0.46 - 0.15 * i) })), last = bowls.at(-1), top = last ? last.y + r * 0.12 : low, tall = top + r * 0.5;
   p.at(x, y, z, 0, () => {
     if (!d) {
@@ -72,18 +72,18 @@ export function fountain(p: Press, x: number, z: number, y: number, r: number, d
     p.ink(stone); let foot = low;
     bowls.forEach((b, i) => {
       const k = r * (0.13 - i * 0.03), s = b.y - foot;
-      p.lathe([[k * 1.5, foot], [k * 1.4, foot + s * 0.12], [k * 0.7, foot + s * 0.3], [k, foot + s * 0.5], [k * 0.6, foot + s * 0.72], [b.r * 0.62, b.y - b.r * 0.2], [b.r * 0.96, b.y - 0.04], [b.r, b.y + 0.08], [b.r * 0.9, b.y + 0.05]], 0, 0, 0, d > 1 ? 12 : 8, true);
-      p.ink(WATER, M.water, { line: 1 }).lathe([[b.r * 0.92, b.y + 0.04], [0.02, b.y + 0.045]], 0, 0, 0, d > 1 ? 12 : 8, false);
-      p.ink(FOAM, M.paint, { glow: 0.3, line: 0 }); const m = d > 1 ? 11 - i * 2 : 6, drop = b.y - foot;
-      for (let j = 0; j < m; j++) { const a = ((j + 0.5 * (i % 2)) / m) * 2 * PI, c = cos(a), q = sin(a); stroke(p, (t) => [q * (b.r + r * 0.09 * t), b.y + 0.06 - drop * t * t, c * (b.r + r * 0.09 * t)], d > 1 ? 3 : 2, 0.03); }
+      p.lathe([[k * 1.5, foot], [k * 1.4, foot + s * 0.12], [k * 0.7, foot + s * 0.3], [k, foot + s * 0.5], [k * 0.6, foot + s * 0.72], [b.r * 0.62, b.y - b.r * 0.2], [b.r * 0.96, b.y - 0.04], [b.r, b.y + 0.08], [b.r * 0.9, b.y + 0.05]], 0, 0, 0, d > 1 ? 10 : 6, true);
+      p.ink(WATER, M.water, { line: 1 }).lathe([[b.r * 0.92, b.y + 0.04], [0.02, b.y + 0.045]], 0, 0, 0, d > 1 ? 10 : 6, false);
+      p.ink(FOAM, M.paint, { glow: 0.3, line: 0 }); const m = d > 1 ? 8 - i * 2 : 4, drop = b.y - foot;
+      for (let j = 0; j < m; j++) { const a = ((j + 0.5 * (i % 2)) / m) * 2 * PI, c = cos(a), q = sin(a); stroke(p, (t) => [q * (b.r + r * 0.09 * t), b.y + 0.06 - drop * t * t, c * (b.r + r * 0.09 * t)], 2, 0.03); }
       p.ink(stone); foot = b.y;
     });
     if (last && bud) { const q = last.r * 0.36; p.ink(bud).lathe([[q * 0.3, last.y], [q * 0.36, last.y + q], [q, last.y + q * 1.9], [q * 0.82, last.y + q * 2.7], [q * 0.2, last.y + q * 3.7], [0.02, last.y + q * 4.2]], 0, 0, 0, d > 1 ? 10 : 6, true); }
     // Jets: one in the middle, and arcs from the edge that meet under the lowest bowl.
     p.ink(FOAM, M.paint, { glow: 0.3, line: 1 }).lathe([[0.05, top], [0.08, top + r * 0.2], [0.16, tall - 0.1], [0.01, tall + 0.12]], 0, 0, 0, 5, true);
-    for (let j = 0; j < (d > 1 ? 6 : 0); j++) { const a = (j / 6) * 2 * PI, c = cos(a), q = sin(a), h = tall - top; stroke(p, (t) => [q * r * 0.24 * t, tall - 0.05 + h * 0.3 * t - h * 1.3 * t * t, c * r * 0.24 * t], 3, 0.028); }
+    for (let j = 0; j < (d > 1 ? 6 : 0); j++) { const a = (j / 6) * 2 * PI, c = cos(a), q = sin(a), h = tall - top; stroke(p, (t) => [q * r * 0.24 * t, tall - 0.05 + h * 0.3 * t - h * 1.3 * t * t, c * r * 0.24 * t], 2, 0.028); }
     p.ink(FOAM, M.paint, { glow: 0.3, line: 0 });
-    if (jets) for (let j = 0; j < (d > 1 ? jets : ceil(jets / 2)); j++) { const a = ((j + 0.5) / (d > 1 ? jets : ceil(jets / 2))) * 2 * PI, c = cos(a), q = sin(a), h = r * 0.5; stroke(p, (t) => { const R = r * (0.86 - 0.44 * t); return [q * R, low + 4 * h * t * (1 - t), c * R]; }, d > 1 ? 5 : 3, 0.034); }
+    if (jets) for (let j = 0; j < (d > 1 ? jets : ceil(jets / 2)); j++) { const a = ((j + 0.5) / (d > 1 ? jets : ceil(jets / 2))) * 2 * PI, c = cos(a), q = sin(a), h = r * 0.5; stroke(p, (t) => { const R = r * (0.86 - 0.44 * t); return [q * R, low + 4 * h * t * (1 - t), c * R]; }, d > 1 ? 4 : 3, 0.034); }
     if (hue >= 0) p.shine(0, 0, 0, r * 2.6, 1.1, hue);
   });
   return tall;

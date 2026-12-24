@@ -52,7 +52,7 @@ export function garden(p: Press, d: Level, out: Extras) {
           const x0 = e > 0 ? w : -w - 1, x1 = x0 + 1;
           p.ink(MARBLE, M.block, { glow: 0.3 }); for (let i = 0; i < n; i++) p.box(x0, x1, 0, Y(i) + 0.45, i * run, (i + 1) * run, "db");
           for (let i = 1; i < n; i += 2) { const y = Y(i) + 0.45, x = (x0 + x1) / 2; p.ink(HONEY, M.lamp, { phase: 9 }).lathe([[0.3, 0], [0.36, 0.4], [0.02, 0.86]], x, y, (i + 0.5) * run, fine ? 6 : 4, true); p.shine(x, 0, (i + 0.5) * run, 8, 0.9, 3); }
-          steps(p, e > 0 ? 5.4 : -13, e > 0 ? 13 : -5.4, 0, 0, UP, MARBLE, M.block, 0.68);
+          if (fine) steps(p, e > 0 ? 5.4 : -13, e > 0 ? 13 : -5.4, 0, 0, UP, MARBLE, M.block, 0.68); else p.ink(MARBLE, M.block).quad(e > 0 ? 5.4 : -13, 0, 9.5, e > 0 ? 13 : -5.4, 0, 9.5, e > 0 ? 13 : -5.4, UP, 0, e > 0 ? 5.4 : -13, UP, 0, [0, 0, 1, 0, 1, 14, 0, 14]);
           balustrade(p, [e * 13.5, UP - 0.1, 1.2], [e * 13.5, 0, 9.6], d, { kind: "screen", paint: MARBLE, top: "lamp", open: "a" });
         }
       }
@@ -115,7 +115,7 @@ export function garden(p: Press, d: Level, out: Extras) {
     // Three lotus flowers stand in the water with a light in each.
     for (const [x, s] of [[-17, 1], [0, 1.5], [17, 1]] as const) p.at(x, y, -68.6, 0, () => {
       const open: [Pt, Pt, Pt, Pt] = [[0.5 * s, 0], [1.2 * s, -0.1], [1.9 * s, 0.1 * s], [2.3 * s, 0.7 * s]], shut: [Pt, Pt, Pt, Pt] = [[0.45 * s, 0.1], [1.1 * s, 0.1], [1.4 * s, 0.7 * s], [1.5 * s, 1.4 * s]], k = fine ? 7 : 5;
-      for (const [turn, path, w] of [[0, open, 0.75 * s], [0.5, shut, 0.66 * s]] as const) for (let i = 0; i < k; i++) p.at(0, 0, 0, ((i + turn) / k) * 2 * PI, () => petal(p, path, w, 0, { heart: [MARBLE, BLUSH, ROSE], rim: MARBLE, into: MARBLE, cup: 0.3, glow: [0.9, 0.5], shut: turn === 0 && !fine }));
+      for (const [turn, path, w] of fine ? ([[0, open, 0.75 * s], [0.5, shut, 0.66 * s]] as const) : ([[0, shut, 0.9 * s]] as const)) for (let i = 0; i < k; i++) p.at(0, 0, 0, ((i + turn) / k) * 2 * PI, () => petal(p, path, w, 0, { heart: [MARBLE, BLUSH, ROSE], rim: MARBLE, into: MARBLE, cup: 0.3, glow: [0.9, 0.5] }));
       p.ink(HONEY, M.lamp, { phase: 8 }).lathe([[0.4 * s, 0.1], [0.5 * s, 0.7 * s], [0.02, 1.3 * s]], 0, 0, 0, 5, true);
       p.shine(0, 0, 0, 9, 1.1, 1);
     });
@@ -130,13 +130,13 @@ export function garden(p: Press, d: Level, out: Extras) {
       if (fine) { p.ink(C.wood, M.plank).box(-3.4, 3.4, 0.6, 1.05, -2.2, 0.2, "d"); p.ink(C.cream, M.cloth).box(-3.3, 3.3, 1.05, 1.4, -2.1, 0.1, "d"); for (const [x, c] of [[-2.6, C.crimson], [-1.2, C.mustard], [1.4, C.teal], [2.7, C.crimson]] as const) p.ink(c, M.cloth).box(x - 0.6, x + 0.6, 1.4, 2.1, -2.1, -1.6, "d"); p.ink(C.cream, M.cloth, { glow: 0.3 }); for (const x of [-4.6, 4.6]) for (const z of [-3.5, 3.5]) p.lathe([[0.48, 0.65], [0.2, 3], [0.46, 5.4]], x, 0, z, 5, true); }
     });
     if (near) for (let i = 0; i < 3; i++) { const x = e * (31 + i * 5); lounger(p, d, x - 0.8, 0.07, -69.6, PI, C.cream, C.wood, ROSE); if (fine) lounger(p, d, x + 0.8, 0.07, -69.6, PI, C.cream, C.wood, ROSE); }
-    p.at(0, 0.07, EDGE + 0.5, PI, () => parapet(p, ...(e > 0 ? [-66, -27.2] as const : [27.2, 66] as const), 0, 0, d, MARBLE, 0.4, true));
+    p.at(0, 0.07, EDGE + 0.5, PI, () => parapet(p, e > 0 ? -66 : 27.2, e > 0 ? -27.2 : 66, 0, 0, d, MARBLE, 0.4, true));
   }
   /** A round bastion at each corner of the hill, with a look-out under a bell of teal tiles. */
   function bastion(e: number) {
     p.at(e * 73, 0, -68, 0, () => {
       const n = fine ? 16 : near ? 10 : 7, R = 8;
-      p.ink(RED, M.block, { glow: 0.42 }).lathe([[R + 2, -26], [R + 0.9, -13], [R + 0.1, -0.9]], 0, 0, 0, n, false);
+      p.ink(RED, M.block, { glow: 0.2 }).lathe([[R + 2, -26], [R + 0.9, -13], [R + 0.1, -0.9]], 0, 0, 0, n, false);
       p.ink(MARBLE, M.block, { glow: 0.3 }).lathe([[R, -0.9], [R + 0.6, -0.5], [R + 0.6, 0.12], [0.02, 0.13]], 0, 0, 0, n, false); if (near) p.lathe([[R + 0.55, -7.2], [R + 0.9, -6.9], [R + 0.52, -6.5]], 0, 0, 0, n, false);
       if (near) for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * 2 * PI; if (cos(a) > 0.3 && sin(a) * e < 0.6) continue; p.at(0, 0.12, 0, a, () => parapet(p, -3.2, 3.2, 0, R - 0.2, d, MARBLE, 0.4)); }
       bell(p, 4.4, 5.4, d);
@@ -182,7 +182,7 @@ export function garden(p: Press, d: Level, out: Extras) {
 }
 /** A round look-out: eight columns under a bell-shaped roof with a gilded point. */
 export function bell(p: Press, r: number, h: number, d: Level, base = 0.12) {
-  const n = d > 1 ? 8 : 6, m = d > 1 ? 12 : d ? 8 : 6;
+  const n = d > 1 ? 8 : 5, m = d > 1 ? 12 : d ? 8 : 5;
   if (d) for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 2 * PI; column(p, sin(a) * r * 0.9, base, cos(a) * r * 0.9, h - base, 0.28, d, MARBLE, 0.6); }
   else { p.ink(HONEY, M.glass, { phase: 136 }).lathe([[r * 0.66, base], [r * 0.66, h]], 0, 0, 0, 4, false, PI / 4); p.ink(MARBLE, M.paint, { glow: 0.6 }); for (let i = 0; i < 4; i++) p.at(0, 0, 0, (i / 4) * 2 * PI, () => p.face(-0.35, 0.35, base, h, r * 0.8)); }
   p.ink(MARBLE, M.paint, { glow: 0.6 }).lathe([[r * 0.8, h - 0.05], [r * 1.04, h], [r * 1.04, h + 0.5]], 0, 0, 0, m, false);

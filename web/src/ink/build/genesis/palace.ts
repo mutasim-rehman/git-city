@@ -1,10 +1,10 @@
-import { M, PI, around, cos, hole, min, person, round, sin, type Draw, type Extras, type Level, type Press, type Pt } from "../places/kit";
+import { M, PI, around, cos, hole, min, person, sin, type Draw, type Extras, type Level, type Press, type Pt } from "../places/kit";
 import { FOAM, LIT, WATER } from "./kit";
 import { court } from "./palaceCourt";
 import { garden } from "./palaceGarden";
 import { vault } from "./palaceVault";
 import { rampart } from "./palaceWall";
-import { BLUSH, DARK, GILT, GOLD, HONEY, INDIGO, IVORY, LAMPLIT, MARBLE, PLAIN, RED, ROOF, ROSE, SHELL, UP, WARM, bow, colonnade, column, mix, parapet, petal, scallop, spire, star, windows } from "./palaceKit";
+import { BLUSH, DARK, GILT, GOLD, HONEY, INDIGO, IVORY, JADE, LAMPLIT, MARBLE, PLAIN, RED, ROOF, ROSE, SHELL, UP, WARM, bow, colonnade, column, mix, parapet, petal, scallop, spire, star, windows } from "./palaceKit";
 
 /**
  * Genesis Palace, home of mutasim-rehman, on the highest ground of the hill. Water springs up in an open hall under a
@@ -30,10 +30,10 @@ const draw: Draw = (p, high, d, out) => {
 /* ---- the lotus and the open gallery under it ---- */
 /** Three rings of eight petals open round a golden bud, and eight green sepals bend back under them. */
 export function lotus(p: Press, d: Level) {
-  const rose: [string, string, string] = [SHELL, BLUSH, ROSE], deep: [string, string, string] = [BLUSH, ROSE, ROSE], gold: [string, string, string] = [GILT, GOLD, GOLD], leaf: [string, string, string] = [ROOF, ROOF, ROOF];
+  const rose: [string, string, string] = [SHELL, BLUSH, ROSE], deep: [string, string, string] = [BLUSH, ROSE, ROSE], gold: [string, string, string] = [GILT, GOLD, GOLD], leaf: [string, string, string] = [JADE, JADE, ROOF];
   p.at(0, 36.6, HUB, 0, () => {
     const ring = (turn: number, path: readonly [Pt, Pt, Pt, Pt], w: number, cup: number, glow: [number, number], heart: [string, string, string], o: { shut?: boolean; rim?: string; into?: string; at?: Level } = {}) => { for (let i = 0; i < 8; i++) p.at(0, 0, 0, ((i + turn) / 8) * 2 * PI, () => petal(p, path, w, o.at ?? d, { heart, rim: o.rim ?? MARBLE, into: o.into ?? SHELL, cup, glow, shut: o.shut })); };
-    if (d) ring(0.5, [[10.5, -0.4], [17, -1], [20.4, -2.4], [25, -0.6]], 4.6, 0.2, [0.5, 0.3], leaf, { rim: GOLD, into: ROOF, at: 1, shut: true });
+    if (d) ring(0.5, [[10.5, -0.4], [17, -1], [20.4, -2.4], [25, -0.6]], 4.6, 0.2, [0.5, 0.3], leaf, { rim: GOLD, into: JADE, at: 1, shut: true });
     ring(0, [[8.6, 0.6], [16, -0.8], [23, 1], [26.6, 9]], 8.4, 0.24, [0.95, 0.4], rose, { shut: !d });
     ring(0.5, [[7.8, 1.4], [16.6, 1.8], [19, 9], [20, 18.6]], 7.6, 0.3, [1, 0.45], rose);
     ring(0, [[7, 2.6], [14.2, 5.6], [13.6, 17], [11, 26.6]], 6.3, 0.4, [1, 0.5], deep, { shut: true });
@@ -190,5 +190,4 @@ function podium(p: Press, d: Level) {
   for (const [x0, x1, z0, z1] of [[-X, X, back, -13], [-50, -15, -13, -10], [15, 50, -13, -10], [-X, -50, 3, front], [50, X, 3, front], [-50, 50, 14, front]] as const) p.slab(x0, x1, z0, z1, UP);
   for (const e of [-1, 1]) p.at(0, UP, back, PI, () => parapet(p, e < 0 ? -X : 5, e < 0 ? -5 : X, 0, 0, d, MARBLE, 0.4, true));
   for (const e of [-1, 1]) p.at(e * X, UP, -0.5, e * (PI / 2), () => parapet(p, -19.5, 19.5, 0, 0, d, MARBLE, 0.3));
-  void round;
 }

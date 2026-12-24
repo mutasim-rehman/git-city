@@ -1,5 +1,5 @@
 import { C, M, PI, hole, hood, reveal, sin, wall, type Level, type Press } from "../places/kit";
-import { FOAM, LIT, VEIL, WATER, balustrade, boulder, climber, fall } from "./kit";
+import { FOAM, LIT, WATER, boulder, climber, fall } from "./kit";
 import { BRICK, GOLD, HONEY, INDIGO, IVORY, MARBLE, RED, WARM, parapet } from "./palaceKit";
 import { CLIPPED, EDGE, HEDGE, LAWN, PATH, bell } from "./palaceGarden";
 
@@ -16,7 +16,7 @@ export function rampart(p: Press, d: Level) {
   p.at(0, 0, FOOT, PI, lower);
   for (const e of [-1, 1]) turret(e);
   // Parapets along the sides of the garden.
-  for (const e of [-1, 1]) p.at(e * 79.7, 0, 0, e * (PI / 2), () => { const a = e > 0 ? -24 : -60, b = e > 0 ? 60 : 24; p.ink(MARBLE, M.block, { glow: 0.2 }).box(a, b, -0.6, 0.1, -0.3, 0.3, "bdlr"); parapet(p, a, b, 0.1, 0, d, MARBLE, 0.2); });
+  for (const e of [-1, 1]) p.at(e * 79.7, 0, 0, e * (PI / 2), () => { const a = e > 0 ? -62 : -60, b = e > 0 ? 60 : 62; p.ink(MARBLE, M.block, { glow: 0.2 }).box(a, b, -0.6, 0.1, -0.3, 0.3, "bdlr"); parapet(p, a, b, 0.1, 0, d, MARBLE, 0.2); });
 
   /** A stone band that runs along a wall. */
   function band(x0: number, x1: number, y: number, t: number, out: number, paint = MARBLE) { p.ink(paint, M.block, { glow: 0.34 }).box(x0, x1, y, y + t, 0, out, near ? "blr" : "bdlr"); }
@@ -27,16 +27,16 @@ export function rampart(p: Press, d: Level) {
     for (const e of [-1, 1]) {
       const holes = Array.from({ length: n }, (_, i) => hole("round", e * (x0 + (e > 0 ? i + 0.5 : n - i - 0.5) * pitch), 6.6, LOW, -6.4, 3.1, fine ? 4 : 1)), [a, b] = e > 0 ? [x0, x1] : [-x1, -x0];
       if (near) {
-        p.ink(RED, M.block, { glow: 0.4 }); wall(p, a, b, LOW - 7, -0.9, holes, 0);
+        p.ink(RED, M.block, { glow: 0.2 }); wall(p, a, b, LOW - 7, -0.9, holes, 0);
         for (const g of holes) { reveal(p.ink(RED, M.block, { hollow: 0.12, glow: 0.8 }), g, -2, 0); p.ink(BRICK, M.brick, { hollow: 0.1, glow: 1 }).face(g.x - 3.3, g.x + 3.3, LOW, -3.2, -2); hood(p.ink(MARBLE, M.block, { glow: 0.45 }), g, 0.5, 0, 0.24, 0, fine); if (fine) p.ink(GOLD, M.paint, { glow: 0.5 }).quad(g.x, -3.1, 0.26, g.x + 0.42, -2.62, 0.26, g.x, -2.1, 0.26, g.x - 0.42, -2.62, 0.26); }
         // A lamp hangs in every arch.
         for (const g of holes) p.ink(HONEY, M.lamp, { phase: 8 }).lathe([[0.06, -7.4], [0.5, -6.8], [0.42, -6], [0.05, -5.2]], g.x, 0, -0.9, fine ? 6 : 4, true);
       } else {
-        p.ink(RED, M.block, { glow: 0.4 }).face(a, b, LOW - 7, -0.9, 0);
+        p.ink(RED, M.block, { glow: 0.2 }).face(a, b, LOW - 7, -0.9, 0);
         for (const g of holes) p.ink(HONEY, M.glass, { phase: 171, line: 1 }).quad(g.x - 3.3, LOW, 0.1, g.x + 3.3, LOW, 0.1, g.x + 3.3, -5.4, 0.1, g.x - 3.3, -5.4, 0.1, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]).quad(g.x - 3.3, -5.4, 0.1, g.x + 3.3, -5.4, 0.1, g.x + 1.6, -3.4, 0.1, g.x - 1.6, -3.4, 0.1, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
       }
       // Buttresses, a band of inlay and the coping.
-      for (let i = 0; i <= n; i++) { const x = e * (x0 + i * pitch); p.ink(RED, M.block, { glow: 0.5 }); if (near) p.box(x - 0.8, x + 0.8, LOW - 7, -3, 0, 1.2, "bdu").quad(x - 0.8, -3, 1.2, x + 0.8, -3, 1.2, x + 0.8, -1.9, 0, x - 0.8, -1.9, 0); else p.face(x - 0.8, x + 0.8, LOW - 7, -2.4, 0.7); }
+      for (let i = 0; i <= n; i++) { const x = e * (x0 + i * pitch); p.ink(RED, M.block, { glow: 0.34 }); if (near) p.box(x - 0.8, x + 0.8, LOW - 7, -3, 0, 1.2, "bdu").quad(x - 0.8, -3, 1.2, x + 0.8, -3, 1.2, x + 0.8, -1.9, 0, x - 0.8, -1.9, 0); else p.face(x - 0.8, x + 0.8, LOW - 7, -2.4, 0.7); }
       p.ink(INDIGO, M.paint, { glow: 0.3 }).face(a, b, -1.7, -0.95, 0.04); if (near) band(a, b, -1.95, 0.22, 0.3);
       band(a, b, -0.95, 0.5, 0.5); band(a, b, -0.45, 0.55, 0.95);
       if (fine) { p.ink(GOLD, M.paint, { line: 0, glow: 0.4 }); for (let i = 0; i < 24; i++) { const x = a + ((i + 0.5) * (b - a)) / 24; p.quad(x, -1.64, 0.07, x + 0.5, -1.32, 0.07, x, -1, 0.07, x - 0.5, -1.32, 0.07); } }
@@ -46,7 +46,7 @@ export function rampart(p: Press, d: Level) {
     // The fall drops past a dark hollow into a basin.
     p.ink(BRICK, M.block, { hollow: 0.3, glow: 0.3 }).face(-13, 13, LOW - 7, -0.2, -0.3);
     p.ink(MARBLE, M.block, { glow: 0.45 }); for (const e of [-1, 1]) p.box(e > 0 ? 11.4 : -13.4, e > 0 ? 13.4 : -11.4, LOW - 1, 0.12, -0.3, 1.5, "bd");
-    fall(p, -11.3, 11.3, LOW + 0.5, 0.34, 0.35, d, 0.9);
+    fall(p, -11.3, 11.3, LOW + 0.5, 0.34, 0.35, d, 0.62);
   }
 
   /** The hanging garden: water in the middle, lawns, cypresses and benches of clipped box either side. */
@@ -70,10 +70,10 @@ export function rampart(p: Press, d: Level) {
     for (const e of [-1, 1]) {
       const holes = Array.from({ length: n }, (_, i) => hole("round", e * (x0 + (e > 0 ? i + 0.5 : n - i - 0.5) * pitch), 5.6, foot, -19, 2.7, fine ? 4 : 1)), [a, b] = e > 0 ? [x0, x1] : [-x1, -x0];
       if (near) {
-        p.ink(RED, M.block, { glow: 0.3 }); wall(p, a, b, DEEP, y1, holes, 0);
+        p.ink(RED, M.block, { glow: 0.12 }); wall(p, a, b, DEEP, y1, holes, 0);
         for (const g of holes) { reveal(p.ink(RED, M.block, { hollow: 0.2, glow: 0.5 }), g, -1.6, 0); p.ink(BRICK, M.brick, { hollow: 0.24, glow: 0.8 }).face(g.x - 2.8, g.x + 2.8, foot, -16.2, -1.6); hood(p.ink(MARBLE, M.block, { glow: 0.4 }), g, 0.46, 0, 0.22, 0, false); }
-      } else { p.ink(RED, M.block, { glow: 0.3 }).face(a, b, DEEP, y1, 0); p.ink(BRICK, M.paint, { hollow: 0.3, glow: 0.9, line: 1 }); for (const g of holes) p.quad(g.x - 2.8, foot, 0.1, g.x + 2.8, foot, 0.1, g.x + 2.8, -18.4, 0.1, g.x - 2.8, -18.4, 0.1).quad(g.x - 2.8, -18.4, 0.1, g.x + 2.8, -18.4, 0.1, g.x + 1.4, -16.5, 0.1, g.x - 1.4, -16.5, 0.1); }
-      p.ink(RED, M.block, { glow: 0.4 }); for (let i = 0; i < n + 1; i++) { const x = e * (x0 + i * pitch); if (near) p.box(x - 0.8, x + 0.8, DEEP, -15, 0, 1.4, "bdu").quad(x - 0.8, -15, 1.4, x + 0.8, -15, 1.4, x + 0.8, -13.6, 0, x - 0.8, -13.6, 0); else p.face(x - 0.8, x + 0.8, DEEP, -14.4, 0.8); }
+      } else { p.ink(RED, M.block, { glow: 0.12 }).face(a, b, DEEP, y1, 0); p.ink(BRICK, M.paint, { hollow: 0.3, glow: 0.9, line: 1 }); for (const g of holes) p.quad(g.x - 2.8, foot, 0.1, g.x + 2.8, foot, 0.1, g.x + 2.8, -18.4, 0.1, g.x - 2.8, -18.4, 0.1).quad(g.x - 2.8, -18.4, 0.1, g.x + 2.8, -18.4, 0.1, g.x + 1.4, -16.5, 0.1, g.x - 1.4, -16.5, 0.1); }
+      p.ink(RED, M.block, { glow: 0.22 }); for (let i = 0; i < n + 1; i++) { const x = e * (x0 + i * pitch); if (near) p.box(x - 0.8, x + 0.8, DEEP, -15, 0, 1.4, "bdu").quad(x - 0.8, -15, 1.4, x + 0.8, -15, 1.4, x + 0.8, -13.6, 0, x - 0.8, -13.6, 0); else p.face(x - 0.8, x + 0.8, DEEP, -14.4, 0.8); }
       band(a, b, y1, 0.92, 0.6);
       p.at(0, LOW, 0, 0, () => parapet(p, a, b, 0.02, 0.2, d, MARBLE, 0.4, true));
       // The wall turns back into the hill.
@@ -83,7 +83,7 @@ export function rampart(p: Press, d: Level) {
     // Stone piers part the water into three.
     p.ink(BRICK, M.block, { hollow: 0.3, glow: 0.3 }).face(-14, 14, DEEP, LOW + 0.3, -0.2);
     p.ink(MARBLE, M.block, { glow: 0.45 }); for (const x of [-13.7, -4.9, 4.9, 13.7]) p.box(x - 0.9, x + 0.9, DEEP + 6, LOW + 1.2, -0.3, 1.7, "bd");
-    for (const [a, b] of [[-12.8, -5.8], [-4, 4], [5.8, 12.8]] as const) { p.ink(MARBLE, M.block, { glow: 0.4 }).box(a, b, LOW - 0.4, LOW + 0.44, -0.2, 0.7, "blrd"); fall(p, a + 0.3, b - 0.3, -26.2, LOW + 0.48, 0.72, near && !fine ? 1 : d, 0.8); }
+    for (const [a, b] of [[-12.8, -5.8], [-4, 4], [5.8, 12.8]] as const) { p.ink(MARBLE, M.block, { glow: 0.4 }).box(a, b, LOW - 0.4, LOW + 0.44, -0.2, 0.7, "blrd"); fall(p, a + 0.3, b - 0.3, -26.2, LOW + 0.48, 0.72, near && !fine ? 1 : d, 0.55); }
     // The basin, half hewn from the rock.
     p.ink(IVORY, M.block, { glow: 0.25 }).box(-17, 17, DEEP - 3, -25.9, 1.4, 8.4, "db"); p.ink(WATER, M.water, { line: 1 }).slab(-16.2, 16.2, 0.4, 7.6, -25.84);
     if (!near) return;
@@ -94,11 +94,10 @@ export function rampart(p: Press, d: Level) {
   function turret(e: number) {
     p.at(e * (HALF + 1.4), 0, -82.4, 0, () => {
       const n = fine ? 14 : near ? 9 : 6, R = 5;
-      p.ink(RED, M.block, { glow: 0.42 }).lathe([[R + 1.4, DEEP - 6], [R + 0.5, -20], [R, LOW + 0.3]], 0, 0, 0, n, false);
+      p.ink(RED, M.block, { glow: 0.2 }).lathe([[R + 1.4, DEEP - 6], [R + 0.5, -20], [R, LOW + 0.3]], 0, 0, 0, n, false);
       p.ink(MARBLE, M.block, { glow: 0.35 }).lathe([[R, LOW + 0.3], [R + 0.5, LOW + 0.6], [R + 0.5, LOW + 1.4], [0.02, LOW + 1.41]], 0, 0, 0, n, false);
-      p.at(0, LOW + 1.4, 0, 0, () => bell(p, 3.6, 4.6, d, 0));
+      p.at(0, LOW + 1.4, 0, 0, () => bell(p, 3.6, 4.6, near ? 1 : 0, 0));
       if (near) p.ink(MARBLE, M.block, { glow: 0.35 }).lathe([[R + 0.42, -17], [R + 0.8, -16.7], [R + 0.4, -16.3]], 0, 0, 0, n, false);
     });
   }
-  void VEIL; void balustrade;
 }

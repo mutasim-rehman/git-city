@@ -34,6 +34,7 @@ export function court(p: Press, d: Level, out: Extras) {
     p.ink(SETTS_DARK, M.yard); ring(RING.inner, RING.outer, 0.07); p.slab(-6, 6, 60, 64, 0.075);
     p.ink(MARBLE, M.paving); ring(RING.outer, RING.outer + 0.8, 0.09); ring(RING.inner + 0.05, RING.inner + 0.7, 0.09);
     for (const e of [-1, 1]) p.slab(e * 6.4 - 0.4, e * 6.4 + 0.4, 62, 64, 0.1);
+    for (const z of [38.6, 50.2]) { p.ink(MARBLE, M.block, { glow: 0.2 }).lathe([[1.9, 0], [1.9, 0.6], [1.5, 0.6]], -39, 0, z, fine ? 12 : 8, false); p.ink(ROSE, M.bloom, { phase: 6 }).lathe([[1.55, 0.5], [0.02, 0.8]], -39, 0, z, fine ? 12 : 8, false); p.shine(-39, 0, z, 7, 0.8, 0); }
     // The court in front of the garage is laid in large squares with a star in each.
     for (const x of [-55.6, -39, -22.4]) p.slab(x - 0.3, x + 0.3, 27, 62, 0.085); for (const z of [27, 38.6, 50.2, 61.8]) p.slab(-55.6, -22.4, z - 0.3, z + 0.3, 0.09);
     if (!fine) return;
@@ -125,7 +126,7 @@ export function court(p: Press, d: Level, out: Extras) {
       // Lamps and clipped trees between the doors.
       for (let i = 0; i < 7; i++) { const x = -17.9 + i * 6; if (i % 2) lotusLamp(p, x, 5.4, 0.5, 0.42, side); else { p.ink(IVORY, M.block, { glow: 0.2 }).lathe([[0.5, 0], [0.66, 0.9], [0.5, 0.9]], x, 0, 1.1, fine ? 7 : 4, true); p.ink(CLIPPED, M.leaf).lathe([[0.4, 0.9], [0.8, 1.5], [0.5, 2.6], [0.03, 3.7]], x, 0, 1.1, fine ? 7 : 4, true); } }
       // A summer house on the roof, for whoever waits for the car, and a small roof garden.
-      p.at(-11, H, -7.4, 0, () => kiosk(p, 3.6, 2.8, 4.4, d, { rise: 2.8, over: 1.2, r: 0.24 }));
+      p.at(-11, H, -7.4, 0, () => kiosk(p, 3.6, 2.8, 4.4, side, { rise: 2.8, over: 1.2, r: 0.3 }));
       p.ink(CLIPPED, M.leaf); for (const [x, w] of [[3, 3.4], [12, 4.6]] as const) p.box(x - w, x + w, H, H + 1.2, -12.6, -11.2, "db");
       if (fine) for (const x of [2, 7, 12]) { p.ink(C.clay).lathe([[0.5, 0], [0.8, 1], [0.6, 1]], x, H, -2.2, 6, true); p.ink(C.leaf, M.leaf).lathe([[0.4, 0.9], [1.1, 1.6], [0.8, 2.4], [0.05, 2.9]], x, H, -2.2, 6, false); }
       for (let i = 0; i < 4; i++) p.shine(-15 + i * 10, 0, 6, 9, 0.8, 0);
