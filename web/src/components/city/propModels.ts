@@ -54,6 +54,14 @@ add("table", P.table, false, 0.5);
 add("stool0", (p) => P.stool(p), false, 0.4);
 add("stool1", (p) => P.stool(p, s("#2f8583")), false, 0.4);
 add("wall", P.dryWall, true, 1.1);
+for (let i = 0; i < 3; i++) add("seat" + i, (p) => P.treeSeat(p, 1.7, i), true, 0.9);
+add("ring", (p) => P.treeSeat(p, 2.7, 0), true, 0.9);
+add("pump", P.handPump, true, 0.7);
+for (let i = 0; i < 2; i++) add("goats" + i, (p) => P.goats(p, i * 2 + 1), true, 0.7);
+add("stumps", P.stumps, true, 0.6);
+add("bat", P.bat, false, 0.4);
+add("crease", P.crease, false, 0.5);
+add("hopscotch", P.hopscotch, false, 0.5);
 const NAMES = Object.keys(SHAPES);
 export const propNames = SHAPES;
 export const shapes = NAMES.map((n) => SHAPES[n]!);
@@ -85,6 +93,12 @@ const MADE: Record<PropKind, (v: number, r: (k: number) => number) => Part[]> = 
   matkas: () => [{ shape: "matkas" }],
   charpai: () => [{ shape: "charpai" }],
   tables: (v, r) => [{ shape: "table" }, ...[0, 1, 2].map((i): Part => ({ shape: "stool" + ((v + i) % 2), at: [Math.sin(i * 2.1 + v) * (1.05 + 0.2 * r(i)), 0, Math.cos(i * 2.1 + v) * (1.05 + 0.2 * r(i))] }))],
+  seat: (v) => [{ shape: "seat" + (v % 3) }],
+  ring: () => [{ shape: "ring" }],
+  pump: () => [{ shape: "pump" }],
+  goats: (v) => [{ shape: "goats" + (v % 2) }],
+  wicket: () => [{ shape: "stumps" }, { shape: "bat", at: [1.3, 0, 0.28] }, { shape: "crease", at: [1.55, 0, 0.1] }],
+  hopscotch: () => [{ shape: "hopscotch" }],
   wall: (v) => [{ shape: "wall", size: 0.96 + (v % 5) * 0.02 }],
 };
 

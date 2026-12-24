@@ -5,6 +5,7 @@
  */
 import { onGaragePlot } from "./garages";
 import { spot, streets, type Street } from "./junctions";
+import { mohalla, shades, TO_WALL } from "./mohalla";
 import { onPlace, placed } from "./places";
 import { cityRoads } from "./sound";
 import { urban } from "./relief";
@@ -12,11 +13,12 @@ import { urban } from "./relief";
 const { PI, abs, floor, sin, cos, atan2 } = Math;
 export type PropKind =
   | "pole" | "planter" | "pots" | "bench" | "bin" | "bollards" | "kiosk" | "crates" | "cabinet" | "sign" | "cones" | "bikes"
-  | "shelter" | "barrels" | "cart" | "tables" | "wall" | "lamp" | "chai" | "kites" | "cloth" | "matkas" | "charpai" | "motorbike" | "tyres";
+  | "shelter" | "barrels" | "cart" | "tables" | "wall" | "lamp" | "chai" | "kites" | "cloth" | "matkas" | "charpai" | "motorbike" | "tyres"
+  | "seat" | "ring" | "pump" | "goats" | "wicket" | "hopscotch";
 /** y is the ground, yaw turns the front (+z) of the prop towards the road or away from the wall. */
 export interface Prop { kind: PropKind; x: number; y: number; z: number; yaw: number; seed: number }
 export interface ParkedCar { x: number; y?: number; z: number; yaw: number; model: number }
-export interface Wire { from: [number, number, number]; to: [number, number, number]; sag: number; flags: boolean }
+export interface Wire { from: [number, number, number]; to: [number, number, number]; sag: number; flags: boolean; /** Washing hangs on it. */ wash?: boolean }
 
 /** Half width and depth of the things a car cannot drive through. Everything else gets knocked over. */
 export const SOLID: Partial<Record<PropKind, { w: number; d: number; h: number; kind: "pole" | "planter" | "bench" | "building" | "rail" }>> = {
@@ -29,9 +31,13 @@ export const SOLID: Partial<Record<PropKind, { w: number; d: number; h: number; 
   cabinet: { w: 0.8, d: 0.45, h: 1.8, kind: "planter" },
   shelter: { w: 2.9, d: 0.9, h: 3.8, kind: "building" },
   wall: { w: 2.1, d: 0.42, h: 1.1, kind: "rail" },
+  seat: { w: 1.55, d: 1.55, h: 0.62, kind: "planter" },
+  ring: { w: 2.45, d: 2.45, h: 0.62, kind: "planter" },
+  pump: { w: 0.4, d: 0.4, h: 1.7, kind: "pole" },
+  goats: { w: 1.4, d: 0.95, h: 1.1, kind: "planter" },
 };
 /** Loose things, and how far their centre reaches. */
-export const LOOSE: Partial<Record<PropKind, number>> = { pots: 1, bin: 0.6, crates: 1.2, sign: 0.4, cones: 1.2, bikes: 1.1, barrels: 1.1, cart: 1.5, tables: 1.3, bollards: 1.2, kites: 1.4, cloth: 1.4, matkas: 1.1, charpai: 1.4, motorbike: 1.1, tyres: 0.9 };
+export const LOOSE: Partial<Record<PropKind, number>> = { pots: 1, bin: 0.6, crates: 1.2, sign: 0.4, cones: 1.2, bikes: 1.1, barrels: 1.1, cart: 1.5, tables: 1.3, bollards: 1.2, kites: 1.4, cloth: 1.4, matkas: 1.1, charpai: 1.4, motorbike: 1.1, tyres: 0.9, wicket: 0.7 };
 
 const THEMES: PropKind[][] = [
   ["planter", "bench", "pots", "bikes", "kiosk", "cart", "matkas"],
@@ -42,6 +48,8 @@ const THEMES: PropKind[][] = [
   ["cloth", "kiosk", "bench", "kites", "pots", "cart", "motorbike"],
   ["barrels", "crates", "tyres", "cabinet", "chai", "motorbike", "tyres", "cart"],
 ];
+/** In the old quarter people live in the street. */
+const HOME: PropKind[] = ["charpai", "goats", "pots", "bikes", "wicket", "matkas", "motorbike", "pump", "pots", "hopscotch", "cart", "bench", "bikes", "planter", "charpai", "motorbike", "pots", "bench", "cart"];
 const rand = (a: number, b: number) => {
   const v = sin(a * 127.1 + b * 311.7) * 43758.5453;
   return v - floor(v);
@@ -57,6 +65,11 @@ export function dressing(busy: (x: number, z: number, r: number) => boolean, gro
   const net = streets(),
     classes = new Map(cityRoads().map((r) => [r.id, r.roadClass]));
   const put = (kind: PropKind, x: number, y: number, z: number, yaw: number, seed: number) => props.push({ kind, x, y, z, yaw, seed });
+
+  // Old trees with a seat built about them.
+  const old = shades();
+  for (const t of old) if (t.seat) put(t.kind === "banyan" ? "ring" : "seat", t.x, 0.1, t.z, t.z > 0 === abs(t.z) % 105 < 52 ? PI : 0, floor(rand(t.x, t.z) * 1000));
+  const taken = (x: number, z: number, r: number) => old.some((t) => abs(t.x - x) < r + 3 && abs(t.z - z) < r + 3);
 
   /** Poles and their cables along one side of a road, leaning a little, never quite in line. */
   const line = (r: Street, side: number, out: number, gap: number, runs: [number, number][], level: (x: number, z: number) => number) => {
@@ -111,19 +124,19 @@ export function dressing(busy: (x: number, z: number, r: number) => boolean, gro
         for (let s = from + 7; s < to - 7; s += 12.5) {
           const roll = rand(s, r.index * 7 + side),
             seed = floor(rand(s * 3, side + r.index) * 1000);
-          const [ax, , az] = spot(r, s, 0);
-          if (!avenue && roll < 0.3) {
+          const [ax, , az] = spot(r, s, 0), home = !avenue && mohalla(ax, az);
+          if (!avenue && roll < (home ? 0.09 : 0.3)) {
             // Parked half up on the pavement, a little crooked.
             const [x, , z] = spot(r, s + 2 * (rand(s, 9) - 0.5), side * (r.hw + 2.75 + rand(s, 5) * 0.5));
-            if (busy(x, z, 2.5) || busy(x + (r.side[0][1] ? 4 : 0), z + (r.side[0][0] ? 4 : 0), 1.6)) continue;
+            if ((home && taken(x, z, 4)) || busy(x, z, 2.5) || busy(x + (r.side[0][1] ? 4 : 0), z + (r.side[0][0] ? 4 : 0), 1.6)) continue;
             const [bx, , bz] = spot(r, s + 1, 0),
               way = rand(s, 11) < 0.85 ? -side : side;
             cars.push({ x, z, yaw: atan2((ax - bx) * way, (az - bz) * way) + (rand(s, 13) - 0.5) * 0.12, model: seed % 17 });
           } else if (roll < 0.72) {
-            const kind = theme[floor(rand(s, 21) * theme.length)],
-              big = kind === "shelter" || kind === "kiosk" || kind === "cart" || kind === "chai" || kind === "cloth" || kind === "kites" || kind === "charpai";
+            const own = home ? HOME : theme, kind = own[floor(rand(s, 21) * own.length)],
+              big = kind === "goats" || kind === "wicket" || kind === "hopscotch" || kind === "pump" || kind === "shelter" || kind === "kiosk" || kind === "cart" || kind === "chai" || kind === "cloth" || kind === "kites" || kind === "charpai";
             const [x, , z] = spot(r, s + 5 * (rand(s, 23) - 0.5), side * (r.hw + (big ? 2.6 : 1.5) + rand(s, 25) * 0.7));
-            if (busy(x, z, big ? 2.4 : 1.3)) continue;
+            if (busy(x, z, big ? 2.4 : 1.3) || (home && taken(x, z, kind === "wicket" ? 4 : big ? 1.6 : 0.8))) continue;
             put(kind, x, 0.1, z, atan2(ax - x, az - z) + (rand(s, 27) - 0.5) * (LOOSE[kind] ? 0.7 : 0.05), seed);
           }
         }
@@ -132,6 +145,14 @@ export function dressing(busy: (x: number, z: number, r: number) => boolean, gro
     if (sector === 2 && !avenue)
       for (const [from, to] of net.visible(r, 0).filter(([a, b]) => b - a > 60))
         for (let s = from + 18; s < to - 14; s += 24) {
+          const [mx, , mz] = spot(r, s, 0);
+          if (mohalla(mx, mz)) {
+            // Here it is washing, from one house to the house across.
+            if (abs(r.side[0][0]) > 0.5 || rand(s, r.index + 3) < 0.3 || old.some((t) => abs(t.x - mx) < 9 && abs(t.z - mz) < 14)) continue;
+            const a = spot(r, s, 0.12 - TO_WALL), b = spot(r, s + 5 * (rand(s, 3) - 0.5), TO_WALL - 0.12);
+            wires.push({ from: [a[0], 9.2 + rand(s, 5), a[2]], to: [b[0], 9.2 + rand(s, 6), b[2]], sag: 1.1, flags: false, wash: true });
+            continue;
+          }
           if (rand(s, r.index) < 0.25) continue;
           const a = spot(r, s, -r.hw - 1.4),
             b = spot(r, s + 9 * (rand(s, 3) - 0.5), r.hw + 1.4);

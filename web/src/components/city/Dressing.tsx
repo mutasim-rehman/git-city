@@ -9,6 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { dressing, LOOSE, SOLID, type Dressing as Plan, type Prop } from "@/lib/city/dressing";
 import { onGaragePlot } from "@/lib/city/garages";
+import { stoops } from "@/lib/city/mohalla";
 import { onPlace, PARKED } from "@/lib/city/places";
 import { setStage } from "@/lib/city/streetlife";
 import { ground, type Space } from "@/game/airspace";
@@ -55,12 +56,34 @@ const stand = (p: Prop) => {
   return frame.matrix;
 };
 
+/** Clothes as flat outlines: width from the peg, and how far below the line. */
+const WEAR: [number, number][][] = [
+  [[-0.3, 0], [-0.86, -0.5], [-0.68, -0.86], [-0.42, -0.6], [-0.5, -1.9], [0.5, -1.9], [0.42, -0.6], [0.68, -0.86], [0.86, -0.5], [0.3, 0]],
+  [[-0.95, 0], [-0.98, -1.7], [-0.3, -1.84], [0.35, -1.66], [0.96, -1.78], [0.95, 0]],
+  [[-0.42, 0], [-0.46, -1.7], [-0.14, -1.72], [0, -0.55], [0.14, -1.72], [0.46, -1.7], [0.42, 0]],
+  [[-0.34, 0], [-0.36, -2.3], [0.04, -2.12], [0.36, -2.34], [0.34, 0]],
+];
+const BIG = 1.28;
+const DYES = ["#f2ead8", "#b8342f", "#f2ead8", "#2e7a78", "#e3a02f", "#e9dcc0", "#35558c", "#c2417a", "#93994a"];
+/** Washing near both walls, where hands can reach. The middle of the line stays empty. */
+function laundry(into: Sheet, from: [number, number, number], to: [number, number, number], at: (t: number) => [number, number, number]) {
+  const L = Math.hypot(to[0] - from[0], to[2] - from[2]), dx = (to[0] - from[0]) / L, dz = (to[2] - from[2]) / L, r = (k: number) => { const v = Math.sin(from[0] * 3.7 + k * 78.2) * 43758.5; return v - Math.floor(v); };
+  let k = 0;
+  for (const [a, b] of [[1.6, L * (0.24 + 0.14 * r(91))], [L * (0.64 + 0.14 * r(92)), L - 1.6]] as const)
+    for (let u = a; u < b; k++) {
+      const shape = WEAR[Math.floor(r(k) * 4)]!, half = Math.max(...shape.map((q) => q[0])) * BIG, [x, y, z] = at((u + half) / L), blow = 0.06 + 0.16 * r(k + 40);
+      const spot = ([p, h]: [number, number]): [number, number, number] => [x + dx * p * BIG - dz * h * -blow, y + h * BIG, z + dz * p * BIG + dx * h * -blow];
+      for (let i = 1; i < shape.length - 1; i++) into.tri(spot(shape[0]!), spot(shape[i]!), spot(shape[i + 1]!), DYES[Math.floor(r(k + 7) * 9)]!, [3, 3, 3], false);
+      u += half * 2 + 0.12 + 0.5 * r(k + 20);
+    }
+}
+
 /** Cables as fine lines and flags as small triangles, grouped by neighbourhood. */
 function cables(plan: Plan) {
   const lines = new Map<string, number[]>(),
     flags = new Sheet();
   const tints = ["#c93c3e", "#e9ae3c", "#2f8583", "#3b5488", "#c2417a", "#f0d8ae"];
-  for (const { from, to, sag, flags: gay } of plan.wires) {
+  for (const { from, to, sag, flags: gay, wash } of plan.wires) {
     const key = Math.floor(from[0] / 620) + ":" + Math.floor(from[2] / 620);
     let list = lines.get(key);
     if (!list) lines.set(key, (list = []));
@@ -75,6 +98,7 @@ function cables(plan: Plan) {
         c[0] += 0.12 * Math.sin(i * 2.1 + from[0]);
         flags.tri(a, b, c, tints[i % 6], [3, 3, 3], false);
       }
+    if (wash) laundry(flags, from, to, at);
   }
   return {
     lines: [...lines.values()].map((p) => new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(p, 3))),
@@ -114,6 +138,7 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
       const [w, d, h] = parkedSize(c.model);
       clear.push(space.physical.add(box("npc", "parked street " + i, c.x, c.z, w, d, h, c.y ?? 0, c.yaw)));
     });
+    stoops().forEach((o, i) => clear.push(space.physical.add(box("bench", "stoop " + i, o.x, o.z, o.w, o.d, o.h, 0.1))));
     kit.current = { plan, cells, lots, slots: new Map(), debris: new Map() };
     setStage(plan.props);
     clear.push(shine("street", plan.props.flatMap((p): Lamp[] => { const l = LIT[p.kind]; return l ? [[p.x + Math.sin(p.yaw) * l[0], p.y, p.z + Math.cos(p.yaw) * l[0], l[1], l[2], l[3]]] : []; })));

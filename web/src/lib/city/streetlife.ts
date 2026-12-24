@@ -5,6 +5,7 @@
  * the pavement. Plain data only, so it can be tested without a browser.
  */
 import { spot, streets, type Street } from "./junctions";
+import { mohalla } from "./mohalla";
 import { cityRoads } from "./sound";
 import { urban } from "./relief";
 import type { Prop, PropKind } from "./dressing";
@@ -14,7 +15,7 @@ type Look = "kameez" | "sadri" | "elder" | "dupatta" | "braid" | "youth" | "offi
 export interface Soul { x: number; y: number; z: number; yaw: number; pose: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; seed: number; look?: Look; dry?: boolean; /** Pushed aside by a car. */ dx: number; dz: number }
 export interface Walker { seed: number; lane: 0 | 1; s: number; way: 1 | -1; pace: number; v: number; phase: number; pause: number; facing: number; dx: number; dz: number; pose: 0 | 3 | 5 | 6; /** Walks beside someone, this far to the side. */ beside: number; /** 1 when something is in the way and they fall in behind. */ tuck: number; blocked?: boolean }
 /** One stretch of pavement between two corners. */
-export interface Beat { street: Street; side: 1 | -1; from: number; to: number; x: number; z: number; crowd: number; seed: number; market: boolean; ready?: { lanes: [Float32Array, Float32Array]; walkers: Walker[]; souls: Soul[] } }
+export interface Beat { street: Street; side: 1 | -1; from: number; to: number; x: number; z: number; crowd: number; seed: number; market: boolean; /** In the old quarter, where people sit out rather than shop. */ home: boolean; ready?: { lanes: [Float32Array, Float32Array]; walkers: Walker[]; souls: Soul[] } }
 
 const { abs, atan2, cos, floor, max, min, sin, PI } = Math;
 const rnd = (n: number) => { const v = sin(n * 91.7 + 13.1) * 43758.5453; return v - floor(v); };
@@ -44,6 +45,12 @@ const ROUND: Partial<Record<PropKind, Place[]>> = {
   crates: [[1.5, -0.4, LEFT, 7, 0.5, "kameez"]],
   tyres: [[1.5, -0.7, LEFT - 0.5, 7, 0.8, "worker"]],
   motorbike: [[1.25, -0.5, LEFT + 0.6, 3, 0.45, "youth"]],
+  seat: [[0, 1.38, TO_ROAD, 1, 0.85, "elder"], [1.2, 0.7, 1.05, 1, 0.6, "sadri"], [-1.2, 0.7, -1.05, 1, 0.55], [0.7, 2.75, TO_WALL + 0.25, 2, 0.35], [1.36, -0.24, 1.75, 1, 0.3, "dupatta"]],
+  ring: [[0, 2.36, TO_ROAD, 1, 0.9, "elder"], [0.95, 2.16, 0.42, 1, 0.8, "elder"], [-1.9, 1.4, -0.94, 1, 0.7], [2.2, 0.85, 1.2, 1, 0.6, "sadri"], [-2.36, -0.1, LEFT, 1, 0.45, "dupatta"], [0.6, 3.9, TO_WALL + 0.1, 2, 0.6, "youth"]],
+  pump: [[0.1, 1.72, TO_WALL, 7, 0.9, "child"], [-0.12, -1.5, TO_ROAD, 7, 0.75, "youth"], [1.7, 0.9, LEFT, 0, 0.55, "braid"]],
+  goats: [[2.6, 1.3, TO_WALL + 0.5, 7, 0.75, "child"], [-2.1, 0.3, RIGHT, 5, 0.6, "elder"]],
+  wicket: [[1.0, 0.24, RIGHT, 7, 1, "child"], [8.9, 0, LEFT, 8, 1, "child"], [-1.15, 0.1, RIGHT, 7, 0.85, "child"], [5.6, 1.5, LEFT - 0.4, 4, 0.7, "child"], [3.4, -2.3, TO_ROAD, 5, 0.6, "elder"]],
+  hopscotch: [[-0.5, 0, RIGHT, 8, 0.95, "child"], [2.7, 0.9, LEFT, 2, 0.75, "braid"], [2.9, -0.5, LEFT + 0.3, 4, 0.7, "child"]],
 };
 /** The people who belong to one prop. */
 export function gather(p: Prop): Soul[] {
@@ -67,7 +74,7 @@ function atTable(p: Prop): Soul[] {
 }
 
 /** Walkers for every 100 units of pavement. */
-const BUSY: Record<string, number> = { commercial: 34, avenue: 15, arterial: 11, collector: 7, service: 9, residential: 5.5 };
+const BUSY: Record<string, number> = { commercial: 50, avenue: 15, arterial: 11, collector: 7, service: 9, residential: 5.5 };
 /** Every stretch of pavement in the city. */
 export function beats(): Beat[] {
   const net = streets(), classes = new Map(cityRoads().map((r) => [r.id, r.roadClass])), out: Beat[] = [];
@@ -77,9 +84,9 @@ export function beats(): Beat[] {
     for (const side of [-1, 1] as const)
       net.visible(r, side * (r.hw + 1.2), 1.5).forEach(([from, to], i) => {
         if (to - from < 12) return;
-        const [x, , z] = spot(r, (from + to) / 2, side * (r.hw + 7));
+        const [x, , z] = spot(r, (from + to) / 2, side * (r.hw + 7)), home = mohalla(x, z);
         if (urban(x, z) >= -4) return;
-        out.push({ street: r, side, from: from + 1.5, to: to - 1.5, x, z, crowd: (BUSY[road] ?? 4) * (sector === 2 ? 1.5 : sector === 1 ? 1.2 : 1), seed: r.index * 97 + i * 13 + (side > 0 ? 5 : 0), market: road === "commercial" || sector === 2 });
+        out.push({ street: r, side, from: from + 1.5, to: to - 1.5, x, z, crowd: (BUSY[road] ?? 4) * (home ? 1.35 : sector === 2 ? 1.5 : sector === 1 ? 1.2 : 1), seed: r.index * 97 + i * 13 + (side > 0 ? 5 : 0), market: road === "commercial" || (sector === 2 && !home), home });
       });
   }
   return out;
@@ -126,7 +133,7 @@ export function prepare(b: Beat, busy: (x: number, z: number, r: number) => bool
 
   const souls: Soul[] = [], add = (x: number, z: number, yaw: number, pose: Soul["pose"], seed: number, look?: Look, dry?: boolean) => souls.push({ x, y: 0.1, z, yaw, pose, seed, look, dry, dx: 0, dz: 0 });
   // Friends who have stopped to talk.
-  for (let s = b.from + 6; s < b.to - 4; s += b.market ? 10 : 25) {
+  for (let s = b.from + 6; s < b.to - 4; s += b.market ? 10 : b.home ? 17 : 25) {
     const seed = floor(s * 7) + b.seed, at = s + rnd(seed) * 6;
     if (rnd(seed + 1) > 0.55) continue;
     const [x, , z] = point(at, 1.6 + rnd(seed + 2) * 1.1);
@@ -140,7 +147,7 @@ export function prepare(b: Beat, busy: (x: number, z: number, r: number) => bool
   // Window shoppers. Feel outwards for the shopfront and stop just short of it.
   for (let s = b.from + 3; s < b.to - 2; s += b.market ? 6.5 : 13) {
     const seed = floor(s * 11) + b.seed * 5;
-    if (rnd(seed) > (b.market ? 0.78 : 0.34)) continue;
+    if (rnd(seed) > (b.market ? 0.78 : b.home ? 0.08 : 0.34)) continue;
     const at = s + rnd(seed + 1) * 3;
     let wall = 0;
     for (let o = 4.6; o < 10; o += 0.4) { const [x, , z] = point(at, o); if (busy(x, z, 0.25)) { wall = o; break; } }

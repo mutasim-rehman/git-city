@@ -1,6 +1,7 @@
 import { seen } from "../palette";
 import { M, Press, hole, wall, type Pt } from "./press";
 import { PAINTS, iron, lantern } from "./facade";
+import { goat } from "./places/farm";
 
 /** Street furniture, printed once and stamped many times. Each model stands at the origin and faces +z. */
 const s = seen;
@@ -268,6 +269,69 @@ export const table = (p: Press) => {
 export const stool = (p: Press, c = red) => {
   p.ink(c).lathe([[0.28, 0.6], [0.3, 0.68], [0.26, 0.74], [0.02, 0.75]], 0, 0, 0, 9, true);
   p.ink(wood); for (let k = 0; k < 3; k++) p.rod(Math.sin(k * 2.1) * 0.24, 0, Math.cos(k * 2.1) * 0.24, Math.sin(k * 2.1) * 0.12, 0.64, Math.cos(k * 2.1) * 0.12, 0.03);
+};
+/* ---- the old quarter ---- */
+/** A round brick seat built about the trunk of an old tree, with the things people leave on it. */
+export const treeSeat = (p: Press, R = 1.7, v = 0) => {
+  const n = R > 2 ? 20 : 15, i = R - 0.64;
+  p.ink(s("#a9543f"), M.brick).lathe([[R - 0.13, 0], [R - 0.13, 0.45]], 0, 0, 0, n, true);
+  p.ink(cream2).lathe([[R - 0.13, 0.42], [R, 0.45], [R, 0.59], [R - 0.04, 0.62], [i, 0.62], [i, 0.54]], 0, 0, 0, n, true);
+  p.ink(s("#8a5c40")).lathe([[i, 0.55], [0.2, 0.62]], 0, 0, 0, n, true);
+  const m = R - 0.34, at = (a: number, draw: () => void) => p.at(Math.sin(a) * m, 0.62, Math.cos(a) * m, a, draw);
+  if (v % 3 === 0) at(2.6, () => {
+    // Ludo, and two glasses of tea.
+    p.ink(cream2).box(-0.26, 0.26, 0, 0.03, -0.26, 0.26, "d"); [red, teal, mustard, green].forEach((c, k) => p.ink(c, M.paint, { line: 1 }).box(k % 2 ? 0.05 : -0.24, k % 2 ? 0.24 : -0.05, 0.03, 0.045, k > 1 ? 0.05 : -0.24, k > 1 ? 0.24 : -0.05, "d"));
+    for (const x of [-0.5, 0.48]) p.ink(s("#c9803f")).lathe([[0.05, 0], [0.075, 0.19]], x, 0, 0.1, 6, true);
+  });
+  if (v % 3 === 1) at(3.3, () => {
+    // The cat of the lane, asleep.
+    p.ink(s("#c9803f")).lathe([[0.02, 0], [0.24, 0.03], [0.29, 0.13], [0.18, 0.25], [0.02, 0.28]], 0, 0, 0, 9, true).lathe([[0.02, 0], [0.13, 0.05], [0.13, 0.15], [0.02, 0.22]], 0.24, 0.04, 0.12, 7, true);
+    p.plate([[0.13, 0.2], [0.23, 0.2], [0.16, 0.34]], 0.1, 0.14, true).plate([[0.25, 0.2], [0.35, 0.2], [0.33, 0.34]], 0.1, 0.14, true);
+    p.rod(-0.24, 0.06, 0.1, 0.1, 0.05, 0.28, 0.04);
+  });
+  if (v % 3 !== 1) at(-2.4, () => { p.ink(clay).lathe([[0.1, 0], [0.28, 0.16], [0.3, 0.36], [0.14, 0.54], [0.18, 0.62], [0.12, 0.62]], 0, 0, 0, 9, true); p.ink(steel, M.iron).lathe([[0.06, 0], [0.09, 0.15]], 0, 0.62, 0, 6, true); });
+  if (v % 3 === 2) at(2.8, () => { p.ink(cream2).box(-0.3, 0.3, 0, 0.03, -0.2, 0.2, "d"); p.ink(dark, M.paint, { line: 0 }); for (let k = 0; k < 4; k++) p.box(-0.24, 0.24 - (k % 2) * 0.12, 0.03, 0.034, -0.14 + k * 0.08, -0.11 + k * 0.08, "d"); });
+};
+/** The hand pump of the lane on its wet apron, with a bucket under the spout. */
+export const handPump = (p: Press) => {
+  const blue = s("#35639a");
+  p.ink(s("#d8c3a0"), M.block).box(-1.15, 1.15, 0, 0.1, -0.95, 1.4, "d");
+  p.ink(cream2).box(-1.15, 1.15, 0.1, 0.2, 1.26, 1.4, "d").box(-1.15, -1.01, 0.1, 0.2, -0.95, 1.26, "dfb").box(1.01, 1.15, 0.1, 0.2, -0.95, 1.26, "dfb");
+  p.ink(s("#8b9a94"), M.paint, { line: 0 }).slab(-0.55, 0.62, 0.28, 1.22, 0.118);
+  p.ink(blue, M.iron).lathe([[0.3, 0.1], [0.3, 0.19], [0.13, 0.25], [0.12, 0.98], [0.21, 1.04], [0.21, 1.5], [0.15, 1.58], [0.05, 1.68], [0.04, 1.84]], 0, 0, 0, 9, true);
+  p.rod(0, 1.24, 0.1, 0, 1.2, 0.68, 0.08).rod(0, 1.24, 0.64, 0, 1.0, 0.72, 0.075).rod(0, 1.8, 0.1, 0, 1.46, -1.25, 0.05).rod(0, 1.5, -0.16, 0, 1.76, -0.08, 0.05);
+  p.ink(s("#cfe6df"), M.paint, { line: 0 }).rod(0, 1.0, 0.72, 0, 0.5, 0.74, 0.032);
+  p.ink(steel, M.iron).lathe([[0.2, 0.11], [0.31, 0.54], [0.34, 0.57], [0.3, 0.57], [0.29, 0.47], [0.02, 0.47]], 0, 0, 0.74, 10, true);
+  p.ink(clay).lathe([[0.1, 0], [0.3, 0.18], [0.32, 0.4], [0.15, 0.6], [0.19, 0.7], [0.13, 0.7]], 0.74, 0.1, 0.3, 10, true);
+};
+const COAT = ([["#8a5a36", "#efe3cc"], ["#3a3336", "#3a3336"], ["#efe3cc", "#a9683c"], ["#4a403f", "#efe3cc"]] as const).map(([a, b]) => [s(a), s(b)] as const);
+/** Two goats at a brick trough and a kid that would rather play. The wall is behind them. */
+export const goats = (p: Press, v = 0) => {
+  p.ink(s("#a9543f"), M.brick).box(-1.35, 1.35, 0, 0.46, 0.28, 0.98, "ud"); p.ink(cream2).box(-1.42, 1.42, 0.46, 0.56, 0.86, 1.04, "").box(-1.42, 1.42, 0.46, 0.56, 0.22, 0.38, "").box(-1.42, -1.26, 0.46, 0.56, 0.38, 0.86, "fb").box(1.26, 1.42, 0.46, 0.56, 0.38, 0.86, "fb");
+  for (let i = 0; i < 5; i++) p.ink(leaf[i % 3]!, M.leaf).lathe([[0.3, 0], [0.24, 0.12], [0.02, 0.2]], -1 + i * 0.5, 0.42, 0.6 + (i % 2) * 0.08, 6, true);
+  const [a, b, c] = [COAT[v % 4]!, COAT[(v + 1) % 4]!, COAT[(v + 2) % 4]!];
+  goat(p, -0.66, 0, -0.62, 0.1, 2, a[0], a[1], 0.95, true); goat(p, 0.6, 0, -0.8, -0.3, 2, b[0], b[1], 0.92); goat(p, 2.0, 0, 0.35, -2.3, 2, c[0], c[1], 0.52);
+  p.ink(rope).rod(0.52, 1.18, -0.2, 0.2, 0.62, 0.24, 0.025); p.ink(wood).rod(-1.7, 0, -0.9, -1.7, 0.6, -0.9, 0.06);
+};
+/** Two crates for stumps. */
+export const stumps = (p: Press) => {
+  for (const [y, c, x] of [[0, red, 0], [0.56, teal, 0.03]] as const) { p.ink(c, M.slat).box(x - 0.3, x + 0.3, y, y + 0.5, -0.4, 0.4, "u"); p.ink(c).box(x - 0.34, x + 0.34, y + 0.46, y + 0.56, -0.44, 0.44, ""); }
+  p.ink(cream2).lathe([[0.02, 0], [0.1, 0.06], [0.1, 0.1], [0.02, 0.17]], 0.05, 1.12, 0.12, 7, true);
+};
+/** A bat somebody's uncle carved, held to the ground. */
+export const bat = (p: Press) => { p.ink(dark).rod(0, 1.02, 0, 0.1, 0.72, 0.02, 0.035); p.ink(s("#e3c48c"), M.plank).rod(0.1, 0.74, 0.02, 0.33, 0.05, 0.06, 0.09); };
+/** Chalk on the ground: the crease at both ends. */
+export const crease = (p: Press) => { p.ink(cream2, M.paint, { line: 0 }).slab(-0.03, 0.03, -1.2, 1.2, 0.016).slab(-1.05, 0, -0.75, -0.69, 0.016).slab(-1.05, 0, 0.69, 0.75, 0.016).slab(7.4, 7.46, -1.0, 1.0, 0.016); };
+/** Chalk on the ground: eight squares and a home. */
+export const hopscotch = (p: Press) => {
+  const k = 0.84, t = 0.035, line = (x0: number, x1: number, z0: number, z1: number) => p.slab(x0, x1, z0, z1, 0.016);
+  ([[0, 0], [1, 0], [2, -0.5], [2, 0.5], [3, 0], [4, -0.5], [4, 0.5], [5, 0]] as const).forEach(([i, j], n) => {
+    const x = (i - 2.6) * k, z = j * k, h = k / 2;
+    p.ink(n % 3 === 1 ? s("#f0a9a0") : n % 3 === 2 ? s("#f3d98c") : cream2, M.paint, { line: 0 });
+    line(x - h, x + h, z - h - t, z - h + t); line(x - h, x + h, z + h - t, z + h + t); line(x - h - t, x - h + t, z - h, z + h); line(x + h - t, x + h + t, z - h, z + h);
+    line(x - 0.03, x + 0.03, z - 0.18, z + 0.18); if (n % 2) line(x - 0.14, x + 0.14, z + 0.12, z + 0.18);
+  });
+  p.ink(dark).lathe([[0.11, 0.02], [0.1, 0.07], [0.02, 0.08]], 0.4 * k, 0, 0.1, 6, true);
 };
 /** Round road sign, as at every junction. */
 export const roadSign = (p: Press, c = red) => {
