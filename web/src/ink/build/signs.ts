@@ -292,7 +292,68 @@ const HANDS: Record<Board["style"], (c: C, b: Board, w: number, h: number) => vo
     c.fillStyle = second; c.beginPath(); c.arc(w / 2, 86, 46, Math.PI, 0); c.fill(); c.fillRect(w / 2 - 62, 84, 124, 14); c.strokeStyle = letter; c.lineWidth = 5; c.beginPath(); c.arc(w / 2, 86, 46, Math.PI, 0); c.stroke(); c.strokeRect(w / 2 - 62, 84, 124, 14); c.fillStyle = letter; c.fillRect(w / 2 - 5, 40, 10, 44);
     c.textAlign = "center"; say(c, ur, `700 40px ${URDU}`, w / 2, 132, w - 40, letter); say(c, en, `900 34px ${NARROW}`, w / 2, 184, w - 40, letter);
   },
+
+  /* ---- the eight garages ---- */
+  star: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    // Railway enamel: a pale line round the edge and the star of the house in the middle.
+    c.strokeStyle = letter; c.lineWidth = 5; c.beginPath(); c.roundRect(12, 12, w - 24, h - 24, 22); c.stroke();
+    c.textAlign = "left"; const end = 44 + say(c, en, `900 64px ${SERIF}`, 44, h / 2 + 4, w * 0.53, letter, { shade: "#0006", wide: 2 });
+    c.textAlign = "right"; const from = w - 46 - say(c, ur, `700 74px ${URDU}`, w - 46, h / 2 - 8, w * 0.27, second, { shade: "#0006" });
+    const x = (end + from) / 2; spark(c, x, h / 2, Math.min(40, (from - end) / 2 - 8), 8, 0.42, second); spark(c, x, h / 2, Math.min(17, (from - end) / 5), 8, 0.5, letter);
+  },
+  deco: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    c.fillStyle = letter; for (const [y, t] of [[8, 5], [17, 2], [h - 13, 5], [h - 19, 2]] as const) c.fillRect(0, y, w, t);
+    // Rays at both ends, as on the front of a cinema from 1938.
+    for (const e of [0, 1]) for (let i = 0; i < 7; i++) { const a = -0.62 + i * 0.207, x = e ? w : 0, f = e ? -1 : 1; c.fillStyle = i % 2 ? second : letter; c.globalAlpha = 0.95; c.beginPath(); c.moveTo(x, h / 2 + a * 12); c.lineTo(x + f * 74, h / 2 + (a - 0.05) * 78); c.lineTo(x + f * 74, h / 2 + (a + 0.05) * 78); c.fill(); }
+    c.globalAlpha = 1; c.textAlign = "left"; say(c, en, `800 58px "Century Gothic","Futura","Trebuchet MS",sans-serif`, 104, h / 2 + 4, w * 0.54, letter, { shade: "#0008", wide: 9 });
+    c.textAlign = "right"; say(c, ur, `700 68px ${URDU}`, w - 104, h / 2 - 7, w * 0.24, second, { shade: "#0008" });
+  },
+  taxi: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    // Two rows of black and yellow squares, the mark of every cab in the city.
+    for (const y of [0, h - 20]) for (let i = 0; i < w / 10; i++) for (const j of [0, 1]) { c.fillStyle = (i + j) % 2 ? "#1d1a1c" : second; c.fillRect(i * 10, y + j * 10, 10, 10); }
+    for (const x of [54, w - 54]) { ring(c, x, h / 2, 33, second); ring(c, x, h / 2, 26, "#231a1c"); emblem(c, 6, x, h / 2 + 2, 19, "#231a1c", letter); }
+    c.textAlign = "left"; const end = 104 + say(c, en, `italic 900 56px ${SERIF}`, 104, h / 2 + 3, w * 0.49, letter, { shade: "#0008" });
+    c.textAlign = "right"; say(c, ur, `700 64px ${URDU}`, w - 104, h / 2 - 6, w - 104 - end - 30, second, { shade: "#0008" });
+  },
+  tiles: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    // Cut tile: a band of diamonds above and below, letters laid in blue.
+    for (const y of [11, h - 11]) { c.fillStyle = letter; c.fillRect(0, y - 11, w, 22); for (let i = 0; i < 52; i++) { const x = (i + 0.5) * (w / 52); c.fillStyle = i % 2 ? second : "#e6a83c"; c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x + 8, y); c.lineTo(x, y + 8); c.lineTo(x - 8, y); c.fill(); } }
+    petals(c, 58, h / 2, 34, letter, second, "#e6a83c"); petals(c, w - 58, h / 2, 34, letter, second, "#e6a83c");
+    c.textAlign = "right"; const from = w - 112 - say(c, ur, `700 76px ${URDU}`, w - 112, h / 2 - 8, w * 0.32, letter);
+    c.textAlign = "left"; say(c, en, `700 50px ${SERIF}`, 112, h / 2 + 3, from - 146, letter, { wide: 6 });
+  },
+  neon: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    const lit = (words: string, font: string, x: number, y: number, max: number, paint: string) => { c.save(); c.shadowColor = paint; c.shadowBlur = 22; say(c, words, font, x, y, max, paint); c.shadowBlur = 7; say(c, words, font, x, y, max, paint); c.restore(); say(c, words, font, x - 1, y - 1, max, "#fff2f6aa"); };
+    c.save(); c.shadowColor = second; c.shadowBlur = 18; c.strokeStyle = second; c.lineWidth = 6; c.beginPath(); c.moveTo(16, h - 18); c.lineTo(46, 18); c.lineTo(w - 16, 18); c.lineTo(w - 46, h - 18); c.closePath(); c.stroke(); c.restore();
+    c.textAlign = "left"; lit(en, `italic 900 60px "Arial Black",${NARROW}`, 78, h / 2 + 4, w * 0.55, letter);
+    c.textAlign = "right"; lit(ur, `700 66px ${URDU}`, w - 80, h / 2 - 6, w * 0.27, second);
+  },
+  stencil: (c, { en, ur, ink: [ground, letter, second] }, w, h) => {
+    for (const x of [0, w - 104]) { c.save(); c.beginPath(); c.rect(x, 0, 104, h); c.clip(); c.fillStyle = second; c.fillRect(x, 0, 104, h); c.fillStyle = ground; for (let i = -4; i < 6; i++) { c.beginPath(); c.moveTo(x + i * 44, h); c.lineTo(x + i * 44 + 22, h); c.lineTo(x + i * 44 + 22 + h, 0); c.lineTo(x + i * 44 + h, 0); c.fill(); } c.restore(); }
+    c.textAlign = "left"; const wide = say(c, en, `900 88px "Arial Black",Impact,${NARROW}`, 138, h / 2 + 6, w * 0.45, letter, { wide: 6 });
+    // The bridges that hold a stencil together.
+    c.fillStyle = ground; for (let x = 138 + 20; x < 138 + wide; x += 52) c.fillRect(x, 0, 5, h);
+    c.textAlign = "right"; say(c, ur, `700 84px ${URDU}`, w - 138, h / 2 - 9, w - 138 - (138 + wide) - 40, second);
+  },
+  carved: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    // One long cedar plank with its grain, a line of peaks burnt into it.
+    c.globalAlpha = 0.28; c.strokeStyle = "#2a160d"; c.lineWidth = 2; for (let i = 0; i < 13; i++) { const y = 6 + i * 10; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 64) c.lineTo(x, y + 4 * Math.sin(x * 0.011 + i * 1.7)); c.stroke(); } c.globalAlpha = 1;
+    c.fillStyle = second; c.beginPath(); c.moveTo(26, h - 26); [[62, 34], [80, 62], [100, 26], [128, 74], [142, 58], [166, h - 26]].forEach(([x, y]) => c.lineTo(x!, y!)); c.fill(); c.fillStyle = letter; c.beginPath(); c.moveTo(88, 47); c.lineTo(100, 26); c.lineTo(113, 49); c.lineTo(104, 44); c.lineTo(98, 52); c.fill();
+    c.textAlign = "left"; const end = 194 + say(c, en, `900 58px ${SERIF}`, 194, h / 2 + 4, w * 0.46, letter, { shade: "#1d0f08" });
+    c.textAlign = "right"; say(c, ur, `700 72px ${URDU}`, w - 48, h / 2 - 8, w - 48 - end - 36, "#f0b85a", { shade: "#1d0f08" });
+    c.strokeStyle = "#2a160d"; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
+  },
+  glaze: (c, { en, ur, ink: [ground, letter, second] }, w, h) => {
+    // White glazed tiles with a wave painted across the lower row.
+    for (let i = 0; i < 32; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i * 7 + j * 5) % 11 === 0 ? "#e6dcc2" : ground; c.fillRect(i * 32 + 1, j * 32 + 1, 30, 30); }
+    c.globalAlpha = 0.35; c.fillStyle = "#8c9a9a"; for (let i = 0; i <= 32; i++) c.fillRect(i * 32 - 1, 0, 2, h); for (let j = 0; j <= 4; j++) c.fillRect(0, j * 32 - 1, w, 2); c.globalAlpha = 1;
+    c.strokeStyle = letter; c.lineWidth = 7; c.lineJoin = "round"; c.beginPath(); for (let i = 0; i <= 128; i++) c.lineTo(i * 8, h - 15 - 7 * Math.abs(Math.sin(i * 0.39))); c.stroke(); c.fillStyle = letter; c.fillRect(0, 0, w, 7);
+    c.textAlign = "left"; const end = 40 + say(c, en, `900 56px ${SERIF}`, 40, h / 2 - 4, w * 0.57, letter, { wide: 1 });
+    c.textAlign = "right"; say(c, ur, `700 68px ${URDU}`, w - 40, h / 2 - 14, w - 40 - end - 34, second);
+  },
 };
+/** A star with n points, dipping to k between them. */
+function spark(c: C, x: number, y: number, r: number, n: number, k: number, fill: string) { if (r < 4) return; c.fillStyle = fill; c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (i / n) * Math.PI, q = i % 2 ? r * k : r * (i % 4 ? 0.7 : 1); c.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } c.fill(); }
 /** A film star, the way hoarding painters do it: one half lit, the other in colour. */
 function face(c: C, x: number, y: number, k: number, lit: string, dark: string, cloth: string, veil: boolean) {
   const poly = (fill: string, ...p: number[]) => { c.fillStyle = fill; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i]!, p[i + 1]!); c.fill(); };

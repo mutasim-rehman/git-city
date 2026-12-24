@@ -6,6 +6,7 @@ import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
 import type { InkSpaceOverride, InkVolumeDescriptor } from "../components/city/ink/Volumes";
 import { GARAGES, garageFloor, garagePoint } from "../lib/city/garages";
+import { topOf } from "../lib/city/garageWalls";
 import { FINDS } from "../lib/city/park";
 export type Point = { x: number; z: number };
 export type Pad = Point & { name: string; y: number; base: number };
@@ -169,7 +170,7 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
     for (let u = -8; u <= 8; u += 3.2)
       for (const v of [-6.4, -3.2, 0]) {
         const p = garagePoint(g, u, v);
-        add(p.x, p.z, 1.7, 1.7, (g.y ?? 0) + 8.6);
+        add(p.x, p.z, 1.7, 1.7, (g.y ?? 0) + topOf(g.id));
       }
   function block(x: number, z: number, r = 0) {
     let h = -Infinity;

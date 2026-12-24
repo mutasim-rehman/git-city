@@ -6,6 +6,7 @@ import { GROUND, PAINTS, STOREY, awning, facade, garden, iron, jharoka, lantern,
 import { chhatri, dome, house, tower, turret } from "./house";
 import { laneGates } from "./lanes";
 import { places } from "./places";
+import { garages } from "./garages/street";
 
 /**
  * The set pieces: places the player remembers and steers by. Each one is built
@@ -341,6 +342,7 @@ export function landmarks(): Landmark[] {
     add("Station shed", u, 840 + v, shed, (p, _h, d) => station(p, u, 840 + v, 95 + n, d));
   }
   list.push(...places());
+  list.push(...garages());
   list.push(...laneGates());
   // Narrow houses where the free-standing shops used to be.
   for (const site of shops()) {

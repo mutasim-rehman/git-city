@@ -31,6 +31,25 @@ for(const rail of barriers)clear.push(space.physical.add(rail));
 console.log(barriers.length,"pass edge sections");
 const {landmarks}=await import("../src/ink/build/landmarks.ts");
 for(const l of landmarks())for(const [x,z,w,d,h] of l.blocks)clear.push(space.add(x,z,w,d,h,"building",l.name+" "+Math.round(x)+","+Math.round(z)));
+// The drawn garages. Every car must fit where a drive starts, along the way out, and in the empty bay.
+const {GARAGES,garagePoint,garageExit}=await import("../src/lib/city/garages.ts");
+const {wallsOf}=await import("../src/lib/city/garageWalls.ts");
+let drawn=0;
+for(const g of GARAGES){
+  const y=g.y??0,walls=wallsOf(g.id).map(([name,[across,out,w,d,h]])=>{const p=garagePoint(g,across,out);return box("building",g.name+" "+name,p.x,p.z,w,d,h,y,g.yaw)});
+  if(!walls.length)continue;
+  drawn++;
+  for(const b of walls)clear.push(space.physical.add(b));
+  const show=garagePoint(g,6.45,-2.3),[sw,sd,,sh]=profiles[g.cars[1]],car=box("npc",g.name+" show car",show.x,show.z,sw,sd,sh,y,g.yaw+Math.PI);
+  for(const b of walls)assert.equal(contact(car,b),null,"show car stands in "+b.id);
+  clear.push(space.physical.add(car));
+  for(const [id,[w,d,,h]] of Object.entries(profiles)){
+    const e=garageExit(g),free=(x,z,yaw,where)=>{const a=box("player",id,x,z,w,d,h,y,yaw);for(const b of [...walls,car])assert.equal(contact(a,b),null,id+" "+where+" touches "+b.id)};
+    for(let s=0;s<=16;s++){const p=garagePoint(g,.2-s,g.start??6.8);free(p.x,p.z,e.yaw,"on the way out")}
+    for(let out=(g.start??6.8);out>=-7.5+d;out-=.5){const p=garagePoint(g,.2,out);free(p.x,p.z,g.yaw,"in the empty bay")}
+  }
+}
+console.log(drawn,"garages with a free start, way out and bay");
 for(const [x,z,h] of trunks)clear.push(space.add(x,z,.55,.55,h*.45,"trunk"));
 for(const [i,[x,z,w,d,h,kind,yaw]] of works.entries())clear.push(yaw?space.physical.add(box(kind,"works "+i+" at "+Math.round(x)+","+Math.round(z),x,z,w,d,h,0,yaw)):space.add(x,z,w,d,h,kind,"works "+i+" at "+Math.round(x)+","+Math.round(z)));
 for(const [i,tasks] of jobs.entries())for(const [,a,b] of tasks)for(const e of [-1,1]){

@@ -22,6 +22,7 @@ import { shine } from "@/ink/lamplight";
 import { MURALS, mural } from "@/ink/build/murals";
 import { signMesh } from "@/ink/build/signs";
 import { build, cells as squares } from "@/ink/build/city";
+import { landmarks } from "@/ink/build/landmarks";
 import { useFrame } from "@react-three/fiber";
 import { fleet } from "@/game/content/vehicleShapes";
 import { Motor } from "@/game/content/Coachwork";
@@ -40,6 +41,13 @@ import { sow, type Garden } from "@/ink/nature/garden";
 import { register } from "@/components/city/People";
 import { model as propModel } from "@/components/city/propModels";
 import { parkedModels } from "@/game/content/Coachwork";
+import { paints } from "@/game/content/Coachwork";
+import { sharedCoach } from "@/game/content/vehicleBuilder";
+import { profiles } from "@/game/content/vehicleShapes";
+import { GARAGES, garageById, garageExit, garagePoint } from "@/lib/city/garages";
+import { isDrawn } from "@/lib/city/garageWalls";
+import { board } from "@/ink/build/places/kit";
+import { STREET } from "@/ink/build/garages/street";
 
 type Scene = (p: { air: Air }) => ReactNode;
 const group = (make: (g: T.Group) => void) => { const g = new T.Group(); make(g); return g; };
@@ -306,4 +314,55 @@ function One() {
   useFrame(({ clock }) => { seconds.value = clock.elapsedTime; });
   return <><primitive object={made.g} /><Grove garden={made.garden} /><Standing /><People />{new URLSearchParams(location.search).get("is") === "railway" && <Train own />}</>;
 }
-export const SCENES: Record<string, Scene> = { place: One, murals: Murals, hills: Hills, trees: Trees, cars: Cars, cast: Cast, props: Props, world: World, solids: Solids, front: Front, street: Street, city: City };
+/** One of the eight garages where it stands in the world: its street, the houses round it, the car on show and one at the kerb. ?is=northstar&d=2&near=100, or ?boards=1 for the eight name boards on one wall. */
+function Garage() {
+  const made = useMemo(() => {
+    const q = new URLSearchParams(location.search), g = garageById(q.get("is")), d = Number(q.get("d") ?? 2) as 0 | 1 | 2, reach = Number(q.get("near") ?? 90), y = g.y ?? 0;
+    const root = new T.Group(), p = new Press(), high = new Press(), out = extras(), floor = new Press();
+    if (q.has("boards")) {
+      p.ink(seen("#9a7a62"), M.plaster).box(-9, 9, 0, 14, -0.5, 0, "");
+      GARAGES.forEach((b, i) => board(p, out, b.id, i % 2 ? 4.4 : -4.4, 12 - Math.floor(i / 2) * 3, 0.05, 8, seen("#4a3328"), 0.16));
+      root.add(solid(p.done(), true), signMesh(out.signs)!); Object.assign(window, { __ready: true });
+      return root;
+    }
+    if (g.y === undefined) {
+      const made = drawGround();
+      for (const f of [...made.flat, ...made.tall]) root.add(solid(f, false));
+      for (const f of made.rails) root.add(solid(f, false, true));
+      shine("works", [...made.flat, ...made.tall].flatMap((f) => f.lamps));
+    } else {
+      // The hill as it is in the game, with its road.
+      const R = 120, step = 3, n = (R * 2) / step + 1, h: number[] = [], road: boolean[] = [];
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = g.x + i * step - R, z = g.z + j * step - R, near = nearestNetworkRoad(x, z); h.push(landAt(x, z)); road.push(near.distance < near.width / 2 + 0.6); }
+      for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) {
+        const a = j * n + i, b = a + 1, k = a + n, l = k + 1, x = g.x + i * step - R, z = g.z + j * step - R, on = road[a]! && road[l]!, steep = Math.max(h[a]!, h[b]!, h[k]!, h[l]!) - Math.min(h[a]!, h[b]!, h[k]!, h[l]!) > 3.4;
+        floor.ink(on ? seen("#837679") : steep ? seen("#b08a63") : seen("#8b8f42"), on ? M.road : steep ? M.earth : M.lawn, { line: 0 }).quad(x, h[k]!, z + step, x + step, h[l]!, z + step, x + step, h[b]!, z, x, h[a]!, z);
+      }
+      root.add(solid(floor.done(), false));
+    }
+    const t = performance.now();
+    const id = isDrawn(g.id) ? g.id : "northstar";
+    p.at(g.x, y, g.z, g.yaw, () => high.at(g.x, y, g.z, g.yaw, () => STREET[id](p, high, d, out)));
+    const body = p.done(), ms = performance.now() - t;
+    root.add(solid(body, true)); if (high.n) root.add(solid(high.done(), false));
+    const signs = signMesh(out.signs); if (signs) root.add(signs);
+    shine("one", body.lamps); register("one", out.people);
+    // The houses round it.
+    if (reach && g.y === undefined) for (const c of squares(parcels().map((l, i) => ({ id: "islamabad-address-" + i, x: l.x, z: l.z, width: l.width, depth: l.depth, floors: l.floors, sectorId: l.id, architecture: l.kind as Lot["architecture"] })))) {
+      const far = Math.hypot(Math.max(0, Math.abs(c.x - g.x) - 72), Math.max(0, Math.abs(c.z - g.z) - 72));
+      if (far > 700) continue;
+      const b = build({ ...c, marks: c.marks.filter((i) => landmarks()[i]!.name !== g.name) }, far < reach ? 1 : 0);
+      root.add(solid(b.solid, far < 100)); shine("square " + c.key, b.solid.lamps); if (b.high) root.add(solid(b.high, false));
+      const boards = far < reach ? signMesh(b.extras.signs) : null; if (boards) root.add(boards);
+    }
+    // The car on show, and one waiting at the kerb as at the start of a drive.
+    const car = (id: "cm1" | "cm3" | "cm4" | "cm5" | "cm6" | "cm7", x: number, z: number, h: number, yaw: number) => { const o = new T.Mesh(sharedCoach(id, paints[(profiles[id][9] + 2) % paints.length]!), coachMaterial()); o.position.set(x, h, z); o.rotation.y = yaw; o.castShadow = o.receiveShadow = true; root.add(o); };
+    const s = garagePoint(g, 6.45, -2.3), e = garageExit(g);
+    car(g.cars[1], s.x, s.z, y + 0.1, g.yaw + Math.PI); if (!q.has("empty")) car(g.cars[0], e.x, e.z, (g.y === undefined ? 0 : landAt(e.x, e.z)) + 0.1, e.yaw);
+    Object.assign(window, { __count: { points: p.n, faces: p.f, high: high.f, signs: out.signs.length, people: out.people.length, lamps: p.lamps.length, ms: Math.round(ms) }, __ready: true });
+    return root;
+  }, []);
+  useFrame(({ clock }) => { seconds.value = clock.elapsedTime; });
+  return <><primitive object={made} /><Standing /><People /></>;
+}
+export const SCENES: Record<string, Scene> = { place: One, garage: Garage, murals: Murals, hills: Hills, trees: Trees, cars: Cars, cast: Cast, props: Props, world: World, solids: Solids, front: Front, street: Street, city: City };

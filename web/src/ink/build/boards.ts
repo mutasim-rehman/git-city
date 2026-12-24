@@ -3,13 +3,18 @@
  * Only words, colours and where each board sits on the sheet are kept here, so
  * the helper threads can use it too. The painting is done in signs.ts.
  */
-export type BoardStyle = "title" | "arch" | "stone" | "rail" | "shop" | "blade" | "totem" | "times" | "film" | "menu" | "notice" | "verse";
+export type BoardStyle = "title" | "arch" | "stone" | "rail" | "shop" | "blade" | "totem" | "times" | "film" | "menu" | "notice" | "verse"
+  // One hand for each of the eight garages.
+  | "star" | "deco" | "taxi" | "tiles" | "neon" | "stencil" | "carved" | "glaze";
 export type Board = { at: [number, number, number, number]; style: BoardStyle; en: string; ur: string; ink: [string, string, string]; more?: string[] };
 /** The shared sheet: shop boards and posters above this line, the boards of the special places below it. */
 export const SHEET = { w: 2048, h: 6400, from: 2048 };
+/** Where the names of the garages begin. The rows above them belong to nameplates and road signs. */
+const GARAGES = 5504;
 
 const title = (i: number, en: string, ur: string, ink: Board["ink"], style: BoardStyle = "title"): Board => ({ at: [(i % 2) * 1024, SHEET.from + Math.floor(i / 2) * 128, 1024, 128], style, en, ur, ink });
 const shop = (i: number, en: string, ur: string, ink: Board["ink"], style: BoardStyle = "shop"): Board => ({ at: [(i % 4) * 512, SHEET.from + 1024 + Math.floor(i / 4) * 96, 512, 96], style, en, ur, ink });
+const garage = (i: number, style: BoardStyle, en: string, ur: string, ink: Board["ink"]): Board => ({ at: [(i % 2) * 1024, GARAGES + Math.floor(i / 2) * 128, 1024, 128], style, en, ur, ink });
 const LOW = SHEET.from + 1600;
 
 // Ground, lettering, second colour.
@@ -30,6 +35,15 @@ export const BOARD = {
   cedar: title(13, "BIG CEDAR DINER", "دیودار ڈھابہ", ["#1c3f45", "#fbd98a", "#dc6a36"], "arch"),
   farm: title(14, "PINE CREST FARM", "پائن کریسٹ فارم", ["#8a4a2e", "#fbe8c0", "#e6b04a"]),
   heights: title(15, "MARGALLA HEIGHTS", "مارگلہ ہائٹس", ["#e8b13c", "#241d1c", "#b8342f"]),
+
+  northstar: garage(0, "star", "NORTHSTAR WORKS", "نارتھ اسٹار ورکس", ["#1f4b3f", "#fbeac4", "#e6a83c"]),
+  midtown: garage(1, "deco", "MIDTOWN MOTORS", "مڈ ٹاؤن موٹرز", ["#1c2546", "#f0c566", "#f7e3b0"]),
+  lantern: garage(2, "taxi", "LANTERN LANE AUTOS", "لالٹین گلی آٹوز", ["#9c2b2c", "#fbe0a0", "#f2b33d"]),
+  fountain: garage(3, "tiles", "FOUNTAIN COURT", "فوارہ کورٹ", ["#f0dcb0", "#1d5a66", "#b4573c"]),
+  prism: garage(4, "neon", "PRISM SPEED LAB", "پرزم اسپیڈ لیب", ["#1a1b30", "#ff6fae", "#63e3f2"]),
+  docknine: garage(5, "stencil", "DOCK NINE", "گودی نمبر ۹", ["#23292d", "#f2e2bd", "#e0902f"]),
+  azure: garage(6, "carved", "AZURE PASS LODGE", "ازور پاس لاج", ["#6d432a", "#fbe6bd", "#3f8f86"]),
+  corniche: garage(7, "glaze", "CORNICHE BOATHOUSE", "کورنیش بوٹ ہاؤس", ["#f3ead6", "#1f5a8c", "#d9593a"]),
 
   // The cricket club has the last row of the sheet to itself.
   cricket: { at: [0, 6016, 1024, 128], style: "arch", en: "CROWN PARK CRICKET CLUB", ur: "کراؤن پارک کرکٹ کلب", ink: ["#1d4a43", "#fbe9c0", "#e6a83c"] } as Board,

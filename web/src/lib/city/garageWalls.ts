@@ -1,0 +1,36 @@
+/**
+ * What is solid about each garage, in its own axes: across, out towards the road,
+ * half width, half depth and height. The drawings in ink/build/garages/street and the
+ * physics in GarageHouses both read this list, so you never hit a wall you cannot see.
+ *
+ * Every garage has the same plan. The bay in the middle stays empty for the player, from
+ * the kerb to the back wall. The bay on the right holds the car on show. The left part is shut.
+ */
+export type Wall = [across: number, out: number, hw: number, hd: number, high: number];
+/** The two open doors, from side to side. */
+export const DOORS = { mine: [-2.85, 3.25], show: [3.9, 9.05] } as const;
+/** Where the walls end: the front, the back, and half the width. */
+export const FRONT = 3.2, BACK = -8, SIDE = 9.6;
+
+/** The part on the left, the back, the right side and the pier between the doors. */
+const shell = (high: number, pier: Wall = [3.575, 2.86, 0.325, 0.34, high]) => ({
+  left: [-6.3, -2.4, 3.3, 5.6, high] as Wall,
+  back: [3.3, -7.8, 6.3, 0.2, high] as Wall,
+  right: [9.35, -2.4, 0.25, 5.6, high] as Wall,
+  pier,
+});
+
+export const WALLS = {
+  /** A signal box, with a low coal store behind it, beside the brick shed. The signal stands at the kerb side. */
+  northstar: {
+    ...shell(7), left: [-6.4, 0, 3.2, 3.2, 12] as Wall, store: [-6.4, -5.6, 3.2, 2.4, 3.1] as Wall, party: [-3.05, -2.4, 0.18, 5.6, 7] as Wall,
+    bench: [-6.6, 4.0, 1.5, 0.45, 1] as Wall, signal: [-9.95, 4.06, 0.15, 0.15, 12.6] as Wall,
+  },
+} satisfies Record<string, Record<string, Wall>>;
+/** The garages that are drawn in ink. The others keep their old building until they stand in this list. */
+export type GarageId = keyof typeof WALLS;
+export const isDrawn = (id: string): id is GarageId => id in WALLS;
+/** How high the roofs reach above the floor. The helicopter keeps clear of this. */
+const TOP: Record<GarageId, number> = { northstar: 13 };
+export const topOf = (id: string) => (isDrawn(id) ? TOP[id] : 8.6);
+export const wallsOf = (id: string): [name: string, wall: Wall][] => (isDrawn(id) ? Object.entries(WALLS[id]) : []);
