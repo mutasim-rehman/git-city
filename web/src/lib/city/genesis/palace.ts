@@ -1,9 +1,5 @@
-import { type Place } from "../placeLayout";
+import type { Place } from "../placeLayout";
 
-export const palace: Place = {
-  solids: [],
-  strolls: [],
-  trees: [],
-  props: [],
-  cars: [],
-};
+/** Where a helicopter lands: x and z in the palace's own coordinates. */
+export const helipad: [number, number] = [-62, -40.5];
+export const palace: Place & { helipad: [number, number] } = { helipad, solids: [], strolls: [], trees: [], props: [], cars: [] };
