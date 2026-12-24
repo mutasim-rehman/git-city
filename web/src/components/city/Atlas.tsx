@@ -1,20 +1,25 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { INK, SHEET, roadPaint, roofOn } from "@/lib/city/cartography";
+import { LABEL, PALACE, sketches } from "@/lib/city/genesis/chart";
+import { HILL, awayFrom, residenceAt } from "@/lib/city/genesis/homes";
 import { streets } from "@/lib/city/junctions";
 import { shores } from "@/lib/city/sound";
 import type { RoadGraph } from "@/game/world/RoadGraph";
 import type { Life } from "./Post";
 import type { Place } from "@/game/directions";
-import { address } from "@/game/directions";
+import { address, nameOf } from "@/game/directions";
 import type { PositionedBuilding } from "@/lib/types";
 import { snapToDrivingLane } from "@/game/world/RoadGraph";
 
 /** From this zoom on, streets and buildings are drawn again as sharp shapes over the picture. */
 const NEAR = 3.4,
   NAMES = 9,
+  /** Homes on the hill stand far apart, so their names fit sooner. */
+  TITLES = 6,
   MOST = 16;
 const NAMED = [
   ...shores.map((s) => ({ name: s.name, x: s.x, z: s.z + (s.name === "Meridian" ? 136 : 264), water: false })),
+  { name: HILL.name, ...LABEL, water: false },
   { name: "Lake Azure", x: -920, z: -2190, water: true },
   { name: "Calder range", x: -1200, z: -3130, water: false },
   { name: "Juniper Rise", x: 260, z: -1550, water: false },
@@ -70,6 +75,18 @@ const Survey = memo(function Survey({ buildings }: { buildings: PositionedBuildi
         ))}
         {roads.map((r) => r.lane && <path key={r.id} d={r.d} stroke="#fff6dc" strokeWidth="1.8" strokeDasharray="13 10" strokeLinecap="butt" />)}
       </g>
+      {sketches().map((h) => (
+        <g key={h.home.key} stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
+          <path d={h.plot} fill="#a7a44a" />
+          <path d={h.shade} fill={INK} fillOpacity=".42" stroke="none" />
+          {h.blocks.map((b, i) => (
+            <g key={i}>
+              <path d={b.walls} fill={h.wall} />
+              <path d={b.roof} fill={h.paint} />
+            </g>
+          ))}
+        </g>
+      ))}
       <g stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
         {homes.map(({ b, paint, wall, lift }) => {
           const w = b.width - 1.2,
@@ -94,6 +111,7 @@ export function Atlas({
   graph,
   l,
   buildings,
+  homes,
   places,
   pick,
   select,
@@ -104,6 +122,7 @@ export function Atlas({
   graph: RoadGraph;
   l: Life;
   buildings: PositionedBuilding[];
+  homes: PositionedBuilding[];
   places: Place[];
   pick: Place | null;
   select: (p: Place) => void;
@@ -203,6 +222,7 @@ export function Atlas({
           let b: PositionedBuilding | undefined;
           for (const c of buildings)
             if (Math.abs(x - c.x) < c.width / 2 + 2 && z < c.z + c.depth / 2 + 2 && z > c.z - c.depth / 2 - 2 - roofOn(c.architecture, c.floors, c.x, c.z).lift && (!b || c.z > b.z)) b = c;
+          b ??= homes.find((h) => awayFrom(h, x, z) < 3);
           if (b) select(address(b));
           else select({ ...snapToDrivingLane(graph, x, z), name: "Road pin" });
         }}
@@ -232,6 +252,21 @@ export function Atlas({
                 </text>
               );
             })}
+          {zoom > TITLES &&
+            homes.map((b) => {
+              const { left, top } = pos(b),
+                big = Math.min(17, 7.5 + zoom * 0.7);
+              return (
+                <g key={b.id} className="villa" textAnchor="middle">
+                  <text x={left} y={top + 3} fontSize={big}>
+                    {residenceAt(b)?.title}
+                  </text>
+                  <text className="home" x={left} y={top + big + 3} fontSize={big * 0.82}>
+                    {nameOf(b)}
+                  </text>
+                </g>
+              );
+            })}
           {[10, 5.5].map((w) => (
             <polyline key={w} points={path} fill="none" stroke={w === 10 ? INK : "#cf4b32"} strokeWidth={w} strokeLinejoin="round" strokeLinecap="round" />
           ))}
@@ -252,12 +287,25 @@ export function Atlas({
           return (
             <button
               key={p.name}
-              className={p.garage ? "dot garage" : p.pad ? "dot pad" : "dot"}
+              className={p.garage ? "dot garage" : p.pad ? "dot pad" : p.palace && group.length < 2 ? "dot palace" : "dot"}
               style={pos(p)}
               title={group.map((a) => a.name).join(" / ")}
               onClick={() => (group.length > 1 && zoom < MOST ? focus(p, Math.min(MOST, zoom * 3)) : select(p))}
             >
-              {group.length > 1 ? group.length : p.garage ? "G" : p.pad ? "H" : "◆"}
+              {group.length > 1 ? (
+                group.length
+              ) : p.garage ? (
+                "G"
+              ) : p.pad ? (
+                "H"
+              ) : p.palace ? (
+                <svg viewBox="-17 -24 34 26" aria-hidden="true">
+                  <path d={PALACE.walls} />
+                  <path className="domes" d={PALACE.domes} />
+                </svg>
+              ) : (
+                "◆"
+              )}
             </button>
           );
         })}

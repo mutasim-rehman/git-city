@@ -172,6 +172,9 @@
 .roadmap section small {
   white-space: nowrap;
 }
+.roadmap section span small {
+  white-space: normal;
+}
 .roadmap article {
   border-top: 2.5px solid var(--ink);
   padding-top: 12px;
@@ -220,6 +223,27 @@
 }
 .roadmap .dot.pad {
   background: var(--teal);
+}
+.roadmap .dot.palace {
+  width: 40px;
+  height: 32px;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--card);
+}
+.roadmap button.dot.palace:hover {
+  background: var(--ochre);
+}
+.dot.palace svg {
+  width: 32px;
+  fill: #f3e0b6;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.dot.palace .domes {
+  fill: var(--teal);
 }
 .roadmap :is(span, strong, b).dot {
   pointer-events: none;

@@ -28,7 +28,7 @@ export function roofOn(kind: string | undefined, floors: number, x: number, z: n
 export function roadPaint(id: string, width: number, kind?: string): readonly [ink: number, road: number, paint: string] {
   if (id.startsWith("pier")) return [27, 21, "#c08a58"];
   if (kind === "dirt" || /^(farmtrack|pinetrail)/.test(id)) return [13, 9, "#c08d55"];
-  if (id.startsWith("chinar")) return [18, 12, "#f6e4bb"];
+  if (/^(chinar|founders)/.test(id)) return [18, 12, "#f6e4bb"];
   if (/^(calder|ringway|corniche|southspur)/.test(id)) return [width + 7, width, "#e9ac3b"];
   if (id.startsWith("span")) return [32, 24, "#f0cf86"];
   return width >= 20 ? [25, 19, "#f3d28a"] : [width + 3.6, width - 1.4, "#f7e8c6"];

@@ -1,13 +1,15 @@
 import type { PositionedBuilding as Building } from "@/lib/types";
 import { distance, type Point, type Pad } from "./airspace";
 import type { RoadGraph } from "./world/RoadGraph";
-export type Place = Point & { name: string; yaw?:number; building?: Building; pad?: Pad; garage?: string };
+export type Place = Point & { name: string; yaw?:number; building?: Building; pad?: Pad; garage?: string; /** Drawn as a palace on the map. */ palace?: boolean };
+/** Someone's address. For a home on the hill it is the spot outside the gate, so routes end there and not behind the house. */
 export const address = (building: Building): Place => ({
-  x: building.x,
-  z: building.z,
-  name: "@" + building.username,
+  ...(building.gate ?? { x: building.x, z: building.z }),
+  name: nameOf(building),
   building,
 });
+/** The name on the doorbell. An empty building goes by its own name. */
+export const nameOf = (b: Pick<Building, "username" | "guest" | "communityName">) => b.guest ?? (b.username ? "@" + b.username : (b.communityName ?? ""));
 export function turnInfo(
   graph: RoadGraph,
   route: string[],
