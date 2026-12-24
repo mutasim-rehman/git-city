@@ -128,7 +128,7 @@ function lookout(p: Press, b: Bay, d: Level, out: Extras) {
     });
     for (const s of [b.s - 7.5, b.s + 7.5]) face(s, b.deep - 2.6, () => bench(p, 0, 0, 0, 0, d));
     // After dark the falls are lit from below.
-    p.shine(2037, 114, -445, 17, 1.1, 3); p.shine(2037, 143, -462, 15, 0.9, 3);
+    p.shine(2037, 114, -444, 11.5, 1.1, 3); p.shine(2037, 143, -463, 9, 0.9, 3);
   }
   void cy;
 }

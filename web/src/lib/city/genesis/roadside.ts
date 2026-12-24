@@ -142,6 +142,8 @@ let lit: Light[] | null = null;
 export function lights(): Light[] {
   if (lit) return lit;
   lit = [];
+  // One lamp on each side of the mouth at Chinar road, so the way in is easy to find after dark.
+  for (const f of flanks()) if (f.road.id === "founders") lit.push({ flank: f, s: 16, on: "grass" });
   for (const id of ["founders", "palaceway"]) {
     const [left, right] = [1, -1].map((e) => flanks().find((f) => f.road.id === id && f.side === e)!) as [Flank, Flank], step = id === "founders" ? 24.5 : 21;
     for (let s = id === "founders" ? 24.5 : 52.5, i = 0; s < left.road.length - 8; s += step, i++) {
