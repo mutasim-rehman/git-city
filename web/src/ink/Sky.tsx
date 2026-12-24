@@ -86,7 +86,7 @@ export const SKY = /* glsl */ `
 varying vec3 ray;
 uniform vec3 inkTop,inkMid,inkLow,inkInk,inkSun,cloud,cloudShade,toSun;
 uniform vec4 inkAir;
-uniform float cover,t;
+uniform float cover,t,still;
 uniform sampler2D clouds,inkNoise;
 float rand(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 void main(){
@@ -106,7 +106,8 @@ void main(){
   }
   // The sun is a plain disc in two flat rings of warmer air. The moon is a crescent.
   float arc=acos(clamp(dot(d,toSun),-1.,1.)),aa=fwidth(arc)+.0006;
-  float high=clear*(1.-.0*night);
+  // Neither of them is in the sky while one hands over to the other.
+  float high=clear*(1.-still);
   vec3 warm=mix(cloud*1.10,vec3(1.),.25);
   col=mix(col,mix(col,warm,.34),(1.-smoothstep(.150-aa,.150+aa,arc))*high*(1.-night));
   col=mix(col,mix(col,warm,.42),(1.-smoothstep(.088-aa,.088+aa,arc))*high*(1.-.8*night));
@@ -156,7 +157,7 @@ export function InkSky({ radius, cover }: { radius: number; cover: number }) {
   const dome = useRef<T.Mesh<T.SphereGeometry, T.ShaderMaterial>>(null),
     turn = useRef(0);
   const uniforms = useMemo(
-    () => ({ ...inkUniforms, clouds: { value: map }, cloud: { value: page.cloud }, cloudShade: { value: page.cloudShade }, toSun: { value: page.toSun }, cover: { value: 0 }, t: { value: 0 } }),
+    () => ({ ...inkUniforms, clouds: { value: map }, cloud: { value: page.cloud }, cloudShade: { value: page.cloudShade }, toSun: { value: page.toSun }, cover: { value: 0 }, t: { value: 0 }, still: { value: 0 } }),
     [map],
   );
   useFrame(({ camera, clock }) => {
@@ -164,6 +165,7 @@ export function InkSky({ radius, cover }: { radius: number; cover: number }) {
     if (!mesh) return;
     mesh.material.uniforms.cover!.value = cover;
     mesh.material.uniforms.t!.value = clock.elapsedTime;
+    mesh.material.uniforms.still!.value = page.still;
     mesh.position.copy(camera.position);
     // The sky turns with the bent city, so towers and clouds stay lined up.
     mesh.rotation.y = turn.current;

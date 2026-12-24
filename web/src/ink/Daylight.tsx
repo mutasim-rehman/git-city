@@ -38,7 +38,7 @@ export function Daylight({
   useFrame(({ scene, camera, clock, gl }, dt) => {
     readPage(air, page);
     const u = inkUniforms;
-    u.inkAir.value.set(page.night, typeof wet === "number" ? wet : wet.value, clock.elapsedTime, strokes);
+    u.inkAir.value.set(page.night, typeof wet === "number" ? wet : wet.value, clock.elapsedTime, strokes * (1 - 0.7 * page.still));
     u.inkOn.value = T.MathUtils.smoothstep(page.lamp, 0.12, 0.7);
     u.inkFall.value.set(air.rain, air.snow);
     // Amber, strongest at night.

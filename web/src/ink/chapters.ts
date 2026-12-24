@@ -60,13 +60,15 @@ export type Page = {
   top: T.Color; mid: T.Color; low: T.Color; cloud: T.Color; cloudShade: T.Color;
   sun: T.Color; shade: T.Color; bounce: T.Color; glow: T.Color; haze: T.Color; ink: T.Color;
   lamp: number; night: number; toSun: T.Vector3;
+  /** 1 at the moment the sun hands over to the moon, 0 the rest of the day. */
+  still: number;
   /** Air inside the old forest: away from the sun, and towards it. */
   wood: T.Color; glade: T.Color;
 };
 export const blankPage = (): Page => ({
   top: new T.Color(), mid: new T.Color(), low: new T.Color(), cloud: new T.Color(), cloudShade: new T.Color(),
   sun: new T.Color(), shade: new T.Color(), bounce: new T.Color(), glow: new T.Color(), haze: new T.Color(), ink: new T.Color(),
-  lamp: 0, night: 0, toSun: new T.Vector3(0, 1, 0), wood: new T.Color(), glade: new T.Color(),
+  lamp: 0, night: 0, toSun: new T.Vector3(0, 1, 0), still: 0, wood: new T.Color(), glade: new T.Color(),
 });
 
 const PAINT = ["top", "mid", "low", "cloud", "cloudShade", "haze", "ink"] as const;
@@ -83,6 +85,11 @@ export const nightAt = (hour: number) => {
   return h < 12 ? 1 - smooth(4.8, 6.3, h) : smooth(18.1, 19.5, h);
 };
 
+/** When the sun comes back, and when the moon takes over. */
+const DAWN = 5.4, DUSK = 18.9;
+/** Twilight. The light is flat for a few minutes, so nobody sees the shadows change sides. */
+const twilight = (h: number) => smooth(0, 0.85, 1 - Math.min(Math.abs(h - DAWN), Math.abs(h - DUSK)) / 0.45);
+
 /**
  * Direction towards the sun, or towards the moon at night. In the late
  * afternoon it stands south-west and fairly high. So avenues and cross streets
@@ -90,10 +97,11 @@ export const nightAt = (hour: number) => {
  */
 export function sunAt(hour: number, out = new T.Vector3()) {
   const h = ((hour % 24) + 24) % 24,
-    dark = h < 5.4 || h > 18.9;
+    dark = h < DAWN || h > DUSK;
   // By night the moon hangs over the south-west.
   const turn = dark ? 0.6 : ((h - 12) / 6.2) * 1.06;
-  const { lift } = blend(h);
+  // The sun sinks to the roofs before it goes, and the moon is up when it takes over.
+  const lift = dark ? Math.max(36, blend(h).lift) : h > 18.4 ? 18 - (h - 18.4) * 16 : h < 6 ? 21 - (6 - h) * 18 : blend(h).lift;
   const e = (lift * Math.PI) / 180;
   return out.set(-Math.sin(turn) * Math.cos(e), Math.sin(e), Math.cos(turn) * Math.cos(e)).normalize();
 }
@@ -123,6 +131,11 @@ export function readPage(air: Air, page: Page) {
   cover("snow", air.snow);
   cover("rain", air.rain);
   page.night = night;
+  page.still = twilight(h);
+  if (page.still > 0) {
+    swatch.copy(page.shade).lerp(page.sun, 0.42);
+    for (const k of LIGHT) page[k].lerp(swatch, k === "bounce" ? page.still * 0.4 : page.still);
+  }
   // Under the trees the air borrows green from the leaves. Towards a clear sun it turns to honey.
   const { haze, low } = page, grey = haze.r * 0.3 + haze.g * 0.58 + haze.b * 0.12, dull = Math.max(night, air.rain, air.mist, air.snow, air.cloud * 0.55);
   page.wood.setRGB(grey * 0.58, grey * 1.06, grey * 0.9).lerp(haze, 0.16);
