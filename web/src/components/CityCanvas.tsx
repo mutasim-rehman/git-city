@@ -87,7 +87,8 @@ import { OrbitCityCamera } from "@/components/city/CameraView";
 import { StreetView } from "@/components/city/StreetView";
 import { Company, Peers, usePeers, useRoom } from "@/components/city/Peers";
 import { supabase } from "@/lib/supabaseClient";
-import { CityDiscoveries, PhotoCamera } from "./city/WorldExtras";
+import { CityDiscoveries } from "./city/WorldExtras";
+import { PhotoDesk, PhotoRig } from "./city/PhotoMode";
 import { FacadeWorkspaces, WorkspaceCamera, useWorkspace } from "./city/WorldWorkspace";
 import { DeferredMount } from "@/components/DeferredMount";
 import { gameAnalytics } from "@/lib/analytics/tracker";
@@ -584,17 +585,18 @@ export function CityCanvas({
   const [light, setLight] = useState<boolean | null>(null), [muted, setMuted] = useState(false);
   const [mailAir, setMailAir] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [clean, setClean] = useState(false);
+  const [photo, setPhoto] = useState(false);
+  // Photo mode can leave out your car, and hold traffic and people still.
+  const [stage, setStage] = useState({ car: true, still: true });
+  const held = photo && stage.still;
+  const [tidy, setClean] = useState(false);
+  const clean = tidy || photo;
   const [mouse, setMouse] = useState(false);
   const [navigation, setNavigation] = useState(legacy);
   const climate = useClimate(cityActive && !legacy)
   const { night } = climate
   // Drivers switch their lights on for the dark, for rain and for fog.
   const dim = night || climate.rain > 0.3 || climate.mist > 0.5
-  const [photo, setPhoto] = useState(false);
-  const [photoFov, setPhotoFov] = useState(55);
-  const [tour, setTour] = useState(false);
-  const [capture, setCapture] = useState(0);
   const [inspection, setInspection] = useState<PositionedBuilding | null>(null);
   const [level, setLevel] = useState<number | null>(null);
   const [showLinks, setShowLinks] = useState(false);
@@ -1094,6 +1096,21 @@ export function CityCanvas({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [cityActive, paused, legacy, inspection, exploring, photo, clean, ship, foot, streetMode]);
+  const openPhoto = useCallback(() => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    setToolsOpen(false); setMouse(false); setStreetMode(true); setStage({ car: true, still: true }); setPhoto(true);
+  }, []);
+  const closePhoto = useCallback(() => setPhoto(false), []);
+  const canPhoto = live && !paused && !ship && !navigation && !mouse;
+  useEffect(() => {
+    if (!canPhoto) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== "KeyN" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.("input,textarea,select")) return;
+      openPhoto();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [canPhoto, openPhoto]);
   const onStreet = !legacy && !flight && streetMode;
   const extent = Math.max(layoutResult.cityBounds.maxX - layoutResult.cityBounds.minX, layoutResult.cityBounds.maxZ - layoutResult.cityBounds.minZ);
   function navigate(place: Place | null) {
@@ -1223,7 +1240,7 @@ export function CityCanvas({
           />
         )}
 
-        {!legacy && <Harbour mended={!!(life.echoes & 16)} who={playerPoseRef} />}
+        {!legacy && <Harbour mended={!!(life.echoes & 16)} still={held} who={playerPoseRef} />}
         {live && life.site >= 0 && <Fireflies index={life.site} solved={!!(life.echoes & (1 << life.site))} />}
         {live && !ship && life.cue && <Arc point={life.cue.point} />}
         {live && !ship && goal && <SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget || !!navTarget.home} compact={!!navTarget?.home} />}
@@ -1255,8 +1272,8 @@ export function CityCanvas({
           route={(goal ? navRoute : relayRoute).slice(0, 10).map(id => roadGraph.nodes.get(id)!).filter(Boolean)}
           target={travelTarget} arrive={() => { if (travelTarget) { completeTravel(travelTarget); setTravelTarget(null) } }}
           progress={value => { if (value === 100) setPrepared(true); if (!cityActive) onStream?.(value) }} />}
-        {!ship && !flight && !legacy && !relay.chart && !paused && (life.sandbox || life.profile.done > 0) && <CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} hidden={clean || !!inspection} />}
-        <PulseTargetBuilding building={inspection ? null : pulseBuilding} inkManifest={inkManifest} />
+        {!ship && !photo && !flight && !legacy && !relay.chart && !paused && (life.sandbox || life.profile.done > 0) && <CityDiscoveries city={city} layout={layoutResult} pose={uiPose} onExplore={setExploring} hidden={clean || !!inspection} />}
+        <PulseTargetBuilding building={inspection || photo ? null : pulseBuilding} inkManifest={inkManifest} />
         <BuildingSignBoards buildings={signTargetBuildings} activeBuildingId={signTagBuildingId} inkManifest={inkManifest} />
 
         {/* Scenery — deferred so roads/buildings/player car appear first */}
@@ -1274,7 +1291,7 @@ export function CityCanvas({
         </DeferredMount>}
 
         {!streetMode && !inspection && !exploring && (
-          <OrbitCityCamera focusPosition={focusPosition} controlsRef={controlsRef} overviewExtent={legacy ? undefined : extent} tour={photo && tour} />
+          <OrbitCityCamera focusPosition={focusPosition} controlsRef={controlsRef} overviewExtent={legacy ? undefined : extent} />
         )}
 
         {(streetMode || !legacy) && (
@@ -1285,19 +1302,19 @@ export function CityCanvas({
             {!legacy && <PlaceLife hour={climate.hour} rain={climate.rain} />}
             {!legacy && <Dressing space={space} reach={quality === "low" ? 120 : quality === "medium" ? 190 : quality === "high" ? 260 : 330} />}
             {!legacy && <GarageHouses space={space} night={night} />}
-            {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused} />}
-            {!legacy && <StreetLife space={space} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused} reach={quality === "low" ? 70 : quality === "medium" ? 100 : 135} most={quality === "low" ? 90 : quality === "medium" ? 170 : 280} />}
+            {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}
+            {!legacy && <StreetLife space={space} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} reach={quality === "low" ? 70 : quality === "medium" ? 100 : 135} most={quality === "low" ? 90 : quality === "medium" ? 170 : 280} />}
             <People />
             {foot && <WalkerRig walker={foot} l={life} space={space} park={life.park} active={live && !navigation && !mouse && !paused} pose={p => { playerPoseRef.current = p }} />}
             {room && <Peers room={room} night={!legacy && night} place={() => {
               const p = playerPoseRef.current;
               return { x: p.x, y: p.y ?? 0, z: p.z, yaw: p.yaw, mode: ship ? 2 : foot ? 1 : 0 };
             }} />}
-            <StreetView onWear={showWear} key={carVariant + outing} time={life.time} paused={paused} walking={!!foot} space={space} airborne={!!ship}
+            <StreetView onWear={showWear} key={carVariant + outing} time={life.time} paused={paused || held} walking={!!foot} space={space} airborne={!!ship || (photo && !stage.car)}
               hour={climate.hour} rain={climate.rain}
               inkMode={inkMode}
               onExit={() => setStreetMode(false)}
-              warp={legacy ? null : relay.warp} coastal={!legacy} headlights={!legacy && dim} inspecting={!cityActive || paused || !!foot || !!ship || mouse || (!legacy && navigation) || showReviewModal || (!legacy && relay.chart) || !!flight || !!inspection || !streetMode || exploring}
+              warp={legacy ? null : relay.warp} coastal={!legacy} headlights={!legacy && dim} inspecting={!cityActive || paused || !!foot || !!ship || mouse || (!legacy && navigation) || showReviewModal || (!legacy && relay.chart) || !!flight || !!inspection || !streetMode || exploring || photo}
               focusBuilding={focusBuilding}
               carVariant={carVariant}
               onVehiclePose={(pose) => { playerPoseRef.current = pose }}
@@ -1321,7 +1338,7 @@ export function CityCanvas({
           <WorkspaceCamera building={inspection} level={level} inkManifest={inkManifest} />
           <FacadeWorkspaces building={inspection} level={level} projects={sheet?.value.projects ?? []} onFloor={setLevel} onProject={i => workspace && onVisit?.(workspace.person.username, i)} peers={peers} inkManifest={inkManifest} />
         </>}
-        {photo && <PhotoCamera fov={photoFov} capture={capture} />}
+        {photo && <PhotoRig space={space} car={playerPoseRef} solid={stage.car} />}
         {process.env.NEXT_PUBLIC_RENDER_TEST === "1" && <CameraFixture configure={() => {
           Object.assign(window, {
             northstarResetWarpCount: () => {
@@ -1425,6 +1442,7 @@ export function CityCanvas({
         life.menu("");
       }} />} />}
       {live && !clean && !navigation && !mouse && !ship && !legacy && <DestinationPrompt pose={uiPose} hour={climate.hour} active={!paused && !inspection && !exploring} />}
+      {photo && <PhotoDesk climate={climate} city={city} pose={uiPose} scene={stage} onScene={setStage} onLeave={closePhoto} />}
       {doorway && onGarage && !clean && <button className="pp garage-door" onClick={() => onGarage(doorway.id)}>
         <kbd>G</kbd><span><strong>{doorway.name}</strong><small>Swap, repair or repaint your car</small></span>
       </button>}
@@ -1447,7 +1465,7 @@ export function CityCanvas({
           {(!live || toolsOpen || mouse) && <>
             {airReady && <>{!foot && <button className="pp-btn small" onClick={() => airControl("KeyH")}>{ship ? instruments?.landed ? "Drive" : "Land to drive" : "Helicopter"}</button>}
               <LookPanel open={mouse} toggle={() => setMouse(v => !v)} /></>}
-            {!foot && !ship && !inspection && <button className="pp-btn small" onClick={() => { setPhoto(false); setStreetMode(v => !v) }}>{streetMode ? "Aerial view" : "Drive"}</button>}
+            {!foot && !ship && !inspection && <button className="pp-btn small" onClick={() => setStreetMode(v => !v)}>{streetMode ? "Aerial view" : "Drive"}</button>}
             {!legacy && <>
               <Almanac a={climate} />
               <select aria-label="Graphics quality" value={quality}
@@ -1455,10 +1473,7 @@ export function CityCanvas({
                 {["Low", "Medium", "High", "Ultra"].map(q => <option key={q} value={q.toLowerCase()}>{q}</option>)}
               </select>
             </>}
-            {!foot && !ship && !inspection && <button className="pp-btn small" onClick={() => { setPhoto(v => !v); setStreetMode(false) }}>{photo ? "Exit photo mode" : "Photo mode"}</button>}
-            {photo && <><label>Lens <input aria-label="Field of view" type="range" min="30" max="78" value={photoFov} onChange={e => setPhotoFov(Number(e.target.value))} /></label>
-              <button className="pp-btn small" aria-pressed={tour} onClick={() => setTour(v => !v)}>{tour ? "Stop orbit" : "Orbit tour"}</button>
-              <button className="pp-btn small" onClick={() => setCapture(v => v + 1)}>Save image</button></>}
+            {!ship && !inspection && <button className="pp-btn small" onClick={openPhoto}>Photo mode {live && <kbd>N</kbd>}</button>}
           </>}
         </div>}
         {!clean && !legacy && !paused && !inspection && !!nearby?.workspaces?.length && !photo && <button className="pp-btn look-in" onClick={() => inspect(nearby)}>Who lives here? {streetMode && !ship && <kbd>Z</kbd>}</button>}

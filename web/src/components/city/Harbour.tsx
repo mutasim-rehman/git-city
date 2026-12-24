@@ -95,14 +95,22 @@ function folk(): Bystander[] {
   put(LIGHT.x + 1.2, LIGHT.z + 10.2, 0.2, false, LIGHT.y); put(LIGHT.x - 3, LIGHT.z + 9.4, 0.1, true, LIGHT.y);
   return out;
 }
+/** A clock that stops while somebody frames a photograph. */
+function useBeat(still: boolean) {
+  const beat = useRef({ t: 0, dt: 0 });
+  useFrame((_, dt) => { const b = beat.current; b.dt = still ? 0 : min(dt, 0.08); b.t += b.dt; });
+  return beat;
+}
+
 type Stroller = { z: number; lane: number; way: number; pace: number; o: Outfit; seed: number; push: number };
 const LANES = [1818.4, 1820.6, 1822.8, 1825];
 /** People walking the length of the quay. They step aside for whoever comes by. */
-function Strollers({ who }: { who?: { current: { x: number; z: number } } }) {
+function Strollers({ who, still }: { who?: { current: { x: number; z: number } }; still: boolean }) {
+  const beat = useBeat(still);
   const list = useMemo<Stroller[]>(() => Array.from({ length: 22 }, (_, i) => ({ z: -968 + ((i * 61.7) % 258), lane: (i * 7) % 4, way: i % 2 ? 1 : -1, pace: 1.25 + 0.5 * ((i * 0.37) % 1), o: outfitFor(i * 13 + 41, i % 6 === 0 ? "kameez" : undefined), seed: i * 3.1, push: 0 })), []);
-  useFrame(({ camera, clock }, raw) => {
+  useFrame(({ camera }) => {
     if (hypot(camera.position.x - 1822, camera.position.z + 840) > 330) return;
-    const dt = min(raw, 0.08), t = clock.elapsedTime, wet = inkUniforms.inkAir.value.y > 0.35;
+    const { t, dt } = beat.current, wet = inkUniforms.inkAir.value.y > 0.35;
     for (const w of list) {
       w.z += w.way * w.pace * dt;
       if (w.z > -712) w.way = -1; else if (w.z < -968) w.way = 1;
@@ -127,17 +135,18 @@ const wing = (e: 1 | -1) => model((p) => {
   }
 });
 const body = () => model((p) => p.ink(WING).rod(0, 0, -0.5, 0, 0.02, 0.5, 0.11).ink(seen("#e2a63a")).rod(0, 0, 0.5, 0, -0.03, 0.72, 0.04));
-function Gulls({ x, y, z, count = 9 }: { x: number; y: number; z: number; count?: number }) {
+function Gulls({ x, y, z, still, count = 9 }: { x: number; y: number; z: number; still: boolean; count?: number }) {
+  const beat = useBeat(still);
   const kit = useMemo(() => {
     const group = new T.Group(), parts = [body(), wing(1), wing(-1)].map((g) => { const m = new T.InstancedMesh(g, masonry(), count); m.frustumCulled = false; m.raycast = () => {}; group.add(m); return m; });
     return { group, parts };
   }, [count]);
   useEffect(() => () => kit.parts.forEach((m) => { m.dispose(); m.geometry.dispose(); }), [kit]);
-  useFrame(({ camera, clock }) => {
+  useFrame(({ camera }) => {
     const [night, wet] = [inkUniforms.inkAir.value.x, inkUniforms.inkAir.value.y];
     kit.group.visible = night < 0.6 && wet < 0.5 && hypot(camera.position.x - x, camera.position.z - z) < 420;
     if (!kit.group.visible) return;
-    const t = clock.elapsedTime;
+    const { t } = beat.current;
     for (let i = 0; i < count; i++) {
       const a = t * (0.16 + 0.012 * i) + i * 2.2, r = 17 + 6.5 * i, flap = max(0, sin(t * 0.7 + i * 1.9)) * 0.75 * sin(t * 9 + i * 2) + 0.16;
       at.position.set(x + r * sin(a), y + 5 * sin(a * 1.7 + i) + i * 1.6, z + r * 0.8 * cos(a));
@@ -157,7 +166,7 @@ function Lamp({ mended }: { mended: boolean }) {
   return <mesh ref={ref} geometry={g[+mended]} material={masonry()} position={[LIGHT.x - 2.5, LIGHT.y + 32.3, LIGHT.z - 2]} />;
 }
 
-export function Harbour({ mended = false, who }: { mended?: boolean; who?: { current: { x: number; z: number } } }) {
+export function Harbour({ mended = false, still = false, who }: { mended?: boolean; /** People and gulls hold their pose. */ still?: boolean; who?: { current: { x: number; z: number } } }) {
   const { group, fleet } = useFleet(), signs = useMemo(() => signMesh(boards()), []);
   useEffect(() => register("harbour", folk()), []);
   useEffect(() => () => { fleet.forEach((f) => f.mesh.dispose()); signs?.geometry.dispose(); }, [fleet, signs]);
@@ -178,8 +187,8 @@ export function Harbour({ mended = false, who }: { mended?: boolean; who?: { cur
       <primitive object={group} />
       {signs && <primitive object={signs} />}
       <Lamp mended={mended} />
-      <Gulls x={1792} y={15} z={-890} />
-      <Strollers who={who} />
+      <Gulls x={1792} y={15} z={-890} still={still} />
+      <Strollers who={who} still={still} />
     </>
   );
 }

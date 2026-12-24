@@ -5,33 +5,11 @@ import {release} from "@/game/input/FreeLook";
 import {FINDS} from "@/lib/city/park";
 import {openVisit} from "@/components/DiscoveryScreen";
 import {Html} from "@react-three/drei";
-import {useFrame,useStore,useThree} from "@react-three/fiber";
+import {useStore} from "@react-three/fiber";
 import {useCallback,useEffect,useRef,useState} from "react";
 import * as T from "three";
 import type {CityId} from "@/lib/types";
 import type {CityLayoutResult} from "@/lib/city/layout";
-
-export function PhotoCamera({fov,capture}:{fov:number;capture:number}){
- const {camera,scene,gl}=useThree();
- const handled=useRef(capture);
- useFrame(()=>{
-   if(camera instanceof T.PerspectiveCamera&&camera.fov!==fov){
-     Object.assign(camera,{fov});
-     camera.updateProjectionMatrix();
-   }
-   if(handled.current===capture)return;
-   handled.current=capture;
-   gl.render(scene,camera);
-   gl.domElement.toBlob(blob=>{
-     if(!blob)return;
-     const url=URL.createObjectURL(blob);
-     const link=document.createElement("a");
-     link.href=url;link.download="git-city.png";link.click();
-     setTimeout(()=>URL.revokeObjectURL(url),1000);
-   });
- });
- return null;
-}
 
 const titles:Record<CityId,string[]> = {
  islamabad:["Margalla Observatory","Saidpur Computing Museum","Hill Vault"],

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { darkroom, develop, MOOD_GLSL } from "./darkroom";
 import { inkUniforms, protectLines, WOOD_AIR } from "./language";
 
 export type Quality = "low" | "medium" | "high" | "ultra";
@@ -87,7 +88,7 @@ void main(){
     float t=.26;
     for(int i=0;i<14;i++){
       vec3 p=depth*ray+t*R;
-      vec2 uv=.5+lens*p.xy/max(.001,-p.z)+ripple.rg*vec2(.013,.006);
+      vec2 uv=.5+lens*(p.xy/max(.001,-p.z)-invProjection[3].xy)+ripple.rg*vec2(.013,.006);
       if(uv.y>.995||uv.x<.005||uv.x>.995)break;
       float behind=-p.z-1./inv(uv);
       if(behind>0.&&behind<.32*t+.44){
@@ -166,7 +167,7 @@ void main(){
 }`;
 
 // Smooths stepped edges along their length and fits the picture to the screen.
-const FIT = /* glsl */ `
+const FIT = MOOD_GLSL + /* glsl */ `
 varying vec2 v;uniform sampler2D picture;uniform vec2 pixel;
 float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
 void main(){
@@ -184,7 +185,7 @@ void main(){
   vec3 smoothed=w<low||w>high?near:wide;
   float edge=smoothstep(.05,.18,high-low);
   vec3 crisp=c+(c-.25*(nw+ne+sw+se))*.30;
-  gl_FragColor=vec4(clamp(mix(crisp,smoothed,edge*.9),0.,1.),1.);
+  gl_FragColor=vec4(printed(clamp(mix(crisp,smoothed,edge*.9),0.,1.),picture,v,pixel),1.);
 }`;
 const FLAT = "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
 
@@ -222,7 +223,7 @@ export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?:
       rich: { value: tier === "low" ? 0 : 1 },
     };
     const ink = new T.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, vertexShader: FLAT, fragmentShader: FINISH });
-    const fit = new T.ShaderMaterial({ uniforms: { picture: { value: stage.texture }, pixel: uniforms.pixel }, depthTest: false, depthWrite: false, vertexShader: FLAT, fragmentShader: FIT });
+    const fit = new T.ShaderMaterial({ uniforms: { picture: { value: stage.texture }, pixel: uniforms.pixel, mood: { value: 0 }, cell: { value: 5 } }, depthTest: false, depthWrite: false, vertexShader: FLAT, fragmentShader: FIT });
     return { buffer, stage, uniforms, ink, fit, inkQuad: new FullScreenQuad(ink), fitQuad: new FullScreenQuad(fit) };
   }, [tier]);
   useEffect(() => {
@@ -285,8 +286,6 @@ export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?:
       start.left.clear();
       start.step = "done";
     }
-    buffer.setSize(w, h);
-    stage.setSize(w, h);
     camera.updateMatrixWorld();
     if (process.env.NEXT_PUBLIC_RENDER_TEST === "1") {
       const live = window as Live;
@@ -306,9 +305,7 @@ export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?:
         camera.updateMatrixWorld();
       }
     }
-    u.invProjection.value.copy(cam.projectionMatrixInverse);
     u.cameraWorld.value.copy(cam.matrixWorld);
-    u.pixel.value.set(1 / w, 1 / h);
     u.planes.value.set(cam.near, cam.far);
     // Rain leans towards you as you drive, because you run into it.
     const f = fall.current, { x: rain, y: snow } = inkUniforms.inkFall.value;
@@ -330,12 +327,27 @@ export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?:
       const along = ahead.dot(f.side);
       u.fallAt.value.set(Math.atan2(ahead.dot(f.side.crossVectors(way, f.side)), along), f.run);
     }
-    gl.setRenderTarget(buffer);
-    gl.render(scene, camera);
-    gl.setRenderTarget(stage);
-    inkQuad.render(gl);
-    gl.setRenderTarget(null);
-    fitQuad.render(gl);
+    const draw = (w: number, h: number, out: T.WebGLRenderTarget | null) => {
+      buffer.setSize(w, h);
+      stage.setSize(w, h);
+      u.invProjection.value.copy(cam.projectionMatrixInverse);
+      u.pixel.value.set(1 / w, 1 / h);
+      pass.fit.uniforms.mood.value = darkroom.mood;
+      pass.fit.uniforms.cell.value = (h * (out ? 1 : darkroom.share)) / 210;
+      gl.setRenderTarget(buffer);
+      gl.render(scene, camera);
+      gl.setRenderTarget(stage);
+      inkQuad.render(gl);
+      gl.setRenderTarget(out);
+      fitQuad.render(gl);
+    };
+    // A photo is taken first, off the screen. The screen then gets its usual picture in the same frame.
+    const job = darkroom.job;
+    if (job) {
+      darkroom.job = null;
+      develop(gl, job, cam, draw);
+    }
+    draw(w, h, null);
   }, 1);
   return null;
 }
