@@ -294,7 +294,7 @@ export const winter: Draw = (p, _high, d, out) => {
       for (const x of at) { p.ink(PATINA).plate(circle(x, 11.35, 0.98, n2), -1.5, 0.12); p.ink(GOLD, M.iron, { line: 1 }).flat(circle(x, 11.35, 0.72, n2), 0.14); p.ink(C.deep, M.glass, { phase: [31, 66, 7, 101, 136][(i + (x > 0 ? 1 : 0)) % 5]! }).flat(circle(x, 11.35, 0.56, n2), 0.16); }
     });
     // A tall chimney that bends like a stalk.
-    if (near) p.at(e * 17, 0, 6.2, -e * 0.45, () => { p.ink(STONE, M.block).box(-0.9, 0.9, 12.6, 15.6, -0.5, 0.5, "db"); p.ink(CREAM, M.block).box(-1.15, 1.15, 15.6, 15.95, -0.75, 0.75, ""); p.ink(C.clay); for (const x of [-0.5, 0.5]) p.lathe([[0.26, 15.95], [0.2, 16.7], [0.32, 16.9]], x, 0, 0, fine ? 7 : 4, false); });
+    if (near) p.at(e * 17, 0, 6.2, -e * 0.45, () => { p.ink(STONE, M.block).box(-0.9, 0.9, 12.6, 15.6, -0.5, 0.5, "d"); p.ink(CREAM, M.block).box(-1.15, 1.15, 15.6, 15.95, -0.75, 0.75, ""); p.ink(C.clay); for (const x of [-0.5, 0.5]) p.lathe([[0.26, 15.95], [0.2, 16.7], [0.32, 16.9]], x, 0, 0, fine ? 7 : 4, false); });
   }
 
   /* ---- the city side ---- */
