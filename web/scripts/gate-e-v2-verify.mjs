@@ -355,7 +355,7 @@ async function startCanvasRecording(page) {
       if (e.data && e.data.size > 0) chunks.push(e.data);
     };
     window.__gateERec = { rec, chunks, stream };
-    rec.start(200);
+    rec.start(400);
   });
 }
 
@@ -363,10 +363,14 @@ async function stopCanvasRecording(page, outFile) {
   const b64 = await page.evaluate(async () => {
     const r = window.__gateERec;
     if (!r) return null;
-    await new Promise((resolve) => {
-      r.rec.onstop = resolve;
-      r.rec.stop();
-    });
+    if (r.rec.state !== "inactive") r.rec.requestData();
+    await Promise.race([
+      new Promise((resolve) => {
+        r.rec.onstop = resolve;
+        r.rec.stop();
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("MediaRecorder stop timeout")), 12000)),
+    ]);
     r.stream.getTracks().forEach((t) => t.stop());
     const blob = new Blob(r.chunks, { type: r.rec.mimeType });
     const ab = await blob.arrayBuffer();
@@ -1030,11 +1034,13 @@ async function main() {
 
   const browser = await chromium.launch({
     channel: "chrome",
+    headless: false,
     args: [
       "--enable-webgl",
       "--ignore-gpu-blocklist",
       "--autoplay-policy=no-user-gesture-required",
       "--disable-dev-shm-usage",
+      "--window-size=1920,1080",
       `--disk-cache-dir=${path.join(TMP_DIR, "chrome-cache-gate-e-v2")}`,
     ],
   });
@@ -1047,9 +1053,18 @@ async function main() {
     attachLoggers(page, bucket);
     await enterPlay(page, "slice");
 
-    if (PHASE === "all" || PHASE === "ink18") await captureInk18(page, browser, failures, report);
-    if (PHASE === "all" || PHASE === "ink19") await captureInk19(page, browser, failures, report);
-    if (PHASE === "all" || PHASE === "ink20") await captureInk20(page, browser, failures, report);
+    if (PHASE === "all" || PHASE === "ink18") {
+      console.log("[GATE-E-V2] INK-18");
+      await captureInk18(page, browser, failures, report);
+    }
+    if (PHASE === "all" || PHASE === "ink19") {
+      console.log("[GATE-E-V2] INK-19");
+      await captureInk19(page, browser, failures, report);
+    }
+    if (PHASE === "all" || PHASE === "ink20") {
+      console.log("[GATE-E-V2] INK-20");
+      await captureInk20(page, browser, failures, report);
+    }
 
     await page.goto(`${BASE_URL}/?ink=off&sandbox=1`, { waitUntil: "domcontentloaded", timeout: 60000 });
     await page.waitForTimeout(1500);
