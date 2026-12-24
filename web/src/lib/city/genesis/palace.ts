@@ -51,7 +51,8 @@ export const palace: Place & { helipad: [number, number] } = {
 export const gatehouse: Place = {
   solids: [
     ...both([[7.9, 0, 1.7, 3.5, 19], [12.3, 0, 2.8, 2.8, 22], [6.1, -6, 0.3, 3, 7.6], [12.3, 5.8, 0.7, 0.7, 2.4]]),
-    [19.5, 0.4, 4.5, 3.8, 9], [28, 0, 1.2, 1.2, 6], [-22.4, 0, 7.8, 0.9, 17], [-32, 0, 1.9, 1.9, 20],
+    // The guard room and the look-out stand on the bastion, which goes down to the slope. On the other side the wall climbs.
+    [19.5, 0, 4.7, 4.2, 28, 0, -19], [26.4, 0, 5, 5, 20.3, 0, -19], [27.4, 0, 1.2, 1.2, 7], [-22.4, 0, 7.8, 0.9, 17], [-32, 0, 1.9, 1.9, 20],
   ],
   strolls: [[[8.4, 8], [8.4, 14]], [[-8.4, 14], [-8.4, 8]]],
   trees: [["cypress", -13.4, -6.4, 9, 1.5], ["bougain", 14, -5.4, 4.6]],

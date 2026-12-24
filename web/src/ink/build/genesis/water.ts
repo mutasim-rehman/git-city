@@ -36,9 +36,9 @@ export function pool(p: Press, x0: number, x1: number, z0: number, z1: number, y
 }
 
 /** A sheet of water that falls from y1 to y0 in front of z. `lit` is how much of it glows after dark. */
-export function fall(p: Press, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, lit = 0.4) {
+export function fall(p: Press, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, lit = 0.4, veil = VEIL) {
   const w = x1 - x0, h = y1 - y0;
-  p.ink(VEIL, M.cloth, { glow: lit, line: 1 }).quad(x0, y0, z + 0.1, x1, y0, z + 0.1, x1, y1, z, x0, y1, z, [0, 0, w * 3, 0, w * 3, h, 0, h]);
+  p.ink(veil, M.cloth, { glow: lit, line: 1 }).quad(x0, y0, z + 0.1, x1, y0, z + 0.1, x1, y1, z, x0, y1, z, [0, 0, w * 3, 0, w * 3, h, 0, h]);
   if (!d) return;
   // White strokes of uneven length, a bright lip and foam at the foot.
   p.ink(FOAM, M.paint, { glow: lit * 1.2, line: 0 });
