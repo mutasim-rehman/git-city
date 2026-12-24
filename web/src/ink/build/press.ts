@@ -64,12 +64,18 @@ export type Printed = {
   centre: [number, number, number];
   lamps: Lamp[];
 };
-/** Longest piece that still follows the bent city closely. */
-const PIECE = 17;
+/**
+ * The game bends the city a little, point by point, so a long flat piece cuts the corner while a finely
+ * divided one follows the curve. A wall 17 long strays by up to 14 centimetres and swallows the paint on it.
+ * Six keeps that under 2, which matters only close up.
+ */
+export const PIECE = [17, 11, 6] as const;
 
 export class Press {
   n = 0;
   f = 0;
+  /** Longest piece before it is cut in two. */
+  piece: number = PIECE[0];
   /** Lamps that belong to this piece. They light the ground after dark. */
   readonly lamps: Lamp[] = [];
   private position = new Float32Array(3 << 13);
@@ -172,7 +178,7 @@ export class Press {
   }
   /** Upright rectangle facing +z. */
   face(x0: number, x1: number, y0: number, y1: number, z: number, uv?: number[], h?: [number, number]) {
-    const n = Math.ceil((x1 - x0) / PIECE);
+    const n = Math.ceil((x1 - x0) / this.piece);
     if (n <= 1 || uv) return this.quad(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, uv, h);
     for (let i = 0; i < n; i++) {
       const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n;
@@ -182,7 +188,7 @@ export class Press {
   }
   /** Flat rectangle facing up, or down with `under`. */
   slab(x0: number, x1: number, z0: number, z1: number, y: number, under = false) {
-    const n = Math.ceil((x1 - x0) / PIECE), m = Math.ceil((z1 - z0) / PIECE);
+    const n = Math.ceil((x1 - x0) / this.piece), m = Math.ceil((z1 - z0) / this.piece);
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
         const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, p = z0 + ((z1 - z0) * j) / m, q = z0 + ((z1 - z0) * (j + 1)) / m;
@@ -193,16 +199,22 @@ export class Press {
   }
   /** Solid box. `skip` names hidden sides: l r u d f b. */
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, skip = "b") {
-    const n = Math.max(1, Math.ceil((x1 - x0) / PIECE));
+    const n = Math.max(1, Math.ceil((x1 - x0) / this.piece)), m = Math.max(1, Math.ceil((z1 - z0) / this.piece));
     for (let i = 0; i < n; i++) {
       const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n;
       if (!skip.includes("f")) this.quad(a, y0, z1, b, y0, z1, b, y1, z1, a, y1, z1);
       if (!skip.includes("b")) this.quad(b, y0, z0, a, y0, z0, a, y1, z0, b, y1, z0);
-      if (!skip.includes("u")) this.quad(a, y1, z1, b, y1, z1, b, y1, z0, a, y1, z0);
-      if (!skip.includes("d")) this.quad(a, y0, z0, b, y0, z0, b, y0, z1, a, y0, z1);
     }
-    if (!skip.includes("l")) this.quad(x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
-    if (!skip.includes("r")) this.quad(x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
+    for (let j = 0; j < m; j++) {
+      const p = z0 + ((z1 - z0) * j) / m, q = z0 + ((z1 - z0) * (j + 1)) / m;
+      if (!skip.includes("l")) this.quad(x0, y0, p, x0, y0, q, x0, y1, q, x0, y1, p);
+      if (!skip.includes("r")) this.quad(x1, y0, q, x1, y0, p, x1, y1, p, x1, y1, q);
+      for (let i = 0; i < n; i++) {
+        const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n;
+        if (!skip.includes("u")) this.quad(a, y1, q, b, y1, q, b, y1, p, a, y1, p);
+        if (!skip.includes("d")) this.quad(a, y0, p, b, y0, p, b, y0, q, a, y0, q);
+      }
+    }
     return this;
   }
   /** A ledge round a rectangle: x half-width, z half-depth, pushed out by `out`. */
@@ -210,7 +222,7 @@ export class Press {
     const X = hx + out, Z = hz + out;
     for (const [w, d, yaw] of [[X, Z, 0], [Z, X, Math.PI / 2], [X, Z, Math.PI], [Z, X, -Math.PI / 2]] as const)
       this.at(0, 0, 0, yaw, () => {
-        const n = Math.max(1, Math.ceil((2 * w) / PIECE));
+        const n = Math.max(1, Math.ceil((2 * w) / this.piece));
         for (let i = 0; i < n; i++) {
           const a = -w + (2 * w * i) / n, b = -w + (2 * w * (i + 1)) / n, ka = i ? a : a + out, kb = i < n - 1 ? b : b - out;
           this.quad(a, y0, d, b, y0, d, b, y1, d, a, y1, d);
@@ -312,7 +324,8 @@ export class Press {
     let dx = bx - ax, dy = by - ay, dz = bz - az;
     const l = Math.hypot(dx, dy, dz) || 1;
     dx /= l; dy /= l; dz /= l;
-    let ux = dz, uy = 0, uz = -dx;
+    let ux = dz, uz = -dx;
+    const uy = 0;
     const ul = Math.hypot(ux, uz);
     if (ul < 0.05) { ux = 1; uz = 0; } else { ux /= ul; uz /= ul; }
     const vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux;

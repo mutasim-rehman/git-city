@@ -3,7 +3,7 @@ import { mohalla } from "@/lib/city/mohalla";
 import { nightlife } from "@/lib/city/nightlife";
 import type { PositionedBuilding } from "@/lib/types";
 import { seen } from "../palette";
-import { M, Press, type Printed } from "./press";
+import { M, PIECE, Press, type Printed } from "./press";
 import { PAINTS, extras, iron, look, rnd, type Extras, type Named } from "./facade";
 import { homeLook } from "./homes";
 import { house, tower } from "./house";
@@ -80,7 +80,10 @@ export type Tile = { solid: Printed; high: Printed | null; extras: Extras };
 /** Everything built in one square of the city. */
 export function tile(lots: Lot[], detail: 0 | 1 | 2, more?: (p: Press, high: Press, out: Extras) => void): Tile {
   const p = new Press(), high = new Press(), out = extras();
+  if (detail > 1) p.piece = high.piece = PIECE[2];
   for (const b of lots) plot(p, high, b, detail, out);
+  // Special places carry painted bands that must show from further away too.
+  p.piece = high.piece = PIECE[detail];
   more?.(p, high, out);
   return { solid: p.done(), high: high.n ? high.done() : null, extras: out };
 }
