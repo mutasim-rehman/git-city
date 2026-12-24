@@ -60,7 +60,7 @@ export const RESIDENCES: Residence[] = [
   { key: "cypress", owner: "ArhumKhan10", title: "Cypress Hall", tier: "mansion", x: 2140.7, y: 134.3, z: -188.7, yaw: -1.385, view: "front", gate: 20 },
   { key: "skyline", owner: "mohammad-malik", title: "Skyline House", tier: "mansion", x: 2051.3, y: 136, z: -103.3, yaw: 1.572, view: "back", gate: 20 },
   { key: "gulmohar", owner: "iffah-kashif", guest: "Iffah Kashif", title: "Gulmohar House", tier: "mansion", x: 2056.7, y: 144.7, z: -10, yaw: 1.746, view: "back", gate: 20 },
-  { key: "noor", owner: "FatimaMalik131", title: "Noor Court", tier: "mansion", x: 2120.2, y: 164.2, z: 163.7, yaw: 2.263, view: "back", gate: -20 },
+  { key: "noor", owner: "FatimaMalik131", title: "Noor Court", tier: "mansion", x: 2072.7, y: 157.1, z: 79.3, yaw: 1.702, view: "back", gate: -20 },
   { key: "palace", owner: "mutasim-rehman", title: "Genesis Palace", tier: "palace", x: 2230, y: 194, z: 0, yaw: 1.571, view: "back", gate: 0 },
 ];
 export const GROUNDS: Record<string, Place> = { bougainvillea, cypress, gulmohar, jharoka, liner, nine, noor, observatory, palace, pavilion, pomegranate, sixteen, skyline, steps, winter };
