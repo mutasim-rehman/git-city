@@ -1,132 +1,85 @@
+/* District signal card and its list. */
 .shore {
   position: absolute;
   inset: 0;
   z-index: 44;
   pointer-events: none;
-  color: #fff9e7;
-  font:
-    14px/1.5 Arial,
-    sans-serif;
+  color: var(--ink);
+  font: 500 16.5px/1.38 var(--text);
 }
-.shore button,
-.shore .garage,
-.shore section {
+.shore :is(button, section) {
   pointer-events: auto;
 }
-.shore button,
-.shore .garage {
+.shore button {
   cursor: pointer;
-  transition:
-    color 0.2s,
-    filter 0.2s;
-}
-.shore button:hover,
-.shore .garage:hover {
-  filter: brightness(1.25);
-  color: #ffbf69;
 }
 .shore small {
-  font: 700 11px monospace;
-  letter-spacing: 0.15em;
-  color: #ffd583;
-  text-transform: uppercase;
-}
-.shore.intro {
-  display: flex;
-  align-items: start;
-  justify-content: center;
-  flex-direction: column;
-  padding: 7vw;
-  background: linear-gradient(90deg, #14243Deb, transparent 78%);
-  pointer-events: auto;
-}
-.shore h1 {
-  font: 900 clamp(56px, 8vw, 132px)/0.85 Arial;
-  letter-spacing: -0.08em;
-  margin: 24px 0 12px;
-}
-.shore em {
-  font: italic 1.25em/0.98 Georgia;
-  color: #ffd584;
-  letter-spacing: -0.08em;
-}
-.shore p {
-  max-width: 350px;
-  margin: 14px 0 22px;
-  font-size: 16px;
-  line-height: 1.55;
-}
-.shore.intro button:not(.garage) {
-  background: #ffcb68;
-  color: #16283b;
-  padding: 15px 28px;
-  border-radius: 40px;
-  font-weight: bold;
-}
-.shore .garage {
-  display: block;
-  color: #fff9;
-  margin-top: 18px;
-  text-decoration: underline;
+  font: 800 14.5px/1.2 var(--caps);
+  letter-spacing: 0.03em;
+  color: var(--soft);
 }
 .shore .dispatch,
 .shore section,
 .shore .radio {
   position: absolute;
-  background: #0b2034ed;
-  border: 1px solid #ffffff30;
-  box-shadow: 0 6px 26px #02113740;
-  border-radius: 14px;
-  padding: 14px 18px;
-  left: 18px;
-  top: 64px;
+  left: 24px;
   text-align: left;
+  background: var(--grain), var(--paper);
+  border: 3px solid transparent;
+  border-image: var(--frame) 20 / 14px / 3px stretch;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+.shore .dispatch {
+  top: 146px;
+  padding: 3px 14px 6px;
 }
 .shore .dispatch strong {
   display: block;
-  font: bold 23px Arial;
-  margin: 6px 0;
-  letter-spacing: -0.04em;
+  margin: 4px 0 1px;
+  font: 900 21px/1.15 var(--serif);
 }
 .shore .dispatch div {
-  font-size: 12px;
-  color: #d7edef;
+  font-size: 15.5px;
+  padding-bottom: 4px;
+}
+.shore .dispatch:not(:hover) :is(strong, div) {
+  display: none;
 }
 .shore span {
   float: right;
-  color: #ffce7f;
   margin-left: 15px;
+  color: var(--crimson);
 }
 .shore section {
-  top: 12px;
-  max-height: 96%;
+  top: 22px;
+  width: min(375px, 93vw);
+  max-height: calc(100% - 48px);
   overflow: auto;
-  width: min(365px, 93vw);
-  background: #0b2034fa;
+  padding: 16px 20px 19px;
 }
 .shore section p {
-  font-size: 14px;
+  margin: 10px 0;
+  font: 500 17px/1.4 var(--text);
 }
 .shore section button:not(:first-of-type) {
   display: block;
-  text-align: left;
   width: 100%;
-  padding: 10px 2px;
-  border-top: 1px solid #ffffff24;
+  padding: 7px 5px 8px;
+  text-align: left;
+  font-weight: 700;
+  border-top: 1.5px solid #17181d2e;
+}
+.shore section button:not(:first-of-type):hover {
+  background: #e6a63255;
 }
 .shore button:disabled {
   opacity: 0.48;
 }
 .shore .radio {
   left: 50%;
-  top: 16%;
+  top: 15%;
+  max-width: 440px;
+  padding: 10px 20px 13px;
+  font-style: italic;
   transform: translateX(-50%);
-  max-width: 400px;
-  border-left: 4px solid #ffd287;
-}
-@media (max-height: 700px) {
-  .shore .dispatch {
-    top: 50px;
-    padding: 8px 14px;
-  }
 }

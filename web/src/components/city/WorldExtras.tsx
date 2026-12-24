@@ -1,5 +1,7 @@
 "use client";
 
+import { InkLamp } from "@/ink/Lamp";
+import { bentLabel } from "./bend";
 import {useLook,sample} from "@/game/input/FreeLook";
 import {Html} from "@react-three/drei";
 import {useFrame,useThree} from "@react-three/fiber";
@@ -60,19 +62,15 @@ export function CityDiscoveries({city,layout,pose,onExplore,hidden=false}:{city:
    try{localStorage.setItem("git-city-discoveries",JSON.stringify(next))}catch{}
  }
  return <group position={[x,0,z]}>
-   {visit===null&&!hidden&&<Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[46,45]}><div className="pointer-events-none absolute right-4 top-16"><button className="pointer-events-auto rounded bg-slate-950/95 px-3 py-2 text-xs text-amber-100" onClick={()=>setGuide(v=>!v)}>Park guide</button>{guide&&<section className="pointer-events-auto mt-2 w-64 rounded border border-slate-600 bg-slate-950/95 p-3 text-xs text-slate-100"><p className="mb-2 text-slate-300">Visit a landmark. Your vehicle stays parked.</p>{titles[city].map((title,i)=><button key={title} className="block w-full border-t border-slate-700 py-3 text-left" onClick={()=>{discover(i);setOpened(null);setVisit(i);setGuide(false);onExplore(true)}}>Explore {title}</button>)}</section>}</div></Html>}
+   {visit===null&&!hidden&&<Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[46,45]}><div className="pointer-events-none absolute right-4 top-16"><button className="pp-btn small pointer-events-auto" onClick={()=>setGuide(v=>!v)}>Park guide</button>{guide&&<section className="pp park-guide"><p>Look around inside. Your car waits where it is.</p>{titles[city].map((title,i)=><button key={title} className="pp-btn small" onClick={()=>{discover(i);setOpened(null);setVisit(i);setGuide(false);onExplore(true)}}>{title}</button>)}</section>}</div></Html>}
    {positions.map(([dx,dz],i)=>{
     const near=pose&&Math.hypot(pose.x-x-dx,pose.z-z-dz)<150;
     return <group key={i} position={[dx,0,dz]}>
-      <mesh position={[0,1.1,0]} receiveShadow><boxGeometry args={[28,2.2,22]}/><meshStandardMaterial color="#b4a590"/></mesh>
-      {i===0?<><mesh position={[0,5.4,0]} castShadow><cylinderGeometry args={[8.8,9.3,8.5,16]}/><meshStandardMaterial color="#ddd6be"/></mesh><mesh position={[0,9.7,0]}><sphereGeometry args={[9,24,12,0,Math.PI*2,0,Math.PI/2]}/><meshStandardMaterial color="#63798c" metalness={.42} roughness={.43}/></mesh></>:
-       i===1?<><mesh position={[0,5,0]}><boxGeometry args={[24,6,17]}/><meshStandardMaterial color={city==="lahore"?"#9c5445":"#ddd0b8"}/></mesh><mesh position={[0,10.5,0]} rotation={[0,Math.PI/4,0]}><coneGeometry args={[15.5,7,4]}/><meshStandardMaterial color="#697987"/></mesh></>:
-       <><mesh position={[0,2.4,0]}><boxGeometry args={[9,2.7,6]}/><meshStandardMaterial color="#353538"/></mesh>{Array.from({length:6},(_,n)=><mesh key={n} position={[0,1.5-n*.22,4+n*.6]}><boxGeometry args={[8,.25,.61]}/><meshStandardMaterial color="#947b60"/></mesh>)}</>}
-      {near&&<Html center position={[0,i===2?6:16,0]} zIndexRange={[5,0]}>
-        <button className="whitespace-nowrap rounded bg-slate-950/95 px-3 py-2 text-xs text-amber-100" onClick={()=>discover(i)}>{titles[city][i]}{weekly===i?" · Weekly discovery":""}</button>
+      {near&&<Html center calculatePosition={bentLabel} position={[0,i===2?11:21,0]} zIndexRange={[5,0]}>
+        <button className="floor-tag" onClick={()=>discover(i)}>{titles[city][i]}{weekly===i?" (this week’s find)":""}</button>
       </Html>}
-      {near&&opened===i&&<Html center position={[0,22,0]} zIndexRange={[9,3]}>
-        <article className="w-56 rounded border border-slate-600 bg-slate-950 p-3 text-xs"><button className="float-right underline" onClick={()=>setOpened(null)}>Close</button><h3 className="mb-2 font-semibold">{titles[city][i]}</h3><p>{exhibits[i]}</p><p className="mt-2 text-amber-200">{discovered.length} journal entries</p><button className="mt-3 rounded border border-amber-300 px-3 py-2" onClick={()=>{setVisit(i);setOpened(null);onExplore(true)}}>Enter {i===0?"observatory":i===1?"museum":"underground archive"}</button></article>
+      {near&&opened===i&&<Html center calculatePosition={bentLabel} position={[0,24,0]} zIndexRange={[9,3]}>
+        <article className="pp landmark"><button className="pp-btn small" onClick={()=>setOpened(null)}>Close</button><h3>{titles[city][i]}</h3><p>{exhibits[i]}</p><small>{discovered.length} of 3 landmarks found</small><button className="pp-btn go" onClick={()=>{setVisit(i);setOpened(null);onExplore(true)}}>Enter {i===0?"observatory":i===1?"museum":"underground archive"}</button></article>
       </Html>}
     </group>;
    })}
@@ -119,8 +117,8 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
    {slab("entry-wall",[0,2,8],[24,4,.4],"#4b555b")}
    {slab("back",[0,2,-8],[24,4,.4],"#354550")}
    {[-1,1].map(side=>slab("wall"+side,[side*11.5,2,0],[.4,4,16],"#62676a"))}
-   <pointLight position={[0,3.4,2]} intensity={24} distance={17} color="#ffddb5"/>
-   <pointLight position={[0,3.34,-5.8]} intensity={21} distance={12} color="#ffbc80"/>
+   <group position={[0,3.4,2]}><InkLamp slot={0} color="#ffd29c" reach={19} power={1.5}/></group>
+   <group position={[0,3.34,-5.8]}><InkLamp slot={1} color="#ffb070" reach={13} power={1.4}/></group>
    {[-1,1].map(s=><group key={s}>
      {slab("wainscot",[0,.48,7.67*s],[22.6,.88,.22],"#63392d")}
      {slab("rail",[0,.98,7.58*s],[22.6,.08,.19],"#c69957")}
@@ -150,11 +148,11 @@ function DiscoveryVisit({kind,title,origin,local,onExit}:{kind:number;title:stri
     {slab("frame",[0,0,0],[4.7,2.7,.18],"#b08c55")}
     {slab("panel",[0,0,.105],[4.48,2.5,.062],"#183331")}
     {slab("light",[0,1.46,.23],[2.7,.059,.18],"#ffd48d")}
-    <Html center position={[0,.85,.2]} zIndexRange={[18,4]}><button onClick={()=>setExhibit(i)} className="w-32 rounded bg-slate-950 p-3 text-sm text-amber-100">{label}</button></Html>
+    <Html center calculatePosition={bentLabel} position={[0,.85,.2]} zIndexRange={[18,4]}><button onClick={()=>setExhibit(i)} className="floor-tag">{label}</button></Html>
    </group>)}
    {kind===2&&[-1,1].map(side=>slab("archive"+side,[side*9,1,1],[2,2,8],"#785e48"))}
   </>}
-  <Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[45,40]}><div className="pointer-events-none absolute inset-0 p-5"><section className="pointer-events-auto w-80 max-w-full rounded-lg border border-slate-600 bg-slate-950/95 p-4 text-slate-100"><h2 className="font-semibold">{title}</h2><p className="my-2 text-xs">WASD to explore · Arrow keys to turn · Esc to return</p><button className="rounded border border-amber-300 px-3 py-2 text-sm" onClick={onExit}>Return to parked vehicle</button>{exhibit!==null&&<article className="mt-3 text-sm"><h3 className="font-semibold">{labels[exhibit]}</h3><p className="mt-2">{descriptions[exhibit]}</p></article>}</section></div></Html>
+  <Html fullscreen calculatePosition={(_object,_camera,size)=>[size.width/2,size.height/2]} onOcclude={()=>{}} style={{pointerEvents:"none"}} zIndexRange={[45,40]}><div className="pointer-events-none absolute inset-0 p-5"><section className="pp landmark pointer-events-auto"><h2 style={{fontSize:25}}>{title}</h2><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to walk, arrow keys to turn.</p><button className="pp-btn go" onClick={onExit}>Back to the car</button>{exhibit!==null&&<article><h3>{labels[exhibit]}</h3><p>{descriptions[exhibit]}</p></article>}</section></div></Html>
  </group>;
 }
 

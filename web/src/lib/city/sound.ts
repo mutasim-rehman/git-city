@@ -203,7 +203,8 @@ export function parcels() {
     return slots;
   });
 }
-export function soundLayout(lots: Building[]): CityLayoutResult {
+/** The straight streets, avenues and bridges of the three city islands. */
+export function cityRoads(): RoadSegment[] {
   const roads: RoadSegment[] = [];
   const road = (
     id: string,
@@ -230,7 +231,7 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
       speedLimit,
       wear,
     });
-  const sectors = shores.map(({ x, z, n, m, w, d, name }, id) => {
+  shores.forEach(({ x, z, n, m, w, d }, id) => {
     const rb = ROUNDABOUTS.find((r) => r.districtId === id);
     const districtWear =
       id === 6 ? 0.62 : id === 2 ? 0.48 : id === 5 ? 0.18 : id === 1 ? 0.24 : 0.34;
@@ -299,7 +300,6 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
     if (!id) {
       road("promenade", 0, -420, 0, 420, 20, "avenue", "arterial", 22, 0.2);
     }
-    return { id, label: name, rect: coast(id), centerX: x, centerZ: z };
   });
   // Reach one block inland on both sides so the bridge is joined by perpendicular roads.
   crossings.forEach(([i, j], k) => {
@@ -321,6 +321,13 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
       0.26,
     );
   });
+  return roads;
+}
+export function soundLayout(lots: Building[]): CityLayoutResult {
+  const roads = cityRoads();
+  const road = (id: string, x1: number, z1: number, x2: number, z2: number, width: number, roadClass: RoadClass, kind: "arterial" | "local", speedLimit: number, wear: number) =>
+    roads.push({ id, x1, z1, x2, z2, width, kind, roadClass, lanes: width >= 20 ? 4 : 2, speedLimit, wear });
+  const sectors = shores.map(({ x, z, name }, id) => ({ id, label: name, rect: coast(id), centerX: x, centerZ: z }));
   pass.slice(1).forEach((b, i) => {
     const a = pass[i];
     road("calder" + i, a.x, a.z, b.x, b.z, 20, "mountain", "arterial", 24, 0.42);
