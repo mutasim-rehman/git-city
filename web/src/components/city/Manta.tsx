@@ -1,5 +1,6 @@
 "use client";
 
+import { BEND_GLSL, bendState } from "./bend";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -71,7 +72,7 @@ function pattern() {
   return g;
 }
 
-const vertexShader = `
+const vertexShader = BEND_GLSL + `
 uniform float beat;
 varying vec3 tint;
 void main(){
@@ -82,7 +83,7 @@ void main(){
  p.y+=span*span*(.12+.44*sin(wave))+tail*.16*sin(wave*1.6);
  p.x+=tail*.115*cos(wave);
  tint=color*(.85+.15*cos(wave));
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*viewMatrix*vec4(bendWorld((modelMatrix*vec4(p,1.)).xyz),1.);
 }`;
 const fragmentShader = `
 varying vec3 tint;
@@ -94,7 +95,7 @@ void main(){
 export function MantaFlight({ run }: { run: Run }) {
   const geometry = useMemo(() => pattern(), []);
   const wings = useRef<T.Group>(null);
-  const uniforms = useMemo(() => ({ beat: { value: 0 } }), []);
+  const uniforms = useMemo(() => ({ beat: { value: 0 }, bendState }), []);
   const material = useRef<T.ShaderMaterial>(null);
   useFrame((_, delta) => {
     const t = run.ticks / 60;
