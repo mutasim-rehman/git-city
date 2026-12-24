@@ -279,6 +279,12 @@
   box-shadow: 4px 5px 0 var(--ink);
   font-size: 16px;
 }
+/* The open search panel is tall and would cover the zoom button. */
+@media (min-width: 721px) {
+  .roadmap:has(aside input) footer {
+    left: calc(50% + 190px);
+  }
+}
 /* The next turn, read at a glance: cream on ink. */
 .roadtip {
   pointer-events: none;

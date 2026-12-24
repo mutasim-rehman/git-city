@@ -465,6 +465,10 @@ body {
   text-align: left;
   cursor: pointer;
 }
+/* When somebody speaks, the garage sign moves up and leaves the bubble free. */
+main:has(.ns-voice) .garage-door {
+  bottom: 184px;
+}
 .garage-door kbd {
   min-width: 36px;
   height: 38px;
