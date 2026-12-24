@@ -232,6 +232,8 @@ export function openView(x: number, z: number) {
   if (z < -393 && z > -456 && abs(x - 2051 - (z + 394) * 0.25) < 17) top = 114;
   for (const [i, p] of PLOTS.entries()) {
     const u = x - p.x, v = z - p.z, a = abs(p.c * u - p.s * v), b = p.s * u + p.c * v, out = (RESIDENCES[i]!.view === "back" ? -b : b) - p.d;
+    // The road bends round Windcatcher House, so drivers see it from both sides, not only from straight ahead.
+    if (RESIDENCES[i]!.key === "wind" && b > 4 && b < 46 && a < p.w + b * 1.2) top = min(top, p.y + 1.4);
     if (out <= 0 || a >= p.w + 3 + out * 0.12) continue;
     // Below the palace the city must see the great wall and the falls, not only the roofs.
     if (RESIDENCES[i]!.tier === "palace") { if (out < 130) top = min(top, p.y - 31 - out * 0.06); }

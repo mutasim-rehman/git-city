@@ -111,6 +111,7 @@ export const BOARD = {
   home_nine: plate(12, "LEVEL NINE", "aarab-malik", ["#3c2350", "#fbe08a", "#e56a4a"]),
   home_sixteen: plate(13, "SIXTEEN BEAMS", "short-int-ali", ["#3a2a20", "#f6dfae", "#8aa04c"]),
   home_gulmohar: { ...plate(14, "GULMOHAR HOUSE", "", ["#7c2a1e", "#fdebc4", "#f0a24a"]), ur: "Iffah Kashif" },
+  home_wind: plate(15, "WINDCATCHER HOUSE", "ammar-kashif", ["#243a78", "#fbeecb", "#eab44e"]),
   genesis: way(0, "GENESIS HEIGHTS", "Private hill, visitors welcome", ["#17212b", "#f3cf7e", "#c99a45"]),
   founders: way(1, "FOUNDER'S DRIVE", "Slow, bends ahead", ["#1f4b3f", "#fbe9c0", "#e6b04a"]),
   lookout: way(2, "CITY VIEW", "Stop here", ["#5b3a2a", "#fbe9c0", "#e6b04a"]),

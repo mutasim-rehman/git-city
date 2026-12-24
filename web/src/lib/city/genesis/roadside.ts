@@ -31,7 +31,7 @@ export type Flank = { id: string; road: Street; side: 1 | -1; hw: number; walk: 
 /** Stretches where the road is blasted through the rock itself, and how high the face stands: road, side, from, to, height. */
 const ROCKS: [string, 1 | -1, number, number, number][] = [
   ["founders", -1, 136, 198, 15], ["founders", 1, 438, 508, 17], ["founders", -1, 836, 886, 14], ["founders", -1, 926, 978, 18],
-  ["founders", 1, 1190, 1226, 12], ["founders", 1, 1450, 1500, 16], ["founders", 1, 1566, 1612, 20], ["founders", 1, 1664, 1700, 13], ["founders", 1, 1748, 1790, 15],
+  ["founders", 1, 1178, 1200, 10], ["founders", 1, 1450, 1500, 16], ["founders", 1, 1566, 1612, 20], ["founders", 1, 1664, 1700, 13], ["founders", 1, 1748, 1790, 15],
   ["palaceway", 1, 62, 112, 9],
 ];
 /** The footpath runs on the side of the valley and changes over in the bends. */

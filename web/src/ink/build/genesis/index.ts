@@ -18,10 +18,11 @@ import { sixteen } from "./sixteen";
 import { skyline } from "./skyline";
 import { steps } from "./steps";
 import { stopPieces } from "./stops";
+import { wind } from "./wind";
 import { winter } from "./winter";
 
 /** Who draws which home on Genesis Heights. Each is drawn in its own coordinates, street side towards +z. */
-export const HOMES: Record<string, Draw> = { bougainvillea, cypress, gulmohar, jharoka, liner, nine, noor, observatory, palace, pavilion, pomegranate, sixteen, skyline, steps, winter, gates };
+export const HOMES: Record<string, Draw> = { bougainvillea, cypress, gulmohar, jharoka, liner, nine, noor, observatory, palace, pavilion, pomegranate, sixteen, skyline, steps, wind, winter, gates };
 
 /** The homes, the road between them and its stopping places, as landmarks. What is solid about them is listed in lib/city/genesis. */
 export function residences(): Landmark[] {

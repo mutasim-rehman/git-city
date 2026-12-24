@@ -13,6 +13,7 @@ import { pomegranate } from "./pomegranate";
 import { sixteen } from "./sixteen";
 import { skyline } from "./skyline";
 import { steps } from "./steps";
+import { wind } from "./wind";
 import { winter } from "./winter";
 
 /**
@@ -56,6 +57,7 @@ export const RESIDENCES: Residence[] = [
   { key: "pavilion", owner: "yayaq1", title: "The Long Pavilion", tier: "villa", x: 1932.2, y: 95.3, z: -243.4, yaw: 1.287, view: "back", gate: 14 },
   { key: "nine", owner: "aarab-malik", title: "Level Nine", tier: "villa", x: 2024.7, y: 102.5, z: -277.5, yaw: -1.813, view: "front", gate: -14 },
   { key: "observatory", owner: "ahmadinho11", title: "The Observatory", tier: "villa", x: 1956.9, y: 105.1, z: -337.6, yaw: 1.35, view: "back", gate: 14 },
+  { key: "wind", owner: "ammar-kashif", title: "Windcatcher House", tier: "villa", x: 2126.5, y: 120, z: -333, yaw: -1.365, view: "front", gate: -14 },
   { key: "winter", owner: "muntaha-asim", title: "The Winter Garden", tier: "mansion", x: 2038, y: 128, z: -183.1, yaw: 1.709, view: "back", gate: 20 },
   { key: "cypress", owner: "ArhumKhan10", title: "Cypress Hall", tier: "mansion", x: 2140.7, y: 134.3, z: -188.7, yaw: -1.385, view: "front", gate: 20 },
   { key: "skyline", owner: "mohammad-malik", title: "Skyline House", tier: "mansion", x: 2051.3, y: 136, z: -103.3, yaw: 1.572, view: "back", gate: 20 },
@@ -63,7 +65,7 @@ export const RESIDENCES: Residence[] = [
   { key: "noor", owner: "FatimaMalik131", title: "Noor Court", tier: "mansion", x: 2072.7, y: 157.1, z: 79.3, yaw: 1.702, view: "back", gate: -20 },
   { key: "palace", owner: "mutasim-rehman", title: "Genesis Palace", tier: "palace", x: 2230, y: 194, z: 0, yaw: 1.571, view: "back", gate: 0 },
 ];
-export const GROUNDS: Record<string, Place> = { bougainvillea, cypress, gulmohar, jharoka, liner, nine, noor, observatory, palace, pavilion, pomegranate, sixteen, skyline, steps, winter };
+export const GROUNDS: Record<string, Place> = { bougainvillea, cypress, gulmohar, jharoka, liner, nine, noor, observatory, palace, pavilion, pomegranate, sixteen, skyline, steps, wind, winter };
 
 const byOwner = new Map(RESIDENCES.map((r) => [r.owner.toLowerCase(), r]));
 /** The home of this developer on the hill, if there is one. Upper and lower case do not matter. */

@@ -23,7 +23,7 @@ type Crowns = [paint: string, path: string][];
 /** Roof colours that match the houses. A home that is not listed gets plain clay tiles. */
 const ROOF: Record<string, string> = {
   bougainvillea: "#d8794f", jharoka: "#b5503a", steps: "#f6ead0", liner: "#f1ddb4", pomegranate: "#c9643f", sixteen: "#a9683c", pavilion: "#8d5a3b", nine: "#63a29c",
-  observatory: "#3f7f7c", winter: "#74aaa0", cypress: "#dba35f", noor: "#efdcb6", gulmohar: "#c9603f", skyline: "#d9c08e", palace: "#f7ecd2",
+  observatory: "#3f7f7c", wind: "#cd8a4c", winter: "#74aaa0", cypress: "#dba35f", noor: "#efdcb6", gulmohar: "#c9603f", skyline: "#d9c08e", palace: "#f7ecd2",
 };
 /** Trees from above: how wide the crown is for its height, and its colour. Kinds that are not listed are too low to draw. */
 const CROWN: Partial<Record<Species, readonly [number, string]>> = {
