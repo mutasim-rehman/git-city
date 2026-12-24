@@ -3,8 +3,8 @@
  * Look here before you draw one yourself, and add what others can use. Everything works at the
  * three levels of detail of ../places/kit, which holds the roofs, windows, railings and lamps.
  */
-import { abs, bed, board, type BoardName, box, C, ceil, cos, type Extras, floor, hole, hood, hypot, lantern, type Level, M, type Matter, max, min, PI, type Pt, reveal, rnd, round, seen, sheet, sin, swan, type V3, wall } from "../places/kit";
-import type { Press } from "../press";
+import { abs, bed, board, type BoardName, box, C, ceil, cos, type Extras, floor, hole, hood, hypot, lantern, type Level, M, type Matter, max, min, PI, type Pt, reveal, rnd, round, seen, sheet, sin, swan, type V3, wall, fire, person, type Arch, tube } from "../places/kit";
+import { type Press, type Hole } from "../press";
 
 export type { Level, Press };
 export { C };
@@ -16,12 +16,14 @@ const VINES: Record<Vine, [string, string, string]> = {
   crimson: [seen("#93222f"), seen("#bb2f38"), seen("#dc5146")], magenta: [seen("#8e2153"), seen("#b92c69"), seen("#d95a88")], orange: [seen("#a94f24"), seen("#d4732e"), seen("#efa04a")],
   white: [seen("#b3ab86"), seen("#e6dcc0"), seen("#fbf3df")], wisteria: [seen("#57478a"), seen("#7a68b4"), seen("#a594d4")], rose: [seen("#a8435a"), seen("#cf667a"), seen("#eb98a0")], green: [seen("#3b5729"), seen("#56742f"), seen("#83963f")],
 };
-const LEAF = seen("#3f5f2c"), LEAFY = seen("#66803a");
+const LEAF = seen("#3f5f2c"), LEAFY = seen("#66803a"), STEM = seen("#7a5a44");
+/** Petals so close together that no leaf shows, or single flowers among the leaves. */
+const petals = (hue: Vine, k: number) => (hue === "green" || (k % 1) < (hue === "white" ? 0.35 : 0.7) ? M.leaf : M.bloom);
 /** One ragged clump of leaves or petals that looks along n. It is folded like paper, so every side takes the light its own way. */
-export function tuft(p: Press, x: number, y: number, z: number, n: V3, r: number, seed: number, sides = 10) {
+export function tuft(p: Press, x: number, y: number, z: number, n: V3, r: number, seed: number, sides = 10, notch = 0.72) {
   const q = rnd(seed), l = hypot(...n) || 1, [a, b, c] = [n[0] / l, n[1] / l, n[2] / l], k = hypot(a, c), u: V3 = k < 0.2 ? [1, 0, 0] : [c / k, 0, -a / k];
   const v: V3 = [b * u[2] - c * u[1], c * u[0] - a * u[2], a * u[1] - b * u[0]], turn = q() * 6, H: V3 = [x + a * r * 0.44, y + b * r * 0.44, z + c * r * 0.44];
-  const rim = Array.from({ length: sides }, (_, i): V3 => { const t = turn + (i / sides) * 2 * PI, e = r * (i & 1 ? 0.6 : 1) * (0.8 + 0.4 * q()), s = cos(t) * e * 1.08, w = sin(t) * e * 0.94; return [x + u[0] * s + v[0] * w, y + u[1] * s + v[1] * w, z + u[2] * s + v[2] * w]; });
+  const rim = Array.from({ length: sides }, (_, i): V3 => { const t = turn + (i / sides) * 2 * PI, e = r * (i & 1 ? notch : 1) * (0.78 + 0.4 * q()), s = cos(t) * e * 1.08, w = sin(t) * e * 0.94; return [x + u[0] * s + v[0] * w, y + u[1] * s + v[1] * w, z + u[2] * s + v[2] * w]; });
   for (let i = 0; i < sides; i += 2) p.quad(...H, ...rim[i]!, ...rim[i + 1]!, ...rim[(i + 2) % sides]!);
 }
 export type ClimberLook = {
@@ -43,14 +45,14 @@ export function climber(p: Press, x0: number, x1: number, y0: number, y1: number
   if (!d) return;
   for (const [i, X] of stems.entries()) {
     const n = d > 1 ? 5 : 2, top = y1 - H * 0.3, way = (t: number): V3 => [X + sin(t * 5 + i * 2 + seed) * 0.34 * t, foot + (top - foot) * t, z + 0.16 + 0.1 * sin(t * 7 + i)];
-    p.ink(C.bark, M.ring); for (let k = 0; k < n; k++) p.rod(...way(k / n), ...way((k + 1) / n), 0.15 - 0.09 * (k / n));
+    p.ink(STEM); for (let k = 0; k < n; k++) tube(p, way(k / n), way((k + 1) / n), 0.17 - 0.11 * (k / n), 0.17 - 0.11 * ((k + 1) / n), d > 1 ? 5 : 3, false);
   }
   const step = d > 1 ? 0.84 : 1.9, cols = max(1, round(L / step)), sides = d > 1 ? 10 : 6, big = d > 1 ? 0.68 : 1.1;
   for (let i = 0; i < cols; i++) {
-    const x = x0 + ((i + 0.5 + (r() - 0.5) * 0.7) / cols) * L, len = long(x), v = VINES[at(x)]!, stuff = at(x) === "green" ? M.leaf : M.bloom;
+    const x = x0 + ((i + 0.5 + (r() - 0.5) * 0.7) / cols) * L, len = long(x), v = VINES[at(x)]!;
     for (let j = -1, y = crest(x); y > crest(x) - len + 0.1 && j < 12; j++, y -= (d > 1 ? 0.62 : 1.1) * (0.85 + 0.3 * r())) {
       const t = (crest(x) - y) / H, lean = (r() - 0.5) * 0.8, k = r(), X = x + (r() - 0.5) * 0.4;
-      if (j > 0 && k < 0.2) p.ink(k < 0.08 ? LEAFY : LEAF, M.leaf, { line: 1 }); else p.ink(v[j < 1 || k > 0.84 ? 2 : k < 0.44 || t > 0.6 ? 0 : 1], stuff, { line: 1 });
+      if (j > 0 && k < 0.18) p.ink(k < 0.08 ? LEAFY : LEAF, M.leaf, { line: 1 }); else p.ink(v[(j < 1 && k > 0.3) || k > 0.86 ? 2 : k < 0.4 || t > 0.62 ? 0 : 1], petals(at(x), k * 7), { line: 1 });
       if (j < 0) tuft(p, X, y + 0.05, z + deep * 0.2 - over * r(), [lean, 1, 0.5], big * (0.95 + 0.3 * r()), seed * 31 + i * 7, sides);
       else tuft(p, X, y - 0.1, z + 0.14 + deep * max(0.12, 0.8 - t * 0.8), [lean, 0.6 - t * 1.1, 1], big * (1.08 - 0.5 * t) * (0.85 + 0.35 * r()), seed * 31 + i * 7 + j * 3 + 1, sides);
     }
@@ -59,7 +61,7 @@ export function climber(p: Press, x0: number, x1: number, y0: number, y1: number
 /** Leaves and flowers spread over a flat top, such as the roof of a pergola. `full` 1 covers it all, less leaves one end open. */
 export function spill(p: Press, x0: number, x1: number, z0: number, z1: number, y: number, d: Level, hue: Vine | Vine[] = "wisteria", seed = 1, full = 0.75) {
   const hues = Array.isArray(hue) ? hue : [hue], r = rnd(seed * 17 + 3), W = x1 - x0, D = z1 - z0, step = d > 1 ? 1.16 : 2.2, n = max(1, round(W / step)), m = max(1, round(D / step)), flip = seed % 2 > 0;
-  const paint = (k: number, q: number) => { const h = hues[k % hues.length]!; p.ink(q < 0.26 ? LEAF : VINES[h][q > 0.7 ? 2 : 1], q < 0.26 || h === "green" ? M.leaf : M.bloom, { line: 1 }); };
+  const paint = (k: number, q: number) => { const h = hues[k % hues.length]!; p.ink(q < 0.24 ? LEAF : VINES[h][q > 0.66 ? 2 : 1], q < 0.24 ? M.leaf : petals(h, q * 7), { line: 1 }); };
   const X = (u: number) => (flip ? x1 - u * W : x0 + u * W);
   if (!d) { paint(0, 0.5); p.slab(min(X(0), X(full)), max(X(0), X(full)), z0, z1, y + 0.3); return; }
   // From below it is a dark roof of leaves.
@@ -80,7 +82,7 @@ export function pergola(p: Press, x0: number, x1: number, z0: number, z1: number
   const { wood = C.pale, post = "wood", pillar = C.white, wall = "", vine, full = 0.75, lamps = true, hue = 0, seed = 1, bay = 4.6 } = o, L = x1 - x0, top = y + h, n = max(1, round(L / bay)), thick = post === "wood" ? 0.2 : 0.42;
   const sides = ([["b", z0], ["f", z1]] as const).map(([k, z]) => ({ z: k === "b" ? z + (wall.includes(k) ? 0.12 : thick) : z - (wall.includes(k) ? 0.12 : thick), held: wall.includes(k) }));
   for (const { z, held } of sides) {
-    p.ink(wood, M.plank).box(x0 - (held ? 0 : 0.6), x1 + (held ? 0 : 0.6), top - 0.46, top, z - 0.14, z + 0.14, d ? "" : "d");
+    p.ink(wood).box(x0 - (held ? 0 : 0.6), x1 + (held ? 0 : 0.6), top - 0.46, top, z - 0.14, z + 0.14, d ? "" : "d");
     if (held) continue;
     for (let i = 0; i <= n; i++) {
       const x = x0 + thick + ((L - 2 * thick) * i) / n;
@@ -257,4 +259,146 @@ export function gateway(p: Press, out: Extras, d: Level, o: GateLook) {
 
 /** Pools, falling water, fountains and stone rails: see water.ts for how to dress them. */
 export { FOAM, LIT, SHALLOW, VEIL, WATER, balustrade, fall, fountain, pool, type FountainLook, type PoolLook, type RailLook } from "./water";
+/* ---- garages ---- */
+export type GarageDoor = { /** Width of the opening: 5 for one car, 9.4 for two. */ w?: number; style?: "panel" | "slat" | "glass" | "carriage"; open?: boolean };
+export type GarageLook = {
+  /** Height of the openings and the wall between them. */ h?: number; gap?: number;
+  /** Shape of the head. Give anything but "flat" a rise. */ arch?: Arch; rise?: number;
+  paint?: string; trim?: string; /** Paint of the room behind. */ inside?: string;
+  /** How far the room goes back. */ deep?: number;
+  /** Draws the wall round the doors as well: left end, right end, top, paint and material. */ wall?: [number, number, number, string, Matter];
+  seed?: number;
+};
+/**
+ * A row of garage doors facing +z: x is the middle of the row, y the floor and z the face of the wall. An open door
+ * shows a lit room with shelves, tyres and a strip lamp. Put the car itself into the home's layout, its middle 5.8
+ * behind the wall. Returns the openings, so you can cut your own wall round them: wall(p, x0, x1, y0, y1, holes, z).
+ * An open door costs about 330 triangles close by, a shut one 60 to 190.
+ */
+export function garage(p: Press, d: Level, x: number, y: number, z: number, row: GarageDoor[], o: GarageLook = {}): Hole[] {
+  const { h = 4.6, gap = 1, arch = "flat", rise = arch === "flat" ? 0 : 0.8, paint = C.deep, trim = C.cream, inside = C.sand, deep = 12.4, seed = 1 } = o, fine = d > 1, SET = 0.5;
+  let at = x - (row.reduce((n, q) => n + (q.w ?? 5), 0) + gap * (row.length - 1)) / 2;
+  const holes = row.map((q) => { const w = q.w ?? 5, g = hole(arch, at + w / 2, w, y, y + h - rise, rise, fine ? 6 : 3); at += w + gap; return g; });
+  if (o.wall) { const [x0, x1, top, tint, stuff] = o.wall; p.ink(tint, stuff, { phase: 122 }); if (d) wall(p, x0, x1, y, top, holes, z); else p.face(x0, x1, y, top, z); }
+  row.forEach((q, i) => {
+    const g = holes[i]!, l = g.x - g.w / 2, r = g.x + g.w / 2, top = y + h, style = q.style ?? "panel", back = z - SET, H = top + 0.5;
+    if (!d) return void (q.open ? p.ink(C.amber, M.room, { phase: 9 + i }) : p.ink(paint)).face(l, r, y, top, z + 0.03);
+    if (arch === "flat") p.ink(trim).box(l - 0.28, l, y, top + 0.3, z, z + 0.16, "bdr").box(r, r + 0.28, y, top + 0.3, z, z + 0.16, "bdl").box(l, r, top, top + 0.3, z, z + 0.16, "blr"); else hood(p.ink(trim, M.block), g, 0.34, z, z + 0.16, h - rise, fine);
+    reveal(p.ink(trim, M.paint, { hollow: 0.08 }), g, back, z, false);
+    p.shine(g.x, y, z + 2.6, 7.5, 0.85, 1);
+    if (!q.open) return shut(l, r, y, back, style);
+    // The room: shelves at the back that shine after dark, bare walls, a swept floor and a strip of light.
+    p.shine(g.x, y, z - 4.5, 7.5, 1, 1);
+    p.ink(inside, M.room, { phase: (seed * 7 + i * 13) % 60, hollow: 0.05 }).face(l - 0.2, r + 0.2, y, H, z - deep, undefined, [0.3, 0.04]);
+    p.ink(C.cream, M.plaster, { phase: 124, hollow: 0.12, glow: 0.3 }).quad(l - 0.2, y, back, l - 0.2, y, z - deep, l - 0.2, H, z - deep, l - 0.2, H, back).quad(r + 0.2, y, z - deep, r + 0.2, y, back, r + 0.2, H, back, r + 0.2, H, z - deep);
+    p.ink(C.stone, M.paving).slab(l - 0.2, r + 0.2, z - deep, z, y + 0.03).ink(C.white, M.paint, { glow: 0.2 }).slab(l - 0.2, r + 0.2, z - deep, back, H, true);
+    p.ink(C.glow, M.lamp, { phase: 9 }).box(g.x - 0.12, g.x + 0.12, H - 0.16, H - 0.04, z - deep + 1.4, z - 2, "u");
+    if (style === "carriage") for (const e of [-1, 1]) p.at(e < 0 ? l : r, y, back + 0.1, e * 1.72, () => leaf(e < 0 ? 0 : -g.w / 2, e < 0 ? g.w / 2 : 0, h - rise - 0.06, -e));
+    else { p.ink(style === "glass" ? C.steel : paint, style === "slat" ? M.slat : M.paint).box(l, r, top - 0.62, H, back - 0.2, back - 0.04, "ulr"); if (fine) { p.ink(C.steel, M.iron, { line: 1 }); for (const e of [l + 0.06, r - 0.06]) p.rod(e, H - 0.2, back - 0.2, e, H - 0.2, z - deep + 3, 0.05); } }
+    if (!fine) return;
+    // Tyres in a pile, and three on the wall above.
+    p.ink(C.ink).lathe([[0.62, 0], [0.7, 0.2], [0.62, 0.42], [0.7, 0.62], [0.62, 0.84], [0.7, 1.04], [0.6, 1.26], [0.34, 1.26]], l + 0.75, y, z - deep + 0.85, 9, true);
+    for (let k = 0; k < 3; k++) { const X = g.x - 1.3 + k * 1.3; p.ink(C.ink).plate(ring(X, H - 0.95, 0.56, 9), z - deep + 0.05, z - deep + 0.4); p.ink([C.steel, C.brass, C.cream][(k + seed) % 3]!).flat(ring(X, H - 0.95, 0.32, 7), z - deep + 0.42); }
+    p.ink([C.crimson, C.teal, C.mustard][(i + seed) % 3]!).box(r - 1.35, r - 0.1, y, y + 1.5, z - deep + 0.1, z - deep + 0.9, "bd"); p.ink(C.ink, M.paint, { line: 1 }); for (const k of [0.45, 0.95]) p.box(r - 1.3, r - 0.15, y + k, y + k + 0.06, z - deep + 0.9, z - deep + 0.93, "blr");
+  });
+  return holes;
+
+  function ring(X: number, Y: number, R: number, n: number): Pt[] { return Array.from({ length: n }, (_, k) => [X + Math.cos((k / n) * 2 * Math.PI) * R, Y + Math.sin((k / n) * 2 * Math.PI) * R]); }
+  /** A door that is down, or a pair of leaves that is shut. */
+  function shut(l: number, r: number, y0: number, z0: number, style: GarageDoor["style"]) {
+    const w = r - l, top = y0 + h;
+    if (style === "carriage") { for (const e of [-1, 1]) p.at((l + r) / 2, y0, z0, 0, () => leaf(e < 0 ? -w / 2 : 0, e < 0 ? 0 : w / 2, h, 1)); return; }
+    if (style === "slat") { p.ink(paint, M.slat).face(l, r, y0, top, z0); p.ink(trim).box(l, r, y0, y0 + 0.24, z0, z0 + 0.08, "bdlr"); if (fine) p.ink(C.brass, M.iron).box((l + r) / 2 - 0.3, (l + r) / 2 + 0.3, y0 + 0.62, y0 + 0.74, z0, z0 + 0.12, "b"); return; }
+    if (style === "glass") {
+      const n = Math.max(3, Math.round(w / 1.25));
+      p.ink(C.ink, M.glass, { phase: 66 + (seed % 4) * 35 }).quad(l, y0, z0, r, y0, z0, r, top, z0, l, top, z0, [0, 0, n, 0, n, 4, 0, 4]);
+      p.ink(C.steel); for (let k = 0; k <= 4; k++) p.box(l, r, y0 + (k * (h - 0.16)) / 4, y0 + (k * (h - 0.16)) / 4 + 0.16, z0, z0 + 0.07, fine ? "blr" : "budlr");
+      if (fine) for (let k = 0; k <= n; k++) { const X = l + 0.06 + (k * (w - 0.12)) / n; p.box(X - 0.06, X + 0.06, y0, top, z0, z0 + 0.06, "bud"); }
+      return;
+    }
+    // Four hinged rows, the third one with windows.
+    const n = Math.max(3, Math.round(w / 1.25)), s = (w - 0.2) / n, t = h / 4;
+    p.ink(paint).face(l, r, y0, top, z0);
+    p.ink(C.deep, M.glass, { phase: 31 + (seed % 5) * 35 }).quad(l + 0.2, y0 + t * 2 + 0.16, z0 + 0.03, r - 0.2, y0 + t * 2 + 0.16, z0 + 0.03, r - 0.2, y0 + t * 3 - 0.16, z0 + 0.03, l + 0.2, y0 + t * 3 - 0.16, z0 + 0.03, [0, 0, n, 0, n, 1, 0, 1]);
+    for (let k = 1; k < 4; k++) p.ink(C.ink, M.paint, { line: 0 }).face(l, r, y0 + t * k - 0.03, y0 + t * k + 0.03, z0 + 0.02);
+    if (fine) { p.ink(paint); for (const j of [0, 1, 3]) for (let k = 0; k < n; k++) p.box(l + 0.1 + k * s + 0.12, l + 0.1 + (k + 1) * s - 0.12, y0 + t * j + 0.17, y0 + t * (j + 1) - 0.17, z0, z0 + 0.08, "bd"); }
+  }
+  /** One leaf of an old carriage door: boards, a frame, a cross brace and four small panes. */
+  function leaf(a: number, b: number, H: number, front: number) {
+    const w = b - a, m = H * 0.6, f = front > 0 ? (z0: number, z1: number) => [z0, z1] as const : (z0: number, z1: number) => [-z1, -z0] as const, skip = front > 0 ? "b" : "f";
+    p.ink(paint, M.plank).box(a, b, 0.05, H, -0.07, 0.07, "u");
+    const [g0, g1] = f(0.07, 0.1), [b0, b1] = f(0.07, 0.17);
+    p.at(0, 0, 0, front > 0 ? 0 : Math.PI, () => { const [q, k] = front > 0 ? [a, b] : [-b, -a]; p.ink(C.deep, M.glass, { phase: 101 }).quad(q + 0.3, m + 0.2, 0.09, k - 0.3, m + 0.2, 0.09, k - 0.3, H - 0.3, 0.09, q + 0.3, H - 0.3, 0.09, [0, 0, 3, 0, 3, 2, 0, 2]); });
+    if (!fine) return void g0;
+    p.ink(trim).box(a, a + 0.28, 0.05, H, b0, b1, skip + "ud").box(b - 0.28, b, 0.05, H, b0, b1, skip + "ud").box(a + 0.28, b - 0.28, 0.05, 0.4, b0, b1, skip + "dlr").box(a + 0.28, b - 0.28, m - 0.1, m + 0.2, b0, b1, skip + "lr").box(a + 0.28, b - 0.28, H - 0.3, H, b0, b1, skip + "ulr");
+    p.rod(a + 0.3, 0.4, (b0 + b1) / 2, b - 0.3, m - 0.1, (b0 + b1) / 2, 0.1);
+    p.ink(C.ink, M.iron); for (const v of [0.7, H - 0.9]) p.box(a + w * 0.08, b - w * 0.08, v, v + 0.13, Math.min(b1, b1 + front * 0.05), Math.max(b1, b1 + front * 0.05), skip + "lr"); void g1;
+  }
+}
+
+/* ---- seats for terraces and lawns ---- */
+/** A sun lounger. Its head is at -z and whoever lies on it looks along +z. About 60 triangles. */
+export function lounger(p: Press, d: Level, x: number, y: number, z: number, yaw = 0, cloth: string = C.cream, frame: string = C.wood, pillow: string = C.teal) {
+  if (!d) return;
+  p.at(x, y, z, yaw, () => {
+    p.ink(frame, M.plank).box(-0.62, 0.62, 0.34, 0.46, -1.55, 1.6, d > 1 ? "" : "d");
+    // A flat part and a back that is propped up.
+    p.ink(cloth, M.cloth).box(-0.56, 0.56, 0.46, 0.64, -0.5, 1.54, "db");
+    const A = 0.5, B = 1.36, F = -0.5, K = -1.62;
+    p.quad(-0.56, A + 0.16, F, 0.56, A + 0.16, F, 0.56, B + 0.1, K, -0.56, B + 0.1, K).quad(0.56, A, F, -0.56, A, F, -0.56, B - 0.08, K, 0.56, B - 0.08, K).quad(-0.56, A, F, -0.56, A + 0.16, F, -0.56, B + 0.1, K, -0.56, B - 0.08, K).quad(0.56, A + 0.16, F, 0.56, A, F, 0.56, B - 0.08, K, 0.56, B + 0.1, K).quad(0.56, B - 0.08, K, -0.56, B - 0.08, K, -0.56, B + 0.1, K, 0.56, B + 0.1, K);
+    if (d < 2) return;
+    p.ink(pillow, M.cloth).rod(-0.42, 1.36, -1.32, 0.42, 1.36, -1.32, 0.17);
+    p.ink(frame); for (const e of [-1, 1]) for (const f of [-1.3, 1.36]) p.box(e * 0.52 - 0.06, e * 0.52 + 0.06, 0, 0.34, f - 0.06, f + 0.06, "ud");
+  });
+}
+export type SofaLook = {
+  /** Width of the long sofa at the back. */ w?: number; /** Shorter ones along the sides. */ sides?: "none" | "left" | "right" | "both";
+  cloth?: string; base?: string; pillows?: string[]; /** What stands in the middle. */ table?: "wood" | "stone" | "fire" | "none"; people?: number; seed?: number;
+};
+/** Outdoor sofas round a low table. The long one stands at the back and faces +z. The whole group is w wide and about 5 deep. */
+export function sofas(p: Press, d: Level, out: Extras, x: number, y: number, z: number, yaw = 0, o: SofaLook = {}) {
+  const { w = 5.4, sides = "left", cloth = C.cream, base = C.wood, pillows = [C.teal, C.mustard, C.rust], table = "wood", people = 0, seed = 1 } = o;
+  if (!d) return;
+  p.at(x, y, z, yaw, () => {
+    const seat = (l: number, k: number) => {
+      p.ink(base, M.plank).box(-l / 2, l / 2, 0.1, 0.34, -0.62, 0.62, d > 1 ? "" : "d");
+      p.ink(cloth, M.cloth).box(-l / 2, l / 2, 0.34, 0.66, -0.6, 0.66, "db").box(-l / 2, l / 2, 0.34, 1.32, -0.7, -0.34, "d");
+      if (d < 2) return;
+      p.ink(base).box(-l / 2 - 0.16, -l / 2, 0.1, 0.98, -0.7, 0.66, "").box(l / 2, l / 2 + 0.16, 0.1, 0.98, -0.7, 0.66, "");
+      const n = Math.max(1, Math.round(l / 1.7));
+      p.ink(C.ink, M.paint, { line: 0 }); for (let i = 1; i < n; i++) p.box(-l / 2 + (i * l) / n - 0.02, -l / 2 + (i * l) / n + 0.02, 0.4, 0.67, -0.33, 0.67, "bdlr");
+      for (let i = 0; i < Math.min(3, n + 1); i++) p.at((i - (Math.min(3, n + 1) - 1) / 2) * (l * 0.36), 0.68, -0.2, ((i * 7 + k) % 3 - 1) * 0.22, () => p.ink(pillows[(i + k) % pillows.length]!, M.cloth).box(-0.36, 0.36, 0, 0.62, -0.13, 0.1, "db"));
+    };
+    p.at(0, 0, -1.7, 0, () => seat(w, 0));
+    for (const e of [-1, 1]) if (sides === "both" || sides === (e < 0 ? "left" : "right")) p.at(e * (w / 2 + 0.5), 0, 0.9, -e * Math.PI / 2, () => seat(2.8, 1 + e));
+    const T = 0.6;
+    if (table === "wood") { p.ink(base, M.plank).box(-1.1, 1.1, T - 0.12, T, 0.2, 1.5, ""); if (d > 1) { p.box(-0.95, -0.8, 0, T - 0.12, 0.3, 1.4, "ud").box(0.8, 0.95, 0, T - 0.12, 0.3, 1.4, "ud"); p.ink(C.brass).lathe([[0.1, 0], [0.24, 0.14], [0.2, 0.34], [0.05, 0.44], [0.02, 0.5]], -0.4, T, 0.8, 7, true); p.ink(C.crimson, M.goods, { line: 1 }).lathe([[0.3, 0], [0.24, 0.16], [0.02, 0.26]], 0.5, T, 0.9, 7, true); } }
+    else if (table === "stone") p.ink(C.stone, M.block).lathe([[0.95, 0], [1.05, T], [0.02, T]], 0, 0, 0.9, d > 1 ? 10 : 6, false);
+    else if (table === "fire") { p.ink(C.rock, M.block).lathe([[1.0, 0], [1.1, 0.56], [0.82, 0.56], [0.78, 0.4], [0.02, 0.4]], 0, 0, 0.9, d > 1 ? 10 : 6, false); fire(p, 0, 0.4, 0.9, 1.1, 0.95, 5); p.shine(0, 0, 0.9, 7, 1, 2); }
+    if (d > 1) for (let i = 0; i < people; i++) person(p, out, (i - (people - 1) / 2) * 1.5, 0.05, -1.55, ((i * 5 + seed) % 3 - 1) * 0.25, seed * 31 + i * 17, 1);
+  });
+}
+export type DiningLook = { /** Chairs along each long side. */ n?: number; top?: string; chairs?: string; cushion?: string; laid?: boolean; /** Share of the chairs that are taken. */ full?: number; round?: boolean; seed?: number };
+/** A dining table along x with a chair for everyone: n on each long side, or 2n round a circular table. About 25 triangles a chair. */
+export function dining(p: Press, d: Level, out: Extras, x: number, y: number, z: number, yaw = 0, o: DiningLook = {}) {
+  const { n = 4, top = C.wood, chairs = C.bark, cushion = C.cream, laid = true, full = 0.4, seed = 1 } = o, l = n * 1.35 + 0.5, R = Math.max(1.2, n * 0.52), rest = rnd(seed * 7 + 3), T = 1.16;
+  if (!d) return;
+  const chair = (X: number, Z: number, turn: number, taken: boolean) => p.at(X, 0, Z, turn, () => {
+    p.ink(chairs).box(-0.42, 0.42, 0.5, 0.62, -0.42, 0.42, d > 1 ? "" : "d").box(-0.42, 0.42, 0.62, 1.52, -0.44, -0.34, "d");
+    if (d < 2) return;
+    p.box(-0.42, -0.33, 0, 0.5, -0.42, 0.42, "ud").box(0.33, 0.42, 0, 0.5, -0.42, 0.42, "ud");
+    p.ink(cushion, M.cloth).box(-0.36, 0.36, 0.62, 0.7, -0.32, 0.4, "db");
+    if (taken) person(p, out, 0, 0.04, 0.02, 0, Math.floor(rest() * 900) + seed, 1);
+  });
+  p.at(x, y, z, yaw, () => {
+    if (o.round) p.ink(top, M.plank).lathe([[R, T - 0.1], [R, T], [0.02, T]], 0, 0, 0, d > 1 ? 14 : 8, false).ink(chairs).lathe([[0.5, 0], [0.14, 0.2], [0.14, T - 0.1]], 0, 0, 0, 6, true);
+    else { p.ink(top, M.plank).box(-l / 2, l / 2, T - 0.12, T, -0.8, 0.8, ""); if (d > 1) for (const e of [-1, 1]) p.box(e * (l / 2 - 0.5) - 0.08, e * (l / 2 - 0.5) + 0.08, 0, T - 0.12, -0.6, 0.6, "ud"); }
+    const seats: [number, number, number][] = o.round ? Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * 2 * Math.PI; return [Math.sin(a) * (R + 0.55), Math.cos(a) * (R + 0.55), a + Math.PI]; }) : Array.from({ length: n * 2 }, (_, i) => { const e = i % 2 ? 1 : -1; return [(Math.floor(i / 2) - (n - 1) / 2) * 1.35, e * 1.35, e > 0 ? Math.PI : 0]; });
+    for (const [X, Z, a] of seats) { chair(X, Z, a, rest() < full); if (d > 1 && laid) { const k = o.round ? (R - 0.4) / (R + 0.55) : 1; p.ink(rest() < 0.5 ? C.white : C.sand).lathe([[0.27, 0], [0.27, 0.04], [0.02, 0.05]], X * k, T, o.round ? Z * k : Math.sign(Z) * 0.45, 8, false); } }
+    if (d > 1 && laid) { p.ink(C.copper).lathe([[0.16, 0], [0.26, 0.2], [0.12, 0.46], [0.18, 0.56]], 0, T, 0, 7, true); p.ink(C.leaf, M.leaf).lathe([[0.1, 0.5], [0.42, 0.8], [0.3, 1.15], [0.02, 1.25]], 0, T, 0, 7, true); if (!o.round) for (const e of [-1, 1]) p.ink([C.orange, C.crimson][e > 0 ? 1 : 0]!, M.goods, { phase: 20, line: 1 }).lathe([[0.32, 0], [0.24, 0.16], [0.02, 0.28]], e * l * 0.27, T, 0, 7, true); }
+  });
+}
+
+/** Glass walls with rooms behind them, hedges, topiary and pots: see rooms.ts. `inside` draws only the room, for openings you cut yourself. */
+export { LIT_PANES, boxBall, glassWall, hedge, inside, picture, pottedPlant, sofa, topiary, type GlassLook, type HedgeLook, type RoomKind, type RoomLook } from "./rooms";
 // --- add new parts above this line ---
