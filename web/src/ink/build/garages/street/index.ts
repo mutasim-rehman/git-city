@@ -5,13 +5,14 @@ import type { Street } from "./common";
 import { midtown } from "./midtown";
 import { lantern } from "./lantern";
 import { prism } from "./prism";
+import { docknine } from "./docknine";
 import { northstar } from "./northstar";
 
 /**
  * The outside of each garage, as it stands in the world. The inside is drawn in the folder above.
  * This list and WALLS in lib/city/garageWalls must hold the same names, which the type check proves.
  */
-export const STREET: Record<GarageId, Street> = { northstar, midtown, lantern, prism };
+export const STREET: Record<GarageId, Street> = { northstar, midtown, lantern, prism, docknine };
 
 /** The garages as landmarks. Their walls are turned, so the physics takes them from lib/city/garageWalls. */
 export function garages(): Landmark[] {
