@@ -1056,8 +1056,9 @@ export function CityCanvas({
     if (code === "KeyH") {
       if (ship) {
         if (!ship.landed) { setToast("Land before switching to a car"); window.setTimeout(() => setToast(null), 2100); return }
-        const lane = snapToDrivingLane(roadGraph, ship.x, ship.z);
-        relay.setWarp({ x: lane.x, z: lane.z, yaw: Math.atan2(-lane.headingX, -lane.headingZ) });
+        // Your car waits at the gate of the home you landed at, or else on the nearest road.
+        const lane = snapToDrivingLane(roadGraph, ship.x, ship.z), below = homes.find(h => awayFrom(h, ship.x, ship.z) < 1);
+        relay.setWarp(below?.gate ?? { x: lane.x, z: lane.z, yaw: Math.atan2(-lane.headingX, -lane.headingZ) });
         setClean(false); setInstruments(null); setShip(null);
       } else {
         const next = craft(playerPoseRef.current);
