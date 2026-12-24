@@ -50,15 +50,17 @@ export function sofa(p: Press, x: number, y: number, z: number, w: number, d: Le
 }
 /** A room to look into. The open side is at z and the room runs back from there. It has walls, a floor, a lit ceiling and furniture. */
 export function inside(p: Press, out: Extras, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, o: RoomLook = {}) {
+  const { deep = 4.4, seed = 1, people = 1, hue = seed % 3 === 1 ? 1 : 0, room = "lounge" } = o;
+  // The world hangs the lamps of a square only once, so every level of detail must bring the same ones.
+  for (let i = 0, n = max(1, round((x1 - x0) / 9)), w = (x1 - x0) / n; i < n; i++) p.shine(x0 + w * (i + 0.5), y0, z - deep * 0.55, max(5.4, min(8, w * 0.75)), 1.2, hue);
   if (!d) return;
-  const { deep = 4.4, seed = 1, people = 1, hue = seed % 3 === 1 ? 1 : 0, room = "lounge" } = o, fine = d > 1, w = x1 - x0, xm = (x0 + x1) / 2, h = y1 - y0, B = z - deep, W = w / 2, r = rnd(seed * 17 + 3);
+  const fine = d > 1, w = x1 - x0, xm = (x0 + x1) / 2, h = y1 - y0, B = z - deep, W = w / 2, r = rnd(seed * 17 + 3);
   const walls = o.walls ?? WALLS[seed % 5]!, a = CLOTHS[(seed * 3) % 8]!, b = CLOTHS[(seed * 3 + 2) % 8]!, c = CLOTHS[(seed * 3 + 5) % 8]!;
   p.ink(walls, M.plaster, { phase: 121 }).face(x0, x1, y0, y1, B, undefined, [0.04, 0.14]);
   p.quad(x0, y0, z, x0, y0, B, x0, y1, B, x0, y1, z, undefined, [0.1, 0.22]).quad(x1, y0, B, x1, y0, z, x1, y1, z, x1, y1, B, undefined, [0.1, 0.22]);
   p.ink(o.floor ?? seen("#b9804e"), M.plank).slab(x0, x1, B, z, y0 + 0.02);
   // The ceiling keeps its own warm tone. A plain one would turn to ink.
   p.ink(seen("#b58d66"), M.lamp, { phase: 8, line: 1 }).slab(x0, x1, B, z, y1 - 0.02, true);
-  for (let i = 0, n = max(1, round(w / 9)); i < n; i++) p.shine(x0 + (w * (i + 0.5)) / n, y0, z - deep * 0.55, max(5.4, min(8, (w / n) * 0.75)), 1.2, hue);
   if (room === "bare") return;
   p.at(xm, y0, B, 0, () => {
     const lampAt = (x: number, Z: number, H: number) => { p.ink(C.ink, M.iron, { line: 1 }).rod(x, 0, Z, x, H, Z, 0.035); if (fine) disc2(p, x, 0.03, Z, 0.26, 0.05, 8); p.ink(C.glow, M.lamp, { phase: 9 }).lathe([[0.4, H - 0.1], [0.24, H + 0.42], [0.02, H + 0.42]], x, 0, Z, fine ? 9 : 5, true); };
@@ -131,11 +133,11 @@ export type GlassLook = RoomLook & {
  * free as far as `deep`, and draw your own wall round it.
  */
 export function glassWall(p: Press, out: Extras, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, o: GlassLook = {}) {
+  inside(p, out, x0, x1, y0, y1, z - 0.12, d, o);
   const w = x1 - x0, h = y1 - y0, { frame = seen("#3a2f2c"), cols = max(1, round(w / 2.7)), seed = 1, hue = seed % 3 === 1 ? 1 : 0, bar = h > 4.3 ? 3.4 : 0, shine = true } = o, phase = LIT_PANES[seed % 7]!, X = (i: number) => x0 + (w * i) / cols;
   if (!o.dark) p.shine((x0 + x1) / 2, y0, z + 1.8, max(5, min(9, w * 0.6)), 0.8, hue);
   if (!d) return void p.ink(frame, M.glass, { phase }).quad(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, [0, 0, cols, 0, cols, max(1, round(h / 2.4)), 0, max(1, round(h / 2.4))]);
   const top = bar ? y0 + bar : y1;
-  inside(p, out, x0, x1, y0, y1, z - 0.12, d, { ...o, seed, hue });
   if (bar) p.ink(frame, M.glass, { phase }).quad(x0, top, z, x1, top, z, x1, y1, z, x0, y1, z, [0, 0, cols, 0, cols, 1, 0, 1]);
   p.ink(frame).box(x0, x1, y0, y0 + 0.12, z - 0.12, z + 0.08, "blr").box(x0, x1, y1 - 0.14, y1, z - 0.12, z + 0.1, "blr");
   if (bar) p.box(x0, x1, top - 0.07, top + 0.07, z - 0.1, z + 0.08, "blr");
@@ -165,6 +167,7 @@ export type HedgeLook = {
   paint?: string;
   /** Box balls at both ends and at each bend: their radius. */ balls?: number;
   /** Small flowers on top, in these colours. */ bloom?: string[];
+  /** Covers the whole crest with flowers in one colour. This costs nothing. */ crest?: string;
   /** Height of the ground under it. */ y?: number;
 };
 /** A clipped hedge along a line of points [x, z] on the ground. Its top and sides waver a little, as cut by hand. */
@@ -178,11 +181,13 @@ export function hedge(p: Press, path: Pt[], w: number, h: number, d: Level, o: H
       const at = (k: number) => { const t = from + S + ((L - S) * k) / n, e = d > 1 ? 1 : 0; return [S + ((L - S) * k) / n, h + e * 0.07 * sin(t * 1.9) + e * 0.04 * sin(t * 4.3 + 1), W + e * 0.05 * sin(t * 2.7 + 2)] as const; };
       for (let k = 0; k < n; k++) {
         const [a, A, u] = at(k), [b, B, v] = at(k + 1);
-        p.quad(a, 0, u, b, 0, v, b, B - c, v, a, A - c, u).quad(b, 0, -v, a, 0, -u, a, A - c, -u, b, B - c, -v);
+        p.ink(paint, M.leaf).quad(a, 0, u, b, 0, v, b, B - c, v, a, A - c, u).quad(b, 0, -v, a, 0, -u, a, A - c, -u, b, B - c, -v);
+        if (o.crest) p.ink(o.crest, M.bloom, { line: 1 });
         p.quad(a, A - c, u, b, B - c, v, b, B, v - c, a, A, u - c).quad(b, B - c, -v, a, A - c, -u, a, A, c - u, b, B, c - v);
         p.quad(a, A, u - c, b, B, v - c, b, B, c - v, a, A, c - u);
       }
       const [a, A, u] = at(0), [b, B, v] = at(n);
+      p.ink(paint, M.leaf);
       if (first) p.quad(a, 0, -u, a, 0, u, a, A - c, u, a, A - c, -u).quad(a, A - c, -u, a, A - c, u, a, A, u - c, a, A, c - u);
       if (last) p.quad(b, 0, v, b, 0, -v, b, B - c, -v, b, B - c, v).quad(b, B - c, v, b, B - c, -v, b, B, c - v, b, B, v - c);
       if (d > 1 && o.bloom) for (let k = 0, m = min(26, round(l * 1.6)); k < m; k++) p.ink(o.bloom[k % o.bloom.length]!, M.paint, { line: 1 }).lathe([[0.02, -0.08], [0.16, 0.05], [0.02, 0.13]], S + (L - S) * ((k * 0.618) % 1), h + 0.03, W * 0.8 * (((k * 0.381) % 1) * 2 - 1), 5, false);
