@@ -10,7 +10,7 @@ import { cityRoads } from "./sound";
 const { abs, sign, hypot, min, max, floor, ceil, cos, sin, PI } = Math;
 export type Spot = [x: number, y: number, z: number];
 export type Span = [from: number, to: number];
-/** "estate" roads belong to Genesis Heights and are drawn in ink/land/founders.ts. */
+/** "estate" roads belong to Genesis Heights and are drawn in ink/build/genesis/road.ts. */
 export type Surface = "city" | "country" | "dirt" | "estate";
 
 export interface Street {

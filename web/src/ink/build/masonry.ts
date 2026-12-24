@@ -379,7 +379,7 @@ if(mat_>20.5){
   }else if(mat_==33.){
     // Living rock, cut from the same beds as the hill behind it, with grass on its ledges.
     bool top_=abs(F_.y)>.75;float hole_;vec2 lean_;
-    vec3 rock_=rockFace(bedOf(inkSite),w_.x,grit_.a,mark_,lean_,hole_);
+    vec3 rock_=hillStone(rockFace(bedOf(inkSite),w_.x,grit_.a,mark_,lean_,hole_),inkSite.xz);
     if(top_){
       float g=(grit_.a-.5)*1.2+(fine_.a-.5)*.5+(texture2D(inkNoise,w_*.013).a-.5)+(phase_-128.)/300.,ge=.004+fwidth(g)*.5,c_=smoothstep(-ge,ge,g);
       rock_*=1.10;mark_*=.45*(1.-c_);hole_=0.;

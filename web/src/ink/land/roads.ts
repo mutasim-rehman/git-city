@@ -45,7 +45,8 @@ const aloft = (r: Street) => (v: number) => {
   if (r.id === "calder") return lake(x, z) < 464;
   return !!corridor.get(r.id)?.allowViaduct && urban(x, z) > 2 && land(x, z) < y - 2.5;
 };
-const country = () => streets().streets.filter((r) => r.surface !== "city");
+// The roads of Genesis Heights are drawn in ink/build/genesis/road.ts.
+const country = () => streets().streets.filter((r) => r.surface !== "city" && r.surface !== "estate");
 
 function lanes(f: Floor) {
   const net = streets(), cream = floorInk(CREAM, M.mark, 0, 1), amber = floorInk(AMBER, M.mark, 0, 1);
@@ -96,7 +97,7 @@ function lanes(f: Floor) {
 function mouths(f: Floor) {
   for (const corner of streets().corners) {
     const { a, b, tip } = corner;
-    if (a.surface === "city" && b.surface === "city") continue;
+    if ((a.surface === "city" && b.surface === "city") || a.surface === "estate" || b.surface === "estate") continue;
     const dirt = a.surface === "dirt" || b.surface === "dirt", bow = curve(corner, 10), lift = dirt ? 0.004 : 0.008;
     const black = dirt ? floorInk("#b5835a", M.earth, 0, 1) : floorInk("#85797c", M.road, 255, 1), top: Spot = [tip[0], tip[1] + lift, tip[2]], uv = (p: Spot) => [p[0] - tip[0], p[2] - tip[2]];
     for (let i = 1; i < bow.length; i++) {

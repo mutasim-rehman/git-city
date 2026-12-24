@@ -84,8 +84,7 @@ if(rocky_>.01){
   float ledge_=smoothstep(hang_+bw_*.7+.01,hang_-bw_*.7-.01,fract(b_))*(1.-smoothstep(330.,420.,P_.y));
   // Far off only the whole patches are left.
   ledge_=mix(ledge_,smoothstep(.55,.62,hang_)*(1.-smoothstep(330.,420.,P_.y)),smoothstep(.10,.30,bw_));
-  // The hill of Genesis Heights is one warm stone, the same as its walls. The beds show as light and shade, not as stripes.
-  rock_=mix(rock_,${ink3("#bd9069")}*(.74+.62*dot(rock_,vec3(.4,.4,.2))),.78*estate_);
+  rock_=hillStone(rock_,at_);
   rock_=mix(rock_,mix(${ink3("#837f36")},${ink3("#75803a")},estate_),ledge_);mark_*=1.-ledge_*.7;hollow_*=1.-ledge_;
   N_=normalize(N_+(axis_*lean_.x+vec3(0.,lean_.y,0.))*rocky_*(1.-ledge_));
   paint_=mix(paint_,rock_,rocky_);ink_=mix(ink_,mark_,rocky_);shade_=hollow_*rocky_;line_=mix(1.,2.,rocky_);

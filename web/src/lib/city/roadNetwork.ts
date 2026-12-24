@@ -39,7 +39,7 @@ export interface CurvedCorridor {
   closed?: boolean;
   /** True if road runs through water channels on viaduct piers */
   allowViaduct?: boolean;
-  /** Set for the roads of Genesis Heights: their hill is shaped round them in genesis/hill.ts, and they are drawn in ink/land/founders.ts */
+  /** Set for the roads of Genesis Heights: their hill is shaped round them in genesis/hill.ts, and they are drawn in ink/build/genesis/road.ts */
   estate?: boolean;
   /** A private drive. Traffic does not pass through it, and where it meets a road the road counts. */
   quiet?: boolean;

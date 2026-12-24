@@ -22,6 +22,8 @@ import { shine } from "@/ink/lamplight";
 import { MURALS, mural } from "@/ink/build/murals";
 import { signMesh } from "@/ink/build/signs";
 import { build, cells as squares } from "@/ink/build/city";
+import { landmarks } from "@/ink/build/landmarks";
+import { dressing } from "@/lib/city/dressing";
 import { useFrame } from "@react-three/fiber";
 import { fleet } from "@/game/content/vehicleShapes";
 import { Motor } from "@/game/content/Coachwork";
@@ -246,7 +248,29 @@ function Hills() {
   useEffect(() => { const t = performance.now(); void prepareTerrain(() => {}).then(() => { Object.assign(window, { __count: { ms: Math.round(performance.now() - t) }, __ready: true }); set(true); }); }, []);
   useFrame(({ clock }) => { seconds.value = clock.elapsedTime; });
   const lively = useMemo(() => new URLSearchParams(location.search).has("city"), []);
-  return <>{ready && <Calder space={space} plots={plots} />}<primitive object={floor} />{lively && <><Harbour /><Traffic mask={127} quarters={7} /><Standing /><People /></>}</>;
+  return <>{ready && <Calder space={space} plots={plots} />}<primitive object={floor} />{ready && new URLSearchParams(location.search).has("estate") && <Estate />}{lively && <><Harbour /><Traffic mask={127} quarters={7} /><Standing /><People /></>}</>;
+}
+/** Everything built on Genesis Heights: homes, roads and stopping places, with their people, cars and lamps. ?estate=1&at=x,z&near=90 is the part drawn in full. */
+function Estate() {
+  const g = useMemo(() => group((g) => {
+    const q = new URLSearchParams(location.search), [cx, cz] = (q.get("at") ?? "1900,-150").split(",").map(Number) as [number, number], near = Number(q.get("near") ?? 90), sum = [0, 0, 0], here = (x: number, z: number) => x > 1600 && x < 2430 && z > -520 && z < 340;
+    const cut = cutShapes(), m = masonry(), cars = parkedModels(), about = dressing(() => true, landAt);
+    for (const [i, l] of landmarks().entries()) {
+      if (!here(l.x, l.z)) continue;
+      const p = new Press(), high = new Press(), out = extras(), r = Math.hypot(l.x - cx, l.z - cz), d = r < near ? 2 : r < near + 215 ? 1 : 0;
+      try { l.draw(p, high, d, out); } catch (e) { console.log("cannot draw", l.name, String(e)); continue; }
+      sum[d]! += p.f + high.f;
+      if (p.n) { const a = p.done(); g.add(solid(a, r < 330)); shine("estate " + i, a.lamps); }
+      if (high.n) g.add(solid(high.done(), false));
+      const signs = signMesh(out.signs); if (signs) g.add(signs);
+      if (out.people.length) register("estate " + i, out.people);
+    }
+    for (const o of about.props) if (here(o.x, o.z)) for (const part of propModel(o.kind, o.seed).parts) { const e = new T.Mesh(cut[part.shape]!, m); e.matrixAutoUpdate = false; e.matrix.makeRotationY(o.yaw).setPosition(o.x, o.y, o.z).multiply(part.matrix); e.castShadow = e.receiveShadow = true; g.add(e); }
+    for (const c of about.cars) if (here(c.x, c.z)) { const o = new T.Mesh(cars[c.model % cars.length]!, coachMaterial()); o.position.set(c.x, c.y, c.z); o.rotation.y = c.yaw; o.castShadow = o.receiveShadow = true; g.add(o); }
+    Object.assign(window, { __estate: sum });
+    console.log("estate triangles far, middle, near:", sum.join(" "));
+  }), []);
+  return <><primitive object={g} /><Standing /><People /></>;
 }
 /** Draws everyone who has been given a place, as the game does. */
 function Standing() {

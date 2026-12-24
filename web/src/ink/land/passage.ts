@@ -35,7 +35,7 @@ for (let band = -30; band < 77; band++) {
 }
 
 /** A flat piece with four corners, turned to look the way asked. */
-function put(p: Press, a: Spot, b: Spot, c: Spot, d: Spot, wx: number, wy: number, wz: number, uv?: number[], h?: [number, number]) {
+export function put(p: Press, a: Spot, b: Spot, c: Spot, d: Spot, wx: number, wy: number, wz: number, uv?: number[], h?: [number, number]) {
   const nx = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), ny = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), nz = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
   if (nx * wx + ny * wy + nz * wz >= 0) p.quad(...a, ...b, ...c, ...d, uv, h);
   else p.quad(...b, ...a, ...d, ...c, uv && [uv[2]!, uv[3]!, uv[0]!, uv[1]!, uv[6]!, uv[7]!, uv[4]!, uv[5]!], h);
@@ -60,15 +60,17 @@ export const bearing = (r: Street, s: number) => { const a = spot(r, max(0, s - 
 
 /** A corner on the front of a course: where it stands at its foot and at its brow, how deep in shadow, and whether the brow is worn. */
 type Corner = { s: number; o: number; S: number; O: number; h: number; lip: number; dark: number; back: number; from: number };
-export function cliffs(g: Floor, road: Street, list: Place[], side: number, garden: Garden, stones: Stone[], rubble = true) {
+/** `tone` can give the beds another colour than the mountain has. */
+export function cliffs(g: Floor, road: Street, list: Place[], side: number, garden: Garden, stones: Stone[], rubble = true, tone: (paint: string) => string = (c) => c) {
   const r = rnd(side + 77), at = (s: number, o: number): Spot => spot(road, s, side * o, 0);
   for (const run of runs(list, "cut")) {
     const s0 = run[0]!.s, s1 = run[run.length - 1]!.s;
     let low = Infinity, high = -Infinity;
     for (const p of run) { const [x, , z] = at(p.s, FOOT + 6), t = tilt(x, z); low = min(low, p.y - 2 + t); high = max(high, p.y + p.top + t); }
     for (let k = 1; k < COURSES.length - 1; k++) {
-      const { from, to, thin, hard, paint } = COURSES[k]!, over = COURSES[k + 1]!.to, tall = to - from, sunk = thin ? 0.5 : 1.1;
+      const { from, to, thin, hard } = COURSES[k]!, over = COURSES[k + 1]!.to, tall = to - from, sunk = thin ? 0.5 : 1.1;
       if (to < low || from > high) continue;
+      const paint = tone(COURSES[k]!.paint);
       const P = (u: number, off: number, h: number): Spot => { const [x, , z] = at(u, off); return [x, h - tilt(x, z), z]; };
       const foot = (c: Corner): Spot => { const q = P(c.s, c.o, from - sunk), y = between(run, c.s, (p) => p.y); return q[1] < y + 0.9 ? [q[0], min(q[1], y - 0.9), q[2]] : q; };
       let line: Corner[] = [], id = 0, lead = 0, last = false;

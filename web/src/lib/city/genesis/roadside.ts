@@ -115,6 +115,22 @@ export function stretches(f: Flank, ...want: Kind[]): [number, number][] {
   return out.filter(([a, b]) => b - a > 1);
 }
 export const rocks = () => ROCKS;
+/** Everything on one side in order. Neighbours touch each other: `a` and `b` are the ends, `lo` and `hi` the first and the last entry. */
+export type Run = { kind: Kind; a: number; b: number; lo: number; hi: number };
+const cut = new Map<Flank, Run[]>();
+export function runs(f: Flank): Run[] {
+  const old = cut.get(f);
+  if (old) return old;
+  const out: Run[] = [];
+  for (const p of f.list) {
+    const last = out[out.length - 1];
+    if (last?.kind === p.kind) last.hi = p.s;
+    else out.push({ kind: p.kind, a: 0, b: 0, lo: p.s, hi: p.s });
+  }
+  for (const [i, r] of out.entries()) { r.a = i ? r.lo - PACE / 2 : 0; r.b = i < out.length - 1 ? r.hi + PACE / 2 : f.road.length; }
+  cut.set(f, out);
+  return out;
+}
 
 /** A street lamp beside the road: which side, where along it, and whether it stands on a parapet, on a wall or on the grass. */
 export type Light = { flank: Flank; s: number; on: "rail" | "wall" | "grass" };
