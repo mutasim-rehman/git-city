@@ -384,7 +384,8 @@ function bounds(f: Floor, g: Floor, rails: Floor, blocks: Block[]) {
     blocks.push([x, z, 1, 1, 5, "building"]);
   };
   for (const e of [-1, 1]) for (const o of [-1, 1]) {
-    f.rect(paving, min(e * W, e * I), max(e * W, e * I), min(o * N, o * F), max(o * N, o * F), 0.1);
+    // It reaches a hand's width under the pavement of the avenue. Edge to edge, the bend of the city would open a crack.
+    f.rect(paving, min(e * (W - 0.2), e * I), max(e * (W - 0.2), e * I), min(o * N, o * F), max(o * N, o * F), 0.085);
     // Beside the avenue, broken by the gates.
     let from = o < 0 ? -F : N;
     for (const [, at, w] of GATES.filter(([side, at]) => side === e && at * o > 0).sort((a, b) => a[1] - b[1])) { fence(e * I, from, e * I, at - w); pier(e * I, at - w); pier(e * I, at + w); from = at + w; }
