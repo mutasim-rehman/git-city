@@ -8,7 +8,7 @@ import { outfitFor, people, type Pose } from "@/components/city/People";
 import { MAT } from "./automotiveMaterials";
 import type { TrafficRole } from "../ai/NpcTraffic";
 import type { PaintFinishMode } from "./automotiveMaterials";
-import { bodyShadow, coachTown, glassMaterial, movingCoach } from "./coachInk";
+import { bodyShadow, coachTown, glassMaterial, movingCoach, WHOLE } from "./coachInk";
 import { urban } from "@/lib/city/relief";
 import { computeCreasedNormals } from "./autoGeometry";
 import { creaseLines } from "@/ink/build/creases";
@@ -40,6 +40,8 @@ export function paintOf(id: CarVariant) {
 
 /** What the wheels are doing, read once per frame. */
 export type WheelsInput = { speed: number; steer: number; spinning: number; locked: boolean };
+/** 0 seen from outside, 1 from the driver's seat, 2 the driver looks back and only the shadow of the car stays. */
+export type Seat = { current: 0 | 1 | 2 };
 
 export function Motor({
   id,
@@ -50,7 +52,10 @@ export function Motor({
   lightsOn = true,
   motion,
   indoors = false,
+  seat,
 }: {
+  /** Set for the car you drive, so it can show only its bonnet. */
+  seat?: Seat;
   /** Standing in a hall with its own lamps. */
   indoors?: boolean;
   motion?: React.RefObject<WheelsInput>;
@@ -62,7 +67,7 @@ export function Motor({
   lightsOn?: boolean;
 }) {
   const paint = color ?? paintOf(id);
-  const coach = useMemo(() => movingCoach(indoors), [indoors]);
+  const coach = useMemo(() => movingCoach(indoors, seat ? { value: WHOLE } : undefined), [indoors, seat]);
   useEffect(() => () => coach.dispose(), [coach]);
 
   const body = useMemo(() => {
@@ -89,10 +94,14 @@ export function Motor({
   useEffect(() => () => body.dispose(), [body]);
   useEffect(() => () => windows.dispose(), [windows]);
 
-  const turned = useRef(0);
+  const turned = useRef(0), glass = useRef<T.Mesh>(null);
   useFrame((_, delta) => {
     const state = coach.state.value;
     state.set(lightsOn ? 1 : 0, brake?.current ? 1 : 0, damage / 100, state.w);
+    if (seat) {
+      if (glass.current) glass.current.visible = !seat.current;
+      coach.show(seat.current === 0 ? WHOLE : seat.current === 1 ? profiles[id][4]! - 0.02 : -WHOLE);
+    }
     if (!motion?.current) return;
     const { speed, steer, spinning, locked } = motion.current;
     const rolling = locked ? speed * 0.15 : speed + spinning * 16;
@@ -103,7 +112,7 @@ export function Motor({
 
   return (
     <group>
-      <mesh geometry={windows} material={glassMaterial(indoors)} renderOrder={2} />
+      <mesh ref={glass} geometry={windows} material={glassMaterial(indoors)} renderOrder={2} />
       <mesh geometry={body} material={coach.material} customDepthMaterial={bodyShadow} castShadow receiveShadow />
     </group>
   );

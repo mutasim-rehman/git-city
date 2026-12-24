@@ -5,7 +5,8 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { InkLamp } from "@/ink/Lamp";
 import {sample,useLook} from "@/game/input/FreeLook";
 import type {Space} from "@/game/airspace";
-import {Motor,Fleet,savedPaintOf} from "@/game/content/Coachwork";
+import {Motor,Fleet,savedPaintOf,type Seat} from "@/game/content/Coachwork";
+import {Cabin,cabinPlan,restingDrive} from "@/game/content/Cabin";
 import {plough} from "@/game/world/plough";
 import type { InkMode } from "./ink/Mode";
 import {profiles} from "@/game/content/vehicleShapes";
@@ -183,13 +184,17 @@ export function StreetView({
   const look=useLook(!inspecting);
   const zoom = useRef(1);
   const pivot=useRef(new THREE.Vector3());
+  // The driver's seat: where the eye is, and what the head is doing.
+  const seat=useRef<0|1|2>(0) as Seat,inside=useRef(false),drive=useRef(restingDrive());
+  const eye=useMemo(()=>new THREE.Vector3(...cabinPlan(carVariant).eye),[carVariant]);
+  const head=useRef({lean:0,nod:0,turn:0,was:0,at:new THREE.Vector3(),body:new THREE.Quaternion(),gaze:new THREE.Quaternion(),e:new THREE.Euler()});
   // Classic driving-camera distance cycle (V key).
-  // 0: low behind the car (default), 1: wide, 2: close, 3: back to the first.
+  // 0: low behind the car (default), 1: wide, 2: close, 3: the driver's seat.
   useEffect(() => {
     if(inspecting)return;
     const zoomByState: number[] = [1, 1.4, 0.8, 1];
 
-    let camState = 0;
+    let camState = inside.current ? 3 : 0;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (inputCode(e)!=="KeyV") return;
@@ -207,10 +212,11 @@ export function StreetView({
 
       look.current.zoom = zoomByState[camState];
 
-      // State 3 is "reset": restore default behind-car orientation too.
-      if (camState === 3) {
-        look.current.x = 0;
-        look.current.y = 0;
+      // Sitting down and getting out again both start by looking ahead.
+      inside.current = camState === 3;
+      if (inside.current || camState === 0) {
+        look.current.x = look.current.yaw = 0;
+        look.current.y = look.current.pitch = 0;
       }
     };
 
@@ -530,7 +536,32 @@ export function StreetView({
     view.tilt+=((coastal&&!wheel.airborne?spring.slope:0)-view.tilt)*(1-Math.exp(-dt*2));
     const above=coastal?1.0*zoom.current*zoom.current-Math.sin(view.tilt)*level*.5*Math.cos(a.yaw+(rear.current?Math.PI:0)):3.5;
 
-    if (!inspecting) {
+    // The driver looks back past the whole car, so then only its shadow is left.
+    const seated=inside.current&&!inspecting&&!airborne&&!walking&&!!carRef.current;
+    seat.current=seated?rear.current?2:1:0;
+    const h=head.current;
+    if(seated&&carRef.current){
+      Object.assign(drive.current,{speed:v.speed,top:driveTuning.maxSpeed,steer:v.steerAngle,sway:wheel.sway,surge:wheel.surge,heave:spring.heave,shake:view.shake});
+      carRef.current.visible=true;
+      const calm=1-Math.exp(-dt*5);
+      // Lean into the curve, nod a little under the brakes, glance to where the wheels point.
+      h.lean+=(THREE.MathUtils.clamp(-wheel.sway*.0035,-.05,.05)-h.lean)*calm;
+      h.nod+=(THREE.MathUtils.clamp(wheel.surge*.0011,-.022,.012)-h.nod)*calm;
+      h.turn+=(v.steerAngle*.16*Math.min(1,Math.abs(v.speed)/6)+THREE.MathUtils.clamp(wheel.slip,-.5,.5)*.35-h.turn)*(1-Math.exp(-dt*3.5));
+      carRef.current.updateWorldMatrix(true,false);
+      camera.position.copy(h.at.copy(eye).setX(eye.x+h.lean)).applyMatrix4(carRef.current.matrixWorld);
+      // The head follows the road up and down, but only half of what the springs do.
+      h.body.setFromEuler(h.e.set((wheel.airborne?spring.slope*.6:spring.slope)+spring.pitch*.45,yaw,spring.bank*.8+spring.roll*.4,"YXZ"));
+      const turn=rear.current?Math.PI:0,far=THREE.MathUtils.clamp(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw)),-2.5,2.5);
+      h.gaze.setFromEuler(h.e.set(THREE.MathUtils.clamp(-.07-a.pitch*.8+h.nod,-1.0,.75),far+turn+h.turn,h.lean*-.35,"YXZ"));
+      camera.quaternion.copy(h.body).multiply(h.gaze);
+      if(view.shake>.004){
+        const s=view.shake*view.shake*.05;
+        camera.position.y+=Math.sin(view.phase*47)*s;
+        camera.rotateZ(Math.sin(view.phase*39+1.7)*s*.5);
+      }
+      eyeLine.value=0;
+    }else if (!inspecting) {
       const anchor=pivot.current.set(shown.x,focusY,shown.z);
       camera.position.set(shown.x+Math.sin(orbitYaw)*level,Math.max(shown.y-.42,focusY+Math.sin(orbitPitch)*distance+above),shown.z+Math.cos(orbitYaw)*level);
       const full=camera.position.distanceTo(anchor);
@@ -553,7 +584,9 @@ export function StreetView({
     // Subtle speed feel: widen FOV a bit at high speed
     const cam = camera as THREE.PerspectiveCamera;
     if (!inspecting && "fov" in cam) {
-      cam.fov += (55 + speed01 * 10 - cam.fov) * (1 - Math.exp(-dt * 4));
+      const wanted=seated?62*THREE.MathUtils.clamp(a.zoom,.72,1.12)+speed01*3:55+speed01*10;
+      cam.fov += (wanted - cam.fov) * (h.was===(seated?1:0) ? 1 - Math.exp(-dt * 4) : 1);
+      h.was=seated?1:0;
       cam.updateProjectionMatrix();
     }
 
@@ -572,7 +605,9 @@ export function StreetView({
           damage={damage}
           brake={braking}
           motion={motionOut}
+          seat={seat}
         />
+        <Cabin id={carVariant} seat={seat} drive={drive} />
       </group>
       {process.env.NODE_ENV==="development"&&<CollisionView probe={probe} space={space} graph={roadGraph}/>}
       <Fleet traffic={npcTraffic} radius={viewRadius}/>

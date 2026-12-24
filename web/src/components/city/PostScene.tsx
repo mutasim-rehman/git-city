@@ -15,6 +15,7 @@ import { ChalkRing, Kite } from "./Kites";
 import { gait, Person, type Act, type Outfit } from "./People";
 import { buildBus } from "@/game/content/vehicles/painted";
 import { bodyShadow, movingCoach } from "@/game/content/coachInk";
+import { dressDriver } from "@/game/content/Cabin";
 
 /** The player's own look follows the wardrobe choices saved in their profile. */
 export function outfitOf(p: Profile): Outfit {
@@ -293,6 +294,7 @@ function Market({
   );
 }
 export function PostScene({ space, l }: { space: Space; l: Life }) {
+  useEffect(() => dressDriver(outfitOf(l.profile)), [l.profile]);
   useEffect(()=>{
     const clear=stops.flatMap((s,i)=>[
       space.add(s.x+3,s.z,1.45,2.45,2.92,"counter",s.name),

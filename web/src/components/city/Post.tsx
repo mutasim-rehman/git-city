@@ -707,7 +707,7 @@ export function PostHUD({
                       [label("Space"), "Brake"],
                       [label("KeyF"), "Walk or drive"],
                       [label("KeyE"), "Horn or talk"],
-                      [label("KeyV"), "Change view"],
+                      [label("KeyV"), "Change view, or sit inside the car"],
                       ["G", "Open a garage door"],
                       ["Z", "See who lives here"],
                       ["Y", "Repair, when stopped"],

@@ -23,6 +23,9 @@ varying vec3 vBody,vFace,vRim;
 varying vec4 vSpoke;
 varying float vPart;
 varying vec2 vArt;
+#ifdef COACH_CUT
+uniform float coachCut;
+#endif
 #ifndef COACH_GLASS
 attribute vec4 hub;
 uniform vec2 wheel;
@@ -41,6 +44,9 @@ varying vec2 vArt;
 uniform sampler2D coachArt;
 uniform vec4 coach;
 uniform vec2 coachTown;
+#ifdef COACH_CUT
+uniform float coachCut;
+#endif
 int coachPart=0;
 float coachSee=1.;
 float coachHash(float n){return fract(sin(n*127.1)*43758.5453);}
@@ -66,6 +72,8 @@ vec3 inkShine(vec3 col,vec3 paint,vec3 P,vec3 N,vec3 V,vec3 L,float lit,float op
     sky=max(pane*smoothstep(.10,.16,up),coachBand(up+fray*.02,.06,.12)*.6);town=(1.-sky)*(1.-ground)*.55;
   }
 #endif
+  // From a hand's breadth away the roofs in the paint would be great blocks. Close by they fade.
+  town*=mix(.30,1.,smoothstep(3.,5.,length(vViewPosition)));
   vec3 skyTone=mix(inkLow,inkTop,smoothstep(.2,1.8,up)),dark=inkInk*1.15+inkShade*.05,road=inkInk*.9+inkBounce*.26;
 #ifdef INK_INDOORS
   if(hall>-.5){vec3 hue=inkRoom(hall,1).rgb;skyTone=hue/max(max(hue.r,max(hue.g,hue.b)),.01)*.95+.06;road=inkInk*.8+inkRoom(hall,2).rgb*.45;night=0.;}
@@ -133,6 +141,9 @@ vec3 inkShine(vec3 col,vec3 paint,vec3 P,vec3 N,vec3 V,vec3 L,float lit,float op
 }
 `;
 const DRESS = /* glsl */ `
+#ifdef COACH_CUT
+if(vBody.z>coachCut)discard;
+#endif
 {
 #ifdef COACH_GLASS
   int part=7,livery=0;
@@ -195,12 +206,15 @@ export function keepShape<M extends T.Material>(m: M): M {
   m.defines = { ...m.defines, BEND_RIGID: "" };
   return m;
 }
-function draw(glass: boolean, wheel: WheelMotion, state: CoachState, indoors = false) {
+/** Everything behind this z is left out when you sit in the car yourself. */
+export type CoachCut = { value: number };
+export const WHOLE = 99;
+function draw(glass: boolean, wheel: WheelMotion, state: CoachState, indoors = false, cut?: CoachCut) {
   const m = new T.MeshLambertMaterial(glass ? { color: "#1b2833", transparent: true, depthWrite: false } : { vertexColors: true });
   inked(m, { moves: true, own: true, line: 2, indoors });
-  m.defines = { ...m.defines, BEND_RIGID: "", INK_SHINE: "", ...(glass ? { COACH_GLASS: "" } : {}) };
+  m.defines = { ...m.defines, BEND_RIGID: "", INK_SHINE: "", ...(glass ? { COACH_GLASS: "" } : {}), ...(cut ? { COACH_CUT: "" } : {}) };
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { wheel, coach: state, coachTown, coachArt: { value: coachSheet() } });
+    Object.assign(shader.uniforms, { wheel, coach: state, coachTown, coachArt: { value: coachSheet() }, ...(cut ? { coachCut: cut } : {}) });
     shader.vertexShader = VERTEX + shader.vertexShader
       .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
   vFace=objectNormal;vBody=position;vPart=part;vRim=rim*${RIM};vArt=uv;vSpoke=vec4(0.);
@@ -211,12 +225,15 @@ function draw(glass: boolean, wheel: WheelMotion, state: CoachState, indoors = f
 #ifndef COACH_GLASS
   if(hub.w>.5){vec3 q=turnWheel(transformed-hub.xyz);transformed=hub.xyz+q;vSpoke=vec4(q.yz,hub.w,0.);}
 #endif`);
+    // From the driver's seat the bonnet belongs to the eye, so it does not bend with the city.
+    if (cut) shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+  if(coachCut<${WHOLE - 1}.){mvPosition=modelViewMatrix*vec4(transformed,1.);gl_Position=projectionMatrix*mvPosition;}`);
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", FRAGMENT + "void main() {")
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + DRESS);
     if (glass) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", "diffuseColor.a=coachSee;\n#include <opaque_fragment>");
   };
-  m.customProgramCacheKey = () => (glass ? "coach-glass-2" : "coach-2") + (indoors ? "-in" : "");
+  m.customProgramCacheKey = () => (glass ? "coach-glass-2" : "coach-2") + (indoors ? "-in" : "") + (cut ? "-cut" : "");
   return m;
 }
 
@@ -227,9 +244,9 @@ export const coachMaterial = () => (parked ??= draw(false, still, off));
 /** See-through glass for the cars you can look into. */
 export const glassMaterial = (indoors = false) => (indoors ? (hallPanes ??= draw(true, still, off, true)) : (panes ??= draw(true, still, off)));
 /** For one moving car: its own wheels, lamps and scars. */
-export function movingCoach(indoors = false) {
-  const wheel: WheelMotion = { value: new T.Vector2() }, state: CoachState = { value: new T.Vector4(1, 0, 0, 0) }, material = draw(false, wheel, state, indoors);
-  return { material, wheel, state, dispose: () => material.dispose() };
+export function movingCoach(indoors = false, cut?: CoachCut) {
+  const wheel: WheelMotion = { value: new T.Vector2() }, state: CoachState = { value: new T.Vector4(1, 0, 0, 0) }, material = draw(false, wheel, state, indoors, cut);
+  return { material, wheel, state, show: (z: number) => { if (cut) cut.value = z; }, dispose: () => material.dispose() };
 }
 /** Shadow material for the same bodies. */
 export const bodyShadow = keepShape(new T.MeshDepthMaterial());
