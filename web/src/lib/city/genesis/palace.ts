@@ -7,14 +7,20 @@ const both = (list: Place["solids"]): Place["solids"] => list.flatMap(([x, ...re
 /** Clipped hedges in a ring, with a gap for the path towards the axis. */
 const ring = (x: number, z: number, r: number, n: number, half: number, gap: number): Place["solids"] => Array.from({ length: n }, (_, i): Place["solids"][number] | null => { const a = ((i + 0.5) / n) * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a); return Math.hypot(s - gap, c) < 0.45 ? null : [x + s * r, z + c * r, half, 0.5, 1.1, a]; }).filter((q) => q !== null);
 
+/** The pavilion by the pool: eight columns, a day bed and a roof. */
+const pavilion = (x: number): Place["solids"] => [...[-4.9, -1.63, 1.63, 4.9].flatMap((u): Place["solids"] => [[x + u, -71.8, 0.32, 0.32, 5.6], [x + u, -64.2, 0.32, 0.32, 5.6]]), [x, -69, 3.4, 1.2, 1.6], [x, -68, 6.8, 5.7, 5, 0, 5.6]];
+/** The round look-out on its bastion: eight columns, a parapet towards the drop and a bell of tiles. */
+const lookout = (x: number): Place["solids"] => [...Array.from({ length: 8 }, (_, i): Place["solids"][number] => { const a = ((i + 0.5) / 8) * 2 * Math.PI; return [x + Math.sin(a) * 3.96, -68 + Math.cos(a) * 3.96, 0.32, 0.32, 5.4]; }), [x, -68, 5.4, 5.4, 6, 0, 5.4]];
 /** The grounds of Genesis Palace. The garden with the long pool looks at the city (-z), the forecourt meets the drive (+z). */
 export const palace: Place & { helipad: [number, number] } = {
   helipad,
   solids: [
-    // The terrace, the hall, both wings, the end houses and the towers, then the open gallery with the lotus on it.
-    [0, -0.5, 65.4, 19.6, 4.2], [0, 2, 15, 15, 27.6], [0, 2, 13, 13, 37], [0, 2, 21, 21, 32, 0, 36], ...both([[32.5, 2, 17.5, 12, 14.4], [25.5, 2.5, 10.5, 7.5, 27], [57.5, -6, 7.5, 9, 18], [43, 1, 5.4, 5.4, 46]]),
-    // The stairs, the canopy and the elephants.
-    [0, 24.2, 12.8, 5.3, 4.2], [0, -24.9, 14, 5, 4.2], ...both([[9.7, 32.6, 1.1, 0.7, 12]]),
+    // The hall is open at both ends: side walls, columns, the spring in the middle, and its roof with the gallery and the lotus on it.
+    ...both([[15.4, 2, 0.6, 15.4, 22], [14.2, 16.4, 0.9, 0.8, 15], [14.2, -12.4, 0.9, 0.8, 15], [5.75, 16.4, 1.1, 0.75, 15], [5.75, -12.4, 1.1, 0.75, 15]]), [0, 2, 3.4, 3.4, 4.8], [0, 2, 17, 17.4, 9, 0, 19.2], [0, 2, 13, 13, 16, 0, 22], [0, 2, 21, 21, 32, 0, 36],
+    // The rail round the terrace, both wings, the end houses and the towers.
+    ...both([[38.8, 19, 26, 0.3, 5.5], [39.5, -20, 25.5, 0.3, 5.5], [65, -0.5, 0.3, 19.5, 5.5]]), ...both([[32.5, 2, 17.5, 12, 14.4], [25.5, 2.5, 10.5, 7.5, 27], [57.5, -6, 7.5, 9, 18], [43, 1, 5.4, 5.4, 46]]),
+    // Beside the front stair: the elephants, the columns of the canopy and its roof. Beside the garden stairs: seven sheets of water and the basin that feeds them.
+    ...both([[11.3, 20.5, 1.3, 1.6, 4.6], [11.3, 25.7, 1.3, 3.8, 5], [9.7, 32.6, 1.1, 0.7, 12], [9.7, 20.6, 0.8, 0.5, 12], [13.5, -24.7, 0.5, 4.8, 5.4]]), [0, 26.8, 11, 7.4, 3.6, 0, 11.9], [0, -24.7, 5.4, 4.8, 4.7], [0, -17.2, 4.8, 2.7, 4.8],
     // The island in the turning circle, lamps and flags.
     [0, 45.5, 7.4, 3.6, 5], [0, 45.5, 3.6, 7.4, 5], [0, 45.5, 5.8, 5.8, 5], ...both([[14.6, 30.4, 0.3, 0.3, 4.6], [20.4, 45.5, 0.3, 0.3, 4.6], [14.6, 60.4, 0.3, 0.3, 4.6], [24, 61, 0.3, 0.3, 15], [35, 20.1, 21.2, 0.8, 1.3]]),
     // The garage, the guest wing with its water, and the two arched gates between court and garden.
@@ -22,10 +28,15 @@ export const palace: Place & { helipad: [number, number] } = {
     // The wall towards the drive with its piers, and the rails along the sides.
     ...both([[43.2, 62.4, 34.8, 1.4, 2.9], [7.4, 63.2, 1.4, 1.4, 6], [79.7, 1.5, 0.4, 62, 1.4], [67.8, 2, 0.7, 20, 1.2], [77, 2, 1.3, 20, 1.2], [78, -40.5, 0.7, 12.5, 1.2]]),
     // The garden: canal, parterres, falcons, the pool, pavilions and look-outs. Beyond them the hill falls away.
-    [0, -43.8, 4.4, 11.6, 0.6], ...both([[21.6, -40.5, 7.4, 13.4, 1], [37.4, -40.5, 7.4, 13.4, 1], [10.4, -58, 1.1, 1.1, 5], [6, -32.4, 0.3, 0.3, 4.6], [6, -55.2, 0.3, 0.3, 4.6], [53.4, -68, 6.2, 5, 10], [73, -68, 4.6, 4.6, 12], [53, -73, 27, 2.8, 1.4]]), [0, -69.4, 27.2, 7.1, 0.7],
+    [0, -43.8, 4.4, 11.6, 0.6], ...both([[21.6, -40.5, 7.4, 13.4, 1], [37.4, -40.5, 7.4, 13.4, 1], [10.4, -58, 1.1, 1.1, 5], [6, -32.4, 0.3, 0.3, 4.6], [6, -55.2, 0.3, 0.3, 4.6], ...pavilion(53.4), ...lookout(73), [46.6, -74.9, 19.4, 0.3, 1.6], [73, -75.8, 3.2, 0.3, 1.6], [79.4, -73.4, 2.4, 0.3, 1.6, Math.PI / 4], [80.8, -68, 0.3, 3.2, 1.6]]), [0, -69.4, 27.2, 7.1, 0.7],
     [62, -40.5, 5.1, 5.1, 5], ...ring(62, -40.5, 12.85, 12, 2.7, -1), ...ring(helipad[0], helipad[1], 12.05, 12, 3.1, 1),
     // The great wall, for whoever flies: two storeys with the hanging garden between them.
     [0, -72.6, 66, 2.9, 12, 0, -12], [0, -81, 52, 6, 25, 0, -36.4],
+  ],
+  floors: [
+    // The terrace with the hall, the front stair, the two garden stairs, the pavilions by the pool and the round look-outs.
+    [0, -0.5, 65, 19.5, 0, 4.2], [0, 23.76, 10, 4.76, 0, 2.1, -4.2], [9.2, -24.76, 3.8, 4.76, 0, 2.1, 4.2], [-9.2, -24.76, 3.8, 4.76, 0, 2.1, 4.2], [53.4, -68, 6, 4.8, 0, 0.67], [-53.4, -68, 6, 4.8, 0, 0.67],
+    ...[-73, 73].flatMap((x): NonNullable<Place["floors"]> => [[x, -68, 7.4, 4, 0, 0.13], [x, -68, 4, 7.4, 0, 0.13], [x, -68, 5.8, 5.8, Math.PI / 4, 0.13]]),
   ],
   strolls: [
     [[-9.4, -31], [-9.4, -56]], [[9.4, -56], [9.4, -31]], [[14.6, -23], [66, -23]], [[-66, -23], [-14.6, -23]], [[47, -28], [47, -54]], [[-47, -54], [-47, -28]], [[15, -57.6], [70, -57.6]], [[-70, -57.6], [-15, -57.6]],
@@ -50,7 +61,8 @@ export const palace: Place & { helipad: [number, number] } = {
 /** The gatehouse on the private drive, in its own coordinates (see GATES in drive.ts). The drive passes along z, 12 wide. */
 export const gatehouse: Place = {
   solids: [
-    ...both([[7.9, 0, 1.7, 3.5, 19], [12.3, 0, 2.8, 2.8, 22], [6.1, -6, 0.3, 3, 7.6], [12.3, 5.8, 0.7, 0.7, 2.4]]),
+    // Two piers and the storey over the drive, high enough for a lorry.
+    [0, 0, 6.4, 3.4, 8, 0, 11.6], ...both([[7.9, 0, 1.7, 3.5, 19], [12.3, 0, 2.8, 2.8, 22], [6.1, -6, 0.3, 3, 7.6], [12.3, 5.8, 0.7, 0.7, 2.4]]),
     // The guard room and the look-out stand on the bastion, which goes down to the slope. On the other side the wall climbs.
     [19.5, 0, 4.7, 4.2, 28, 0, -19], [26.4, 0, 5, 5, 20.3, 0, -19], [27.4, 0, 1.2, 1.2, 7], [-22.4, 0, 7.8, 0.9, 17], [-32, 0, 1.9, 1.9, 20],
   ],

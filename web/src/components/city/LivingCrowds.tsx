@@ -117,7 +117,7 @@ export function LivingCrowds({ space, pose, hour, rain, snow, paused = false }: 
           } else {
             const step = a.speed * (wet > 0.2 ? 1.22 : 1) * dt, nx = a.x + (dx / d) * step, nz = a.z + (dz / d) * step;
             const car = Math.hypot(px - nx, pz - nz) < 5.6 || space.traffic.some((c) => Math.hypot(c.x - nx, c.z - nz) < 4.4);
-            if (space.block(nx, nz, 0.55) > a.dest.y + 0.45) {
+            if (space.block(nx, nz, 0.55, a.dest.y + 2.2) > a.dest.y + 0.45) {
               // Something in the way: turn round, or head back towards the middle.
               if (a.way) { a.way.dir = a.way.dir > 0 ? -1 : 1; onward(a, a.way); a.dwell = 0.6; continue; }
               a.tx = a.dest.x + (a.dest.x - nx) * 0.4;

@@ -9,8 +9,7 @@ import { landmarks } from "@/ink/build/landmarks";
 import { solid } from "@/ink/build/masonry";
 import { signMesh } from "@/ink/build/signs";
 import { shine } from "@/ink/lamplight";
-import { box as footprint } from "@/game/physics/Footprints";
-import { placed } from "@/lib/city/places";
+import { placeSolids } from "@/game/placeSolids";
 import { bendPoint, onAnchor } from "./bend";
 import { BEHIND } from "./cull";
 import { register } from "./People";
@@ -75,15 +74,7 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
 
   useLayoutEffect(() => {
     const off = landmarks().flatMap((l) => l.blocks.map(([x, z, w, d, h], i) => space.add(x, z, w, d, h, "building", l.name + " " + x + "," + z + "," + i)));
-    for (const { dest, place, at } of placed())
-      place.solids.forEach(([lx, lz, w, d, h, turn = 0, foot = 0], i) => {
-        const [x, z] = at(lx, lz), yaw = dest.yaw + turn, top = dest.y + foot + h, quarter = Math.abs(yaw / (Math.PI / 2) - Math.round(yaw / (Math.PI / 2))) < 1e-3, across = quarter && Math.round(yaw / (Math.PI / 2)) % 2 !== 0;
-        off.push(space.physical.add(footprint("building", dest.id + " " + i, x, z, w, d, h, dest.y + foot, yaw)));
-        if (quarter) return void off.push(space.add(x, z, across ? d : w, across ? w : d, top));
-        // A turned block becomes a row of columns for aircraft and for people on foot.
-        const r = Math.min(w, d), long = Math.max(w, d) - r, n = Math.max(1, Math.ceil(long / Math.max(r, 0.8)) + 1), a = w > d ? yaw : yaw - Math.PI / 2;
-        for (let k = 0; k < n; k++) { const s = n > 1 ? long * ((2 * k) / (n - 1) - 1) : 0; off.push(space.add(x + Math.cos(a) * s, z - Math.sin(a) * s, r, r, top)); }
-      });
+    off.push(...placeSolids(space));
     return () => off.forEach((f) => f());
   }, [space]);
 

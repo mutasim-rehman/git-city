@@ -324,7 +324,7 @@ export function StreetView({
       }
     };
     // Clearance for route planning is deliberately separate from contact.
-    const solid=(x:number,z:number)=>space.block(x,z,1.9)>ground(x,z)+.5;
+    const solid=(x:number,z:number)=>{const g=ground(x,z);return space.block(x,z,1.9,g+4)>g+.5};
     const snapshot = game.update(delta, (fixedDt) => {
       if(!paused)npcTraffic.step(fixedDt, airborne?null:car,time.current,solid,hour,rain,space.physical);
       if(coastal&&!inspecting){

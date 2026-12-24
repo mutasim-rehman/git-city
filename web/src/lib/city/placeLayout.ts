@@ -10,6 +10,8 @@ import type { PropKind } from "./dressing";
 export type Place = {
   /** Solid things: x, z, half width, half depth, height, turn, height of the foot. */
   solids: [number, number, number, number, number, number?, number?][];
+  /** Floors above the ground to walk and drive on: x, z, half width, half depth, turn, height in the middle, climb from -z to +z. */
+  floors?: [number, number, number, number, number, number, number?][];
   /** Paths people walk up and down. */
   strolls: [number, number][][];
   /** Trees: kind, x, z, height, spread. */

@@ -141,9 +141,10 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
     ownerCleanups.delete(ownerId);
   };
 
-  const add = (x: number, z: number, w: number, d: number, y: number,kind?:Kind,id=kind+':'+x+','+z) => {
+  /** `foot` is the height a solid begins at, for anything you can pass under. */
+  const add = (x: number, z: number, w: number, d: number, y: number,kind?:Kind,id=kind+':'+x+','+z,foot=0) => {
     const unregister=kind?physical.add(box(kind,id,x,z,w,d,y)):undefined;
-    const s: Solid = { x, z, w, d, y0: 0, y };
+    const s: Solid = { x, z, w, d, y0: foot, y };
     const lists:Solid[][]=[];
     for (let i = floor((x - w - 7) / 64); i <= floor((x + w + 7) / 64); i++)
       for (let j = floor((z - d - 7) / 64); j <= floor((z + d + 7) / 64); j++) {
@@ -176,12 +177,13 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
         const p = garagePoint(g, u, v);
         add(p.x, p.z, 1.7, 1.7, (g.y ?? 0) + 8.6);
       }
-  function block(x: number, z: number, r = 0) {
+  /** The top of whatever stands here. With `below`, solids that begin above that height do not count: you pass under them. */
+  function block(x: number, z: number, r = 0, below = Infinity) {
     let h = -Infinity;
     const list = bins.get(floor(x / 64) * 10000 + floor(z / 64));
     if (list)
       for (const s of list)
-        if (abs(s.x - x) < s.w + r && abs(s.z - z) < s.d + r) h = max(h, s.y);
+        if (s.y0 < below && abs(s.x - x) < s.w + r && abs(s.z - z) < s.d + r) h = max(h, s.y);
     return h;
   }
   /** Interval-aware overlap query: true if any registered volume overlaps (x,z,r) AND [minY, maxY]. */
@@ -204,7 +206,7 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
     const stepM = siteOverride ? 0.4 : 0.8;
     const n = Math.ceil(eye.distanceTo(focus) / stepM);
     // Under a roof already: look out from there instead of closing in on the car.
-    let under = !siteOverride && focus.y < block(focus.x, focus.z, 0.6) + 0.55;
+    let under = !siteOverride && focus.y < block(focus.x, focus.z, 0.6, focus.y + 0.35) + 0.55;
     for (let i = 1; i <= n; i++) {
       const t = i / n,
         x = focus.x + (eye.x - focus.x) * t,
@@ -213,7 +215,7 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
       const g = ground(x, z);
       const blockedBySolid = siteOverride
         ? hitsInterval(x, z, 0.55, y - 0.35, y + 0.35)
-        : y < block(x, z, 0.6) + 0.55;
+        : y < block(x, z, 0.6, y + 0.35) + 0.55;
       if (!blockedBySolid) under = false;
       if (
         y < max(g, surface(x, z)) + 0.55 ||
@@ -328,8 +330,9 @@ export function tick(
   s.vy = damp(s.vy, vy, 3.8);
   const x = s.x + s.vx * dt,
     z = s.z + s.vz * dt;
-  const y = min(1400, s.y + s.vy * dt);
-  const h = space.block(x, z, 4);
+  let y = min(1400, s.y + s.vy * dt);
+  // Whatever begins higher than the rotor does not stop it: a helicopter can fly through an arch.
+  const h = space.block(x, z, 4, s.y + 4.5);
   if (h > s.y + 0.15 || abs(x) > 4260 || abs(z) > 4260) {
     s.vx = s.vz = 0;
     s.status = h > s.y ? "Climb clear" : "Turn inland";
@@ -339,7 +342,7 @@ export function tick(
     s.z = z;
   }
   const g = ground(s.x, s.z),
-    roof = space.block(s.x, s.z, 4),
+    roof = space.block(s.x, s.z, 4, s.y + 4.5),
     water = surface(s.x, s.z);
   const base = max(g, roof),
     sea = base < water,
@@ -348,6 +351,8 @@ export function tick(
       abs(ground(s.x + 2, s.z) - ground(s.x - 2, s.z)) +
         abs(ground(s.x, s.z + 2) - ground(s.x, s.z - 2)) >
         2;
+  // A roof overhead stops the climb.
+  if (y > s.y && space.block(s.x, s.z, 4, y + 4.5) > max(roof, s.y + 0.15)) { y = s.y; s.vy = 0; }
   s.speed = hypot(s.vx, s.vz);
   const deck = padsAt(space, s);
   const obstacle = roof > g && !deck;

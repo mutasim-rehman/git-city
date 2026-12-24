@@ -185,6 +185,6 @@ function podium(p: Press, d: Level) {
   p.ink(MARBLE, M.paint, { glow: 0.3 }); p.at(0, 0, (front + back) / 2, 0, () => p.course(X, (front - back) / 2, UP - 0.5, UP, 0.3, d > 0));
   p.ink(WARM, M.paving); if (!d) { p.slab(-X, X, back, -9, UP); p.slab(-X, X, 3, front, UP); return; }
   for (const [x0, x1, z0, z1] of [[-X, X, back, -13], [-50, -15, -13, -10], [15, 50, -13, -10], [-X, -50, 3, front], [50, X, 3, front], [-50, 50, 14, front]] as const) p.slab(x0, x1, z0, z1, UP);
-  for (const e of [-1, 1]) p.at(0, UP, back, PI, () => parapet(p, e < 0 ? -X : 5, e < 0 ? -5 : X, 0, 0, d, MARBLE, 0.4, true));
+  for (const e of [-1, 1]) p.at(0, UP, back, PI, () => parapet(p, e < 0 ? -X : 14, e < 0 ? -14 : X, 0, 0, d, MARBLE, 0.4, true));
   for (const e of [-1, 1]) p.at(e * X, UP, -0.5, e * (PI / 2), () => parapet(p, -19.5, 19.5, 0, 0, d, MARBLE, 0.3));
 }

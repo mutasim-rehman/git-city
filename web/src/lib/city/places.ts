@@ -1,5 +1,5 @@
 import { WORLD_DESTINATIONS, type WorldDestination } from "./landUse";
-import { GROUNDS, RESIDENCES } from "./genesis";
+import { GROUNDS, RESIDENCES } from "./genesis/index";
 import { stops } from "./genesis/stops";
 import type { Place } from "./placeLayout";
 import { anarkali } from "./layouts/anarkali";
