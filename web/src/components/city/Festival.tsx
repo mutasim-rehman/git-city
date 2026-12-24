@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import type { LayoutRect } from "@/lib/city/layout";
 import { PALETTE } from "@/lib/city/palette";
+import { flock } from "@/ink/basant";
 import {
   createInkSkyMaterial,
   createInkUniformBank,
@@ -45,93 +46,15 @@ export function InkSliceSky({
   );
 }
 
-// Sew panels around a raised keel, including the two contrasting wing tips.
-function sail(colors: readonly string[]) {
-  const points: number[] = [],
-    tints: number[] = [];
-  const face = (a: number[], b: number[], c: number[], i: number) => {
-    points.push(...a, ...b, ...c);
-    const color = new T.Color(colors[i]);
-    for (let j = 0; j < 3; j++) tints.push(color.r, color.g, color.b);
-  };
-  const nose = [0, 2.4, -1.3],
-    stern = [0, -2.4, 0.85],
-    keel = [0, 0.08, 0.95];
-  for (const s of [-1, 1]) {
-    const tip = [s * 3.1, 0.44, 0],
-      inner = [s * 2.15, 0.44, 0.3],
-      stripe = [s * 1.8, 0.44, 0.4];
-    face(nose, tip, inner, 0);
-    face(stern, tip, inner, 1);
-    face(nose, inner, stripe, 2);
-    face(stern, inner, stripe, 2);
-    face(nose, stripe, keel, s === 1 ? 1 : 3);
-    face(stern, stripe, keel, s === 1 ? 3 : 0);
-    face(stern, [s * 0.72, -2.9, 1.15], [0, -2.72, 1.08], 2);
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-  g.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
-  g.computeVertexNormals();
-  return g;
-}
-const silk = PALETTE.festival.kiteSilk;
-const jade = PALETTE.festival.kiteJade;
-export function Kite({ ghost = false }: { ghost?: boolean }) {
-  const geo = useMemo(() => sail(ghost ? jade : silk), [ghost]);
-  useEffect(() => () => geo.dispose(), [geo]);
-  return (
-    <mesh geometry={geo}>
-      <meshStandardMaterial
-        side={T.DoubleSide}
-        vertexColors
-        roughness={0.78}
-        metalness={0.04}
-        transparent={ghost}
-        opacity={ghost ? 0.5 : 1}
-        depthWrite={!ghost}
-      />
-    </mesh>
-  );
-}
+/** The kites over the park on Basant. */
 export function Festival({ park }: { park: LayoutRect }) {
-  const flock = useRef<T.InstancedMesh>(null);
-  const geo = useMemo(() => sail(silk), []);
-  const tmp = useMemo(() => new T.Object3D(), []);
-  useFrame(({ clock }) => {
-    const m = flock.current;
-    if (!m) return;
-    const t = clock.elapsedTime;
-    for (let i = 0; i < m.count; i++) {
-      const a = i * 2.4,
-        range = 85 + ((i * 127) % 620);
-      tmp.position.set(
-        Math.cos(a) * range + Math.sin(t * 0.55 + i) * 5,
-        46 + (i % 9) * 13 + 4 * Math.sin(t + i),
-        Math.sin(a) * range,
-      );
-      tmp.rotation.set(-0.28, Math.sin(i) * 0.8, Math.cos(a + t * 0.5) * 0.45);
-      tmp.scale.setScalar(0.72 + (i % 5) * 0.22);
-      tmp.updateMatrix();
-      m.setMatrixAt(i, tmp.matrix);
-    }
-    m.instanceMatrix.needsUpdate = true;
-  });
+  const show = useMemo(() => flock(36), []);
+  useEffect(() => () => show.dispose(), [show]);
+  useFrame(({ clock, camera }) => show.update(clock.elapsedTime, camera.position));
   return (
     <group position={[0, 0, (park.minZ + park.maxZ) / 2]}>
       <Boulevard />
-      <instancedMesh
-        ref={flock}
-        args={[geo, undefined, 36]}
-        frustumCulled={false}
-      >
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.76}
-          metalness={0.03}
-          side={T.DoubleSide}
-        />
-      </instancedMesh>
+      <primitive object={show.group} />
     </group>
   );
 }

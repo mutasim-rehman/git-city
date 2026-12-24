@@ -5,15 +5,13 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import {
   advance,
-  gateRadius,
   newRun,
   step,
   type Course,
   type RecordRun,
-  type Run,
 } from "@/game/skyline";
 import { MantaFlight } from "./Manta";
-import { Kite } from "./Festival";
+import { basant } from "@/ink/basant";
 import "./skyline.css";
 
 function read(key: string): RecordRun | null {
@@ -73,53 +71,6 @@ export function session(course: Course) {
 }
 type Flight = ReturnType<typeof session>;
 
-// Twin ribbons follow the actual path through the wind instead of rotating with the sail.
-function Streamers({ run }: { run: Run }) {
-  const trail = useMemo(() => {
-    const g = new T.BufferGeometry(),
-      idx: number[] = [];
-    for (let j = 0; j < 2; j++)
-      for (let i = 0; i < 23; i++) {
-        const a = j * 48 + i * 2;
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      }
-    g.setIndex(idx);
-    g.setAttribute("position", new T.BufferAttribute(new Float32Array(288), 3));
-    return g;
-  }, []);
-  useFrame(() => {
-    const attr = trail.getAttribute("position");
-    for (let j = 0; j < 2; j++)
-      for (let i = 0; i < 24; i++) {
-        const s = run.samples[run.samples.length - 1 - Math.floor(i / 6)];
-        const side = j ? 1 : -1;
-        const x =
-          (s?.[1] ?? run.x) +
-          side * (0.35 + i * 0.048) +
-          0.22 * Math.sin(i * 0.62 - run.ticks * 0.16);
-        const y =
-          (s?.[2] ?? run.y) -
-          2.9 -
-          i * 0.095 +
-          0.17 * Math.sin(i * 0.54 - run.ticks * 0.17 + j);
-        const z = 1.25 - run.d + i * 0.67;
-        const w = 0.21 * (1 - i / 25);
-        attr.setXYZ(j * 48 + i * 2, x - w, y - w, z);
-        attr.setXYZ(j * 48 + i * 2 + 1, x + w, y + w, z);
-      }
-    attr.needsUpdate = true;
-  });
-  return (
-    <mesh geometry={trail} frustumCulled={false}>
-      <meshBasicMaterial
-        side={T.DoubleSide}
-        color="#ffbf39"
-        toneMapped={false}
-      />
-    </mesh>
-  );
-}
-
 function tick(f: Flight, delta: number) {
   const { course: c, run: r } = f;
   if (!f.pause && !r.done) {
@@ -153,9 +104,8 @@ function tick(f: Flight, delta: number) {
 export function FlightScene({ flight: f,onDelivery }: { flight: Flight;onDelivery:()=>void }) {
   const look=useLook(!f.pause&&!f.run.done);
   const { course: c, run: r } = f;
-  const kite = useRef<T.Group>(null),
-    ghost = useRef<T.Group>(null),
-    rings = useRef<T.Group>(null);
+  const show = useMemo(() => basant(c), [c]);
+  useEffect(() => () => show.dispose(), [show]);
   const aim = useRef<T.Group>(null);
   const point = useMemo(() => new T.Vector3(), []);
   useFrame(({ camera }, delta) => {
@@ -163,24 +113,7 @@ export function FlightScene({ flight: f,onDelivery }: { flight: Flight;onDeliver
     const finished=r.done;
     tick(f, delta);
     if(!finished&&r.done&&r.hits>=6)onDelivery();
-    kite.current!.position.set(r.x, r.y, -r.d);
-    kite.current!.rotation.set(
-      -0.37 + r.vy * 0.008,
-      -r.vx * 0.008,
-      -r.vx * 0.015,
-    );
-    const sample = f.best?.samples[Math.floor(r.ticks / 4)];
-    ghost.current!.visible = !!sample && Math.abs(sample[0] - r.d) > 2;
-    if (sample) {
-      ghost.current!.position.set(sample[1], sample[2], -sample[0]);
-      ghost.current!.rotation.set(-0.37, 0, -sample[3] * 0.015);
-    }
-    rings.current!.children.forEach((gate, i) => {
-      gate.visible = i >= r.next && i < r.next + 4;
-      gate.children[1].visible = i === r.next;
-      gate.children[2].visible = i === r.next;
-      gate.rotation.z = r.ticks * 0.008 * (i % 2 ? 1 : -1);
-    });
+    show.update(r, f.best, f.pause ? 0 : Math.min(0.1, delta));
     const active = c.gates[r.next];
     aim.current!.visible = !!active;
     if (active) {
@@ -204,14 +137,8 @@ export function FlightScene({ flight: f,onDelivery }: { flight: Flight;onDeliver
   });
   return (
     <group position={[c.x, c.altitude, c.z]} rotation={[0, c.yaw, 0]}>
-      <group ref={kite}>
-        <Kite />
-      </group>
-      <Streamers run={r} />
+      <primitive object={show.group} />
       <MantaFlight run={r} />
-      <group ref={ghost}>
-        <Kite ghost />
-      </group>
       <group ref={aim}>
         <mesh>
           <ringGeometry args={[0.68, 1.1, 20]} />
@@ -230,49 +157,6 @@ export function FlightScene({ flight: f,onDelivery }: { flight: Flight;onDeliver
           />
         </mesh>
       </group>
-      <group ref={rings}>
-        {c.gates.map((g, i) => (
-          <group key={i} position={[g.x, g.y, -g.d]}>
-            <mesh>
-              <torusGeometry args={[gateRadius, 0.75, 6, 48]} />
-              <meshBasicMaterial color="#ff7641" toneMapped={false} />
-            </mesh>
-            <mesh>
-              <torusGeometry args={[gateRadius - 1, 0.42, 6, 48]} />
-              <meshBasicMaterial color="#fff6ac" toneMapped={false} />
-            </mesh>
-            <mesh>
-              <ringGeometry args={[4.55, 5, 6]} />
-              <meshBasicMaterial
-                color="#fffdea"
-                toneMapped={false}
-                side={T.DoubleSide}
-              />
-            </mesh>
-            {Array.from({ length: 8 }, (_, j) => (
-              <mesh
-                key={j}
-                rotation={[0, 0, (j * Math.PI) / 4]}
-                position={[
-                  Math.sin((-j * Math.PI) / 4) * 15.9,
-                  Math.cos((j * Math.PI) / 4) * 15.9,
-                  0,
-                ]}
-              >
-                <coneGeometry args={[1.35, 4, 4]} />
-                <meshBasicMaterial
-                  color={j % 2 ? "#ff2757" : "#ffcd50"}
-                  toneMapped={false}
-                />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
-      <mesh position={[0, -c.altitude/2, -c.distance]}>
-        <cylinderGeometry args={[2, 6, c.altitude, 12, 1, true]} />
-        <meshBasicMaterial color="#ffec76" transparent opacity={0.52} />
-      </mesh>
     </group>
   );
 }
@@ -339,7 +223,7 @@ export function FlightHUD({eligible,
   return (
     <div className="wind">
       <header>
-        <span>BASANT &nbsp; / &nbsp; {c.target.city}</span>
+        <span>Basant &nbsp; / &nbsp; {c.target.city}</span>
         <b>{time.toFixed(2)} s</b>
         {r.hits} / {c.gates.length} gates
       </header>
@@ -367,7 +251,7 @@ export function FlightHUD({eligible,
           </div>
           {time < 4 && (
             <div className="windHelp">
-              Aim the dot through each ring　·　Center hits give more speed
+              Aim the dot through each hoop　·　Center hits give more speed
             </div>
           )}
           <footer>
@@ -381,7 +265,7 @@ export function FlightHUD({eligible,
         </>
       )}
       {(r.done || pause) && (
-        <section>
+        <section className={r.done ? "landed" : undefined}>
           <small>
             {c.target.city}　/　{c.custom ? "Rooftop flight" : "Daily flight"}
           </small>
@@ -397,7 +281,7 @@ export function FlightHUD({eligible,
               : "Paused"}
           </h1>
           <p>
-            {r.hits} gates　·　{r.perfect}{" "}
+            {r.hits} {r.hits === 1 ? "gate" : "gates"}　·　{r.perfect}{" "}
             {r.perfect === 1 ? "bullseye" : "bullseyes"}　·　{time.toFixed(2)} s
           </p>
           <p>
@@ -407,7 +291,7 @@ export function FlightHUD({eligible,
                 ? "Best " + best.time.toFixed(2) + " s"
                 : r.done
                   ? "Record unavailable"
-                  : "Fly through the gold rings for a boost."}
+                  : "Fly through the hoops for a boost."}
           </p>
           {r.done ? (
             <><p>{c.target.sectorLabel} · {!eligible?"Connect a neighbouring island first":r.hits>=6?"Signal delivered":"Six gates needed for a signal"}</p><button onClick={open}>Explore @{c.target.username} ↗</button></>
