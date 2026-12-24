@@ -176,9 +176,13 @@ export function Atlas({
     set(z);
   };
   const groups = new Map<string, Place[]>();
+  // The palace keeps its own sign at every zoom. A pin too close to it waits behind it until you zoom in.
+  const royal = places.find((p) => p.palace), crown = royal && pos(royal);
+  if (royal) groups.set("palace", [royal]);
   for (const p of places) {
+    if (p === royal) continue;
     const { left, top } = pos(p),
-      key = Math.floor(left / 38) + ":" + Math.floor(top / 38);
+      key = crown && Math.abs(crown.left - left) < 36 && Math.abs(crown.top - top) < 30 ? "palace" : Math.floor(left / 38) + ":" + Math.floor(top / 38);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(p);
   }
@@ -287,22 +291,22 @@ export function Atlas({
           return (
             <button
               key={p.name}
-              className={p.garage ? "dot garage" : p.pad ? "dot pad" : p.palace && group.length < 2 ? "dot palace" : "dot"}
+              className={p.garage ? "dot garage" : p.pad ? "dot pad" : p.palace ? "dot palace" : "dot"}
               style={pos(p)}
               title={group.map((a) => a.name).join(" / ")}
               onClick={() => (group.length > 1 && zoom < MOST ? focus(p, Math.min(MOST, zoom * 3)) : select(p))}
             >
-              {group.length > 1 ? (
+              {p.palace ? (
+                <svg viewBox="-17 -24 34 26" aria-hidden="true">
+                  <path d={PALACE.walls} />
+                  <path className="domes" d={PALACE.domes} />
+                </svg>
+              ) : group.length > 1 ? (
                 group.length
               ) : p.garage ? (
                 "G"
               ) : p.pad ? (
                 "H"
-              ) : p.palace ? (
-                <svg viewBox="-17 -24 34 26" aria-hidden="true">
-                  <path d={PALACE.walls} />
-                  <path className="domes" d={PALACE.domes} />
-                </svg>
               ) : (
                 "◆"
               )}
