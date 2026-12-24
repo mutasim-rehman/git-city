@@ -78,6 +78,7 @@ export function RoomLight({
       inkUniforms.inkAir.value.set(page.night, air.rain, clock.elapsedTime, strokes);
       inkUniforms.inkOn.value = T.MathUtils.smoothstep(page.lamp, 0.12, 0.7);
       inkUniforms.inkFall.value.set(dry ? 0 : air.rain, dry ? 0 : air.snow);
+      inkUniforms.inkMist.value.x = dry ? 0 : air.mist;
       inkUniforms.inkLamp.value.setRGB(2.5, 1.22, 0.36).multiplyScalar(page.lamp * (0.25 + 0.75 * page.night));
       inkUniforms.inkPools.value = NO_POOLS;
       if (scene.fog instanceof T.Fog) scene.fog.color.copy(page.low).lerp(page.mid, 0.35);
@@ -101,6 +102,7 @@ export function RoomLight({
     inkUniforms.inkAir.value.set(page.night, 0, clock.elapsedTime, strokes);
     inkUniforms.inkOn.value = page.night;
     inkUniforms.inkFall.value.set(0, 0);
+    inkUniforms.inkMist.value.x = 0;
     inkUniforms.inkLamp.value.setRGB(2.5, 1.22, 0.36).multiplyScalar(page.lamp);
     inkUniforms.inkPools.value = NO_POOLS;
   });

@@ -153,6 +153,7 @@ void main(){
 
   vec3 pen=mix(inkInk,mix(inkHaze*.55,inkLow*.6,.25),smoothstep(70.,1500.,close)*.86);
   if(inkWood.x>.003)pen=mix(pen,inkWoodAir(world-eye)*.62,inkWood.x*inkWoodVeil(close)*1.05);
+  if(inkMist.x>.003){float veil=inkMist.x*inkMistVeil(eye,world,close);pen=mix(pen,mix(inkHaze,inkLow,.35)*.86,veil*.85);line*=1.-.62*veil;}
   c=mix(c,pen,line);
 
   if(max(inkFall.x,inkFall.y)>.01){

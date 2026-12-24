@@ -49,10 +49,17 @@ const HOURS: Chapter[] = [
 const WEATHER = {
   rain: { top: "#2c415c", mid: "#3b597c", low: "#6283a4", cloud: "#4e6c91", cloudShade: "#2b4260", sun: [0.54, 0.61, 0.79], shade: [0.23, 0.31, 0.49], bounce: [0.21, 0.24, 0.35], glow: [0.40, 0.42, 0.55], haze: "#476689", ink: "#171c26", lamp: 0.8 },
   cloud: { top: "#b7ad97", mid: "#cbbd9f", low: "#e2cda6", cloud: "#d8c8a6", cloudShade: "#a3967f", sun: [0.88, 0.84, 0.76], shade: [0.44, 0.46, 0.48], bounce: [0.38, 0.35, 0.34], glow: [0.60, 0.57, 0.53], haze: "#a39c8e", ink: "#1b1c1e", lamp: 0.2 },
-  mist: { top: "#b9beb0", mid: "#c6c8b6", low: "#d3d0b9", cloud: "#cfcfbc", cloudShade: "#a9b0a6", sun: [0.84, 0.86, 0.8], shade: [0.5, 0.56, 0.58], bounce: [0.42, 0.44, 0.44], glow: [0.62, 0.64, 0.62], haze: "#b4baad", ink: "#22282b", lamp: 0.45 },
+  mist: { top: "#86a3ab", mid: "#b7c8c3", low: "#f0e2c4", cloud: "#e9dfc8", cloudShade: "#9db0b0", sun: [1.0, 0.94, 0.82], shade: [0.38, 0.47, 0.56], bounce: [0.42, 0.41, 0.41], glow: [0.62, 0.61, 0.59], haze: "#b0c1be", ink: "#1b2328", lamp: 0.5 },
   snow: { top: "#a9b0bf", mid: "#c3c6cd", low: "#e3dcd6", cloud: "#d5d3d4", cloudShade: "#8f98ab", sun: [0.98, 0.98, 1.0], shade: [0.42, 0.5, 0.66], bounce: [0.44, 0.47, 0.56], glow: [0.62, 0.65, 0.74], haze: "#aeb5c2", ink: "#1d222d", lamp: 0.35 },
 } as const;
 type Weather = keyof typeof WEATHER;
+/** The same air after dark. It stays ink-blue: fog and snow hold the light of the town, rain swallows it. */
+const DARK: Record<Weather, Record<"top" | "mid" | "low" | "cloud" | "cloudShade" | "haze", string>> = {
+  rain: { top: "#0f1829", mid: "#182a44", low: "#2a4262", cloud: "#22364f", cloudShade: "#111c30", haze: "#22374f" },
+  cloud: { top: "#151c2f", mid: "#222e47", low: "#3b4864", cloud: "#2f3c58", cloudShade: "#182138", haze: "#2c3a54" },
+  mist: { top: "#1c2a42", mid: "#33465f", low: "#5c6a7e", cloud: "#44566e", cloudShade: "#263750", haze: "#475b72" },
+  snow: { top: "#1f2b45", mid: "#3a4b6a", low: "#687590", cloud: "#4e5f7e", cloudShade: "#2b3a57", haze: "#566684" },
+};
 
 export type Air = { hour: number; cloud: number; rain: number; mist: number; snow: number };
 
@@ -73,7 +80,7 @@ export const blankPage = (): Page => ({
 
 const PAINT = ["top", "mid", "low", "cloud", "cloudShade", "haze", "ink"] as const;
 const LIGHT = ["sun", "shade", "bounce", "glow"] as const;
-const swatch = new T.Color();
+const swatch = new T.Color(), blot = new T.Color();
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -118,12 +125,12 @@ export function readPage(air: Air, page: Page) {
   for (const k of PAINT) page[k].set(a[k]).lerp(swatch.set(b[k]), t);
   for (const k of LIGHT) page[k].setRGB(a[k][0], a[k][1], a[k][2]).lerp(swatch.setRGB(b[k][0], b[k][1], b[k][2]), t);
   page.lamp = a.lamp + (b.lamp - a.lamp) * t;
-  // Weather covers the page in proportion. At night it only tints the dark.
+  // Weather covers the page in proportion. After dark the moon and the lamps stay the light, a little flatter.
   const cover = (kind: Weather, amount: number) => {
     if (amount <= 0.003) return;
-    const w = WEATHER[kind], dim = 1 - 0.68 * night;
-    for (const k of PAINT) page[k].lerp(swatch.set(w[k]).multiplyScalar(k === "ink" ? 1 : dim * dim), amount);
-    for (const k of LIGHT) page[k].lerp(swatch.setRGB(w[k][0], w[k][1], w[k][2]).multiplyScalar(1 - 0.52 * night), amount);
+    const w = WEATHER[kind], dark = DARK[kind];
+    for (const k of PAINT) page[k].lerp(swatch.set(w[k]).lerp(blot.set(k === "ink" ? w.ink : dark[k]), night), amount);
+    for (const k of LIGHT) page[k].lerp(swatch.setRGB(w[k][0], w[k][1], w[k][2]).multiplyScalar(1 - 0.52 * night).lerp(blot.copy(page[k]), 0.7 * night), amount);
     page.lamp = Math.max(page.lamp, w.lamp * amount);
   };
   cover("cloud", Math.min(1, air.cloud) * 0.85 * (1 - Math.max(air.rain, air.mist, air.snow)));

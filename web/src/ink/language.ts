@@ -52,6 +52,8 @@ export const inkUniforms = {
   inkInlet: { value: new T.Color(0, 0, 0) },
   /** The old forest: how much of its air lies round the reader, 1 when it is near enough to need its roof of leaves, and how thick the air is. */
   inkWood: { value: new T.Vector3(0, 0, 1) },
+  /** Fog: how much of it there is, and the height at which it has thinned out to a third. */
+  inkMist: { value: new T.Vector2(0, 21) },
   inkWoodCool: { value: page.wood },
   inkWoodWarm: { value: page.glade },
   inkToSun: { value: page.toSun },
@@ -96,6 +98,9 @@ export function inked<M extends T.Material>(material: M, nature: InkNature): M {
 }
 
 /**
+ * Fog lies on the land like water in a bowl. It is thick in the streets and thin on the heights,
+ * so towers, ridges and the palace stand out of it, and from the air you look down on a white sea.
+ *
  * The air inside the old forest. It is pale towards the sun and cool away from it, and it
  * thickens from tree to tree, so trunks stand in front of each other like cut paper.
  */
@@ -104,6 +109,14 @@ uniform vec3 inkWood,inkWoodCool,inkWoodWarm,inkToSun;
 vec3 inkWoodAir(vec3 to){float l=length(to.xz)*length(inkToSun.xz);return mix(inkWoodCool,inkWoodWarm,smoothstep(-.12,.98,dot(to.xz,inkToSun.xz)/max(l,.001)));}
 // Nothing close by is touched. Then every row of trees is paler than the one before it.
 float inkWoodVeil(float away){return .93*(1.-exp(-pow(max(0.,away-24.)*inkWood.z/78.,1.4)));}
+uniform vec2 inkMist;
+// The mean thickness of the fog along the line from the eye to a point. Down in the streets you see
+// a hundred steps ahead. From a height you look out over a white sea with towers standing in it.
+float inkMistVeil(vec3 eye,vec3 to,float away){
+  float high=smoothstep(34.,150.,eye.y),a=exp(-max(eye.y,0.)/inkMist.y),b=exp(-max(to.y,0.)/inkMist.y),rise=max(to.y,0.)-max(eye.y,0.);
+  float mean=mix(.10,.02,high)+.92*(abs(rise)<2.?a:(a-b)*inkMist.y/rise);
+  return 1.-exp(-max(0.,away-26.)*mean/mix(220.,62.,high));
+}
 `;
 
 /** Declarations and helpers for any fragment shader that wants to draw in ink. */
@@ -479,7 +492,8 @@ const FOG = /* glsl */ `
     float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
   #endif
   #ifdef INK_PARS
-    float clearAir = smoothstep( 1300.0, 2700.0, fogFar );
+    if( inkMist.x > .003 ) fogFactor = mix( fogFactor, inkMistVeil( cameraPosition, inkSite, vFogDepth ), inkMist.x );
+    float clearAir = smoothstep( 1300.0, 2700.0, fogFar ) * ( 1. - inkMist.x );
     fogFactor *= 1. - .64 * clearAir * step( ${CROWN.y - 6}., inkSite.y ) * ( 1. - smoothstep( 90., 150., distance( inkSite.xz, vec2( ${CROWN.x}., ${CROWN.z}. ) ) ) );
     // Far things turn into cut paper: one warm tone in the sun, one cool tone in the
     // shade. They keep their shape until fog or rain really hides them.

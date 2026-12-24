@@ -41,6 +41,7 @@ export function Daylight({
     u.inkAir.value.set(page.night, typeof wet === "number" ? wet : wet.value, clock.elapsedTime, strokes * (1 - 0.7 * page.still));
     u.inkOn.value = T.MathUtils.smoothstep(page.lamp, 0.12, 0.7);
     u.inkFall.value.set(air.rain, air.snow);
+    u.inkMist.value.x = air.mist;
     // Amber, strongest at night.
     u.inkLamp.value.setRGB(2.5, 1.22, 0.36).multiplyScalar(page.lamp * (0.25 + 0.75 * Math.max(page.night, air.rain * 0.7)));
     drawPools(gl);
