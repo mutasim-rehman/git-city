@@ -80,7 +80,7 @@ export function court(p: Press, d: Level, out: Extras) {
       p.ink(MARBLE, M.block, { glow: 0.2 }).lathe([[R, 0], [R, 0.4], [R - 0.5, 0.4]], 0, 0, 0, n, false);
       p.ink(CLIPPED, M.leaf).lathe([[R - 0.5, 0.1], [R - 0.5, 1], [R - 1.3, 1]], 0, 0, 0, n, false);
       p.ink(ROSE, M.bloom, { phase: 8 }).lathe([[R - 1.3, 0.5], [4.6, 0.66]], 0, 0, 0, n, false);
-      p.ink(CLIPPED, M.leaf); for (let i = 0; i < k; i++) { const a = (i / k) * 2 * PI; p.lathe([[0.3, 0.9], [0.74, 1.45], [0.62, 2], [0.04, 2.3]], sin(a) * (R - 0.9), 0, cos(a) * (R - 0.9), fine ? 7 : 4, true); }
+      p.ink(CLIPPED, M.leaf); for (let i = 0; i < k; i++) { const a = (i / k) * 2 * PI; p.lathe(fine ? [[0.38, 0.9], [0.72, 1.24], [0.74, 1.66], [0.48, 2.12], [0.04, 2.32]] : [[0.3, 0.9], [0.74, 1.45], [0.62, 2], [0.04, 2.3]], sin(a) * (R - 0.9), 0, cos(a) * (R - 0.9), fine ? 10 : 4, true); }
     });
     fountain(p, 0, RING.z, 0.1, 4.5, d, { stone: MARBLE, tile: INDIGO, tiers: 3, jets: 8, bud: GOLD, hue: 3 });
     for (const [x, z] of [[-14.6, 30.4], [14.6, 30.4], [-20.4, 45.5], [20.4, 45.5], [-14.6, 60.4], [14.6, 60.4]] as const) palaceLamp(p, x, z, 0.04, d);
@@ -124,11 +124,11 @@ export function court(p: Press, d: Level, out: Extras) {
       p.ink(WARM, M.paving).slab(-W, W, -D, 0, H + 0.02);
       p.at(0, H, 0, 0, () => parapet(p, -W, W, 0, -0.3, d, MARBLE, 0.2, true)); for (const [yaw, w, q] of [[PI, W, D], [PI / 2, D / 2, W], [-PI / 2, D / 2, W]] as const) p.at(0, H, yaw === PI ? 0 : -D / 2, yaw, () => parapet(p, -w, w, 0, q - 0.3, side, MARBLE, 0.2));
       // Lamps and clipped trees between the doors.
-      for (let i = 0; i < 7; i++) { const x = -17.9 + i * 6; if (i % 2) lotusLamp(p, x, 5.4, 0.5, 0.42, side); else { p.ink(IVORY, M.block, { glow: 0.2 }).lathe([[0.5, 0], [0.66, 0.9], [0.5, 0.9]], x, 0, 1.1, fine ? 7 : 4, true); p.ink(CLIPPED, M.leaf).lathe([[0.4, 0.9], [0.8, 1.5], [0.5, 2.6], [0.03, 3.7]], x, 0, 1.1, fine ? 7 : 4, true); } }
+      for (let i = 0; i < 7; i++) { const x = -17.9 + i * 6; if (i % 2) lotusLamp(p, x, 5.4, 0.5, 0.42, side); else { p.ink(IVORY, M.block, { glow: 0.2 }).lathe([[0.5, 0], [0.66, 0.9], [0.5, 0.9]], x, 0, 1.1, fine ? 7 : 4, true); p.ink(CLIPPED, M.leaf).lathe(fine ? [[0.42, 0.9], [0.8, 1.4], [0.6, 2.4], [0.3, 3.2], [0.03, 3.7]] : [[0.4, 0.9], [0.8, 1.5], [0.5, 2.6], [0.03, 3.7]], x, 0, 1.1, fine ? 9 : 4, true); } }
       // A summer house on the roof, for whoever waits for the car, and a small roof garden.
       p.at(-11, H, -7.4, 0, () => kiosk(p, 3.6, 2.8, 4.4, side, { rise: 2.8, over: 1.2, r: 0.3 }));
       p.ink(CLIPPED, M.leaf); for (const [x, w] of [[3, 3.4], [12, 4.6]] as const) p.box(x - w, x + w, H, H + 1.2, -12.6, -11.2, "db");
-      if (fine) for (const x of [2, 7, 12]) { p.ink(C.clay).lathe([[0.5, 0], [0.8, 1], [0.6, 1]], x, H, -2.2, 6, true); p.ink(C.leaf, M.leaf).lathe([[0.4, 0.9], [1.1, 1.6], [0.8, 2.4], [0.05, 2.9]], x, H, -2.2, 6, false); }
+      if (fine) for (const x of [2, 7, 12]) { p.ink(C.clay).lathe([[0.5, 0], [0.8, 1], [0.6, 1]], x, H, -2.2, 6, true); p.ink(C.leaf, M.leaf).lathe([[0.4, 0.9], [1.05, 1.4], [0.95, 2.2], [0.05, 2.9]], x, H, -2.2, 8, true); }
       for (let i = 0; i < 4; i++) p.shine(-15 + i * 10, 0, 6, 9, 0.8, 0);
     });
   }

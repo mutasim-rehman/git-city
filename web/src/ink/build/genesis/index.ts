@@ -28,6 +28,8 @@ export const HOMES: Record<string, Draw> = { bougainvillea, cypress, gulmohar, j
 export function residences(): Landmark[] {
   return [...homes(), ...roadPieces(), ...stopPieces()];
 }
+/** From the middle of a home to its wings. Whoever stands beside a wing sees the whole house in full detail. */
+const REACH = { palace: 62, mansion: 22, villa: 14 };
 function homes(): Landmark[] {
-  return RESIDENCES.map((r) => ({ name: r.title, x: r.x, z: r.z, blocks: [], draw: (p, high, detail, out) => { p.at(r.x, r.y, r.z, r.yaw, () => high.at(r.x, r.y, r.z, r.yaw, () => HOMES[r.key]!(p, high, detail, out))); } }));
+  return RESIDENCES.map((r) => ({ name: r.title, x: r.x, z: r.z, reach: REACH[r.tier], blocks: [], draw: (p, high, detail, out) => { p.at(r.x, r.y, r.z, r.yaw, () => high.at(r.x, r.y, r.z, r.yaw, () => HOMES[r.key]!(p, high, detail, out))); } }));
 }
