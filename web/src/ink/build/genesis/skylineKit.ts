@@ -1,12 +1,12 @@
-import { C, M, PI, ceil, cos, max, min, round, seen, sin, type Level, type Matter, type Press } from "../places/kit";
+import { C, M, PI, ceil, cos, hypot, max, min, round, seen, sin, type Level, type Matter, type Press } from "../places/kit";
 
 /**
  * Parts of Skyline House: concrete that shows the boards it was cast in, walnut in long planks,
  * rows of upright fins, sheets of bronze glass and a stair made of one copper ribbon.
  */
 export const CAST = seen("#bdae98"), PALE = seen("#d6c7ab"), WALNUT = seen("#91582f"), DARK = seen("#6a3d25"), WARM = seen("#c98d52"), BRONZE = seen("#43352e"), COPPER = seen("#d2733c"), RUST = seen("#8f4526");
-/** Boards of 58 cm for concrete, narrower ones for wood. */
-const LAID = 1 / 0.58, PLANK = 1 / 0.36, PIECE = 17;
+/** Boards of 40 cm for concrete, narrower ones for wood. */
+const LAID = 1 / 0.4, PLANK = 1 / 0.36, PIECE = 17;
 export type Boards = { /** Boards that stand instead of lie. */ up?: boolean; wood?: boolean; paint?: string; d: Level };
 
 /** One face towards +z that shows its boards. Every second one is a little darker. */
@@ -30,7 +30,7 @@ export function block(p: Press, x0: number, x1: number, y0: number, y1: number, 
   if (!skip.includes("d")) p.ink(o.under ?? paint, o.under ? M.lamp : M.plaster, o.under ? { phase: 8, line: 1 } : { phase: 122, hollow: 0.25 }).slab(x0, x1, z0, z1, y0, true);
 }
 /** Joints between the sheets of the mould, with the small round holes of its ties. Lay it over a wall of cast concrete. */
-export function forms(p: Press, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, step = 4.2) {
+export function forms(p: Press, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, step = 6.4) {
   if (d < 2) return;
   const n = max(1, round((x1 - x0) / step)), s = (x1 - x0) / n, m = max(1, round((y1 - y0) / 2.3)), ink = () => p.ink(seen("#6d6156"), M.paint, { line: 0 });
   for (let i = 0; i < n; i++) {
@@ -51,6 +51,16 @@ export function glaze(p: Press, x0: number, x1: number, y0: number, y1: number, 
   const cols = max(1, round((x1 - x0) / wide)), n = ceil((x1 - x0) / 16), at = (i: number) => round((cols * i) / n);
   p.ink(BRONZE, M.glass, { phase });
   for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), u = x0 + ((x1 - x0) * a) / cols, v = x0 + ((x1 - x0) * b) / cols; if (b > a) p.quad(u, y0, z, v, y0, z, v, y1, z, u, y1, z, [a, 0, b, 0, b, rows, a, rows]); }
+}
+/** A railing of slim posts and tight wires between two points at the same height. */
+export function cable(p: Press, ax: number, az: number, bx: number, bz: number, y: number, d: Level, h = 1.2) {
+  if (!d) return;
+  const l = hypot(bx - ax, bz - az), n = max(1, round(l / (d > 1 ? 2.9 : 6)));
+  p.at(ax, y, az, Math.atan2(-(bz - az), bx - ax), () => {
+    p.ink(BRONZE, M.iron, { line: 1 }).box(0, l, h - 0.06, h + 0.04, -0.07, 0.07, "lr");
+    for (let i = 0; i <= n; i++) { const x = (l * i) / n; p.box(x - 0.045, x + 0.045, 0, h, -0.045, 0.045, d > 1 ? "ud" : "udlr"); }
+    p.ink(BRONZE, M.iron, { line: 0 }); for (const k of d > 1 ? [0.24, 0.48, 0.72] : [0.5]) p.box(0, l, h * k, h * k + 0.035, -0.02, 0.02, "udlr");
+  });
 }
 /** A line of light. */
 export const glow = (p: Press, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, skip = "") => p.ink(C.glow, M.lamp, { phase: 8, line: 0 }).box(x0, x1, y0, y1, z0, z1, skip);
