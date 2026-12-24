@@ -37,7 +37,7 @@ export const liner: Draw = (p, _high, d, out) => {
   const T = [...Array.from({ length: nb }, (_, i) => -1 + i / nb), 0, 0.5, 1, ...Array.from({ length: ns }, (_, i) => 1 + (i + 1) / ns)];
   grounds();
   p.at(AT.x, 0, AT.z, AT.yaw, () => { lights(); basin(); hull(); foredeck(); saloon(); upper(); bridge(); funnel(); afterdeck(); if (near) rigging(); });
-  gateway(p, out, d, { x: 15, z: 19, name: "home_liner", style: "plate", wall: SHELL, stuff: M.paint, trim: WHITE, metal: NAVY, cap: "slab", h: 3.9, low: 1, left: -23.4, right: 23.4, hue: 1 });
+  gateway(p, out, d, { x: 14, z: 19, name: "home_liner", style: "plate", wall: SHELL, stuff: M.paint, trim: WHITE, metal: NAVY, cap: "slab", h: 3.9, low: 1, left: -23.4, right: 23.4, hue: 1 });
 
   /* ---- plain helpers ---- */
   /** A band of the hull between two heights, on one or both sides. `inner` turns it to face the deck. */
@@ -358,9 +358,10 @@ export const liner: Draw = (p, _high, d, out) => {
       boxBall(p, line[0]![0] - 0.1, 0.04, line[0]![1], h * 0.52 + 0.24, d, paint);
     }
     if (fine) for (const [x, z, s] of [[-22.4, 10.6, 1.5], [-20.4, 11.6, 1.1], [0.2, 14.8, 1.1], [1.2, 6.8, 1.0], [22.6, 5.4, 1.3], [22.4, 8, 1.0]] as const) bush(p, x, 0.04, z, s, x > 0 ? SAGE : AGAVE, d);
-    // At the foot of the hill: a long bed on the wall, and a bench of teak.
-    hedge(p, [[-23, -20.1], [-8, -20.5], [8, -20.1], [23, -20.5]], 1.4, 1.1, d, { y: 2.1, paint: SAGE, crest: C.rose });
-    hedge(p, [[-22, -17.6], [22, -17.6]], 1.1, 1.3, d, { paint: C.dark });
+    // At the foot of the hill: a long bed on the wall, and a bench of teak. The house hides them, so they stay simple.
+    const far = d > 1 ? 1 : d;
+    hedge(p, [[-23, -20.1], [-8, -20.5], [8, -20.1], [23, -20.5]], 1.4, 1.1, far, { y: 2.1, paint: SAGE, crest: C.rose });
+    hedge(p, [[-22, -17.6], [22, -17.6]], 1.1, 1.3, far, { paint: C.dark });
     p.ink(C.ink, M.iron, { line: 1 }); if (fine) for (const [x, z] of [[-13, 12], [-19.6, 13.6], [-3, 14.4]] as const) { p.lathe([[0.16, 0], [0.05, 0.1], [0.05, 0.8]], x, 0, z, 5, true); p.ink(C.glow, M.lamp, { phase: 9 }).lathe([[0.02, 0.8], [0.17, 0.9], [0.17, 1.14], [0.02, 1.26]], x, 0, z, 7, true).ink(C.ink, M.iron, { line: 1 }); }
     if (fine) { person(p, out, 4.6, 0.02, 14.6, 0.5, 467, 2, "kameez"); person(p, out, 5.6, 0.02, 15.5, -2.4, 479, 4, "sadri"); }
   }
