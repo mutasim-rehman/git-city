@@ -1,8 +1,8 @@
 import { FRUIT } from "@/lib/city/genesis/pomegranate";
 import { C, M, PI, box, cos, max, min, person, round, seen, sheet, sin, type Draw, type Pt, type V3 } from "../places/kit";
-import { GREEN_GLAZE, WATER, balustrade, climber, cutWall, drape, fall, flowerPot, garage, gateway, lounger, pantiles, pool, sofas, tilework, wallLamp, type Opening, type WallLook } from "./kit";
+import { FOAM, GREEN_GLAZE, WATER, balustrade, climber, cutWall, drape, fall, flowerPot, garage, gateway, lounger, pantiles, pool, sofas, tilework, wallLamp, type Opening, type WallLook } from "./kit";
 
-const LIME = seen("#f8e2b6"), WARM = seen("#f2c988"), CRIMSON = seen("#8f2231"), RED = seen("#c23a30"), TILE = seen("#f3ecd8"), BLUE = seen("#2355a2"), SKY = seen("#3f9fb0"), FLOOR = seen("#dba374"), YARD = seen("#c98058"), GRASS = seen("#7f9040"), GOLD = seen("#dfa43c"), DARK = seen("#5a1a26");
+const LIME = seen("#f8e2b6"), WARM = seen("#f2c988"), CRIMSON = seen("#8f2231"), RED = seen("#c23a30"), TILE = seen("#f3ecd8"), BLUE = seen("#2355a2"), SKY = seen("#3f9fb0"), FLOOR = seen("#dba374"), YARD = seen("#c98058"), GRASS = seen("#7f9040"), GOLD = seen("#dfa43c"), DARK = seen("#5a1a26"), HAZE = seen("#a9c4d0");
 /** The line you look along: street door, fountain, hall, loggia, pool and city all lie on it. */
 const AX = 4;
 /** How far the foot of a horseshoe turns in below its middle. */
@@ -47,8 +47,8 @@ export const pomegranate: Draw = (p, _high, d, out) => {
   }
 
   function ground() {
-    p.ink(GRASS, M.lawn).box(-24, 24, -3, 0, -24.6, 19.3, "d");
-    p.ink(FLOOR, M.paving).slab(-18.4, -9.6, 10, 20, 0.03).slab(1.2, 6.8, 11.6, 20, 0.03).slab(-9.6, 1.2, 11.6, 14, 0.03).slab(-9, 17, -24.6, -14, 0.03);
+    p.ink(GRASS, M.lawn).box(-24, 24, -3, 0, -24.5, 19.3, "d");
+    p.ink(FLOOR, M.paving).slab(-18.4, -9.6, 10, 20, 0.03).slab(1.2, 6.8, 11.6, 20, 0.03).slab(-9.6, 1.2, 11.6, 14, 0.03).slab(-9, 17, -24.5, -14, 0.03);
     p.ink(YARD, M.yard).slab(-2.5, 10.5, -7, 5, 0.03).ink(FLOOR, M.paving).slab(1.4, 6.6, 5, 11.6, 0.05).slab(-8, 16, -14, -10, 0.1).slab(1.6, 6.4, -10, -7, 0.1);
     // The street wall goes on after the way in.
     p.ink(LIME, M.plaster, { phase: 122 }).box(8, 24, -2.2, 1.4, 18.82, 19.38, "d");
@@ -101,7 +101,7 @@ export const pomegranate: Draw = (p, _high, d, out) => {
     p.at(-5, 0, 8.2, 0, () => {
       for (const [i, yaw] of [0, PI / 2, PI, -PI / 2].entries()) p.at(0, 0, 0, yaw, () => {
         const g = shoe(0, 1.15, 8, 9.5), s = shoe(0, 0.8, 5, 6);
-        p.ink(LIME, M.plaster, { phase: 122 }); if (!near) { p.face(-h, h, 0, T, h); return void p.ink(BLUE).face(-1.2, 1.2, 8, 10.6, h + 0.04); }
+        p.ink(LIME, M.plaster, { phase: 122 }); if (!near) { p.face(-h, h, 0, T, h); return void p.ink(DARK, M.glass, { phase: 31 }).face(-0.8, 0.8, 8, 10.4, h + 0.04, [0, 0, 2, 0, 2, 3, 0, 3]); }
         pierce(-h, h, 0, 7.4, h, i ? [] : cut([s])); pierce(-h, h, 7.4, T, h, cut([g]));
         p.at(0, 0, h, 0, () => { stones(g, 0.26, 0.08); pane(g, -0.4, WARM, [136, 31, 171, 206][i]!); if (!i) { pane(s, -0.4, WARM, 66); } if (fine) tiles(-h + 0.14, h - 0.14, 7.2, 7.75, 0.04, 0.56); p.ink(CRIMSON).box(-h, h, 7.06, 7.2, 0, 0.1, "b"); });
         p.ink(CRIMSON).box(-h - 0.24, h + 0.24, T - 0.3, T, h - 0.2, h + 0.24, "b"); merlons(-h, h, T, h - 0.22, fine ? 5 : 3);
@@ -249,7 +249,7 @@ export const pomegranate: Draw = (p, _high, d, out) => {
       p.ink(TILE).lathe([[0.42, 0.5], [0.2, 0.8], [0.26, 1.2], [0.16, 1.5], [0.9, 1.82], [0.98, 1.94], [0.86, 1.9]], 0, 0, 0, fine ? 10 : 5, true); p.ink(WATER, M.water, { line: 1 }).lathe([[0.88, 1.9], [0.02, 1.91]], 0, 0, 0, fine ? 10 : 5, false);
       if (!near) return;
       p.ink(RED).lathe([[0.16, 1.9], [0.44, 2.1], [0.5, 2.36], [0.38, 2.62], [0.16, 2.74], [0.25, 2.94]], 0, 0, 0, 8, true);
-      const spring = (a: number, r0: number, y0: number, r1: number, y1: number, up: number, k: number) => { const q = (t: number): V3 => [sin(a) * (r0 + (r1 - r0) * t), y0 + (y1 - y0) * t + 4 * up * t * (1 - t), cos(a) * (r0 + (r1 - r0) * t)]; for (let i = 0; i < k; i++) p.rod(...q(i / k), ...q((i + 1) / k), 0.03); };
+      const spring = (a: number, r0: number, y0: number, r1: number, y1: number, up: number, k: number) => { const q = (t: number): V3 => [sin(a) * (r0 + (r1 - r0) * t), y0 + (y1 - y0) * t + 4 * up * t * (1 - t), cos(a) * (r0 + (r1 - r0) * t)]; for (let i = 0; i < k; i++) p.rod(...q(i / k), ...q((i + 1) / k), 0.02); };
       p.ink(seen("#e8f1e2"), M.paint, { glow: 0.3, line: 0 }); const m = fine ? 7 : 0; for (let i = 0; i < m; i++) { spring((i / m) * 2 * PI, 0.05, 2.85, 0.7, 1.95, 0.4, 2); spring(((i + 0.5) / m) * 2 * PI, 1.5, 0.6, 0.9, 1.9, 0.5, 2); }
     });
     if (fine) { flowerPot(p, -1.3, 0.03, 0.2, 1.1, d, BLUE, "crimson", 11); flowerPot(p, 9.4, 0.03, -2.4, 1.1, d, C.clay, "white", 12); }
@@ -276,8 +276,8 @@ export const pomegranate: Draw = (p, _high, d, out) => {
     p.at(0, 0, -24.6, PI, () => p.ink(LIME, M.plaster, { phase: 122 }).face(-24.2, -x1, -3, 0.9, 0).face(-x0, 24.2, -3, 0.9, 0));
     p.ink(LIME, M.plaster, { phase: 122 }); for (const e of [-1, 1]) p.at(e > 0 ? x1 : x0, 0, 0, (e * PI) / 2, () => p.face(e > 0 ? 24.6 : Z, e > 0 ? -Z : -24.6, down, 0.02, 0));
     p.at(AX, 0, Z, PI, () => {
-      const W = 7.2, list = [-4.6, 0, 4.6].map((x) => shoe(x, 1.75, -5.7, -2.9)); p.ink(LIME, M.plaster, { phase: 122 }); pierce(-W, W, down, 0.08, 0, list);
-      if (!near) return;
+      const W = 7.2, list = [-4.6, 0, 4.6].map((x) => shoe(x, 1.75, -5.7, -2.9)); p.ink(LIME, M.plaster, { phase: 122 }); pierce(-W, W, down, 0.08, 0, near ? list : []);
+      if (!near) { p.ink(HAZE); for (const g of list) p.face(g.x - 1.6, g.x + 1.6, -5.7, -1.4, 0.04); p.ink(FOAM).face(-1.1, 1.1, -5.1, 0.06, 0.3); return; }
       for (const g of list) { stones(g, 0.36, 0.1); p.ink(WARM).sleeve(g.line, -0.9, 0); }
       for (const x of [-4.6, 0, 4.6]) tiles(x - 1.8, x + 1.8, -5.7, -1.1, -0.9, 0.92);
       p.ink(BLUE).box(-W, W, -0.42, -0.2, 0, 0.08, "b"); p.ink(LIME, M.block); for (const x of [-6.9, -2.3, 2.3, 6.9]) p.box(x - 0.3, x + 0.3, down, -0.9, 0, 0.5, "bd");
@@ -295,7 +295,7 @@ export const pomegranate: Draw = (p, _high, d, out) => {
     if (!near) return;
     for (const [i, [x, z, h]] of FRUIT.entries()) {
       const n = fine ? (i < 6 ? 13 : 8) : 3;
-      for (let k = 0; k < n; k++) { const a = k * 2.4 + i, v = 0.34 + ((k * 0.618) % 1) * 0.5, r = h * (0.31 + 0.06 * sin(k * 5 + i)) * (v > 0.65 ? 0.8 : 1); fruit(x + sin(a) * r, h * v, z + cos(a) * r, 0.2 + 0.05 * (k % 2), a); }
+      for (let k = 0; k < n; k++) { const a = k * 2.4 + i, v = 0.4 + ((k * 0.618) % 1) * 0.4, r = h * (0.31 + 0.03 * sin(k * 5 + i)) * (v > 0.65 ? 0.82 : 1); fruit(x + sin(a) * r, h * v, z + cos(a) * r, 0.2 + 0.05 * (k % 2), a); }
     }
     p.ink(FLOOR, M.paving).slab(-15.8, -14, -24, -2, 0.02).slab(-14, -9, -16.4, -14.8, 0.02);
   }
@@ -306,10 +306,10 @@ export const pomegranate: Draw = (p, _high, d, out) => {
     if (!fine) return;
     // One picks fruit from a ladder, one holds the basket, two talk at the street door, one hangs out cloth, one looks out from the loggia.
     p.ink(C.wood); for (const e of [-0.4, 0.4]) p.rod(8.1 + e, 0.03, 0.7, 8.1 + e * 0.8, 3.4, 2.3, 0.06); for (let i = 1; i < 6; i++) p.rod(7.75, i * 0.56, 0.7 + i * 0.27, 8.45, i * 0.56, 0.7 + i * 0.27, 0.04);
-    person(p, out, 8.1, 1.15, 1, 0, 212, 7, "worker"); person(p, out, 6.6, 0.05, 1.2, 0.9, 87, 4, "dupatta");
+    person(p, out, 8.1, 1.15, 1, 0, 212, 7, "sadri"); person(p, out, 6.6, 0.05, 1.2, 0.9, 87, 4, "dupatta");
     p.ink(C.pale, M.slat).lathe([[0.42, 0], [0.56, 0.5]], 6.9, 0.05, 2.2, 8, false); for (const [a, b] of [[-0.2, 0], [0.2, 0.1], [0, -0.2], [0, 0.24]] as const) fruit(6.9 + a, 0.56, 2.2 + b, 0.2, -0.6);
     person(p, out, 6.4, 0.02, 14.2, 0.9, 145, 2, "elder"); person(p, out, 7.5, 0.02, 14.9, -2.2, 61, 2, "sadri");
-    person(p, out, 12.4, 0.12, -13, PI, 318, 3, "youth"); person(p, out, -5.2, L1 + 0.02, -12.6, PI + 0.2, 96, 0, "dupatta"); person(p, out, -13.6, L1 + 0.02, 3.6, PI / 2, 240, 7, "worker"); person(p, out, 0.9, 0.05, -0.4, PI / 2, 401, 5, "office");
+    person(p, out, 12.4, 0.12, -13, PI, 318, 3, "youth"); person(p, out, -5.2, L1 + 0.02, -12.6, PI + 0.2, 96, 0, "dupatta"); person(p, out, -13.6, L1 + 0.02, 3.6, PI / 2, 240, 7, "dupatta"); person(p, out, 0.9, 0.05, -0.4, PI / 2, 401, 5, "office");
   }
 
   // --- parts ---
@@ -350,7 +350,7 @@ export const pomegranate: Draw = (p, _high, d, out) => {
   /** A square screen high in a blank wall. */
   function screen(x: number, y: number, z: number, w: number, h: number) { p.ink(C.glow, M.lamp, { phase: 5 }).face(x - w / 2, x + w / 2, y, y + h, z + 0.02); p.ink(CRIMSON, M.jali, { phase: 30 }).face(x - w / 2, x + w / 2, y, y + h, z + 0.05); p.ink(RED).box(x - w / 2 - 0.16, x + w / 2 + 0.16, y - 0.16, y, z, z + 0.16, "b").box(x - w / 2 - 0.16, x + w / 2 + 0.16, y + h, y + h + 0.16, z, z + 0.16, "b"); }
   /** Blue stars on white, as the kilns of Multan make them. */
-  function tiles(x0: number, x1: number, y0: number, y1: number, z: number, size: number) { if (near) tilework(p, x0, x1, y0, y1, z, d, { base: fine ? TILE : SKY, star: BLUE, heart: SKY, size }); }
+  function tiles(x0: number, x1: number, y0: number, y1: number, z: number, size: number) { if (near) tilework(p, x0, x1, y0, y1, z, d, { base: fine ? TILE : HAZE, star: BLUE, heart: SKY, size }); }
   function dado(x0: number, x1: number, h: number, z = 0.03) { tiles(x0, x1, 0, h, z, 1); p.ink(BLUE).box(x0, x1, h, h + 0.12, z - 0.02, z + 0.06, "b"); }
   function pillar(x: number, z: number, h: number, r: number) { p.ink(TILE, M.block); if (!fine) return void p.box(x - r, x + r, 0, h, z - r, z + r, "udb"); p.lathe([[r * 1.9, 0], [r * 1.05, 0.34], [r * 0.9, h - 0.6], [r * 1.9, h - 0.12], [r * 1.9, h]], x, 0.05, z, 6, true); }
   /** Stepped battlements along a wall top. */
