@@ -128,6 +128,9 @@ export function runs(f: Flank): Run[] {
     else out.push({ kind: p.kind, a: 0, b: 0, lo: p.s, hi: p.s });
   }
   for (const [i, r] of out.entries()) { r.a = i ? r.lo - PACE / 2 : 0; r.b = i < out.length - 1 ? r.hi + PACE / 2 : f.road.length; }
+  // Beside an opening a stretch begins where the rounded corner ends.
+  const corner = (k: 0 | 1, s: number) => { let best = s, d = 3.6; for (const m of f.road.mouths[f.side]) if (abs(m[k] - s) < d) { d = abs(m[k] - s); best = m[k]; } return best; };
+  for (const [i, r] of out.entries()) if (r.kind !== "open") { if (out[i - 1]?.kind === "open") r.a = corner(1, r.a); if (out[i + 1]?.kind === "open") r.b = corner(0, r.b); }
   cut.set(f, out);
   return out;
 }

@@ -90,13 +90,13 @@ export class Floor {
 
 /** A rounded street corner, with the direction away from the road at each point. */
 function curve({ from, tip, to }: Corner, n = 7) {
+  // The side away from the corner is the same all along the curve.
+  const way = (tip[0] - from[0]) * (to[2] - tip[2]) - (tip[2] - from[2]) * (to[0] - tip[0]) < 0 ? 1 : -1;
   return Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n, a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t;
     const p = [0, 1, 2].map((k) => a * from[k]! + b * tip[k]! + c * to[k]!) as Spot;
     const dx = (1 - t) * (tip[0] - from[0]) + t * (to[0] - tip[0]), dz = (1 - t) * (tip[2] - from[2]) + t * (to[2] - tip[2]), l = hypot(dx, dz) || 1;
-    let nx = dz / l, nz = -dx / l;
-    if (nx * (p[0] - tip[0]) + nz * (p[2] - tip[2]) < 0) { nx = -nx; nz = -nz; }
-    return { p, nx, nz };
+    return { p, nx: (way * dz) / l, nz: (-way * dx) / l };
   });
 }
 type Bow = ReturnType<typeof curve>;

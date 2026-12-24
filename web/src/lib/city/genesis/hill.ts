@@ -25,7 +25,10 @@ const LANES: Strip[] = [
   ...bays.flatMap((b, i) => strips(b, BAYS[i]!.deep / 2 + 1.2)),
   { ax: COURT.x, az: COURT.z, ay: COURT.y, ab: 0, dx: 1, dz: 0, l: 0.01, rise: 0, lean: 0, hw: COURT.r + 1.5 },
 ];
-const PLATES: Plate[] = RESIDENCES.map((r) => ({ x: r.x, z: r.z, y: r.y, c: cos(r.yaw), s: sin(r.yaw), w: PAD[r.tier][0], d: PAD[r.tier][1] }));
+const PLOTS: Plate[] = RESIDENCES.map((r) => ({ x: r.x, z: r.z, y: r.y, c: cos(r.yaw), s: sin(r.yaw), w: PAD[r.tier][0], d: PAD[r.tier][1] }));
+/** The gardens at the foot of the drive: x, z, height, turn, half width, half depth. */
+export const GARDENS = [[1756.5, -36, 7.1, -1.16, 13, 7.5], [1702.5, -36.5, 5.35, 0.5, 7, 6]] as const;
+const PLATES: Plate[] = [...PLOTS, ...GARDENS.map(([x, z, y, yaw, w, d]) => ({ x, z, y, c: cos(yaw), s: sin(yaw), w, d }))];
 /** The road the hill comes down to. It has its own ground already. */
 const FOOT = strips(chinar, 11);
 
@@ -51,9 +54,12 @@ function inside(x: number, z: number) {
 
 /** The beck that divides the hill from the mountain and fills the pond: x, z, height of the bed, half its width. */
 export const BECK: readonly (readonly [number, number, number, number])[] = [
-  [2128, -505, 226, 2.4], [2096, -474, 194, 2.6], [2070, -452, 166, 3], [2050, -441, 146, 3.4], [2036, -434, 116, 5], [2016, -428, 112, 5.4], [1994, -424, 94, 4.2], [1962, -422, 80, 4], [1930, -421, 62, 4], [1900, -418, 46, 4],
+  [2066, -552, 244, 2.2], [2055, -532, 230, 2.4], [2045, -510, 215, 2.8], [2038, -494, 200, 3.6], [2037, -486, 194, 4.2], [2037, -468, 146, 5.4], [2037, -462, 142, 5.8], [2037, -450, 113, 6.6],
+  [2037, -441, 111.4, 9], [2033, -433, 111.2, 9], [2024, -428.5, 110.4, 6.4], [2010, -426.5, 102, 5], [1994, -424, 93, 4.4], [1962, -422, 80, 4], [1930, -421, 62, 4], [1900, -418, 46, 4],
   [1872, -413, 33, 4], [1846, -409, 20, 4.4], [1822, -406, 9, 4.8], [1800, -403, 1.5, 5.4], [1778, -398, -5, 7], [1758, -392, -9, 9],
 ];
+/** Where the two falls face the look-out: entries of the list above, from the lip to the foot. */
+export const FALLS = [[4, 5], [6, 7]] as const;
 /** How far a point is from the edge of the beck, and how high its bank may stand there. */
 export function beckHere(x: number, z: number) {
   let out = Infinity, bed = 0, bank = Infinity;
@@ -62,7 +68,16 @@ export function beckHere(x: number, z: number) {
     const [ax, az, ay, ar] = BECK[i - 1]!, [bx, bz, by, br] = BECK[i]!, dx = bx - ax, dz = bz - az, t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = hypot(ax + dx * t - x, az + dz * t - z) - ar - (br - ar) * t, y = ay + (by - ay) * t;
     if (d < out) { out = d; bed = y; }
     // Steeper the further up, so the cut never spreads over the whole hillside.
-    bank = min(bank, y + 0.62 * max(0, d) + 0.024 * max(0, d) ** 2);
+    if (i > FALLS[1][1]) bank = min(bank, y + 0.62 * max(0, d) + 0.024 * max(0, d) ** 2);
+  }
+  // Between the look-out and the pool lies an open meadow, so the water can be seen from the road.
+  if (z > -436 && z < -398) bank = min(bank, 110.9 + 0.55 * max(0, abs(x - 2050 - (z + 394) * 0.27) - 11));
+  // On the cliff every height has its own cut, so the pool below does not eat into the rock behind the falls.
+  if (z < -444) {
+    let i = 1;
+    while (i < FALLS[1][1] && BECK[i]![1] < z) i++;
+    const [ax, az, ay, ar] = BECK[i - 1]!, [bx, bz, by, br] = BECK[i]!, t = max(0, min(1, (z - az) / (bz - az))), d = max(0, abs(x - ax - (bx - ax) * t) - ar - (br - ar) * t);
+    bank = min(ay + (by - ay) * t + 0.62 * d + 0.024 * d * d, bank + 90 * smooth(30, 8, d) * smooth(-444, -450, z));
   }
   return { out, bed, bank };
 }
@@ -78,7 +93,7 @@ const PEGS: [number, number, number][] = [
   // The back of the summit falls to a saddle, and the mountain rises behind it.
   [2420, 160, 148], [2430, 80, 160], [2430, 0, 164], [2400, -70, 162], [2320, -90, 172], [2230, -122, 168], [2200, -150, 150], [2290, -160, 158], [2380, -150, 164], [2470, -90, 176], [2500, 40, 170], [2520, 140, 140],
   [2230, -230, 158], [2310, -240, 184], [2400, -240, 212], [2490, -200, 216], [2180, -260, 142], [2150, -320, 142], [2220, -320, 192], [2300, -330, 246], [2390, -340, 288], [2480, -320, 306],
-  [2130, -390, 152], [2180, -420, 212], [2260, -430, 296], [2360, -450, 360], [2470, -440, 400], [2100, -430, 168], [2060, -410, 124], [2010, -404, 104], [2080, -500, 218], [2010, -480, 190], [1950, -480, 164], [1890, -470, 112], [1840, -455, 58],
+  [2130, -390, 152], [2180, -420, 212], [2260, -430, 296], [2360, -450, 360], [2470, -440, 400], [2100, -430, 168], [2046, -409, 110.6], [2064, -414, 116], [2010, -404, 104], [2080, -500, 218], [2010, -480, 190], [1950, -480, 164], [1890, -470, 112], [1840, -455, 58],
   [1960, -396, 86], [1900, -392, 56], [1850, -396, 32], [1812, -388, 14],
   // Spurs and hollows between the bends.
   [1905, -300, 72], [1890, -210, 66], [1980, -110, 96], [1962, -40, 82], [2012, -330, 104], [2050, -310, 112], [2140, -110, 152], [2136, -40, 162], [2146, 30, 166], [2180, 112, 180],
@@ -151,7 +166,11 @@ function flats() {
       const u = i * GRID - p.x, v = j * GRID - p.z, a = p.c * u - p.s * v, b = p.s * u + p.c * v;
       // Reach of the six triangles along the two axes of the plot.
       const g = GRID, ha = max(abs(g * p.c), abs(g * p.s), abs(g * (p.c - p.s))), hb = max(abs(g * p.s), abs(g * p.c), abs(g * (p.s + p.c)));
-      if (abs(a) < w + ha && abs(b) < d + hb) plot.set(key(i * GRID, j * GRID), p.y - 0.03);
+      if (abs(a) >= w + ha || abs(b) >= d + hb) continue;
+      // Close to Chinar road the ground stays under the road.
+      let y = p.y - 0.03;
+      for (const q of FOOT) { const [near, level] = reach(q, i * GRID, j * GRID); if (near < 1) y = min(y, level); }
+      plot.set(key(i * GRID, j * GRID), y);
     }
   }
   const all = new Map<number, number>(plot);
@@ -207,7 +226,9 @@ export function terraceAt(x: number, z: number): number | null {
 export function openView(x: number, z: number) {
   let top = Infinity;
   if (x < 1600 || x > 2360 || z < -460 || z > 320) return top;
-  for (const [i, p] of PLATES.entries()) {
+  // From the third look-out you see both falls.
+  if (z < -393 && z > -456 && abs(x - 2051 - (z + 394) * 0.25) < 17) top = 114;
+  for (const [i, p] of PLOTS.entries()) {
     const u = x - p.x, v = z - p.z, a = abs(p.c * u - p.s * v), b = p.s * u + p.c * v, out = (RESIDENCES[i]!.view === "back" ? -b : b) - p.d;
     if (out > 0 && out < 95 && a < p.w + 3 + out * 0.12) top = min(top, p.y + 1.4 - out * 0.04);
   }

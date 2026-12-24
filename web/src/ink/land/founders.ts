@@ -2,10 +2,10 @@ import { spot, streets, type Spot, type Street } from "@/lib/city/junctions";
 import { LEAN, REACH, rockFoot, type Place } from "@/lib/city/passEdges";
 import { drawnLand, hash } from "@/lib/city/relief";
 import { DRIVES } from "@/lib/city/genesis/drive";
-import { BECK, clearOf, openView } from "@/lib/city/genesis/hill";
+import { BECK, clearOf, FALLS, openView } from "@/lib/city/genesis/hill";
 import { beside, between, facing, flanks, FRONT, lights, rocks, runs, THICK, type Flank, type Run } from "@/lib/city/genesis/roadside";
 import { floorInk, type Floor } from "../build/floor";
-import { M } from "../build/press";
+import { M, type Press } from "../build/press";
 import type { Block } from "../build/rails";
 import { sow, type Garden } from "../nature/garden";
 import type { Species } from "../nature/trees";
@@ -100,7 +100,30 @@ function rockFaces(g: Floor, garden: Garden, stones: Stone[]) {
   }
 }
 
-/** The beck that comes down beside the third bend and feeds the pond: quick water, two falls and wet stones. */
+const TEAL = seen("#4f9a9c"), VEIL = seen("#a3cfc9"), PALE = seen("#cfe5dc"), FOAM = seen("#eef3e6");
+/** A sheet of water that falls towards +z in front of the rock: uneven strands, long streaks and foam where it lands. */
+function curtain(p: Press, x: number, top: readonly [y: number, z: number, half: number], foot: readonly [y: number, z: number, half: number], seed: number) {
+  const N = 10, R = 5, h = top[0] - foot[0];
+  const at = (e: number, t: number, out = 0): Spot => {
+    const w = top[2] + (foot[2] - top[2]) * t, ragged = abs(e) > 0.85 ? 0.5 * sin(t * 8 + seed + e) : 0;
+    return [x + e * w + ragged, top[0] - h * t, top[1] + (foot[1] - top[1]) * t + 0.7 + 1.7 * sin(PI * min(1, t + 0.12)) + 0.5 * sin(e * 6.3 + seed) + out];
+  };
+  for (let i = 0; i < N; i++) {
+    const a = -1 + (2 * i) / N, b = a + 2 / N, k = hash(i + seed, 71);
+    p.ink(k < 0.3 ? TEAL : k < 0.72 ? VEIL : PALE, M.paint, { line: 1 });
+    for (let j = 0; j < R; j++) { const t = j / R, u = (j + 1) / R; p.quad(...at(a, u), ...at(b, u), ...at(b, t), ...at(a, t)); }
+  }
+  for (let i = 0; i < 26; i++) {
+    const e = -0.94 + 1.88 * hash(i, seed + 5), t = 0.72 * hash(i + 3, seed) , u = min(0.99, t + 0.16 + 0.34 * hash(seed, i + 9)), w = 0.03 + 0.03 * hash(i, 8), m = (t + u) / 2;
+    p.ink(i % 4 ? FOAM : TEAL, M.paint, { line: 0 });
+    p.quad(...at(e, u, 0.14), ...at(e + w, m, 0.18), ...at(e, t, 0.14), ...at(e - w, m, 0.18));
+  }
+  // The bright lip, and round heaps of foam at the foot.
+  p.ink(FOAM, M.paint, { line: 1 });
+  for (let i = 0; i < N; i++) { const a = -1 + (2 * i) / N; p.quad(...at(a, 0.03, 0.12), ...at(a + 2 / N, 0.03, 0.12), ...at(a + 2 / N, -0.012, -0.3), ...at(a, -0.012, -0.3)); }
+  for (let i = 0; i < 11; i++) { const e = -1.08 + (2.16 * i) / 10, r = 0.9 + 1.1 * hash(i, seed + 31), [fx, , fz] = at(e, 1); p.lathe([[r, -0.4], [r * 1.08, r * 0.2], [r * 0.9, r * 0.56], [r * 0.48, r * 0.8], [0.03, r * 0.88]], fx, foot[0], fz + 0.5 + 1.5 * hash(i, 44), 9, true, i); }
+}
+/** The beck that comes down the cliff in two falls, runs beside the third bend and feeds the pond. */
 function beck(g: Floor, garden: Garden, stones: Stone[]) {
   const WATER = floorInk("#2f7d84", M.water, 0, 1), RAPID = floorInk("#69a9a8", M.water, 0, 1), WHITE = floorInk("#eef3e6", M.paint, 0, 0);
   const pts: { x: number; z: number; y: number; w: number }[] = [];
@@ -109,16 +132,37 @@ function beck(g: Floor, garden: Garden, stones: Stone[]) {
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i]!, b = pts[i + 1]!, [nx, nz] = lean(i), [mx, mz] = lean(i + 1), drop = (a.y - b.y) / hypot(b.x - a.x, b.z - a.z), P = (e: number, t: number): Spot => { const w = a.w + (b.w - a.w) * t; return [a.x + (b.x - a.x) * t + (nx + (mx - nx) * t) * e * w, a.y + (b.y - a.y) * t + 0.03, a.z + (b.z - a.z) * t + (nz + (mz - nz) * t) * e * w]; };
     if (a.y < -6.5) break;
+    const falling = FALLS.some(([i0, i1]) => a.z > BECK[i0]![1] - 0.1 && b.z < BECK[i1]![1] + 0.1 && a.z < -445);
+    if (falling) continue;
     for (const [e, o] of [[-1, 0], [0, 1]] as const) g.quad(drop > 0.55 ? RAPID : WATER, P(e, 0), P(o, 0), P(o, 1), P(e, 1), undefined, false);
     const many = drop > 1 ? 11 : drop > 0.5 ? 7 : 3;
     for (let k = 0; k < many; k++) { const e = -0.86 + (1.6 * (k + hash(i, k))) / many, t = hash(k + 3, i) * 0.45, u = t + (drop > 1 ? 0.55 : 0.3), w = 0.05 + 0.07 * hash(i + 9, k), up = (q: Spot): Spot => [q[0], q[1] + 0.06, q[2]]; g.quad(WHITE, up(P(e, t)), up(P(e + w, t)), up(P(e + w * 0.7, u)), up(P(e + w * 0.2, u))); }
     for (const e of [-1, 1]) {
       const r = hash(i * 5 + e, 57), d = a.w + 0.6 + 1.8 * hash(i, 13 + e), x = a.x + nx * d * e, z = a.z + nz * d * e, y = drawnLand(x, z), s = 1.5 + 2.8 * hash(i, 91 + e) ** 2;
-      if (r > 0.2) stones.push([x, y - 0.5, z, s * 1.25, s * 0.85, s, i * 2.1 + e, i % 3]);
-      if (r < 0.7) sow(garden, r < 0.35 ? "fern" : "bush", x + nx * e * 1.7, drawnLand(x + nx * e * 1.7, z + nz * e * 1.7) - 0.1, z + nz * e * 1.7, 1.3 + 1.2 * r);
-      if (r > 0.72) tree(garden, a.y > 100 ? "deodar" : a.y > 45 ? "chir" : "shade", [x + nx * e * 6, 0, z + nz * e * 6], 10 + 7 * r, 1, 6);
+      if (r > 0.2 && a.z > -424) stones.push([x, y - 0.5, z, s * 1.25, s * 0.85, s, i * 2.1 + e, i % 3]);
+      if (r < 0.7 && a.x < 2020) sow(garden, r < 0.35 ? "fern" : "bush", x + nx * e * 1.7, drawnLand(x + nx * e * 1.7, z + nz * e * 1.7) - 0.1, z + nz * e * 1.7, 1.3 + 1.2 * r);
+      if (r > 0.72 && a.x < 2000) tree(garden, a.y > 100 ? "deodar" : a.y > 45 ? "chir" : "shade", [x + nx * e * 6, 0, z + nz * e * 6], 10 + 7 * r, 1, 6);
     }
   }
+}
+
+/** The two falls themselves, the rocks that frame them and rings of foam on the pool. */
+function falls(g: Floor, garden: Garden, stones: Stone[]) {
+  const at = (i: number) => { const [, z, y, w] = BECK[i]!; return [y + 0.75, z, w * 0.94] as const; };
+  FALLS.forEach(([a, b], i) => curtain(g.at(BECK[a]![0], BECK[a]![1]), BECK[a]![0], at(a), at(b), 3 + i * 8));
+  for (const [x, y, z, s, k] of [
+    [2030.4, 195, -485, 4.6, 0], [2044.6, 196, -486, 5.4, 1], [2028.6, 146, -466, 5.2, 2], [2046, 147, -467, 6, 0], [2045.4, 128, -456, 4.4, 1], [2027.4, 118, -449, 6.4, 2], [2047.6, 117.5, -447, 6.8, 1],
+    [2035.4, 142.6, -461, 2.5, 0], [2047.8, 111.2, -437, 3.8, 2], [2024.6, 110.8, -437.5, 3.4, 0], [2039.5, 111, -428, 3, 1], [2030.8, 111.2, -440, 2.2, 1], [2043.4, 111.4, -443, 2, 0],
+  ] as const) stones.push([x, y - s * 0.4, z, s * 1.2, s * 1.05, s, x * 1.7 + z, k]);
+  const p = g.at(2037, -440); p.ink(FOAM, M.paint, { line: 0 });
+  for (const [r, from, to] of [[4.4, 0.35, 1.2], [4.6, 1.7, 2.8], [6.6, 0.7, 1.5], [6.9, 1.9, 2.5]] as const) for (let i = 0; i < 6; i++) {
+    const a = from + ((to - from) * i) / 6, b = from + ((to - from) * (i + 1)) / 6, w = (k: number) => 0.05 + 0.32 * sin((PI * k) / 6), P = (t: number, q: number): Spot => [2037 + Math.cos(t) * q * 1.15, 112.3, -447.5 + sin(t) * q];
+    p.quad(...P(a, r + w(i)), ...P(b, r + w(i + 1)), ...P(b, r - w(i + 1)), ...P(a, r - w(i)));
+    p.quad(...P(a, r - w(i)), ...P(b, r - w(i + 1)), ...P(b, r + w(i + 1)), ...P(a, r + w(i)));
+  }
+  // Cedars stand back on both sides, ferns and flowers grow in the spray.
+  for (const [x, z, h] of [[2015, -470, 17], [2011, -456, 14], [2020, -487, 15], [2060, -478, 18], [2067, -462, 15], [2058, -494, 16], [2025, -500, 14]] as const) tree(garden, "deodar", [x, 0, z], h, 1, 4);
+  for (const [x, z, k] of [[2026, -444, 1.9], [2049, -441, 2.1], [2050.5, -432, 1.6], [2022, -434, 1.7], [2024, -421, 1.6], [2051, -448, 2], [2023, -452, 1.8]] as const) sow(garden, k > 1.75 ? "fern" : "bush", x, drawnLand(x, z) - 0.1, z, k);
 }
 
 /** Everything solid beside the two roads. */
@@ -143,6 +187,7 @@ function solids(blocks: Block[]) {
 export function drawFounders(g: Floor, garden: Garden, stones: Stone[], blocks: Block[]) {
   rockFaces(g, garden, stones);
   beck(g, garden, stones);
+  falls(g, garden, stones);
   for (const f of flanks()) for (const q of runs(f)) if (q.kind !== "open" && q.kind !== "rock") planting(garden, stones, f, q);
   solids(blocks);
   void DRIVES; void PI;

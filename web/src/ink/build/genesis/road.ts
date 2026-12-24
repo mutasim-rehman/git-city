@@ -41,12 +41,17 @@ function surface(p: Press, r: Street, s0: number, s1: number, d: Level) {
   const w = r.hw, base = Math.floor(s0 / 64) * 64, G = d ? 0.75 : 0;
   const strip = (a: number, b: number, o0: number, o1: number, up: number, uv = false) => put(p, spot(r, a, o0, up), spot(r, b, o0, up), spot(r, b, o1, up), spot(r, a, o1, up), 0, 1, 0, uv ? [o0, a - base, o0, b - base, o1, b - base, o1, a - base] : undefined);
   // Where the drive meets Chinar road and where it ends in the court, other pieces take over.
-  const from = r.id === "palaceway" ? max(s0, COURT.r - 0.4) : s0, to = r.id === "founders" ? min(s1, r.length - COURT.r + 0.4) : s1;
+  const from = max(s0, r.id === "palaceway" ? COURT.r - 0.4 : 6.8), lip = (e: 1 | -1) => (r.id === "founders" ? r.mouths[e][0]![1] : 0), to = r.id === "founders" ? min(s1, r.length - COURT.r + 0.4) : s1;
   if (to <= from) return;
   for (const [a, b] of cuts(from, to, d > 1 ? 3.5 : 7)) {
     if (laid(r, (a + b) / 2)) { p.ink(r.id === "palaceway" ? PALE : SETTS, M.yard, { line: 0 }); strip(a, b, -w + G, 0, TOP); strip(a, b, 0, w - G, TOP); }
     else { p.ink(ASPHALT, M.road, { phase: Math.round(w * 8), line: 0 }); strip(a, b, -w + G, 0, TOP, true); strip(a, b, 0, w - G, TOP, true); }
-    if (d) for (const e of [-1, 1]) { p.ink(GUTTER, M.yard, { line: 1 }); strip(a, b, e * (w - G), e * w, TOP - 0.02); }
+    if (d) for (const e of [-1, 1] as const) {
+      // The gutter begins where the mouth at Chinar road ends.
+      const g = max(a, min(b, lip(e)));
+      if (g > a) { p.ink(ASPHALT, M.road, { phase: Math.round(w * 8), line: 0 }); strip(a, g, e * (w - G), e * w, TOP, true); }
+      if (b > g) { p.ink(GUTTER, M.yard, { line: 1 }); strip(g, b, e * (w - G), e * w, TOP - 0.02); }
+    }
   }
   if (!d) return;
   // A band of long stones where the setts begin and end.
@@ -197,7 +202,7 @@ function box(p: Press, f: Flank, a: number, b: number, o0: number, o1: number, y
 
 /* ---- lamps ---- */
 /** The lamp of Genesis Heights: a bronze stem on a stone foot under a six-sided lantern. */
-function lamp(p: Press, d: Level, h: number, reach = 2.6) {
+export function lamp(p: Press, d: Level, h: number, reach = 2.6) {
   p.shine(0, 0, reach, 13.5, 1.12, 1);
   if (!d) {
     p.ink(BRONZE).box(-0.09, 0.09, 0, h, -0.09, 0.09, "ud");
@@ -254,10 +259,10 @@ function driveway(p: Press, key: string, d: Level) {
 }
 
 /* ---- signs ---- */
-/** A road sign between two stone posts. It looks at the cars that come up the hill. */
-export function sign(p: Press, out: Extras, f: Flank, s: number, name: Parameters<typeof board>[2], d: Level, away = 1.7, w = 4.4) {
+/** A road sign between two stone posts. It looks at the cars that come up the hill, or at those that come down. */
+export function sign(p: Press, out: Extras, f: Flank, s: number, name: Parameters<typeof board>[2], d: Level, away = 1.7, w = 4.4, down = false) {
   const [x, y, z] = beside(f, s, away, BED), [a, , b] = beside(f, max(0, s - 1), away), [u, , v] = beside(f, min(f.road.length, s + 1), away);
-  p.at(x, y, z, Math.atan2(a - u, b - v), () => {
+  p.at(x, y, z, Math.atan2(a - u, b - v) + (down ? PI : 0), () => {
     for (const e of [-1, 1]) { p.ink(STONE, M.block).box(e * (w / 2 + 0.3) - 0.2, e * (w / 2 + 0.3) + 0.2, 0, 2.9, -0.2, 0.2, "d"); p.ink(CAP, M.plaster, { phase: 200 }).box(e * (w / 2 + 0.3) - 0.3, e * (w / 2 + 0.3) + 0.3, 2.9, 3.08, -0.3, 0.3, d > 1 ? "" : "d"); }
     board(p, out, name, 0, 2.05, 0, w, BRONZE, 0.12);
     p.ink(BRONZE).box(-w / 2 - 0.2, w / 2 + 0.2, 1.36, 2.74, -0.08, 0, "f");
