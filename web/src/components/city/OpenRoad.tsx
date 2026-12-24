@@ -11,12 +11,11 @@ import { GARAGES, garageExit } from "@/lib/city/garages";
 import { Atlas } from "./Atlas";
 import type { Life } from "./Post";
 import "./road.css";
-import { address, type Place } from "@/game/directions";
+import { address, lookUp, plain, type Place } from "@/game/directions";
 import { palace } from "@/lib/city/genesis/chart";
 import { HILL, aboutHome, gateOf, residenceAt } from "@/lib/city/genesis/homes";
 import { spot, streets } from "@/lib/city/junctions";
 const away = (m: number) => (m > 950 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m");
-const norm = (s: string) => s.toLowerCase().replace(/[\s@_.-]/g, "");
 /** Genesis Heights on the list of places: the foot of the drive, and the palace at the top. */
 function hill(homes: Building[]): Place[] {
   const drive = streets().streets.find((r) => r.id === "founders"),
@@ -122,7 +121,7 @@ export function RoadMap({
     ],
     [pads, l.echoes, homes],
   );
-  const needle = norm(q);
+  const needle = plain(q);
   useEffect(() => {
     results([]);
     fail(false);
@@ -150,24 +149,9 @@ export function RoadMap({
   const hits = useMemo(() => {
     const rows: Place[] = [];
     if (filter === "All" || filter === "Places")
-      rows.push(...places.filter((s) => norm(s.name).includes(needle)));
+      rows.push(...places.filter((s) => plain(s.name).includes(needle)));
     if (filter === "People" || (filter === "All" && needle))
-      rows.push(
-        ...addresses
-          .filter(
-            (b) =>
-              norm(b.username).includes(needle) ||
-              norm(b.communityName || "").includes(needle),
-          )
-          .sort(
-            (a, b) =>
-              // The very name first, then the homes everybody asks for.
-              Number(norm(b.username) === needle) - Number(norm(a.username) === needle) ||
-              Number(!!b.home) - Number(!!a.home),
-          )
-          .slice(0, 20)
-          .map(address),
-      );
+      rows.push(...lookUp(addresses, needle));
     for (const [user, title] of repos) {
       const b = lookup.get(user);
       if (b) rows.push({ ...address(b), name: title + " / @" + b.username });

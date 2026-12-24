@@ -10,6 +10,13 @@ export const address = (building: Building): Place => ({
 });
 /** The name on the doorbell. An empty building goes by its own name. */
 export const nameOf = (b: Pick<Building, "username" | "guest" | "communityName">) => b.guest ?? (b.username ? "@" + b.username : (b.communityName ?? ""));
+/** Only the letters and digits, so "Iffah Kashif", "iffah-kashif" and "@IffahKashif" are the same person. */
+export const plain = (s: string) => s.toLowerCase().replace(/[\s@_.·'’-]/g, "");
+/** People whose own name, or whose building's name, has this text in it. The exact name comes first, then the homes on the hill. */
+export function lookUp(addresses: Building[], text: string, most = 20): Place[] {
+  const q = plain(text), has = (s = "") => plain(s).includes(q), rank = (b: Building) => (plain(b.username) === q ? 2 : 0) + (b.home ? 1 : 0);
+  return addresses.filter((b) => has(b.username) || has(b.guest) || has(b.communityName)).sort((a, b) => rank(b) - rank(a)).slice(0, most).map(address);
+}
 export function turnInfo(
   graph: RoadGraph,
   route: string[],
