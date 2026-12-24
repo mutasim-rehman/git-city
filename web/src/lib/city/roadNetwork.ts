@@ -1,5 +1,6 @@
 import type { RoadSegment } from "./layout";
 import { GARAGES } from "./garages";
+import { DRIVES, FOUNDERS, HALF, PALACE_DRIVE } from "./genesis/drive";
 
 export type RoadClass =
   | "highway"
@@ -20,6 +21,8 @@ export interface RoadWaypoint {
   x: number;
   z: number;
   y: number;
+  /** How much the surface rises for each metre to the left. Bends lean inwards. */
+  bank?: number;
 }
 
 export interface CurvedCorridor {
@@ -36,6 +39,10 @@ export interface CurvedCorridor {
   closed?: boolean;
   /** True if road runs through water channels on viaduct piers */
   allowViaduct?: boolean;
+  /** Set for the roads of Genesis Heights: their hill is shaped round them in genesis/hill.ts, and they are drawn in ink/land/founders.ts */
+  estate?: boolean;
+  /** A private drive. Traffic does not pass through it, and where it meets a road the road counts. */
+  quiet?: boolean;
 }
 
 export interface RoundaboutSpec {
@@ -348,6 +355,9 @@ export const CURVED_CORRIDORS: CurvedCorridor[] = [
       18,
     ),
   },
+  { id: "founders", name: "Founder's Drive", roadClass: "residential", width: HALF.road * 2, lanes: 2, speedLimit: 16, wear: 0.1, points: FOUNDERS, estate: true },
+  { id: "palaceway", name: "Palace Way", roadClass: "residential", width: HALF.avenue * 2, lanes: 2, speedLimit: 10, wear: 0, points: PALACE_DRIVE, estate: true, quiet: true },
+  ...DRIVES.map((d): CurvedCorridor => ({ id: "drive-" + d.home.key, name: d.home.title, roadClass: "service", width: HALF.drive * 2, lanes: 1, speedLimit: 8, wear: 0, points: d.points, estate: true, quiet: true })),
 ];
 
 // Spatial hash for fast O(1) lookups of curved corridors (used by terrain, physics, NPCs, GPS)
@@ -365,6 +375,11 @@ interface IndexedEdge {
   wear: number;
   speedLimit: number;
   allowViaduct: boolean;
+  /** Bank at both ends. */
+  b1: number;
+  b2: number;
+  estate: boolean;
+  quiet: boolean;
 }
 
 const CORRIDOR_EDGES: IndexedEdge[] = [];
@@ -392,6 +407,10 @@ CURVED_CORRIDORS.forEach((c, ci) => {
       wear: c.wear,
       speedLimit: c.speedLimit,
       allowViaduct: !!c.allowViaduct,
+      b1: a.bank ?? 0,
+      b2: b.bank ?? 0,
+      estate: !!c.estate,
+      quiet: !!c.quiet,
     });
     const mx = (a.x + b.x) * 0.5;
     const mz = (a.z + b.z) * 0.5;
@@ -421,10 +440,15 @@ export interface NetworkRoadHit {
   corridorId: string;
 }
 
-export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
+/** The nearest road. With `open` the roads of Genesis Heights are left out, because they bring their own ground. */
+export function nearestNetworkRoad(x: number, z: number, open = false): NetworkRoadHit {
   let bestDistSq = 120 * 120;
   let best: IndexedEdge | null = null;
   let bestT = 0;
+  // The nearest through road. Where a drive joins, the carriageway stays as it is.
+  let mainDistSq = Infinity;
+  let main: IndexedEdge | null = null;
+  let mainT = 0;
   const ids = EDGE_CELLS.get(cellHash(x, z));
   if (ids) {
     for (let k = 0; k < ids.length; k++) {
@@ -432,7 +456,7 @@ export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
       const dx = e.x2 - e.x1;
       const dz = e.z2 - e.z1;
       const lenSq = dx * dx + dz * dz;
-      if (lenSq < 1e-4) continue;
+      if (lenSq < 1e-4 || (open && e.estate)) continue;
       const t = max(0, min(1, ((x - e.x1) * dx + (z - e.z1) * dz) / lenSq));
       const px = e.x1 + t * dx;
       const pz = e.z1 + t * dz;
@@ -442,7 +466,17 @@ export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
         best = e;
         bestT = t;
       }
+      if (!e.quiet && dSq < mainDistSq && dSq <= e.width * e.width * 0.25) {
+        mainDistSq = dSq;
+        main = e;
+        mainT = t;
+      }
     }
+  }
+  if (main && best?.quiet) {
+    bestDistSq = mainDistSq;
+    best = main;
+    bestT = mainT;
   }
   if (!best) {
     return {
@@ -458,9 +492,11 @@ export function nearestNetworkRoad(x: number, z: number): NetworkRoadHit {
     };
   }
   const len = max(1, hypot(best.x2 - best.x1, best.z2 - best.z1));
+  const bank = best.b1 + bestT * (best.b2 - best.b1);
+  const left = bank ? ((x - best.x1) * (best.z2 - best.z1) - (z - best.z1) * (best.x2 - best.x1)) / len : 0;
   return {
     distance: Math.sqrt(bestDistSq),
-    y: best.y1 + bestT * (best.y2 - best.y1),
+    y: best.y1 + bestT * (best.y2 - best.y1) + bank * max(-best.width / 2, min(best.width / 2, left)),
     pitch: (best.y2 - best.y1) / len,
     width: best.width,
     roadClass: best.roadClass,
@@ -492,6 +528,7 @@ export function settlementPadAt(x: number, z: number): { blend: number; y: numbe
 export function extraRoadSegments(): RoadSegment[] {
   const out: RoadSegment[] = [];
   for (const c of CURVED_CORRIDORS) {
+    if (c.quiet) continue;
     const kind =
       c.roadClass === "highway" || c.roadClass === "arterial"
         ? "arterial"

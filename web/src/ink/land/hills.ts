@@ -1,7 +1,8 @@
 import { ridgeSites } from "@/game/airspace";
 import { onGaragePlot } from "@/lib/city/garages";
 import { harbourEdge } from "@/lib/city/harbour";
-import { beckAt, gridX, gridZ, hash, land, nearestPass, surface, urban } from "@/lib/city/relief";
+import { clearOf } from "@/lib/city/genesis/hill";
+import { beckAt, grid, gridPoint, hash, land, nearestPass, surface, urban } from "@/lib/city/relief";
 import { lineDistance } from "@/lib/city/railway";
 import { nearestNetworkRoad, settlementPadAt } from "@/lib/city/roadNetwork";
 import { sow, type Garden } from "../nature/garden";
@@ -21,11 +22,11 @@ export type Wild = { garden: Garden; stones: Stone[] };
 
 /** One patch of ground. `heights` is the 512 by 512 map of the whole land, 16 units a square. */
 export function patch(X: number, Z: number, wild: Wild, heights: Uint8Array) {
-  const dx = gridX(X), dz = gridZ(Z), W = SIDE / dx + 1, H = SIDE / dz + 1, n = W * H, x0 = X * SIDE, z0 = Z * SIDE;
+  const [dx, dz] = grid(X, Z), W = SIDE / dx + 1, H = SIDE / dz + 1, n = W * H, x0 = X * SIDE, z0 = Z * SIDE;
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), level = new Float32Array(n), depth = new Float32Array(n), city = new Float32Array(n);
   for (let j = 0, k = 0; j < H; j++)
     for (let i = 0; i < W; i++, k++) {
-      const x = x0 + i * dx, z = z0 + j * dz, y = land(x, z);
+      const x = x0 + i * dx, z = z0 + j * dz, y = !i || !j || i === W - 1 || j === H - 1 ? gridPoint(x, z) : land(x, z);
       position[k * 3] = x; position[k * 3 + 1] = y; position[k * 3 + 2] = z;
       level[k] = surface(x, z);
       depth[k] = level[k]! - y;
@@ -64,9 +65,13 @@ export function patch(X: number, Z: number, wild: Wild, heights: Uint8Array) {
 }
 
 function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz: number, W: number, H: number, normal: Float32Array, ground: (x: number, z: number) => number) {
+  // Finer ground does not carry more plants: four small squares count as one.
+  const gx = dx, gz = dz, by = dx < 12 ? 2 : 1;
+  dx *= by;
+  dz *= by;
   const tries = min(4, round((dx * dz) / 144));
-  for (let j = 0; j < H - 1; j++)
-    for (let i = 0; i < W - 1; i++)
+  for (let j = 0; j < (H - 1) / by; j++)
+    for (let i = 0; i < (W - 1) / by; i++)
       for (let t = 0; t < tries; t++) {
         const a = x0 + i * dx, b = z0 + j * dz, r = hash(a + t * 7, b), s = hash(b + 41, a + t * 13);
         const x = a + dx * (0.06 + 0.88 * hash(a + 84, b + t * 5)), z = b + dz * (0.06 + 0.88 * hash(a + t * 3, b + 17));
@@ -74,10 +79,10 @@ function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz:
         const y = ground(x, z), over = y - surface(x, z);
         if (over < 0.4 || y > 440 || (abs(x) < 800 && min(abs(z), abs(abs(z) - 840)) < 19)) continue;
         const pass = nearestPass(x, z).distance, net = nearestNetworkRoad(x, z), road = min(pass, net.distance + 10 - net.width / 2);
-        if (road < 14.5 || onGaragePlot(x, z, 4.5) || settlementPadAt(x, z).blend > 0.2 || lineDistance(x, z) < 10 || beckAt(x, z).out < 3) continue;
+        if (road < 14.5 || onGaragePlot(x, z, 4.5) || settlementPadAt(x, z).blend > 0.2 || lineDistance(x, z) < 10 || beckAt(x, z).out < 3 || clearOf(x, z) < 6) continue;
         if (abs(x + 898) < 39 && z < -2470 && z > -2720) continue;
         if (ridgeSites.some(([p, q]) => hypot(p! - x, q! - z) < 24)) continue;
-        const k = (j * W + i) * 3, slope = hypot(normal[k]!, normal[k + 2]!) / normal[k + 1]!, thick = wood(x, z), old = cedars(x, z), near = road < 105;
+        const k = (Math.round((b - z0) / gz) * W + Math.round((a - x0) / gx)) * 3, slope = hypot(normal[k]!, normal[k + 2]!) / normal[k + 1]!, thick = wood(x, z), old = cedars(x, z), near = road < 105;
         const field = farm(x, z) > FARM - 0.02 && slope > 0.12 && slope < 0.45 && over > 5 && y < 134 && old < 0.2;
         const put = (kind: Species, u: number, v: number, h: number, wide = 1, tint?: number) => {
           const g = ground(u, v);

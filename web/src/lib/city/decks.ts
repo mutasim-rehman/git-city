@@ -1,3 +1,4 @@
+import { terraceAt } from "./genesis/hill";
 import { BRIDGES, BRIDGE_HALF, FLIGHT, JETTIES, JETTY_HALF, LANES, LIGHT, PATH, PIER, QUAY, STAIRS, TERRACE } from "./harbour";
 /**
  * Built places outside the city that you can walk and drive on. The drawing and
@@ -38,5 +39,6 @@ export function deckAt(x: number, z: number) {
     const h = y + (rise * along) / (2 * d);
     if (best === null || h > best) best = h;
   }
-  return best;
+  // The plots and stopping places of Genesis Heights are level too.
+  return best ?? terraceAt(x, z);
 }

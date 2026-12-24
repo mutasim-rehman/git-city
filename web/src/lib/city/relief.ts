@@ -1,5 +1,6 @@
 // The Calder watershed. Coordinates in metres, north is negative Z.
 import { cove } from "./harbour";
+import { heights } from "./genesis/hill";
 import { nearestNetworkRoad, settlementPadAt } from "./roadNetwork";
 export const sea = -7;
 const { sin, cos, abs, min, max, floor, hypot } = Math;
@@ -176,6 +177,8 @@ export function surface(x: number, z: number) {
 /** Spacing of the ground grid in each column and row of 576 units: fine round the city and along the pass. */
 export const gridX = (n: number) => (n >= -4 && n < 4 ? 12 : n >= -6 && n < 6 ? 36 : 96);
 export const gridZ = (n: number) => (n >= -6 && n < 3 ? 12 : n >= -7 && n < 5 ? 36 : 96);
+/** Spacing of the grid in one square, east and south. On Genesis Heights roads and terraces lie close together, so the ground there is finer. */
+export const grid = (X: number, Z: number): readonly [number, number] => ((Z === -1 || Z === 0) && X > 1 && X < 5 ? (X < 4 ? [6, 6] : [12, 12]) : [gridX(X), gridZ(Z)]);
 const nodes = new Map<number, number>();
 function node(x: number, z: number) {
   const k = (x / 12 + 4096) * 8192 + z / 12 + 4096;
@@ -186,10 +189,23 @@ function node(x: number, z: number) {
   }
   return y;
 }
+/** Height of one point of the grid. Where a fine square meets a coarse one, points in between lie on the line that joins the coarse ones, so no gap opens. */
+export function gridPoint(x: number, z: number) {
+  const X = x / 576, Z = z / 576;
+  if (X === floor(X)) {
+    const d = max(grid(X - 1, floor(Z))[1], grid(X, floor(Z))[1]), a = floor(z / d) * d;
+    if (a !== z) return node(x, a) + ((node(x, a + d) - node(x, a)) * (z - a)) / d;
+  }
+  if (Z === floor(Z)) {
+    const d = max(grid(floor(X), Z - 1)[0], grid(floor(X), Z)[0]), a = floor(x / d) * d;
+    if (a !== x) return node(a, z) + ((node(a + d, z) - node(a, z)) * (x - a)) / d;
+  }
+  return node(x, z);
+}
 /** Height of the ground exactly as it is drawn: flat triangles between the points of the grid. */
 export function drawnLand(x: number, z: number) {
-  const dx = gridX(floor(x / 576)), dz = gridZ(floor(z / 576)), X = floor(x / dx) * dx, Z = floor(z / dz) * dz, u = (x - X) / dx, v = (z - Z) / dz;
-  return node(X, Z) * (1 - max(u, v)) + node(X + dx, Z + dz) * min(u, v) + (u > v ? node(X + dx, Z) : node(X, Z + dz)) * abs(u - v);
+  const [dx, dz] = grid(floor(x / 576), floor(z / 576)), X = floor(x / dx) * dx, Z = floor(z / dz) * dz, u = (x - X) / dx, v = (z - Z) / dz;
+  return gridPoint(X, Z) * (1 - max(u, v)) + gridPoint(X + dx, Z + dz) * min(u, v) + (u > v ? gridPoint(X + dx, Z) : gridPoint(X, Z + dz)) * abs(u - v);
 }
 /**
  * The beck at Kohsar has cut a hollow under the railway viaduct: a still tarn below
@@ -308,7 +324,7 @@ export function land(x: number, z: number) {
   if (pad.blend > 0.001) {
     h = h * (1 - pad.blend) + pad.y * pad.blend;
   }
-  const net = nearestNetworkRoad(x, z);
+  const net = nearestNetworkRoad(x, z, true);
   if (net.distance < 78) {
     // Preserve tidal water channels under viaduct bridges while grading land approaches smoothly
     const inChannel = net.allowViaduct && h < -2.5;
@@ -346,5 +362,5 @@ export function land(x: number, z: number) {
   if (x > 1780 && x < 2140 && abs(z + 840) < 250) h = cove(x, z, h);
   const cut = beckAt(x, z).bank;
   if (cut < h) h = min(h, cut + smooth(42, 26, net.distance - net.width / 2) * smooth(486, 512, x) * 60);
-  return max(-108, h);
+  return max(-108, heights(x, z, h, noise));
 }

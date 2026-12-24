@@ -10,7 +10,8 @@ import { cityRoads } from "./sound";
 const { abs, sign, hypot, min, max, floor, ceil, cos, sin, PI } = Math;
 export type Spot = [x: number, y: number, z: number];
 export type Span = [from: number, to: number];
-export type Surface = "city" | "country" | "dirt";
+/** "estate" roads belong to Genesis Heights and are drawn in ink/land/founders.ts. */
+export type Surface = "city" | "country" | "dirt" | "estate";
 
 export interface Street {
   id: string;
@@ -25,6 +26,8 @@ export interface Street {
   side: [number, number][];
   at: number[];
   length: number;
+  /** Rise of the surface for each step towards positive offsets, at every point. Missing where the road is flat across. */
+  bank?: number[];
   /** Lengths of kerb taken up by corners, for each side of the road. */
   mouths: { "-1": Span[]; "1": Span[] };
 }
@@ -78,7 +81,7 @@ export function spot(r: Street, s: number, offset = 0, lift = r.top): Spot {
     m = r.side[i];
   return [
     a[0] + n[0] * offset + (b[0] + m[0] * offset - a[0] - n[0] * offset) * t,
-    a[1] + (b[1] - a[1]) * t + lift,
+    a[1] + (b[1] - a[1]) * t + lift + (r.bank ? (r.bank[i - 1] + (r.bank[i] - r.bank[i - 1]) * t) * max(-r.hw, min(r.hw, offset)) : 0),
     a[2] + n[1] * offset + (b[2] + m[1] * offset - a[2] - n[1] * offset) * t,
   ];
 }
@@ -109,7 +112,9 @@ class Network {
     for (const c of CURVED_CORRIDORS) {
       const dirt = c.roadClass === "dirt";
       const major = c.roadClass === "highway" || c.roadClass === "arterial";
-      all.push(street(c.id, c.points.map(({ x, y, z }): Spot => [x, y, z]), c.width / 2, dirt ? "dirt" : "country", dirt ? 0.045 : major ? 0.12 : c.roadClass === "rural" ? 0.08 : 0.09));
+      const r = street(c.id, c.points.map(({ x, y, z }): Spot => [x, y, z]), c.width / 2, dirt ? "dirt" : c.estate ? "estate" : "country", dirt ? 0.045 : major ? 0.12 : c.roadClass === "rural" ? 0.08 : 0.09);
+      if (c.estate) r.bank = c.points.map((p) => p.bank ?? 0);
+      all.push(r);
     }
     this.streets = all;
     all.forEach((r, i) => {
