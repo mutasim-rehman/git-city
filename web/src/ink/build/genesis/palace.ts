@@ -13,18 +13,15 @@ import { BLUSH, DARK, GILT, GOLD, HONEY, INDIGO, IVORY, JADE, LAMPLIT, MARBLE, P
  */
 const HALL = { w: 15, z0: -13, z1: 17, eave: 22, rise: 6 }, HUB = 2;
 
-const part = (name: string, make: () => void) => { const t = (globalThis as { TALLY?: (n: string, m: () => void) => void }).TALLY; if (t) t(name, make); else make(); };
-const TEST = typeof location !== "undefined" && location.search.includes("spin=1");
-export const palace: Draw = (p, high, d, out) => { if (TEST) p.at(0, 0, 0, PI, () => high.at(0, 0, 0, PI, () => draw(p, high, d, out))); else draw(p, high, d, out); };
-const draw: Draw = (p, high, d, out) => {
-  part("podium", () => podium(p, d));
-  part("hall", () => hall(p, d, out));
-  for (const e of [-1, 1]) { part("wings", () => wings(p, d, e)); part("towers", () => tower(high, d, e)); part("ends", () => endHouse(p, d, e)); }
-  part("drum", () => drum(high, d));
-  part("lotus", () => lotus(high, d));
-  part("garden", () => garden(p, d, out));
-  part("wall", () => rampart(p, d));
-  part("court", () => court(p, d, out));
+export const palace: Draw = (p, high, d, out) => {
+  podium(p, d);
+  hall(p, d, out);
+  for (const e of [-1, 1]) { wings(p, d, e); tower(high, d, e); endHouse(p, d, e); }
+  drum(high, d);
+  lotus(high, d);
+  garden(p, d, out);
+  rampart(p, d);
+  court(p, d, out);
 };
 
 /* ---- the lotus and the open gallery under it ---- */

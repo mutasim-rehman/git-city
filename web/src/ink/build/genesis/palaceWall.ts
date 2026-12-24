@@ -1,6 +1,6 @@
 import { C, M, PI, hole, hood, reveal, sin, wall, type Level, type Press } from "../places/kit";
 import { FOAM, LIT, WATER, boulder, climber, fall } from "./kit";
-import { BRICK, GOLD, HONEY, INDIGO, IVORY, MARBLE, RED, WARM, parapet } from "./palaceKit";
+import { BRICK, GOLD, HONEY, INDIGO, MARBLE, RED, WARM, parapet } from "./palaceKit";
 import { CLIPPED, EDGE, HEDGE, LAWN, PATH, bell } from "./palaceGarden";
 
 /**
@@ -46,7 +46,7 @@ export function rampart(p: Press, d: Level) {
     // The fall drops past a dark hollow into a basin.
     p.ink(BRICK, M.block, { hollow: 0.3, glow: 0.3 }).face(-13, 13, LOW - 7, -0.2, -0.3);
     p.ink(MARBLE, M.block, { glow: 0.45 }); for (const e of [-1, 1]) p.box(e > 0 ? 11.4 : -13.4, e > 0 ? 13.4 : -11.4, LOW - 1, 0.12, -0.3, 1.5, "bd");
-    fall(p, -11.3, 11.3, LOW + 0.5, 0.34, 0.35, d, 0.62);
+    fall(p, -11.3, 11.3, LOW + 0.5, 0.34, 0.35, d, 0.84);
   }
 
   /** The hanging garden: water in the middle, lawns, cypresses and benches of clipped box either side. */
@@ -83,9 +83,9 @@ export function rampart(p: Press, d: Level) {
     // Stone piers part the water into three.
     p.ink(BRICK, M.block, { hollow: 0.3, glow: 0.3 }).face(-14, 14, DEEP, LOW + 0.3, -0.2);
     p.ink(MARBLE, M.block, { glow: 0.45 }); for (const x of [-13.7, -4.9, 4.9, 13.7]) p.box(x - 0.9, x + 0.9, DEEP + 6, LOW + 1.2, -0.3, 1.7, "bd");
-    for (const [a, b] of [[-12.8, -5.8], [-4, 4], [5.8, 12.8]] as const) { p.ink(MARBLE, M.block, { glow: 0.4 }).box(a, b, LOW - 0.4, LOW + 0.44, -0.2, 0.7, "blrd"); fall(p, a + 0.3, b - 0.3, -26.2, LOW + 0.48, 0.72, near && !fine ? 1 : d, 0.55); }
+    for (const [a, b] of [[-12.8, -5.8], [-4, 4], [5.8, 12.8]] as const) { p.ink(MARBLE, M.block, { glow: 0.4 }).box(a, b, LOW - 0.4, LOW + 0.44, -0.2, 0.7, "blrd"); fall(p, a + 0.3, b - 0.3, -26.2, LOW + 0.48, 0.72, near && !fine ? 1 : d, 0.78); }
     // The basin, half hewn from the rock.
-    p.ink(IVORY, M.block, { glow: 0.25 }).box(-17, 17, DEEP - 3, -25.9, 1.4, 8.4, "db"); p.ink(WATER, M.water, { line: 1 }).slab(-16.2, 16.2, 0.4, 7.6, -25.84);
+    p.ink(RED, M.block, { glow: 0.06 }).box(-17, 17, DEEP - 3, -26.4, 0, 8.4, "db"); p.ink(MARBLE, M.block, { glow: 0.24 }).box(-17.4, 17.4, -26.4, -25.8, 7.6, 8.8, "b").box(-17.4, -16.2, -26.4, -25.8, 0, 7.6, "bf").box(16.2, 17.4, -26.4, -25.8, 0, 7.6, "bf"); p.ink(WATER, M.water, { line: 1 }).slab(-16.2, 16.2, 0.4, 7.6, -25.84);
     if (!near) return;
     p.ink(LIT, M.lamp, { phase: 8, line: 0 }).face(-16.2, 16.2, -25.88, -25.7, 0.76); p.ink(FOAM, M.paint, { glow: 0.6, line: 0 }); for (let i = 0; i < (fine ? 13 : 6); i++) { const m = fine ? 13 : 6; p.lathe([[1.1 + 0.4 * sin(i * 3), 0], [0.02, 0.9]], -12 + (i * 24) / (m - 1), -25.84, 2 + 0.4 * sin(i * 2.3), 5, false); }
     for (const [x, z, r, h, k] of [[-18, 5, 3.4, 4.2, 1], [18.4, 4.4, 3.6, 4.6, 2], [-15, 9, 2.6, 2.6, 3], [15.6, 9, 2.4, 2.2, 4], [-22, 3, 2.6, 3, 5], [22.6, 2.6, 2.8, 2.8, 6], [4, 9.6, 1.8, 1.4, 7]] as const) boulder(p, x, -28 - z * 0.5, z, r, h + 2, d, k, 0.5, C.leaf, WARM);
