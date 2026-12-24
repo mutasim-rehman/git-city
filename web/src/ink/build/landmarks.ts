@@ -8,6 +8,7 @@ import { laneGates } from "./lanes";
 import { residences } from "./genesis";
 import { places } from "./places";
 import { garages } from "./garages/street";
+import { squares } from "./garages/yards";
 
 /**
  * The set pieces: places the player remembers and steers by. Each one is built
@@ -342,7 +343,7 @@ export function landmarks(): Landmark[] {
     ]);
     add("Station shed", u, 840 + v, shed, (p, _h, d) => station(p, u, 840 + v, 95 + n, d));
   }
-  list.push(...places(), ...residences(), ...garages(), ...laneGates());
+  list.push(...places(), ...residences(), ...garages(), ...squares(), ...laneGates());
   // Narrow houses where the free-standing shops used to be.
   for (const site of shops()) {
     const x = site.x - 3 * Math.sin(site.angle), up = 2 + (site.seed % 3), kind: Named = (["brick", "haveli", "mall", "saddar", "brick", "deco"] as const)[site.venue % 6]!;

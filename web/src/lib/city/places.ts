@@ -16,6 +16,7 @@ import { petrol } from "./layouts/petrol";
 import { site } from "./layouts/site";
 import { station } from "./layouts/station";
 import { workshop } from "./layouts/workshop";
+import { isYardSpot, yards } from "./yards";
 
 export { PARKED, type Place } from "./placeLayout";
 
@@ -43,7 +44,7 @@ export type Spot = Pick<WorldDestination, "id" | "x" | "y" | "z" | "yaw" | "sect
 export type Placed = { dest: Spot; place: Place; at: (x: number, z: number) => [number, number] };
 let known: Placed[] | null = null;
 export function placed(): Placed[] {
-  const all: [Spot, Place][] = [...WORLD_DESTINATIONS.map((d): [Spot, Place] => [d, PLACES[d.archetype]]), ...RESIDENCES.map((r): [Spot, Place] => [{ id: "home-" + r.key, x: r.x, y: r.y, z: r.z, yaw: r.yaw, sectorId: -1 }, GROUNDS[r.key]!]), ...stops().map((s): [Spot, Place] => [{ ...s, sectorId: -1 }, s.place])];
+  const all: [Spot, Place][] = [...WORLD_DESTINATIONS.map((d): [Spot, Place] => [d, PLACES[d.archetype]]), ...RESIDENCES.map((r): [Spot, Place] => [{ id: "home-" + r.key, x: r.x, y: r.y, z: r.z, yaw: r.yaw, sectorId: -1 }, GROUNDS[r.key]!]), ...stops().map((s): [Spot, Place] => [{ ...s, sectorId: -1 }, s.place]), ...yards().map((y): [Spot, Place] => [y.spot, y.place])];
   return (known ??= all.map(([dest, place]) => {
     const c = Math.cos(dest.yaw), s = Math.sin(dest.yaw);
     return { dest, place, at: (x: number, z: number): [number, number] => [dest.x + c * x + s * z, dest.z - s * x + c * z] };
@@ -52,4 +53,4 @@ export function placed(): Placed[] {
 /** Is this point on the ground a place keeps for itself? */
 export const onPlace = (x: number, z: number, room = 0) => placed().some(({ dest, place }) => place.clear !== undefined && Math.hypot(x - dest.x, z - dest.z) < place.clear + room);
 /** Does this city block belong to a place that lays its own paving? */
-export const ownsBlock = (x0: number, x1: number, z0: number, z1: number) => placed().some(({ dest }) => dest.sectorId >= 0 && dest.x > x0 && dest.x < x1 && dest.z > z0 && dest.z < z1);
+export const ownsBlock = (x0: number, x1: number, z0: number, z1: number) => placed().some(({ dest }) => dest.sectorId >= 0 && !isYardSpot(dest.id) && dest.x > x0 && dest.x < x1 && dest.z > z0 && dest.z < z1);
