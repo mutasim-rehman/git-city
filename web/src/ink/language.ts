@@ -2,6 +2,7 @@ import * as T from "three";
 import { paintTable } from "./palette";
 import { blankPage, type Page } from "./chapters";
 import { CEDARS } from "./land/zones";
+import { RESIDENCES } from "@/lib/city/genesis";
 
 /**
  * The drawing language. It replaces the standard lighting of every built-in
@@ -13,6 +14,8 @@ import { CEDARS } from "./land/zones";
  */
 
 export const page: Page = blankPage();
+/** The one landmark the whole city steers by. The air leaves it clearer than the hill it stands on, the way an illustrator would. */
+const CROWN = RESIDENCES.find((r) => r.tier === "palace")!;
 /** The ground covered by the map of lamplight, the size of a dot, and how heights are packed. See lamplight.ts. */
 export const POOLS = { x: -2640, z: -3480, w: 5280, d: 6000, dot: 3, low: -10, span: 318.75 };
 export const NO_POOLS = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -476,13 +479,14 @@ const FOG = /* glsl */ `
     float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
   #endif
   #ifdef INK_PARS
+    float clearAir = smoothstep( 1300.0, 2700.0, fogFar );
+    fogFactor *= 1. - .64 * clearAir * step( ${CROWN.y - 6}., inkSite.y ) * ( 1. - smoothstep( 90., 150., distance( inkSite.xz, vec2( ${CROWN.x}., ${CROWN.z}. ) ) ) );
     // Far things turn into cut paper: one warm tone in the sun, one cool tone in the
     // shade. They keep their shape until fog or rain really hides them.
     if( inkWood.x > .003 ){
       vec3 to_ = inkSite - cameraPosition;
       gl_FragColor.rgb = mix( gl_FragColor.rgb, inkWoodAir( to_ ) * inkVeilHue, inkWood.x * ( inkVeil >= 0. ? inkVeil : inkWoodVeil( length( to_ ) ) ) );
     }
-    float clearAir = smoothstep( 1300.0, 2700.0, fogFar );
     vec3 coolAir = mix( inkHaze, mix( inkHaze, fogColor, mix( .85, .45, clearAir ) ), smoothstep( .45, 1.0, fogFactor ) );
     vec3 warmAir = mix( mix( inkHaze, fogColor, .45 ), fogColor * mix( vec3( 1.0 ), vec3( .97, .86, .76 ), clearAir ), smoothstep( .35, 1.0, fogFactor ) );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( coolAir, warmAir, clamp( inkLit, 0.0, 1.0 ) ), fogFactor * mix( .95, .84, clearAir ) );
