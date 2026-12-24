@@ -190,31 +190,6 @@ export function buildPipHatchGlass(): T.BufferGeometry {
   return mergeSimple(parts);
 }
 
-/** Transparent optical cover glass over the 4 round rally headlamps & rear Euro tail clusters */
-export function buildPipHatchLampCovers(): T.BufferGeometry {
-  const parts: T.BufferGeometry[] = [];
-  const noseW = planHalfW(Z_NOSE + 0.1);
-  for (const [rx, rRad] of [
-    [noseW * 0.7, 0.165],
-    [-noseW * 0.7, 0.165],
-    [noseW * 0.28, 0.115],
-    [-noseW * 0.28, 0.115],
-  ]) {
-    const lens = new T.CylinderGeometry(rRad, rRad, 0.024, 16);
-    lens.rotateX(Math.PI / 2);
-    lens.translate(rx, 1.16, Z_NOSE + 0.052);
-    parts.push(lens.toNonIndexed());
-    lens.dispose();
-  }
-  const tailW = planHalfW(Z_TAIL - 0.1);
-  for (const s of [-1, 1]) {
-    const rl = new T.BoxGeometry(0.7, 0.31, 0.02);
-    rl.translate(s * (tailW * 0.66), 1.32, Z_TAIL - 0.002);
-    parts.push(rl.toNonIndexed());
-    rl.dispose();
-  }
-  return mergeSimple(parts);
-}
 
 export function buildPipHatch(
   paint: string,
