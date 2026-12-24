@@ -6,6 +6,7 @@ import * as T from "three";
 import type { Space } from "@/game/airspace";
 import { WORLD_DESTINATIONS } from "@/lib/city/landUse";
 import { citySchedule } from "@/lib/city/schedule";
+import { DRAW } from "@/ink/build/places";
 import { masonry } from "./Surfaces";
 
 type BoxPart = [
@@ -177,6 +178,7 @@ function buildAllDestinations() {
   const colliders: ColliderSpec[] = [];
 
   for (const d of WORLD_DESTINATIONS) {
+    if (DRAW[d.archetype]) continue;
     const b = makeBuilder(solid, lit, glass, signs, colliders, d.x, d.y, d.z, d.yaw);
 
     if (d.archetype === "cinema") {

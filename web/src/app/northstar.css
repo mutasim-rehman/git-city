@@ -1,23 +1,17 @@
+/* The cover of the book: title, driver form, and the page while the city is drawn. */
 .ns,
 .ns-front,
 .ns-world,
 .ns-art,
-.ns-shade,
-.ns-stage,
-.ns-bay {
+.ns-shade {
   position: fixed;
   inset: 0;
   overflow: hidden;
 }
 .ns {
-  --gold: #E9AD65;
-  --ink: #14243D;
-  --paper: #E8D5A5;
-  --teal: #346A78;
-  --leaf: #83AD52;
-  color: var(--paper);
-  background: var(--ink);
-  font-family: var(--font-geist-sans), Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper-2);
+  font-family: var(--text);
 }
 .ns-world {
   display: flex;
@@ -26,558 +20,268 @@
 }
 .ns-front {
   z-index: 200;
-  background: #14243D;
+  background: var(--paper-2);
 }
-.ns-front button {
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    transform 0.2s;
-}
-.ns-front button:hover {
-  color: var(--gold);
-}
-.ns button:focus-visible,
-.ns input:focus-visible {
-  outline: 2px solid #E8D5A5;
-  outline-offset: 4px;
-}
+/* The picture sits in a panel: a paper margin, then an ink line. */
 .ns-art {
-  background: url(/illustrated-title.jpg) 58% center/cover;
-  animation: drift 28s ease-in-out infinite alternate;
+  background: url(/cover.jpg) 62% 50% / cover;
+  animation: drift 40s ease-in-out infinite alternate;
+}
+.ns-art.dusk {
+  background-image: url(/cover-dusk.jpg);
+}
+.ns-art.night {
+  background-image: url(/cover-night.jpg);
 }
 .ns-shade {
-  background:
-    linear-gradient(90deg, #14243Df2, #14243D88 42%, transparent 72%),
-    linear-gradient(0deg, #14243Dcc, transparent 28%);
+  border: 18px solid var(--paper);
+  box-shadow: inset 0 0 0 4px var(--ink);
 }
-.ns-copy,
-.ns-bay section {
+.ns-front.garage :is(.ns-art, .ns-shade),
+.ns-front.flat :is(.ns-art, .ns-shade) {
+  display: none;
+}
+/* The publisher's corner box. */
+.ns-mast {
+  position: absolute;
+  top: 18px;
+  right: 58px;
+  width: 104px;
+  padding: 15px 0 11px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-top: 0;
+  text-align: center;
+}
+.ns-mast svg {
+  width: 50px;
+  height: 50px;
+}
+.ns-mast b {
+  font: 900 29px/0.95 var(--serif);
+  letter-spacing: -0.03em;
+}
+.ns-mast span {
+  font: 800 13.5px/1.1 var(--caps);
+  letter-spacing: 0.05em;
+}
+.ns-mast span:last-child {
+  margin-top: 6px;
+  padding: 4px 9px 5px;
+  background: var(--crimson);
+  color: #fff3dc;
+}
+.ns-copy {
   position: absolute;
   top: 50%;
-  left: 6vw;
-  width: min(90vw, 540px);
+  left: max(58px, 5vw);
+  width: min(86vw, 560px);
   transform: translateY(-50%);
-  animation: wake 0.5s both;
+  animation: wake 0.4s both;
 }
-.ns-front h1,
-.ns-front h2 {
-  font-family: var(--font-display), Georgia, serif;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  font-size: clamp(55px, 8vw, 148px);
-  line-height: 1;
+/* The masthead, lettered like the signs in the city: cream face, crimson side, ink line. */
+.ns-front h1 {
+  position: relative;
+  width: max-content;
   margin: 0;
+  color: #fff1d3;
+  font: 900 clamp(60px, 9.6vw, 164px)/0.86 var(--serif);
+  letter-spacing: -0.05em;
+  -webkit-text-stroke: clamp(8px, 0.85vw, 15px) var(--ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(3px 3px 0 var(--crimson)) drop-shadow(3px 4px 0 var(--crimson)) drop-shadow(2px 2px 0 var(--ink));
 }
-.ns-front h2 {
-  font-size: clamp(32px, 4vw, 70px);
-  margin: 14px 0;
+.ns-front h1 [lang="ur"] {
+  position: absolute;
+  right: -0.1em;
+  bottom: 86%;
+  color: var(--ochre);
+  font: 700 0.27em/1.9 "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", "Noto Naskh Arabic", "Segoe UI", Tahoma, serif;
+  letter-spacing: 0;
+  -webkit-text-stroke: clamp(4px, 0.45vw, 8px) var(--ink);
 }
 .ns-band {
-  font:
-    italic clamp(25px, 3.35vw, 66px)/1.1 Georgia,
-    serif;
-  color: var(--gold);
-  letter-spacing: -0.04em;
+  display: inline-block;
+  margin: 17px 0 0 5px;
+  padding: 5px 17px 8px;
+  background: var(--ink);
+  color: var(--ochre);
+  font: 800 clamp(18px, 1.75vw, 27px)/1.1 var(--caps);
+  letter-spacing: 0.075em;
 }
-.ns-front p {
-  font-size: clamp(15px, 1.25vw, 21px);
-  max-width: 22em;
-  line-height: 1.55;
-  margin: 4vh 0;
-  color: #f6ede1;
-  text-wrap: pretty;
+.ns-copy > p {
+  width: fit-content;
+  max-width: 25em;
+  margin: 13px 0 22px 5px;
+  padding: 9px 16px 11px;
+  background: var(--grain), var(--paper);
+  border: 3px solid transparent;
+  border-image: var(--frame) 20 / 15px / 3px stretch;
+  font: 500 18px/1.32 var(--text);
 }
-.ns-go,
-.ns-shift button {
-  padding: 15px 27px;
-  border-radius: 5px;
-  font-size: 15px;
-  font-weight: 800;
+.ns-menu {
+  display: grid;
+  justify-items: start;
+  gap: 11px;
+  margin-left: 5px;
 }
-.ns-front .ns-go {
-  color: var(--ink);
-  background: var(--gold);
-}
-.ns-front .ns-go:hover {
-  background: var(--paper);
-  color: var(--ink);
-  transform: translateY(-2px);
-}
-.ns-front button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.ns-link {
-  margin-left: 24px;
-  font-weight: 600;
-  font-size: 14px;
-}
-.ns-mast,
-.ns-front footer,
-.ns-front small,
-.ns-bay header,
-.ns-spec {
-  font:
-    600 12px/1.5 var(--font-geist-mono),
-    monospace;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-}
-.ns-mast,
-.ns-front footer,
-.ns-bay header {
-  position: absolute;
-  top: 6vh;
-  left: 6vw;
-  right: 6vw;
-}
-.ns-front small,
-.ns-mast b {
-  color: var(--gold);
-}
-.ns-mast b {
-  font-size: 22px;
-  vertical-align: middle;
-}
-.ns-front footer,
-.ns-bay header {
+.ns-menu .pp-btn {
+  min-width: 330px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  align-items: baseline;
+  gap: 20px;
+  text-align: left;
 }
-.ns-front footer {
-  top: auto;
-  bottom: 5vh;
-  font-size: 11px;
+.ns-menu .pp-btn small {
+  font: 500 15.5px/1.2 var(--text);
+  letter-spacing: 0;
+  opacity: 0.78;
 }
-.ns-copy form {
-  width: min(85vw, 370px);
+.ns-menu .go {
+  padding: 13px 19px 15px;
+  font-size: 24px;
 }
-.ns-copy input {
-  display: block;
+.ns-form {
+  width: min(88vw, 440px);
+  padding: 25px 26px 26px;
+  display: grid;
+  gap: 9px;
+}
+.ns-form h2 {
+  margin-bottom: 7px;
+}
+.ns-form label,
+.ns-form legend {
+  font: 800 17px/1.2 var(--caps);
+  letter-spacing: 0.03em;
+}
+.ns-form input {
   width: 100%;
-  border-bottom: 2px solid var(--gold);
-  background: #14243Dcc;
-  padding: 14px;
-  margin: 18px 0 28px;
-  font-size: 18px;
-}
-.ns-options,
-.ns-swatches,
-.ns-shift {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  padding: 10px 14px 12px;
+  margin: 5px 0 8px;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 21px/1.2 var(--text);
 }
 .ns-options {
-  margin: 8px 0 21px;
-  font-size: 13px;
-  font-weight: 600;
+  display: flex;
+  gap: 10px;
+  margin: 1px 0 11px;
 }
-.ns-options button,
-.ns-shift button:not(.ns-go) {
-  border-radius: 5px;
-  border: 1px solid #ffffff40;
-  background: #14243Dc9;
-  padding: 11px;
+.ns-options button {
   flex: 1;
+}
+.ns-options button::first-letter {
+  text-transform: uppercase;
+}
+.ns-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 5px;
+}
+.ns-row .go {
+  flex: 1;
+}
+.ns-wait {
+  padding: 24px 26px 25px;
+  width: min(88vw, 440px);
+}
+.ns-wait h2 {
+  margin: 12px 0 7px;
+  font-size: 42px;
   text-transform: capitalize;
 }
-.ns-options button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--ink);
+.ns-wait p {
+  font: 500 17.5px/1.35 var(--text);
+  color: var(--soft);
+  margin-bottom: 16px;
+}
+.ns-wait small {
+  font: 500 15.5px/1.3 var(--text);
+  color: var(--soft);
 }
 .ns-meter {
-  height: 3px;
-  width: min(78vw, 355px);
-  background: #ffffff36;
-  margin-bottom: 13px;
+  height: 19px;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  margin-bottom: 9px;
   overflow: hidden;
 }
 .ns-meter i {
   display: block;
   height: 100%;
-  width: 45%;
-  background: var(--gold);
-  animation: scan 1.7s ease-in-out infinite alternate;
+  width: 42%;
+  background: repeating-linear-gradient(115deg, var(--crimson) 0 13px, #962a21 13px 17px);
+  border-right: 2.5px solid var(--ink);
+  transition: width 0.3s;
+  animation: scan 1.5s ease-in-out infinite alternate;
+}
+.ns-front footer {
+  position: absolute;
+  right: 50px;
+  bottom: 48px;
+  display: flex;
+  gap: 11px;
+}
+.ns-front footer > * {
+  text-decoration: none;
 }
 .ns-error {
   position: fixed;
-  left: 5vw;
-  right: 5vw;
-  bottom: 4vh;
-  padding: 20px;
-  background: #071b30;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 14px 19px;
   z-index: 4;
+  font: 700 17px/1.35 var(--text);
 }
 .ns-error button {
-  color: var(--gold);
-  margin-left: 14px;
+  margin-left: 12px;
 }
-.ns-stage {
-  cursor: grab;
-  touch-action: none;
-}
-.ns-bay:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, #0d1117e6, #0d11179c 25%, transparent 48%),
-    linear-gradient(#0d111788, transparent 20%, transparent 78%, #0d1117b0);
-}
-.ns-bay header,
-.ns-bay section,
-.ns-bay nav {
-  z-index: 2;
-}
-.ns-bay header button {
-  text-transform: uppercase;
-  max-width: 55%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ns-bay section {
-  width: 30vw;
-  min-width: 280px;
-  max-width: 430px;
-  top: 53%;
-}
-.ns-bay p {
-  margin: 2vh 0;
-  min-height: 4.65em;
-  font-size: clamp(14px, 1.1vw, 17px);
-}
-.ns-spec {
-  letter-spacing: 0.02em;
-  color: #afd1de;
-}
-.ns-swatches {
-  margin: 3vh 0;
-  gap: 13px;
-}
-.ns-swatches button {
-  width: 26px;
-  height: 26px;
-  border: 1px solid #fff5;
-  border-radius: 50%;
-}
-.ns-swatches button[aria-pressed="true"] {
-  outline: 2px solid var(--paper);
-  outline-offset: 3px;
-}
-.ns-shift button.ns-go {
-  flex: 3;
-}
-.ns-bay nav {
-  position: absolute;
-  bottom: 5vh;
-  right: 6vw;
-  margin: 0;
-}
-.ns-bay nav button {
-  padding: 10px 16px;
-}
-.ns
-  .in-town
-  :is(
-    .post-card,
-    .post-help,
-    .tools-toggle,
-    .dispatch,
-    .post-cover article,
-    .roadmap aside,
-    .almanac,
-    .roadtip
-  ) {
-  background: #14243Deb;
-  color: var(--paper);
-  border-radius: 10px;
-  border: 1px solid #E9AD6540;
-  box-shadow: 0 8px 22px #14243D55;
-}
-.ns .in-town :is(.post-card, .roadtip) {
-  border-left: 3px solid var(--gold);
-}
-.ns .in-town :is(.post, .shore, .roadmap, .wheel) {
-  font-family: var(--font-geist-sans), sans-serif;
-}
-.ns .in-town :is(.post-card, .post-cover, .shore, .wheel, .roadmap) small {
-  color: var(--gold);
-  font-family: var(--font-geist-mono), monospace;
-}
-@keyframes wake {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes drift {
-  to {
-    transform: scale(1.055);
-  }
-}
-@keyframes scan {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(224%);
-  }
-}
-@media (max-width: 739px) {
-  .ns-shade {
-    background: linear-gradient(
-      0deg,
-      #061829f7,
-      #041729bd 43%,
-      transparent 90%
-    );
-  }
-  .ns-art {
-    background-position: 76% center;
-  }
-  .ns-copy {
-    top: auto;
-    bottom: 14vh;
-    transform: none;
-  }
-  .ns-front.license .ns-shade {
-    background: #041829b8;
-  }
-  .ns-front h1 {
-    font-size: 16vw;
-  }
-  .ns-front h2 {
-    font-size: 35px;
-  }
-  .ns-front p {
-    margin: 16px 0;
-    font-size: 14px;
-  }
-  .ns-bay section {
-    width: 88%;
-    top: auto;
-    bottom: 3vh;
-    transform: none;
-  }
-  .ns-bay section p {
-    min-height: auto;
-    margin: 8px 0;
-  }
-  .ns-bay h2 {
-    margin: 5px 0;
-  }
-  .ns-swatches,
-  .ns-bay .ns-options {
-    margin: 12px 0;
-  }
-  .ns-bay nav {
-    bottom: auto;
-    top: 6vh;
-    right: 5%;
-    width: 90%;
-    gap: 4px;
-  }
-  .ns-bay nav button {
-    padding: 7px;
-  }
-  .ns-bay header {
-    top: 2vh;
-    font-size: 10px;
-  }
-  .ns-bay:before {
-    background: linear-gradient(0deg, #07192bf5 32%, transparent 62%);
-  }
-  .ns-mast {
-    top: 3vh;
-  }
-}
-@media (max-height: 560px) {
-  .ns-front {
-    overflow: auto;
-  }
-  .ns-bay,
-  .ns-front.license {
-    min-height: 535px;
-  }
-  .ns-mast,
-  .ns-bay header span {
-    display: none;
-  }
-  .ns-front p {
-    margin: 10px 0;
-  }
-  .ns-options {
-    margin: 5px 0 10px;
-  }
-  .ns-front h2 {
-    margin: 4px 0;
-  }
-  .ns-shift button {
-    padding: 9px;
-  }
-  .ns-bay section {
-    top: 54%;
-  }
-}
-.ns-bay section small {
-  font-size: clamp(10px, 1vw, 12px);
-  letter-spacing: 0.07em;
-  white-space: nowrap;
-}
-@media (max-height: 600px) and (min-width: 740px) {
-  .ns-bay,
-  .ns-front.license {
-    min-height: 0;
-  }
-  .ns-front footer {
-    bottom: 3vh;
-  }
-  .ns-bay header {
-    top: 3vh;
-  }
-  .ns-bay section {
-    top: 52%;
-  }
-  .ns-bay section p {
-    min-height: 0;
-  }
-  .ns-bay nav {
-    bottom: 3vh;
-    right: 3vw;
-  }
-  .ns-bay .ns-options button,
-  .ns-front.license button {
-    padding: 8px;
-  }
-  .ns-front.license input {
-    padding: 7px;
-    margin: 5px 0;
-  }
-  .ns-front.license h2 {
-    font-size: 26px;
-  }
-  .ns-front.license footer {
-    left: auto;
-    right: 6vw;
-  }
-}
-@media (max-height: 430px) and (min-width: 740px) {
-  .ns-bay section p {
-    display: none;
-  }
-  .ns-bay section h2 {
-    font-size: 26px;
-  }
-  .ns-bay section .ns-spec {
-    margin: 12px 0;
-  }
-  .ns-bay section .ns-swatches {
-    margin: 14px 0;
-  }
-  .ns-bay section {
-    top: 55%;
-  }
-}
-@media (max-width: 739px) and (max-height: 690px) {
-  .ns-bay section {
-    top: auto;
-    bottom: 2vh;
-  }
-  .ns-bay section p,
-  .ns-front.license .ns-mast {
-    display: none;
-  }
-  .ns-bay section button:not(.ns-swatches button) {
-    padding: 7px;
-  }
-  .ns-front.license input {
-    padding: 8px;
-    margin: 8px 0;
-  }
-  .ns-front.license .ns-copy {
-    bottom: 13vh;
-  }
-  .ns-front.license button {
-    padding: 8px;
-  }
-}
-@media (max-height: 510px) and (max-width: 739px) {
-  .ns-bay,
-  .ns-front.license {
-    min-height: 0;
-  }
-  .ns-bay nav {
-    top: 9vh;
-  }
-  .ns-bay header {
-    top: 1vh;
-  }
-  .ns-bay section {
-    width: 45%;
-    left: 3%;
-  }
-  .ns-bay section .ns-spec,
-  .ns-front.license footer,
-  .ns-front.license small:first-child {
-    display: none;
-  }
-  .ns-bay section h2,
-  .ns-front.license h2 {
-    font-size: 24px;
-  }
-  .ns-front.license .ns-copy {
-    bottom: 4vh;
-  }
-  .ns-bay section .ns-options {
-    margin: 6px 0;
-  }
-  .ns-copy input {
-    font-size: 14px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ns * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
+/* A voice from the radio: a balloon with a bolt for a tail. */
 .ns-voice {
   position: absolute;
-  bottom: 87px;
+  bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 45;
+  width: 470px;
   max-width: 88vw;
-  width: 420px;
+  padding: 13px 26px 16px;
   text-align: center;
-  padding: 12px 18px;
-  background: #14243Df2;
-  border-bottom: 2px solid var(--gold);
-  animation: wake 0.35s both;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 3.5px solid var(--ink);
+  border-radius: 40px / 34px;
+  font: italic 500 18.5px/1.32 var(--text);
+  animation: wake 0.3s both;
+}
+.ns-voice::after {
+  content: "";
+  position: absolute;
+  left: 57%;
+  top: calc(100% - 3px);
+  width: 34px;
+  height: 31px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 31'%3E%3Cpath fill='%23fffaf0' stroke='%2317181d' stroke-width='3.4' stroke-linejoin='miter' d='M3-2 9 13 14.5 9.5 12 28 26 6.5 19 8.5 22-2'/%3E%3C/svg%3E") 0 0 / contain no-repeat;
+}
+.ns-voice small {
+  color: var(--crimson);
+  font: 800 15px/1.2 var(--caps);
+  letter-spacing: 0.03em;
 }
 .ns-journal p {
-  padding: 8px;
-  line-height: 1.5;
+  padding: 6px 3px;
+  line-height: 1.4;
 }
 .ns-journal b {
-  color: var(--gold);
-}
-.ns-wear {
-  background: #0b2434e6;
-  color: var(--gold);
-  padding: 5px 8px;
-  border-radius: 4px;
+  color: var(--crimson);
 }
 .ns-keys {
   display: flex;
@@ -589,6 +293,70 @@
 }
 .ns-keys button[aria-pressed="true"],
 .ns-keys button:active {
-  color: var(--ink);
-  background: var(--gold);
+  background: var(--ochre);
+}
+@keyframes wake {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  to {
+    transform: scale(1.045);
+  }
+}
+@keyframes scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(238%);
+  }
+}
+@media (max-height: 720px) {
+  .ns-front h1 {
+    font-size: clamp(52px, 8vw, 92px);
+  }
+  .ns-copy > p {
+    margin: 9px 0 13px 5px;
+    padding: 6px 13px 8px;
+    font-size: 16.5px;
+  }
+  .ns-menu {
+    gap: 9px;
+  }
+  .ns-menu .pp-btn {
+    padding: 6px 14px 8px;
+  }
+  .ns-form,
+  .ns-wait {
+    padding: 14px 18px 17px;
+    gap: 5px;
+  }
+}
+@media (max-width: 739px) {
+  .ns-shade {
+    border-width: 10px;
+  }
+  .ns-mast {
+    top: 10px;
+    right: 24px;
+    width: 86px;
+  }
+  .ns-copy {
+    left: 26px;
+  }
+  .ns-menu .pp-btn {
+    min-width: min(290px, 76vw);
+  }
+  .ns-front footer {
+    right: 24px;
+    bottom: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ns * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

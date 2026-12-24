@@ -1,5 +1,7 @@
 import * as T from "three";
 import { MAT, type MatSlot } from "./automotiveMaterials";
+import { creaseLines } from "@/ink/build/creases";
+import { art } from "./livery";
 
 export type Vec3 = [number, number, number];
 
@@ -230,8 +232,13 @@ interface BucketItem {
   normals: Float32Array;
   colors: Float32Array;
   uvs: Float32Array;
+  hubs: Float32Array;
   vertexCount: number;
+  livery: number;
 }
+
+/** What the builder of one car adds to the plain body: a paint scheme, and lamps at the end. */
+export const order: { livery: number; plate: number; last: ((asm: CarAssembler) => void) | null } = { livery: 0, plate: 0, last: null };
 
 /**
  * Multi-material procedural coachwork assembler.
@@ -241,6 +248,38 @@ interface BucketItem {
  */
 export class CarAssembler {
   private buckets: Map<MatSlot, BucketItem[]> = new Map();
+  /**
+   * Centre of the wheel now being built, then its role: 1 steers and rolls,
+   * 2 rolls, 3 steers only (a front brake caliper). Null for everything else.
+   */
+  hub: [number, number, number, number] | null = null;
+  /** Paint scheme for the panels being added, see DRESS in coachInk.ts. */
+  livery = order.livery;
+
+  /** Copy a finished car into this one, so it can carry a box, beacon or livery. */
+  absorb(geometry: T.BufferGeometry, keep: (slot: number, color: T.Color) => string | null = () => null) {
+    const read = (name: string) => geometry.getAttribute(name).array as Float32Array;
+    const p = read("position"), n = read("normal"), c = read("color"), u = read("uv"), h = read("hub"), part = read("part");
+    const tint = new T.Color();
+    for (const { start, count, materialIndex = 0 } of geometry.groups) {
+      const colors = c.slice(start * 3, (start + count) * 3);
+      for (let i = 0; i < colors.length; i += 3) {
+        const swap = keep(materialIndex, tint.setRGB(colors[i]!, colors[i + 1]!, colors[i + 2]!, T.LinearSRGBColorSpace));
+        if (swap) tint.set(swap).toArray(colors, i);
+      }
+      const slot = materialIndex as MatSlot;
+      if (!this.buckets.has(slot)) this.buckets.set(slot, []);
+      this.buckets.get(slot)!.push({
+        positions: p.slice(start * 3, (start + count) * 3),
+        normals: n.slice(start * 3, (start + count) * 3),
+        colors,
+        uvs: u.slice(start * 2, (start + count) * 2),
+        hubs: h.slice(start * 4, (start + count) * 4),
+        vertexCount: count,
+        livery: Math.floor(part[start]! / 32),
+      });
+    }
+  }
 
   add(
     shape: T.BufferGeometry,
@@ -289,7 +328,11 @@ export class CarAssembler {
       list = [];
       this.buckets.set(slot, list);
     }
+    const hubs = new Float32Array(count * 4);
+    if (this.hub) for (let i = 0; i < count; i++) hubs.set(this.hub, i * 4);
     list.push({
+      livery: slot <= 2 ? this.livery : 0,
+      hubs,
       positions: new Float32Array(posAttr.array as Float32Array),
       normals: new Float32Array(normAttr.array as Float32Array),
       colors,
@@ -320,6 +363,17 @@ export class CarAssembler {
       this.add(gLeft, colorHex, slot, 0, 0, 0, 0, 0, 0, null);
       gLeft.dispose();
     }
+  }
+
+  /** A picture from the paint shop. Corners run anticlockwise from bottom left, seen from outside. */
+  picture(a: Vec3, b: Vec3, c: Vec3, d: Vec3, [u0, v0, u1, v1]: [number, number, number, number], tint = "#ffffff") {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
+    g.computeVertexNormals();
+    this.add(g, tint, MAT.ART);
+    const list = this.buckets.get(MAT.ART)!;
+    list[list.length - 1]!.uvs = new Float32Array([u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1]);
+    g.dispose();
   }
 
   /** Add a single oriented quad (a->b->c->d CCW when viewed from outside) */
@@ -439,7 +493,10 @@ export class CarAssembler {
     g.dispose();
   }
 
-  build(): T.BufferGeometry {
+  build(lines = true): T.BufferGeometry {
+    const last = order.last;
+    order.last = null;
+    last?.(this);
     let totalVerts = 0;
     const slots = [...this.buckets.keys()].sort((a, b) => a - b);
     for (const slot of slots) {
@@ -452,6 +509,8 @@ export class CarAssembler {
     const normals = new Float32Array(totalVerts * 3);
     const colors = new Float32Array(totalVerts * 3);
     const uvs = new Float32Array(totalVerts * 2);
+    const hubs = new Float32Array(totalVerts * 4);
+    const parts = new Float32Array(totalVerts);
 
     const geo = new T.BufferGeometry();
     let offset = 0;
@@ -464,6 +523,8 @@ export class CarAssembler {
         normals.set(item.normals, offset * 3);
         colors.set(item.colors, offset * 3);
         uvs.set(item.uvs, offset * 2);
+        hubs.set(item.hubs, offset * 4);
+        parts.fill(slot + item.livery * 32, offset, offset + item.vertexCount);
         offset += item.vertexCount;
       }
       const count = offset - start;
@@ -476,6 +537,9 @@ export class CarAssembler {
     geo.setAttribute("normal", new T.BufferAttribute(normals, 3));
     geo.setAttribute("color", new T.BufferAttribute(colors, 3));
     geo.setAttribute("uv", new T.BufferAttribute(uvs, 2));
+    geo.setAttribute("hub", new T.BufferAttribute(hubs, 4));
+    geo.setAttribute("part", new T.BufferAttribute(parts, 1));
+    if (lines) creaseLines(geo);
 
     this.buckets.clear();
     return geo;
@@ -823,6 +887,8 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
     const wx = s * p.x;
     const wy = p.y;
     const wz = p.z;
+    const role = wz < 0 ? 1 : 2;
+    asm.hub = [wx, wy, wz, role];
 
     // 1. Matte grooved rubber tire + raised sidewall ring & optional 3D off-road tread lugs
     asm.add(tireGeo, "#1a1c20", MAT.RUBBER, wx, wy, wz);
@@ -909,6 +975,7 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
 
       // Two-piece multi-piston brake caliper + dark brake pad carrier
       const calZ = wz < 0 ? wz + rotorR * 0.56 : wz - rotorR * 0.56;
+      asm.hub = role === 1 ? [wx, wy, wz, 3] : null;
       asm.box(wx + s * 0.055, wy + rotorR * 0.14, calZ, 0.085, rotorR * 0.68, 0.14, "#1f2329", MAT.PLASTIC);
       asm.chamferBox(
         wx + s * 0.09,
@@ -922,6 +989,7 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
         MAT.PAINT_SATIN,
       );
 
+      asm.hub = [wx, wy, wz, role];
       // 4. Sculpted alloy spokes by wheel design
       const spokeInner = rimR * 0.23;
       const spokeOuter = rimR * 0.9;
@@ -1079,6 +1147,7 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
     }
   }
 
+  asm.hub = null;
   tireGeo.dispose();
   barrelGeo.dispose();
 }
@@ -1488,30 +1557,18 @@ export function addFuelCap(
   }
 }
 
-/** Molded license plate with dark frame, embossed stripe & mounting fasteners */
+/** Number plate: a dark frame and a painted face. */
 export function addLicensePlate(
   asm: CarAssembler,
   x: number,
   y: number,
   z: number,
   facingFront: boolean,
-  plateColor = "#e2dacb",
+  which = order.plate,
 ) {
-  const dir = facingFront ? -1 : 1;
-  // Molded surround frame
-  asm.chamferBox(x, y, z, 0.82, 0.23, 0.04, 0.008, "#16191f", MAT.PLASTIC);
-  // Embossed plate face
-  asm.box(x, y, z + dir * 0.018, 0.74, 0.175, 0.014, plateColor, MAT.PAINT_SATIN);
-  // Subtle left registration band & micro character bar hint
-  asm.box(x - dir * 0.31, y, z + dir * 0.026, 0.085, 0.165, 0.008, "#224472", MAT.PAINT_SATIN);
-  asm.box(x + dir * 0.04, y, z + dir * 0.026, 0.44, 0.055, 0.006, "#2a2f38", MAT.PAINT_MATTE);
-  // Corner mounting screws
-  for (const sx of [-0.28, 0.28]) {
-    const screw = new T.CylinderGeometry(0.01, 0.01, 0.012, 6);
-    screw.rotateX(Math.PI / 2);
-    asm.add(screw, "#b0b8c0", MAT.CHROME, x + sx, y + 0.058, z + dir * 0.027);
-    screw.dispose();
-  }
+  const dir = facingFront ? -1 : 1, w = 0.42 * dir, h = 0.125, at = z + dir * 0.024;
+  asm.chamferBox(x, y, z, 0.92, 0.31, 0.04, 0.008, "#16191f", MAT.PLASTIC);
+  asm.picture([x - w, y - h, at], [x + w, y - h, at], [x + w, y + h, at], [x - w, y + h, at], art("plate", which));
 }
 
 /** Northstar metallic crest badge (brushed chrome bezel + enamel core) */

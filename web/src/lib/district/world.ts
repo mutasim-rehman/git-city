@@ -1,3 +1,4 @@
+import { heightOf } from "../city/massing";
 import { parcels, shores } from "../city/sound";
 import { csvParse } from "d3-dsv";
 import { loadCityData } from "../data/csvClient";
@@ -88,7 +89,7 @@ export function house(city: CityId, groups: Building[][]) {
       city==="karachi"&&p.id===4?1:city==="lahore"&&p.id===2?.76:.86;
     const floors=Math.max(Math.min(tenants.length,p.floors),Math.round(p.floors*scale));
     lot.floors = floors;
-    lot.height = 5 + floors * 3.5;
+    lot.height = heightOf(floors);
     lot.workspaces?.forEach((suite, j) => {
       suite.start = suite.end =
         1 + Math.floor((j * floors) / Math.max(tenants.length, floors));
@@ -143,7 +144,7 @@ function makeLot(
     communityMembers: occupants,
     workspaces,
     floors,
-    height: 5 + floors * 3.5,
+    height: heightOf(floors),
     publicRepos,
     lifetimeCommits,
   };

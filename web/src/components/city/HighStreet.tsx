@@ -1,8 +1,10 @@
+import { BEND_GLSL, bendState } from "./bend";
 import {useLayoutEffect,useMemo,useRef,useEffect} from "react";
 import {useFrame} from "@react-three/fiber";
 import * as T from "three";
 import {masonry} from "./Surfaces";
 import {venues,type Block} from "./blocks";
+import {register} from "./People";
 import {shopPaint,markets,trades} from "./Frontage";
 import type {CityId} from "@/lib/types";
 
@@ -62,6 +64,7 @@ export function lettering(city:CityId) {
   return t;
 }
 
+const bendUniforms={bendState};
 // Screen-door fade leaves the permanent frontage visible through the transition.
 const fade:T.MeshStandardMaterial["onBeforeCompile"]=shader=>{
   shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
@@ -108,11 +111,12 @@ function Parts({batch}:{batch:Block["batches"][number]}){
           transparent
           blending={kind==="pool"?T.AdditiveBlending:T.NormalBlending}
           depthWrite={false}
-          vertexShader={`varying vec2 p;varying vec3 tone;void main(){p=uv*2.-1.;tone=vec3(0.);
+          uniforms={bendUniforms}
+          vertexShader={BEND_GLSL+`varying vec2 p;varying vec3 tone;void main(){p=uv*2.-1.;tone=vec3(0.);
  #ifdef USE_INSTANCING_COLOR
  tone=instanceColor;
  #endif
- gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`}
+ gl_Position=projectionMatrix*viewMatrix*vec4(bendWorld((modelMatrix*instanceMatrix*vec4(position,1.)).xyz),1.);}`}
           fragmentShader={`varying vec2 p;varying vec3 tone;void main(){gl_FragColor=vec4(tone,(1.-smoothstep(.22,1.,length(p)))*${kind === "pool" ? 0.23 : 0.49});
  #include <colorspace_fragment>
  }`}
@@ -145,6 +149,7 @@ export function HighStreet({block,atlas}:{block:Block;atlas:T.Texture}){
     return g;
   },[block]);
   useEffect(()=>()=>signs.dispose(),[signs]);
+  useEffect(()=>register(block.key,block.people),[block]);
   return <group ref={group}>{block.batches.map(batch=><Parts key={batch.kind} batch={batch}/>)}
     <mesh geometry={signs}><meshBasicMaterial onBeforeCompile={fade} color={new T.Color().setScalar(block.night?1.95:.88)} map={atlas} toneMapped={false}/></mesh></group>;
 }

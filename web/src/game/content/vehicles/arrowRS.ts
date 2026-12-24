@@ -239,33 +239,6 @@ export function buildArrowRSGlass(): T.BufferGeometry {
   return mergeSimple(parts);
 }
 
-export function buildArrowRSLampCovers(): T.BufferGeometry {
-  const parts: T.BufferGeometry[] = [];
-  const noseW = planHalfW(Z_NOSE + 0.16);
-  for (const s of [1, -1]) {
-    const g = new T.BoxGeometry(0.7, 0.11, 0.025);
-    g.rotateY(s * -0.22);
-    g.rotateX(-0.16);
-    g.translate(s * noseW * 0.66, 1.0, Z_NOSE + 0.09);
-    parts.push(g.toNonIndexed());
-    g.dispose();
-  }
-  // Transparent clear mid-engine showcase cover over twin-plenum V8/V10 bay!
-  const bayGlass = new T.BoxGeometry(1.76, 0.03, 1.95);
-  bayGlass.rotateX(0.04);
-  bayGlass.translate(0, 1.72, 2.25);
-  parts.push(bayGlass.toNonIndexed());
-  bayGlass.dispose();
-  // Smoked flush rear taillight cover lenses
-  const tailW = planHalfW(Z_TAIL - 0.08);
-  for (const s of [-1, 1]) {
-    const rl = new T.BoxGeometry(tailW * 0.56, 0.1, 0.02);
-    rl.translate(s * (tailW * 0.56), 1.38, Z_TAIL - 0.005);
-    parts.push(rl.toNonIndexed());
-    rl.dispose();
-  }
-  return mergeSimple(parts);
-}
 
 export function buildArrowRS(
   paint: string,

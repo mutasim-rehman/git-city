@@ -182,11 +182,73 @@ export function getCarModelTuning(variant: CarVariant, override?: Partial<CarMod
   };
 }
 
-export function streetTuning(id:CarVariant) {
-  const cfg = getGameCarConfig(id);
-  const mass = { cm1:1280, cm3:1490, cm4:1650, cm5:980, cm6:2020, cm7:1790 }[id];
-  return {...vehicleTuningFromModel(cfg), mass, accel:(6+cfg.accel*.1)*Math.sqrt(1350/mass),
-    maxSpeed:12+cfg.speed*.16, brakeDecel:16, rollDecel:2.4, reverseAccel:5, maxReverseSpeed:8};
+/** Turns world speed into the figure on the dial. Cars here are about twice life size. */
+export const DIAL = 6;
+export type DriveLayout = "Front" | "Rear" | "All four";
+export type StreetSpec = {
+  mass: number;
+  maxSpeed: number;
+  accel: number;
+  brakeDecel: number;
+  rollDecel: number;
+  reverseAccel: number;
+  maxReverseSpeed: number;
+  maxSteerAngle: number;
+  steerRate: number;
+  grip: number;
+  driven: number;
+  looseness: number;
+  agility: number;
+  offroad: number;
+  /** Damage taken from a hit. 1 is average, lower shrugs it off. */
+  frailty: number;
+  /** Body lean. 1 is average, higher wallows. */
+  lean: number;
+  /** Spring rate. Higher is firmer. */
+  spring: number;
+  layout: DriveLayout;
+  character: string;
+};
+
+/**
+ * One hand-tuned character per car. Every number is felt from the driver's seat:
+ * nothing here is shared between two cars.
+ */
+const STREET: Record<CarVariant, StreetSpec> = {
+  cm1: {
+    mass: 1280, maxSpeed: 31, accel: 11.4, brakeDecel: 19, rollDecel: 2.3, reverseAccel: 5.4, maxReverseSpeed: 9,
+    maxSteerAngle: 0.94, steerRate: 11, grip: 19.5, driven: 0.66, looseness: 0.82, agility: 9, offroad: 0.22,
+    frailty: 1, lean: 0.9, spring: 105, layout: "Rear", character: "Balanced coupe. Holds a drift on the throttle.",
+  },
+  cm3: {
+    mass: 1490, maxSpeed: 39, accel: 16.2, brakeDecel: 25, rollDecel: 1.9, reverseAccel: 6, maxReverseSpeed: 9,
+    maxSteerAngle: 0.78, steerRate: 14, grip: 25, driven: 0.94, looseness: 0.52, agility: 11.5, offroad: 0.02,
+    frailty: 1.25, lean: 0.45, spring: 165, layout: "All four", character: "Fastest thing in town. Hopeless on grass.",
+  },
+  cm4: {
+    mass: 1650, maxSpeed: 27, accel: 8.6, brakeDecel: 16.5, rollDecel: 2.5, reverseAccel: 5, maxReverseSpeed: 8,
+    maxSteerAngle: 0.8, steerRate: 8.5, grip: 16.8, driven: 0.6, looseness: 0.3, agility: 7.2, offroad: 0.3,
+    frailty: 0.72, lean: 1.3, spring: 82, layout: "Front", character: "Steady and forgiving. Built to be bumped.",
+  },
+  cm5: {
+    mass: 980, maxSpeed: 26, accel: 11.2, brakeDecel: 20, rollDecel: 2.9, reverseAccel: 6, maxReverseSpeed: 9,
+    maxSteerAngle: 1.08, steerRate: 15, grip: 20.5, driven: 0.6, looseness: 0.14, agility: 12.5, offroad: 0.26,
+    frailty: 1.4, lean: 1.05, spring: 120, layout: "Front", character: "Tiny, eager and flickable. Do not hit things.",
+  },
+  cm6: {
+    mass: 2020, maxSpeed: 28, accel: 9.2, brakeDecel: 15, rollDecel: 3, reverseAccel: 6.5, maxReverseSpeed: 10,
+    maxSteerAngle: 0.86, steerRate: 7.5, grip: 16, driven: 1, looseness: 0.4, agility: 6.2, offroad: 1,
+    frailty: 0.45, lean: 1.65, spring: 62, layout: "All four", character: "Climbs hills the others slide down.",
+  },
+  cm7: {
+    mass: 1790, maxSpeed: 32, accel: 7.4, brakeDecel: 12.5, rollDecel: 1.6, reverseAccel: 4.4, maxReverseSpeed: 7,
+    maxSteerAngle: 0.7, steerRate: 6, grip: 14.2, driven: 0.6, looseness: 0.96, agility: 5.2, offroad: 0.12,
+    frailty: 0.6, lean: 2.05, spring: 46, layout: "Rear", character: "A floating sofa. Long slides, longer stops.",
+  },
+};
+
+export function streetTuning(id: CarVariant): StreetSpec {
+  return STREET[id] ?? STREET[DEFAULT_CAR_VARIANT];
 }
 
 export function vehicleTuningFromModel(tuning: CarModelTuning): {
@@ -240,9 +302,20 @@ export function formatCarConfigSnippet(variant: CarVariant, tuning: CarModelTuni
 
 export type CarStats = {
   speed: number;
-  handling: number;
   accel: number;
+  handling: number;
+  braking: number;
+  offroad: number;
+  strength: number;
 };
+export const CAR_STAT_LABELS: [keyof CarStats, string][] = [
+  ["speed", "Top speed"],
+  ["accel", "Acceleration"],
+  ["handling", "Handling"],
+  ["braking", "Braking"],
+  ["offroad", "Off-road"],
+  ["strength", "Toughness"],
+];
 
 function statFromRange(value: number, min: number, max: number): number {
   if (max <= min) return 50;
@@ -250,23 +323,20 @@ function statFromRange(value: number, min: number, max: number): number {
   return Math.max(10, Math.min(100, Math.round(t * 90 + 10)));
 }
 
+/** Bars shown in every garage. They read the same numbers the physics uses. */
 export function getCarStats(v: CarVariant): CarStats {
-  const configs = CAR_VARIANTS.map((id) => CAR_GAME_CONFIGS[id]);
-  const speeds = configs.map((c) => c.speed);
-  const accels = CAR_VARIANTS.map((id) => streetTuning(id).accel);
-  const turns = configs.map((c) => c.turnRadius);
-
-  const speedMin = Math.min(...speeds);
-  const speedMax = Math.max(...speeds);
-  const accelMin = Math.min(...accels);
-  const accelMax = Math.max(...accels);
-  const turnMin = Math.min(...turns);
-  const turnMax = Math.max(...turns);
-
-  const cfg = CAR_GAME_CONFIGS[v];
-  return {
-    speed: statFromRange(cfg.speed, speedMin, speedMax),
-    accel: statFromRange(streetTuning(v).accel, accelMin, accelMax),
-    handling: statFromRange(turnMax - cfg.turnRadius + turnMin, turnMin, turnMax),
+  const measures: Record<keyof CarStats, (s: StreetSpec) => number> = {
+    speed: (s) => s.maxSpeed,
+    accel: (s) => s.accel,
+    handling: (s) => s.grip + s.agility * 0.8,
+    braking: (s) => s.brakeDecel,
+    offroad: (s) => s.offroad,
+    strength: (s) => (s.mass / 1500) / s.frailty,
   };
+  const out = {} as CarStats;
+  for (const key of Object.keys(measures) as (keyof CarStats)[]) {
+    const all = CAR_VARIANTS.map((id) => measures[key](streetTuning(id)));
+    out[key] = statFromRange(measures[key](streetTuning(v)), Math.min(...all), Math.max(...all));
+  }
+  return out;
 }

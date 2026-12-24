@@ -12,13 +12,13 @@
 export const PALETTE = {
   // ── Automotive Coachwork Finishes ──────────────────────────────────────────
   carPaints: [
-    "#BF7051",
-    "#C18C61",
-    "#347D65",
-    "#465D83",
-    "#E8D5A5",
-    "#273C58",
-    "#D77C75",
+    "#E2A12B",
+    "#B5402C",
+    "#3B6B4B",
+    "#2F5C86",
+    "#EAD6A8",
+    "#23314C",
+    "#A83A5E",
   ] as const,
 
   carMaterials: {

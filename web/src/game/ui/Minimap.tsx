@@ -1,6 +1,7 @@
 "use client";
 
-import {land,surface} from "@/lib/city/relief";
+import { SHEET, roadPaint } from "@/lib/city/cartography";
+import { GARAGES } from "@/lib/city/garages";
 import * as React from "react";
 import type { RoadGraph, RoadNodeId } from "../world/RoadGraph";
 import type { LayoutRect } from "@/lib/city/layout";
@@ -9,7 +10,6 @@ type Props = {
   graph: RoadGraph;air?:boolean;
   playerXZ: { x: number; z: number } | null;
   playerYaw?: number | null;
-  playerColor?: string;
   otherPlayers?: Array<{ id: string; x: number; z: number; color: string; name: string }>;
   speed?:number;
   walking?:boolean;
@@ -59,7 +59,6 @@ export function Minimap({
   mask,graph,air,
   playerXZ,
   playerYaw = null,
-  playerColor = "rgba(236,72,153,0.95)",
   otherPlayers = [],
   destinationXZ, speed=0, walking=false,
   route,
@@ -70,18 +69,35 @@ export function Minimap({
 }: Props) {
   const bounds = React.useMemo(()=>air?{minX:-4350,maxX:4350,minZ:-4350,maxZ:4350}:graph.bounds,[air,graph]);
   const follow=!!playerXZ&&mask!==undefined
-  const terrain=React.useMemo(()=>{
-    if(!graph.segments.some(r=>r.id.startsWith("calder")))return null;
-    const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
-    const ctx=canvas.getContext("2d")!;
-    for(let z=bounds.minZ;z<bounds.maxZ;z+=air?80:32)for(let x=bounds.minX;x<bounds.maxX;x+=air?80:32){
-      const p=project(bounds,x,z,size),h=land(x,z);
-      ctx.fillStyle=h<surface(x,z)?"#346A78":h>290?"#86A9A7":h>110?"#497D69":"#347D65";
-      const cell=Math.ceil((air?80:32)*size/Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ))+1;ctx.fillRect(p.x,p.y,cell,cell)
-    }
-    return canvas.toDataURL()
-  },[bounds,graph,size,air]);
+  // The same drawn sheet as the big map, laid under the live roads.
+  const sheet = React.useMemo(() => {
+    if (!graph.segments.some((r) => r.id.startsWith("calder"))) return null;
+    const a = project(bounds, SHEET.x, SHEET.z, size),
+      b = project(bounds, SHEET.x + SHEET.side, SHEET.z + SHEET.side, size);
+    return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+  }, [bounds, graph, size]);
 
+  const roads = React.useMemo(
+    () =>
+      graph.segments.map((seg) => {
+        const a = project(bounds, seg.x1, seg.z1, size),
+          b = project(bounds, seg.x2, seg.z2, size),
+          c = seg.roadClass,
+          dirt = c === "dirt",
+          big = c === "highway" || c === "mountain" || c === "bridge" || seg.id.startsWith("calder") || seg.id.startsWith("span"),
+          main = big || c === "avenue" || c === "arterial" || seg.kind === "arterial",
+          [, , paint] = roadPaint(seg.id, seg.width, c);
+        return {
+          id: seg.id,
+          line: { x1: a.x, y1: a.y, x2: b.x, y2: b.y },
+          color: paint,
+          width: seg.width,
+          thin: big ? 2.6 : main ? 2 : 1.1,
+          dirt,
+        };
+      }),
+    [graph, bounds, size],
+  );
   const routePoints = React.useMemo(() => {
     if (!route.length) return "";
     const pts = route
@@ -113,12 +129,12 @@ export function Minimap({
   const playerArrow = React.useMemo(() => {
     if (!playerP || playerYaw == null) return "";
     const heading = playerYaw - Math.PI;
-    const tipX = playerP.x + Math.sin(heading) * 14;
-    const tipY = playerP.y + Math.cos(heading) * 14;
-    const leftX = playerP.x + Math.sin(heading + 2.45) * 10;
-    const leftY = playerP.y + Math.cos(heading + 2.45) * 10;
-    const rightX = playerP.x + Math.sin(heading - 2.45) * 10;
-    const rightY = playerP.y + Math.cos(heading - 2.45) * 10;
+    const tipX = playerP.x + Math.sin(heading) * 17;
+    const tipY = playerP.y + Math.cos(heading) * 17;
+    const leftX = playerP.x + Math.sin(heading + 2.5) * 14;
+    const leftY = playerP.y + Math.cos(heading + 2.5) * 14;
+    const rightX = playerP.x + Math.sin(heading - 2.5) * 14;
+    const rightY = playerP.y + Math.cos(heading - 2.5) * 14;
     return `${tipX.toFixed(1)},${tipY.toFixed(1)} ${leftX.toFixed(1)},${leftY.toFixed(1)} ${rightX.toFixed(1)},${rightY.toFixed(1)}`;
   }, [playerP, playerYaw]);
 
@@ -140,13 +156,10 @@ export function Minimap({
           y={0}
           width={size - 4}
           height={size - 4}
-          rx={8}
-          fill="rgba(0,0,0,0.55)"
-          stroke="rgba(168,85,247,0.4)"
-          strokeWidth={2}
+          fill="#17627b"
         />
 
-        {terrain&&<image href={terrain} width={size} height={size}/>}
+        {sheet && <image href={SHEET.small} {...sheet} preserveAspectRatio="none" />}
         {lake && (
           <rect
             {...rectToSvg(bounds, lake, size)}
@@ -159,8 +172,10 @@ export function Minimap({
         {park && (
           <rect
             {...rectToSvg(bounds, park, size)}
-            fill="rgba(34,197,94,0.35)"
-            stroke="rgba(22,163,74,0.6)"
+            fill="#93993c"
+            fillOpacity={sheet ? 0 : 1}
+            stroke="#17181d"
+            strokeOpacity={sheet ? 0 : 1}
             strokeWidth={1.5/zoom}
           />
         )}
@@ -174,105 +189,81 @@ export function Minimap({
               y={r.y}
               width={r.w}
               height={r.h}
-              fill={mask===undefined?"none":mask&(1<<s.id)?"#2c535d":"#253849"}
-              stroke="rgba(148,163,184,0.2)"
+              fill={sheet || mask === undefined ? "none" : mask & (1 << s.id) ? "#eed3a0" : "#d9b27e"}
+              stroke="#17181d"
+              strokeOpacity={sheet ? 0 : 0.4}
               strokeWidth={0.8/zoom}
             />
           );
         })}
 
-        {graph.segments.map((seg) => {
-          const p1 = project(bounds, seg.x1, seg.z1, size);
-          const p2 = project(bounds, seg.x2, seg.z2, size);
-          const cls = seg.roadClass;
-          const isDirt = cls === "dirt";
-          const isRural = cls === "rural";
-          const isHighway =
-            cls === "highway" || cls === "mountain" || cls === "bridge" || seg.id.startsWith("calder") || seg.id.startsWith("span");
-          const isMajor = isHighway || cls === "avenue" || cls === "arterial" || seg.kind === "arterial";
-          const stroke = follow
-            ? isDirt
-              ? "#a68560"
-              : isRural
-                ? "#d4be96"
-                : isHighway
-                  ? "#ffd980"
-                  : isMajor
-                    ? "#f3e5c9"
-                    : "#86a2ae"
-            : isDirt
-              ? "rgba(180,140,95,0.65)"
-              : isHighway
-                ? "#fbda8a"
-                : isMajor
-                  ? "rgba(251,191,36,0.55)"
-                  : size > 250
-                    ? "rgba(205,226,227,0.65)"
-                    : "rgba(148,163,184,0.22)";
-          const sw = isHighway ? 2.6 : isMajor ? 2.0 : isDirt ? 1.1 : 1;
+        {/* Ink first, then the road on top, so crossings join up. */}
+        {[true, false].map((ink) => (
+          <g key={ink ? "ink" : "road"} strokeLinecap="round">
+            {roads.map((r) => (
+              <line
+                key={r.id}
+                {...r.line}
+                stroke={ink ? "#17181d" : r.color}
+                strokeWidth={(follow ? r.width / 34 : r.thin) + (ink ? 1.7 / zoom : 0)}
+                strokeDasharray={r.dirt && !ink ? `${3 / zoom} ${2.2 / zoom}` : undefined}
+              />
+            ))}
+          </g>
+        ))}
+        {GARAGES.map((g) => {
+          const p = project(bounds, g.x, g.z, size);
           return (
-            <line
-              key={seg.id}
-              x1={p1.x}
-              y1={p1.y}
-              x2={p2.x}
-              y2={p2.y}
-              stroke={stroke}
-              strokeWidth={follow ? seg.width / 34 : sw}
-              strokeDasharray={isDirt ? `${3 / zoom} ${2.2 / zoom}` : undefined}
-              strokeLinecap="round"
-            />
+            <g key={g.id} transform={`translate(${p.x} ${p.y}) scale(${1 / zoom})`}>
+              <rect x={-6} y={-6} width={16} height={16} fill="#17181d" />
+              <rect x={-8} y={-8} width={16} height={16} fill="#e6a632" stroke="#17181d" strokeWidth={2.2} />
+              <text y={4.6} fontSize={13} fontWeight={900} fontFamily="var(--serif)" textAnchor="middle" fill="#17181d">G</text>
+            </g>
           );
         })}
 
+        {routePoints && <polyline points={routePoints} fill="none" stroke="#17181d" strokeWidth={8/zoom} strokeLinejoin="round" strokeLinecap="round" />}
         {routePoints && (
           <polyline
             points={routePoints}
             fill="none"
-            stroke="#ffcb65"
-            strokeWidth={2.5/zoom}
+            stroke="#cf4b32"
+            strokeWidth={4.2/zoom}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
         )}
 
-        {air&&playerP&&destP&&<line x1={playerP.x} y1={playerP.y} x2={destP.x} y2={destP.y} stroke="#7bffdf" strokeDasharray="3 2"/>}
+        {air&&playerP&&destP&&<line x1={playerP.x} y1={playerP.y} x2={destP.x} y2={destP.y} stroke="#cf4b32" strokeDasharray="3 2"/>}
         {destP && (!follow || (range >= 20 && range < size/2-10)) && (
           <g transform={`translate(${destP.x} ${destP.y}) scale(${1/zoom}) translate(${-destP.x} ${-destP.y})`}>
-            <circle cx={destP.x} cy={destP.y} r={18} fill="rgba(125,211,252,0.08)" />
-            <circle cx={destP.x} cy={destP.y} r={6} fill="rgba(125,211,252,0.95)" />
+            <circle cx={destP.x} cy={destP.y} r={15} fill="none" stroke="#17181d" strokeWidth={4.4} />
+            <circle cx={destP.x} cy={destP.y} r={15} fill="none" stroke="#e6a632" strokeWidth={2} />
+            <circle cx={destP.x} cy={destP.y} r={7} fill="#e6a632" stroke="#17181d" strokeWidth={2.6} />
           </g>
         )}
 
         {playerP && (
           <g transform={`translate(${playerP.x} ${playerP.y}) scale(${1/zoom}) translate(${-playerP.x} ${-playerP.y})`}>
-            {playerArrow && (
-              <polygon
-                points={playerArrow}
-                fill="#95ffea"
-                stroke="rgba(15,23,42,0.9)"
-                strokeWidth={1.9}
-                strokeLinejoin="round"
-              />
-            )}
-            <circle cx={playerP.x} cy={playerP.y} r={2.4} fill={playerColor} />
-            <circle cx={playerP.x} cy={playerP.y} r={11} fill="rgba(255,246,212,0.09)" />
+            {/* A paper edge outside the ink keeps the arrow clear of dark roofs. */}
+            {playerArrow && <polygon points={playerArrow} fill="#17181d" stroke="#fcf4e2" strokeWidth={8} strokeLinejoin="round" />}
+            {playerArrow && <polygon points={playerArrow} fill="#cf4b32" stroke="#17181d" strokeWidth={3.2} strokeLinejoin="round" />}
+            {!playerArrow && <circle cx={playerP.x} cy={playerP.y} r={6} fill="#cf4b32" stroke="#17181d" strokeWidth={2.6} />}
           </g>
         )}
 
         {bearing !== null && playerP && (range < 20 || range >= size/2-10) && (
           <g transform={`translate(${playerP.x} ${playerP.y}) rotate(${bearing*180/Math.PI}) scale(${1/zoom})`}>
             <path transform={`translate(${range<20 ? 21 : size/2-13} 0)`}
-              d="M 8 0 L -6 -7 L -3 0 L -6 7 Z" fill="#ffcf69" stroke="#102930" strokeWidth={1.6}/>
+              d="M 8 0 L -6 -7 L -3 0 L -6 7 Z" fill="#e6a632" stroke="#17181d" strokeWidth={2.2}/>
           </g>
         )}
         {remotePoints.map((p) => (
           <g key={`other-${p.id}`}>
-            <circle cx={p.pt.x} cy={p.pt.y} r={4.5/zoom} fill={p.color} />
+            <circle cx={p.pt.x} cy={p.pt.y} r={6/zoom} fill={p.color} stroke="#17181d" strokeWidth={2.2/zoom} />
           </g>
         ))}
         </g>
-        {follow&&playerP&&<text x={playerP.x} y={playerP.y-frame*.39} fontSize={12/zoom} textAnchor="middle" fill="white" stroke="#122631" paintOrder="stroke" strokeWidth={3/zoom}>N</text>}
       </svg>
     </div>
   );

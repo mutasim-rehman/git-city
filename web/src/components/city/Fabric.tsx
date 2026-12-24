@@ -10,13 +10,14 @@ type Point = [number, number];
 type Lot = ReturnType<typeof parcels>[number];
 const styles = ["deco", "gothic", "row", "prism", "loft", "mill", "slab"];
 const materials = [
-  ["#d4b288", "#ead8b8", "#b29778", "#97644c"],
-  ["#9d8b7c", "#c0ad95", "#b9a28c", "#c0b6a3"],
-  ["#934c37", "#613832", "#ac6749", "#773b33"],
-  ["#4a8091", "#7a9ca8", "#34516e", "#568382"],
-  ["#b98058", "#b3a798", "#965548", "#dec5a6"],
-  ["#954631", "#6e4139", "#b97346", "#976947"],
-  ["#a59b8c", "#c1b9a9", "#948d87", "#aa9384"],
+  // Pale plaster, sun-washed brick and sea-glass, so shade can read as colour.
+  ["#f1d6b4", "#f8ebd2", "#ecc5b2", "#e4aa90"],
+  ["#d8c6ba", "#e6d8c4", "#d3c3cc", "#e2dace"],
+  ["#d98b70", "#c67a70", "#e6a684", "#cf8480"],
+  ["#8cc6d0", "#b2d6dc", "#8dafd6", "#9accc2"],
+  ["#eab68e", "#e4dac8", "#d89c8c", "#f4e2c8"],
+  ["#d88a6c", "#c48c80", "#e6aa7a", "#d6a686"],
+  ["#e2d8c8", "#ece6da", "#cfcedb", "#e6cdbd"],
 ];
 // Loft corresponding polygon rings. UV distances follow individual bays in metres.
 class Fabric {
@@ -76,12 +77,12 @@ class Fabric {
     const { x, z, width: w, depth: d, height: h } = b,
       { seed, kind } = l;
     const k = styles.indexOf(kind);
-    const local=b.id.startsWith("lahore-")?["#b46045","#c07d54","#ae543c","#cc9767"]:
-      b.id.startsWith("karachi-")?["#dabe86","#c29c73","#d9cab0","#b39870"]:
-      ["#d3cbb1","#a1b5ac","#dbd4bb","#c7ac84"];
-    const col = k===3||k===5||b.sectorId===1?materials[k][seed%4]:local[seed%4],
-      stone = "#c6b59c",
-      metal = "#364554";
+    const local=b.id.startsWith("lahore-")?["#e19a7c","#eab488","#d99282","#f2cda2","#f4dcbe","#eab9ae"]:
+      b.id.startsWith("karachi-")?["#f4e0b0","#ecca9e","#f6eeda","#e4d2ae","#c6dfdc","#f4cfc0"]:
+      ["#f4ecd8","#c8e2d4","#f7e4c6","#efcbb0","#cbdaea","#f3d6d6"];
+    const col = k===3||k===5||b.sectorId===1?materials[k][seed%4]:local[seed%local.length],
+      stone = "#efe4ce",
+      metal = "#566a84";
     const ring = (a: number, c: number, cut = 0, dx = 0, dz = 0): Point[] => {
       const L = x + dx - a / 2,
         R = L + a,
@@ -317,7 +318,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  float glow=0.,glazed=0.;
  vec2 wall=vec2(site.x+site.z,site.y);
  vec4 patina=texture2D(grain,wall*.096)-.5;
- diffuseColor.rgb*=1.+patina.a*.27+patina.b*.104;
+ diffuseColor.rgb*=1.+patina.a*.12+patina.b*.07;
  if(k<0.){
    vec2 tile=abs(fract(site.xz*vec2(.61,1.2))-.5);
    diffuseColor.rgb*=1.-.139*step(.46,max(tile.x,tile.y))*(1.-smoothstep(34.,132.,distance(cameraPosition,site)));
@@ -325,7 +326,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  if(k>=0.){
  // Rain streaks below the ledge and a band of occlusion under the reveal.
  float wash=texture2D(grain,wall*vec2(.071,.004)).a;
- diffuseColor.rgb*=1.-.23*(1.-smoothstep(.0,.28,fract((bay.y-5.)/3.5)))*wash;
+ diffuseColor.rgb*=1.-.11*(1.-smoothstep(.0,.28,fract((bay.y-5.)/3.5)))*wash;
  bool sheet=k==3.,shop=bay.y<4.69;
  vec2 grid=vec2(bay.x,(bay.y-5.)/3.5);
  if(shop)grid.y=bay.y/4.8;
@@ -337,7 +338,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
  float shade=fract(sin(dot(floor(grid)+floor(site.xz*.025),vec2(47.7,13.8)))*8961.);
  vec3 V=normalize(cameraPosition-site);
  float refl=clamp(.4-V.y*.55+.08*sin(site.y*.07+site.z*.12),.04,1.);
- vec3 glass=mix(vec3(.012,.032,.058),vec3(.36,.56,.72),refl*refl)*(sheet?1.32:.69);
+ vec3 glass=mix(vec3(.040,.090,.165),vec3(.46,.70,.88),pow(refl,1.5))*(sheet?1.28:.86);
  glass+=vec3(.43,.24,.12)*pow(refl,5.)+shade*.03;
  float lit=step(shop?.36:.78,shade)*(1.-daylight)*${power ? "1." : ".26"};
  // Parallax behind glass with a deep lintel, half-drawn blinds and a warm ceiling.
@@ -367,18 +368,19 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
    float tint=texture2D(grain,(floor(course)+.5)/256.).b;
    diffuseColor.rgb*=1.+laid*((tint-.5)*.26+.22*brick);
  }
- float ao=1.-.45*(1.-smoothstep(0.,.19,abs(p.y-.91)))*step(edge,.39);
+ float ao=1.-.32*(1.-smoothstep(0.,.19,abs(p.y-.91)))*step(edge,.39);
  glass*=.62+.38*smoothstep(0.,.1,min(span-edge,lintel-p.y));
  diffuseColor.rgb*=mix(ao,1.,smoothstep(32.,100.,length(cameraPosition-site)));
- diffuseColor.rgb*=.88+.12*shade;
- diffuseColor.rgb*=1.-.27*step(span,edge)*step(edge,span+.04);
- if(k==0.||k==1.)diffuseColor.rgb*=.78+.36*step(.38,edge);
+ diffuseColor.rgb*=.93+.07*shade;
+ diffuseColor.rgb*=1.-.20*step(span,edge)*step(edge,span+.04);
+ if(k==0.||k==1.)diffuseColor.rgb*=.88+.20*step(.38,edge);
  if(k==2.||k==4.)diffuseColor.rgb+=.12*step(sill-.055,p.y)*step(p.y,sill)*step(edge,.37);
  float lod=smoothstep(.22,.85,max(fwidth(grid.x),fwidth(grid.y)));
  glazed=mix(pane*(1.-frame),sheet?.8:.29,lod);
  diffuseColor.rgb=mix(diffuseColor.rgb,glass,mix(pane,sheet?.89:.38,lod));
  }
- diffuseColor.rgb*=(.74+.26*smoothstep(0.,36.,site.y))*(.54+.46*smoothstep(.04,1.6,site.y));
+ // Towers cool a little towards the street instead of turning grey.
+ diffuseColor.rgb*=mix(vec3(.84,.86,.93),vec3(1.),smoothstep(0.,36.,site.y))*(.72+.28*smoothstep(.04,1.6,site.y));
  `,
         )
         .replace(
@@ -394,7 +396,7 @@ function facade(power: boolean): T.MeshStandardMaterial["onBeforeCompile"] {
           `#include <emissivemap_fragment>
  totalEmissiveRadiance+=vec3(.914,.678,.396)*glow*1.18;`,
         );
-    painterlyCompile(shader, 0.22, 0.14);
+    painterlyCompile(shader, 0.22);
   };
 }
 export function FabricCity({

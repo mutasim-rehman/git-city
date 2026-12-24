@@ -1,7 +1,11 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { useMemo } from "react";
-import type { Space } from "@/game/airspace";
+import { useEffect, useMemo } from "react";
+import { openLand, ridgeSites, type Space } from "@/game/airspace";
+import { solid } from "@/ink/build/masonry";
+import { drawPad } from "@/ink/build/pads";
+import { M, Press, type Lamp } from "@/ink/build/press";
+import { shine } from "@/ink/lamplight";
 
 const ink = "#1e2934",
   paint = "#a32e26",
@@ -173,53 +177,27 @@ export function Blades() {
     </mesh>
   );
 }
+/** Every place to land, with lanterns that light the deck after dark. */
 export function Ports({ space }: { space: Space }) {
-  const geometry = useMemo(() => {
-    const { box, tube, add, finish } = batch();
+  const root = useMemo(() => {
+    const root = new T.Group(), lamps: Lamp[] = [];
     for (const { x, y, z, base, name } of space.pads) {
-      tube([x, y - 1.25, z], [x, y - 0.05, z], 14, ink);
-      tube([x, y - 1.31, z], [x, y - 1, z], 14.08, gold);
-      for (const dx of [-6, 6])
-        for (const dz of [-6, 6])
-          tube(
-            [x + dx, base, z + dz],
-            [x + dx, y - 1, z + dz],
-            1.17,
-            "#495768",
-          );
-      for (const dx of [-2, 2]) box([x + dx, y, z], [1.1, 0.07, 7], cream);
-      box([x, y, z], [4, 0.07, 1.25], cream);
-      add(new T.RingGeometry(7.8, 8.4, 48).rotateX(-Math.PI / 2), gold, [
-        x,
-        y,
-        z,
-      ]);
-      if (name === "South Quay")
-        box([x - 29, y - 1, z], [34, 1.8, 6], "#a18b79");
+      const water = name === "South Quay" || name === "Azure Float", roof = base === y - 17 || (!water && !ridgeSites.some(([a, b]) => a === x && b === z));
+      let low = base;
+      if (!water && !roof) for (let i = 0; i < 16; i++) low = Math.min(low === base ? Infinity : low, openLand(x + 12 * Math.sin((i * Math.PI) / 8), z + 12 * Math.cos((i * Math.PI) / 8)) - 1);
+      const p = new Press();
+      p.at(x, y, z, 0.35, () => drawPad(p, water ? "water" : roof ? "roof" : "hill", y - low));
+      // A gangway joins the float to the city quay.
+      if (name === "South Quay") p.ink("#8d6242", M.plank).box(x - 46, x - 10, y - 0.35, y - 0.02, z - 2.6, z + 2.6, "").ink("#5b4034", M.plank).box(x - 46, x - 10, y - 1.5, y - 0.4, z - 2.2, z - 1.7, "").box(x - 46, x - 10, y - 1.5, y - 0.4, z + 1.7, z + 2.2, "");
+      const made = p.done();
+      root.add(solid(made));
+      lamps.push(...made.lamps);
     }
-    return finish();
+    return { root, lamps };
   }, [space]);
-  const lights = useMemo(() => {
-    const { box, finish } = batch();
-    for (const { x, y, z } of space.pads)
-      for (let i = 0; i < 16; i++) {
-        const a = (i * Math.PI) / 8;
-        box(
-          [x + 13 * Math.cos(a), y, z + 13 * Math.sin(a)],
-          [0.56, 0.29, 0.56],
-          i % 4 ? "#71ffe7" : "#ffc72a",
-        );
-      }
-    return finish();
-  }, [space]);
-  return (
-    <>
-      <mesh geometry={geometry} receiveShadow castShadow>
-        <meshStandardMaterial vertexColors />
-      </mesh>
-      <mesh geometry={lights}>
-        <meshBasicMaterial vertexColors />
-      </mesh>
-    </>
-  );
+  useEffect(() => {
+    const dark = shine("landing", root.lamps);
+    return () => { dark(); root.root.children.forEach((m) => (m as T.Mesh).geometry.dispose()); };
+  }, [root]);
+  return <primitive object={root.root} />;
 }

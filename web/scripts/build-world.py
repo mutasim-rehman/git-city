@@ -34,6 +34,7 @@ def bucket(uid):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capacity",type=int,default=4,choices=range(1,13),help="Maximum residents per shared building (1–12)")
+    parser.add_argument("--city",action="append",choices=CITIES,help="Rebuild only this city. Repeat for more. Default: all three")
     args=parser.parse_args()
     enriched = read(ROOT / "docs/github_users_islamabad_full.csv")
     profiles = {}
@@ -46,7 +47,7 @@ def main():
             {k: r.get(k) for k in ("name","description","topics","language","stars","forks","updated_at","homepage")}
             for r in raw if r.get("name") and not r.get("fork")
         ]}
-    for city in CITIES:
+    for city in args.city or CITIES:
         path = PUBLIC / city
         path.mkdir(parents=True, exist_ok=True)
         rows = read(ROOT / f"docs/github_users_{city}_full.csv")

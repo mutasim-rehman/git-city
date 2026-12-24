@@ -1,0 +1,98 @@
+"use client";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as T from "three";
+import { drawnLand } from "@/lib/city/relief";
+import { settlementPadAt } from "@/lib/city/roadNetwork";
+import { cedars, CEDARS } from "./land/zones";
+import { drawPools, relight } from "./lamplight";
+import { inkUniforms, page } from "./language";
+import { readPage, type Air } from "./chapters";
+
+/**
+ * Turns the page. Reads the hour and the weather, sets the colours every material
+ * shares, and moves the one light that casts shadows.
+ */
+export function Daylight({
+  air,
+  wet = 0,
+  shadow = 2048,
+  reach = 76,
+  strokes = 1,
+}: {
+  air: Air;
+  wet?: number | { value: number };
+  shadow?: number;
+  /** Half the width of the ground covered by shadows. */
+  reach?: number;
+  strokes?: number;
+}) {
+  const light = useRef<T.DirectionalLight>(null);
+  const target = useMemo(() => new T.Object3D(), []);
+  const budget = useRef({ time: 0, frames: 0 });
+  const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    canvas.addEventListener("webglcontextrestored", relight);
+    return () => canvas.removeEventListener("webglcontextrestored", relight);
+  }, [canvas]);
+  useFrame(({ scene, camera, clock, gl }, dt) => {
+    readPage(air, page);
+    const u = inkUniforms;
+    u.inkAir.value.set(page.night, typeof wet === "number" ? wet : wet.value, clock.elapsedTime, strokes);
+    u.inkOn.value = T.MathUtils.smoothstep(page.lamp, 0.12, 0.7);
+    u.inkFall.value.set(air.rain, air.snow);
+    // Amber, strongest at night.
+    u.inkLamp.value.setRGB(2.5, 1.22, 0.36).multiplyScalar(page.lamp * (0.25 + 0.75 * Math.max(page.night, air.rain * 0.7)));
+    drawPools(gl);
+    // The old forest keeps its own air. It closes round you as you go in, and thins out above the crowns and in clearings.
+    const { x: ex, y: ey, z: ez } = camera.position, close = Math.hypot(ex - CEDARS.x, ez - CEDARS.z) < 1100, deep = close ? cedars(ex, ez) : 0;
+    u.inkWood.value.set(deep > 0 ? deep * (1 - T.MathUtils.smoothstep(ey - drawnLand(ex, ez), 16, 52)) * (1 - 0.62 * (1 - air.mist) * settlementPadAt(ex, ez).blend) : 0, close ? 1 : 0, 1 + 1.3 * air.mist + 0.3 * air.rain + 0.4 * air.snow);
+    if (scene.fog instanceof T.Fog) {
+      scene.fog.color.copy(page.low).lerp(page.mid, 0.35);
+    }
+    const sun = light.current;
+    if (!sun) return;
+    const s = sun.shadow, b = budget.current;
+    b.time += Math.min(dt, 0.1);
+    b.frames++;
+    // Hold a size for six seconds. One missed frame cannot force a new shadow map.
+    if (b.time >= 6 && gl.shadowMap.enabled) {
+      const mean = b.time / b.frames;
+      const size = mean > 0.026 ? shadow / 2 : mean < 0.017 ? shadow : s.mapSize.x;
+      if (size !== s.mapSize.x) {
+        s.map?.dispose();
+        s.map = null;
+        s.mapSize.set(size, size);
+        s.needsUpdate = true;
+      }
+      b.time = b.frames = 0;
+    }
+    const step = (reach * 2) / s.mapSize.x;
+    const x = Math.round(camera.position.x / step) * step, z = Math.round(camera.position.z / step) * step;
+    const y = Math.max(0, Math.round((camera.position.y - 16) / step) * step);
+    target.position.set(x, y, z);
+    sun.position.copy(target.position).addScaledVector(page.toSun, 640);
+  });
+  return (
+    <>
+      <primitive object={target} />
+      <directionalLight
+        ref={light}
+        target={target}
+        color="#ffffff"
+        intensity={1}
+        castShadow
+        shadow-mapSize-width={shadow}
+        shadow-mapSize-height={shadow}
+        shadow-camera-near={200}
+        shadow-camera-far={1100}
+        shadow-normalBias={0.06}
+        shadow-bias={-0.00025}
+        shadow-camera-left={-reach}
+        shadow-camera-right={reach}
+        shadow-camera-top={reach}
+        shadow-camera-bottom={-reach}
+      />
+    </>
+  );
+}

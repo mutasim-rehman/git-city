@@ -15,9 +15,12 @@ export type VehicleTuning = {
   brakeDecel: number; // units/s^2
   rollDecel: number; // units/s^2 (coast)
   maxSteerAngle: number; // radians
-  steerResponsiveness: number; // 0..1 per tick (higher snaps faster)
-  grip: number; // 0..1 (higher resists lateral slip)
-  yawStability: number; // 0..1 (higher dampens yaw drift)
+  steerRate: number; // how fast the front wheels answer the wheel, per second
+  grip: number; // sideways pull the tyres hold on dry road, units/s^2
+  driven: number; // share of that grip the driven wheels can use, 0..1
+  looseness: number; // 0 front-wheel drive (runs wide) .. 1 rear-wheel drive (slides)
+  agility: number; // how fast the body follows the steering, per second
+  offroad: number; // 0 road tyres .. 1 built for mud and rock
 };
 
 export type VehicleState = {
@@ -54,8 +57,11 @@ export const DEFAULT_VEHICLE_TUNING: VehicleTuning = {
   brakeDecel: 95,
   rollDecel: 18,
   maxSteerAngle: 0.55,
-  steerResponsiveness: 0.2,
-  grip: 0.78,
-  yawStability: 0.65,
+  steerRate: 10,
+  grip: 19,
+  driven: 0.65,
+  looseness: 0.5,
+  agility: 8.5,
+  offroad: 0.3,
 };
 

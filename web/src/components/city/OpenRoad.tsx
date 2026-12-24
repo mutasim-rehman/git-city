@@ -7,10 +7,12 @@ import type { PositionedBuilding as Building } from "@/lib/types";
 import { distance, type Pad } from "@/game/airspace";
 import { type RoadGraph } from "@/game/world/RoadGraph";
 import { stops } from "@/game/post";
+import { GARAGES, garageExit } from "@/lib/city/garages";
 import { Atlas } from "./Atlas";
 import type { Life } from "./Post";
 import "./road.css";
 import { address, type Place } from "@/game/directions";
+const away = (m: number) => (m > 950 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m");
 const norm = (s: string) => s.toLowerCase().replace(/[\s@_.-]/g, "");
 export function RoadMap({
   graph,
@@ -90,6 +92,7 @@ export function RoadMap({
         z: d.z,
         name: d.shortName + " · " + d.district,
       })),
+      ...GARAGES.map((g) => ({ ...garageExit(g), name: g.name, garage: g.id })),
       ...harbors.map((h) => ({ ...h.path[16], name: h.name })),
       ...echoes
         .filter((_, i) => l.echoes & (1 << i))
@@ -174,12 +177,11 @@ export function RoadMap({
             setBrowse(!browse);
           }}
         >
-          {browse ? "Hide search" : "Search places & people"}
+          {browse ? "Hide search" : "Search places and people"}
         </button>
         {browse && (
           <>
-            <small>NORTHSTAR　/　{city?.toUpperCase()}</small>
-            <h1>Open Road</h1>
+            <h1>Where to?</h1>
             <input
               placeholder="Username, building or repository"
               value={q}
@@ -226,7 +228,7 @@ export function RoadMap({
               {hits.map((p, i) => (
                 <button key={i} onClick={() => select(p)}>
                   {p.name}
-                  <small>{Math.round(distance(l.p, p))} m</small>
+                  <small>{away(distance(l.p, p))}</small>
                 </button>
               ))}
               {!hits.length && !message && (
@@ -246,7 +248,7 @@ export function RoadMap({
             <small>
               {b?.communityName ||
                 b?.sectorLabel ||
-                (pick.pad ? "HELIPAD" : "WAYPOINT")}
+                (pick.pad ? "Helipad" : pick.garage ? "Garage" : "Waypoint")}
             </small>
             <h2>{pick.name}</h2>
             {b && (
@@ -322,13 +324,13 @@ export function RoadMap({
                 l.openJournal(!l.journal);
               }}
             >
-              ♫　Field tapes　{l.archive.length} / {tapes.length}
+              Tapes found: {l.archive.length} of {tapes.length}
             </button>
             {l.journal && (
               <section className="ns-journal">
                 <p>
-                  Find local signals on foot near the pass and piers. Each
-                  restores a field recording and earns 35 stamps.
+                  Walk near the pass and the piers to find local signals. Each
+                  one gives you a recording and 35 stamps.
                 </p>
                 {echoes.map((e, i) =>
                   l.echoes & (1 << i) ? (
@@ -367,7 +369,7 @@ export function RoadMap({
                     Follow 88.4 · {cueAt(l.index)?.point.name}
                   </button>
                 ) : (
-                  <p>Station restored · R for 88.4 FM</p>
+                  <p>The station is back. Press R for 88.4 FM.</p>
                 )}
               </section>
             )}

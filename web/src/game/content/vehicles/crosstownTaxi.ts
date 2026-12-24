@@ -218,25 +218,6 @@ export function buildCrosstownTaxiGlass(): T.BufferGeometry {
   return mergeSimple(parts);
 }
 
-export function buildCrosstownTaxiLampCovers(): T.BufferGeometry {
-  const parts: T.BufferGeometry[] = [];
-  const noseW = planHalfW(Z_NOSE + 0.1);
-  for (const s of [1, -1]) {
-    const g = new T.BoxGeometry(0.64, 0.34, 0.025);
-    g.translate(s * noseW * 0.66, 1.24, Z_NOSE + 0.04);
-    parts.push(g.toNonIndexed());
-    g.dispose();
-  }
-  // Transparent fluted rear taillight covers
-  const tailW = planHalfW(Z_TAIL - 0.1);
-  for (const s of [1, -1]) {
-    const rl = new T.BoxGeometry(0.86, 0.27, 0.02);
-    rl.translate(s * (tailW * 0.62), 1.28, Z_TAIL - 0.005);
-    parts.push(rl.toNonIndexed());
-    rl.dispose();
-  }
-  return mergeSimple(parts);
-}
 
 export function buildCrosstownTaxi(
   paint: string,

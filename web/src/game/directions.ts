@@ -1,7 +1,7 @@
 import type { PositionedBuilding as Building } from "@/lib/types";
 import { distance, type Point, type Pad } from "./airspace";
 import type { RoadGraph } from "./world/RoadGraph";
-export type Place = Point & { name: string; yaw?:number; building?: Building; pad?: Pad };
+export type Place = Point & { name: string; yaw?:number; building?: Building; pad?: Pad; garage?: string };
 export const address = (building: Building): Place => ({
   x: building.x,
   z: building.z,

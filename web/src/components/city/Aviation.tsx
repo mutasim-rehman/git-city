@@ -1,4 +1,5 @@
 "use client";
+import { InkLamp } from "@/ink/Lamp";
 import {inputCode} from "@/game/input/bindings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -112,27 +113,9 @@ export function Helicopter({
     heading = useRef(s.yaw),
     shoulder = useRef(0.31);
   const audio = useRef<ReturnType<typeof rotorAudio>>(undefined);
-  const spot = useMemo(() => new T.Object3D(), []);
   const focus = useMemo(() => new T.Vector3(), []);
   const lens = useMemo(() => new T.Vector3(), []);
-  const search=useRef<T.SpotLight>(null);
   const strobe=useRef<T.MeshBasicMaterial>(null);
-  const beam=useMemo(()=>new T.Mesh(
-    new T.CylinderGeometry(.12,32,175,32,1,true),
-    new T.ShaderMaterial({
-      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-      vertexShader:`varying float transmission;
-        void main(){
-          vec4 mv=modelViewMatrix*vec4(position,1.);
-          float chord=abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz)));
-          transmission=pow(uv.y,2.)*smoothstep(.0,.13,uv.y)*chord;
-          gl_Position=projectionMatrix*mv;
-        }`,
-      fragmentShader:`varying float transmission;
-        void main(){gl_FragColor=vec4(.64,.82,1.,.062*transmission);}`
-    })
-  ),[]);
-  useEffect(()=>()=>{beam.geometry.dispose();beam.material.dispose()},[beam]);
   useEffect(() => {
     audio.current = rotorAudio();
     return () => audio.current?.close();
@@ -179,12 +162,6 @@ export function Helicopter({
     );
     pose(s);
     if (marker.current && goal) marker.current.visible = distance(goal, s) > 32;
-    if(search.current){
-      // Limit bloom on the apron while preserving the footprint at altitude.
-      const range=Math.max(2,s.agl+1.2);
-      search.current.intensity=T.MathUtils.damp(search.current.intensity,Math.min(58000,range*range*8.5),9,dt);
-      beam.visible=range>3;
-    }
     if(strobe.current)strobe.current.color.setScalar(time%1.36<.085?5:.12);
     const frame = body.current!;
     frame.position.set(s.x, s.y, s.z);
@@ -286,16 +263,7 @@ export function Helicopter({
         </group>
         {light && (
           <group position={[0, 0.91, -2.7]} rotation-x={0.48}>
-            <spotLight
-              color="#d8f7ff"
-              ref={search} intensity={0} decay={2} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} shadow-camera-near={.35} shadow-bias={-.00025} shadow-normalBias={.08}
-              angle={0.182}
-              distance={205}
-              penumbra={0.81}
-              target={spot}
-            />
-            <primitive object={spot} position={[0, -1, 0]} />
-            <primitive object={beam} position={[0, -87.5, 0]} />
+            <InkLamp slot={0} color="#d8f0ff" reach={230} power={4} to={[0, -1, 0]} spread={0.2} />
           </group>
         )}
       </group>
@@ -335,11 +303,11 @@ export function LookPanel({
 }) {
   return (
     <div className="relative">
-      <button className="rounded bg-slate-950/90 px-3 py-2" onClick={toggle}>
+      <button className="pp-btn small" onClick={toggle}>
         Mouse
       </button>
       {open && (
-        <section className="absolute top-10 right-0 grid w-56 gap-4 rounded-lg bg-slate-950/95 p-4 text-white">
+        <section className="pp mouse-panel">
           <label>
             Sensitivity
             <input
@@ -364,7 +332,7 @@ export function LookPanel({
                 saveLook();
               }}
             />{" "}
-            Invert vertical
+            Flip up and down
           </label>
           <label>
             <input
@@ -375,10 +343,10 @@ export function LookPanel({
                 saveLook();
               }}
             />{" "}
-            Auto-center in motion
+            Look ahead again when moving
           </label>
-          Click the scene to look around. Escape frees your cursor.
-          <button className="rounded bg-slate-700 p-2" onClick={toggle}>
+          <small>Click the scene to look around. Escape frees your cursor.</small>
+          <button className="pp-btn small" onClick={toggle}>
             Done
           </button>
         </section>
@@ -425,7 +393,7 @@ export function Panel({
   );
   const course = goal ? Math.atan2(goal.x - s.x, s.z - goal.z) + s.yaw : 0;
   const action = (code: string) => () => handle(code);
-  const btn = "rounded bg-slate-900/90 px-3 py-2 hover:bg-slate-700";
+  const btn = "pp-btn small";
   return (
     <>
       {view === 1 && (
@@ -470,73 +438,64 @@ export function Panel({
           </svg>
         </div>
       )}
-      <section className="absolute top-3 left-3 z-30 rounded-xl border border-white/15 bg-slate-950/90 p-3 text-xs text-white">
-        <div className="font-mono text-[10px] tracking-[.19em] text-amber-200">
-          KESTREL　 /　{views[view].toUpperCase()}
-        </div>
-        <div className="my-1 text-base font-bold">
-          {near && s.landed ? near.name : s.status}
-        </div>
-        <div className="font-mono text-teal-200">
-          {Math.round(s.speed)} m/s　{Math.round(s.agl)} m AGL　
-          {Math.round(s.y + 7)} m ASL
-        </div>
+      <section className="pp flight">
+        <span className="pp-tag">Kestrel helicopter</span>
+        <h2>{near && s.landed ? near.name : s.status}</h2>
+        <ul className="gr-facts">
+          <li><b>{Math.round(s.speed * 3.6)}</b> km/h</li>
+          <li><b>{Math.round(s.agl)}</b> m above ground</li>
+        </ul>
         <button
-          className="mt-2 flex items-center gap-2"
+          className="pp-btn small"
           onClick={() => {
             release();
             setList(!list);
           }}
         >
-          <b style={{ transform: "rotate(" + course + "rad)" }}>↑</b>
+          <b style={{ display: "inline-block", marginRight: 7, transform: "rotate(" + course + "rad)" }}>↑</b>
           {goal
-            ? goal.name + " · " + Math.round(distance(goal, s)) + " m"
-            : "Landing sites"}
-          　▾
+            ? goal.name + ", " + Math.round(distance(goal, s)) + " m"
+            : "Pick a landing site"}
         </button>
         {goal && (
-          <div className="mt-1 text-amber-200">
-            {Math.round(goal.y + 7)} m ASL　
-            {goal.base===0?(goal.name.startsWith("@")?"Developer rooftop":"Land nearby")
+          <small>
+            {goal.base===0?(goal.name.startsWith("@")?"A developer’s rooftop":"Land nearby")
               : distance(goal, s) <= 85 && !s.landed
-                ? "L · Assist landing"
-                : "G · Next pad"}
-          </div>
+                ? <><kbd>L</kbd> Land for me</>
+                : <><kbd>G</kbd> Next landing site</>}
+          </small>
         )}
         {list && (
-          <div className="mt-2 grid max-h-[35vh] overflow-auto">
+          <div className="flight-list">
             {space.pads.map((p, i) => (
               <button
                 key={p.name}
-                className={btn}
                 onClick={() => {
                   select(i);
                   setList(false);
                 }}
               >
-                {p.name} · {Math.round(distance(s, p))} m
+                {p.name} <small>{Math.round(distance(s, p))} m</small>
               </button>
             ))}
           </div>
         )}
       </section>
-      <section className="absolute bottom-4 right-4 z-30 text-right text-xs text-white">
-        <div className="mb-2 inline-flex gap-1">
+      <section className="flight-keys">
+        <div>
           <button className={btn} onClick={action("KeyV")}>
-            V · {views[view]}
+            View: {views[view]} (V)
           </button>
           <button className={btn} onClick={action("KeyB")}>
-            {light ? "Light on" : "Light off"} · B
+            {light ? "Light on" : "Light off"} (B)
           </button>
           <button className={btn} onClick={action("KeyU")}>
-            {muted ? "Unmute" : "Mute"} rotor
+            {muted ? "Sound off" : "Sound on"} (U)
           </button>
         </div>
-        <div className="rounded-lg bg-slate-950/90 px-3 py-2 leading-5">
-          <b className="text-amber-200">W ↑　S ↓</b>　Arrows / Num 8 5 4 6 bank　A D
-          turn
-          <br />X hover　G site　C hide HUD　Esc cursor
-        </div>
+        <p className="pp">
+          <kbd>W</kbd> up <kbd>S</kbd> down <kbd>A</kbd> <kbd>D</kbd> turn <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move <kbd>X</kbd> hover <kbd>C</kbd> hide this
+        </p>
       </section>
     </>
   );

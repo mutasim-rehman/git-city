@@ -1,32 +1,41 @@
+/* The fold-out map, the radio dial, the turn sign and the time-of-day strip. */
 .roadmap,
 .airwaves,
 .roadtip,
 .frequency {
-  font: 14px/1.45 system-ui;
-  color: #faf6eb;
   position: absolute;
   z-index: 95;
-  animation: road-in 0.22s ease-out;
-  --gold: #E9AD65;
+  color: var(--ink);
+  font: 500 16.5px/1.35 var(--text);
+  animation: road-in 0.2s steps(5);
 }
 @keyframes road-in {
   from {
     opacity: 0;
-    filter: blur(4px);
   }
 }
 .roadmap,
 .airwaves {
   inset: 0;
-  background: #14243D;
   overflow: hidden;
+}
+.roadmap {
+  background: #14607a;
 }
 .roadmap main {
   position: absolute;
-  inset: 0 0 0 320px;
+  inset: 0;
   display: grid;
   place-content: center;
-  background: #263E59;
+}
+.roadmap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border: 16px solid var(--paper);
+  box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 8px var(--paper), inset 0 0 0 9.5px var(--ink);
 }
 .roadpaper {
   position: relative;
@@ -37,237 +46,326 @@
 .roadpaper:active {
   cursor: grabbing;
 }
-.roadpaper canvas {
-  filter: saturate(0.56) brightness(0.83);
+.roadpaper :is(canvas, img) {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+}
+.roadpaper text {
+  font-family: var(--serif);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  fill: var(--ink);
+  stroke: var(--card);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.roadpaper text.water {
+  font-family: var(--text);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  fill: #e7f1e4;
+  stroke: #123f55;
+  stroke-width: 4px;
+}
+.roadpaper text.home {
+  font-family: var(--text);
+  font-weight: 700;
+  letter-spacing: 0;
+  stroke-width: 3px;
 }
 .roadmap aside {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 320px;
+  z-index: 4;
+  top: 42px;
+  left: 44px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px;
-  background: #14243D;
-  box-shadow: 12px 0 48px #11293566;
+  gap: 11px;
+  width: min(336px, 88vw);
+  max-height: calc(100% - 88px);
+  padding: 17px 18px 19px;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+  background: var(--grain), var(--paper);
+  border: 3px solid transparent;
+  border-image: var(--frame) 20 / 20px / 4px stretch;
+  box-shadow: 7px 8px 0 var(--ink);
 }
 .roadmap small,
-.wheel small,
-.frequency {
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--gold);
-  font-weight: 700;
+.wheel small {
   display: block;
+  color: var(--soft);
+  font: 500 15px/1.25 var(--text);
 }
 .roadmap h1,
 .wheel h1 {
-  font: italic 36px Georgia;
-  letter-spacing: -1.6px;
   margin: 0;
+  font: 900 33px/1 var(--serif);
+  letter-spacing: -0.02em;
 }
 .roadmap input {
-  background: #263E59;
-  border-radius: 8px;
-  padding: 12px;
-  font-size: 13px;
-  outline-color: var(--gold);
+  padding: 9px 13px 10px;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font: 500 17px/1.2 var(--text);
 }
 .roadmap button,
 .wheel button {
-  border-radius: 7px;
-  background: #ffffff0e;
-  padding: 9px;
-  font-size: 12px;
-  transition:
-    background 0.16s,
-    color 0.16s;
+  padding: 6px 12px 7px;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 16px/1.15 var(--text);
   cursor: pointer;
+  transition: background 0.12s;
 }
-.roadmap button:is(:hover, [aria-pressed="true"], .primary),
+.roadmap button:is(:hover, [aria-pressed="true"]),
 .wheel button:is(:hover, [aria-pressed="true"]) {
-  background: var(--gold);
-  color: #12242b;
+  background: var(--ochre);
 }
-.roadmap button:hover small,
+.roadmap button.primary {
+  background: var(--crimson);
+  color: #fff3dc;
+}
+.roadmap button.primary:hover {
+  background: var(--ember);
+}
 .wheel button[aria-pressed="true"] small,
 .wheel button:hover small {
   color: inherit;
 }
 .roadmap nav {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 .roadmap nav button {
   flex: auto;
 }
 .roadmap section {
-  overflow: auto;
   flex: 1;
   min-height: 85px;
+  overflow: auto;
   scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
 }
 .roadmap section button {
   display: flex;
-  width: 100%;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  padding: 7px 7px 8px;
   text-align: left;
   background: none;
-  border-bottom: 1px solid #ffffff12;
+  border: 0;
+  border-bottom: 1.5px solid #17181d2e;
   overflow-wrap: anywhere;
-  padding: 12px 8px;
+}
+.roadmap section button:hover {
+  background: #e6a63255;
 }
 .roadmap section small {
   white-space: nowrap;
-  letter-spacing: 0;
-  color: #a1c6c3;
 }
 .roadmap article {
-  border-top: 1px solid #ffffff30;
-  padding-top: 14px;
+  border-top: 2.5px solid var(--ink);
+  padding-top: 12px;
   overflow-wrap: anywhere;
 }
 .roadmap article h2 {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 4px 0 8px;
+  font: 900 24px/1.1 var(--serif);
+  letter-spacing: -0.015em;
+  margin: 2px 0 9px;
 }
 .roadmap article div {
-  max-height: 76px;
+  max-height: 84px;
   overflow: auto;
 }
 .roadmap article button {
   margin: 2px;
 }
+/* Studs pushed into the map. */
 .roadmap .dot {
   position: absolute;
   translate: -50% -50%;
-  width: 32px;
-  height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: #14243D;
-  color: #fff;
+  width: 25px;
+  height: 25px;
   padding: 0;
-  font-weight: 800;
-  border: 2px solid #fdf3d9;
-  box-shadow: 0 2px 7px #0006;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 13.5px/1 var(--text);
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+.roadmap button.dot:hover {
+  background: var(--crimson);
+}
+.roadmap .dot.garage {
+  width: 27px;
+  height: 27px;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--ochre);
+  color: var(--ink);
+  font: 900 16px/1 var(--serif);
+}
+.roadmap .dot.pad {
+  background: var(--teal);
 }
 .roadmap :is(span, strong, b).dot {
   pointer-events: none;
-  background: #128e91;
+}
+.roadmap span.dot {
+  width: 33px;
+  height: 33px;
+  background: var(--crimson);
+  color: #fff3dc;
+  font-size: 17px;
+  padding-bottom: 3px;
+}
+.roadmap b.dot {
+  background: var(--indigo);
 }
 .roadmap strong.dot {
-  background: #dc542e;
-  font-size: 21px;
-}
-.roadmap footer,
-.roadtip,
-.frequency {
-  background: #0e2129f5;
-  border-radius: 14px;
-  padding: 8px 14px;
-  font-size: 12px;
-  box-shadow: 0 6px 24px #0003;
+  width: 31px;
+  height: 31px;
+  background: var(--ochre);
+  color: var(--ink);
+  font-size: 19px;
 }
 .roadmap footer {
   position: absolute;
-  bottom: 24px;
+  z-index: 4;
+  bottom: 42px;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 17px 9px 10px;
   white-space: nowrap;
+  background: var(--paper);
+  border: 3px solid transparent;
+  border-image: var(--frame) 20 / 15px / 3px stretch;
+  box-shadow: 4px 5px 0 var(--ink);
+  font-size: 16px;
 }
-.roadtip,
-.frequency {
+/* The next turn, read at a glance: cream on ink. */
+.roadtip {
   pointer-events: none;
   left: 50%;
-  transform: translateX(-50%);
   top: 20px;
-  text-align: center;
   z-index: 32;
+  transform: translateX(-50%);
+  padding: 7px 24px 10px;
+  text-align: center;
+  color: var(--paper);
+  background: var(--ink);
+  outline: 2px solid var(--paper);
+  outline-offset: -7px;
 }
 .roadtip strong {
   display: block;
-  color: var(--gold);
-  font-size: 20px;
+  color: #ffd47e;
+  font: 900 25px/1.15 var(--serif);
+  letter-spacing: -0.015em;
+}
+.roadtip span {
+  font: 500 16px/1.25 var(--text);
 }
 .frequency {
-  top: auto;
-  bottom: 24px;
-  left: auto;
-  right: 24px;
-  transform: none;
-  font-size: 10px;
+  right: 20px;
+  bottom: 22px;
+  z-index: 32;
+  pointer-events: none;
+  padding: 4px 14px 6px;
+  color: var(--paper);
+  background: var(--ink);
+  font: italic 500 16px/1.25 var(--text);
 }
 .airwaves {
   display: grid;
   place-items: center;
-  background: #07182796;
-  backdrop-filter: blur(7px);
+  background: var(--screen);
 }
+/* A tuning dial: ink face, a ring of marks, paper in the middle. */
 .wheel {
-  width: min(86vh, 92vw, 560px);
-  aspect-ratio: 1;
-  border: 1px solid #ffeabd55;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #0d2029fa 39%,
-    #ffd08955 39.5%,
-    #12232caa 40%
-  );
   position: relative;
   display: grid;
   place-items: center;
+  width: min(86vh, 92vw, 560px);
+  aspect-ratio: 1;
   text-align: center;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--paper) 38.4%, var(--ink) 38.8% 39.8%, #17181d00 40%),
+    radial-gradient(circle, #17181d00 66.4%, var(--ink) 66.8% 67.4%, #17181d00 67.8%),
+    repeating-conic-gradient(from -0.6deg, var(--ink) 0 1.2deg, #d99a3a 1.2deg 7.5deg);
+  box-shadow: 0 0 0 7px var(--paper), 0 0 0 11px var(--ink), 9px 11px 0 9px var(--ink);
 }
 .wheel > button {
   position: absolute;
+  width: 23%;
   transform: translate(-50%, -50%);
-  background: #142b35ee;
-  border: 1px solid #a4bfba66;
-  width: 22%;
-  font-size: clamp(12px, 2vw, 17px);
-  font-weight: 700;
-  border-radius: 36px;
+  box-shadow: 3px 4px 0 var(--ink);
+  font-size: clamp(14px, 2vw, 17.5px);
 }
 .wheel input {
-  accent-color: var(--gold);
   margin: 12px auto;
+}
+.wheel input,
+.almanac input {
+  accent-color: var(--crimson);
+}
+.almanac {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 5px;
+  color: var(--ink);
+  background: var(--card);
+  border: 3px solid transparent;
+  border-image: var(--frame) 20 / 13px / 3px stretch;
+  box-shadow: 3px 4px 0 var(--ink);
+  font: 700 15.5px/1.15 var(--text);
+}
+.almanac button {
+  padding: 4px 9px 5px;
+}
+.almanac button:hover {
+  background: #e6a63255;
+}
+.almanac input {
+  width: 115px;
+}
+.almanac button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
 }
 @media (max-width: 720px) {
   .roadmap aside {
-    width: 44%;
+    top: 26px;
+    left: 26px;
+    width: 62%;
     padding: 9px;
-  }
-  .roadmap main {
-    left: 44%;
-  }
-  .roadmap nav {
-    flex-wrap: wrap;
   }
   .roadmap footer {
     font-size: 0;
-    padding: 3px;
+    padding: 5px;
   }
   .roadmap h1,
   .wheel h1 {
-    font-size: 23px;
+    font-size: 24px;
   }
 }
-
-.almanac{display:flex;align-items:center;background:#102329ee;border-radius:15px;padding:5px;gap:5px;flex-wrap:wrap}
-.almanac button{padding:7px;border-radius:10px}
-.almanac input{accent-color:#ffcb65;width:115px}
-.almanac button[aria-pressed=true]{background:#ffcb65;color:#102329}
-.post .post-help{max-width:94vw;white-space:normal;text-align:center;pointer-events:auto}
-.post-help button:focus-visible,.post-help button:hover{color:#ffcf77;text-decoration:underline}
-.roadmap main {inset:0}
-.roadmap aside {inset:20px auto auto 20px;max-height:calc(100% - 40px);padding:14px;background:#0d1d26f2;border-radius:14px;width:min(314px,90vw)}
-.roadmap aside.compact {background:#0d1d26db}
-.roadmap aside nav {flex-wrap:wrap}
-.roadmap .roadpaper canvas {filter:saturate(.45) brightness(.72)}

@@ -1,5 +1,6 @@
 import {shopPaint,streetHouse,storefrontShade} from "./Frontage";
 import type {CityId} from "../../lib/types";
+import type {Bystander} from "./People";
 import * as T from "three";
 import { shores } from "../../lib/city/sound";
 import type {PositionedBuilding} from "../../lib/types";
@@ -236,6 +237,7 @@ export function prepare(
     pool: [],
     glass: [],
   };
+  const people: Bystander[] = [];
   const xyz: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
@@ -305,60 +307,11 @@ export function prepare(
     }
     const shadow = (u: number, v: number, w: number, d: number) =>
       put(u, 0.225, v, w, 0.99 * d, 1, "#190f23", "shade", -Math.PI / 2);
+    // People are drawn by the crowd. The block only says where they are.
     function person(u: number, v: number, i: number, seated = false) {
-      const skin = ["#99543a", "#dd9662", "#f0b684", "#754336"][i % 4],
-        shirt = [accent, "#ed6547", "#fff6ce", "#377aa2", "#3f976f", "#7a4a86"][
-          i % 6
-        ],
-        y = seated ? -0.24 : 0;
+      const [X, Z] = pos(u, v);
       shadow(u, v, 1.69, 0.89);
-      for (const side of [-1, 1]) {
-        put(
-          u + side * 0.14,
-          0.67 + y * 0.5,
-          v + 0.1 * side,
-          0.195,
-          0.87 + y,
-          0.23,
-          iron,
-          "stone",
-          side * 0.13,
-        );
-        put(
-          u + side * 0.14,
-          0.31,
-          v + 0.13 * side,
-          0.24,
-          0.18,
-          0.38,
-          "#382b2c",
-        );
-        put(
-          u + side * 0.35,
-          1.35 + y,
-          v,
-          0.195,
-          0.69,
-          0.25,
-          shirt,
-          "stone",
-          side * 0.28,
-        );
-        put(
-          u + side * 0.35,
-          1.01 + y,
-          v - 0.1 * side,
-          0.17,
-          0.21,
-          0.18,
-          skin,
-          "ball",
-        );
-      }
-      put(u, 1.34 + y, v, 0.58, 0.84, 0.43, shirt);
-      put(u, 1.99 + y, v, 0.55, 0.63, 0.53, skin, "ball");
-      put(u, 2.17 + y, v - 0.045, 0.61, 0.42, 0.6, i % 3 ? iron : gold, "ball");
-      if (i % 2) put(u, 2.25 + y, v + 0.08, 0.65, 0.12, 0.7, shirt, "pole");
+      people.push({ x: X, y: 0.2, z: Z, yaw: angle + (i % 3) * 0.7 - 0.7, seed: seed * 31 + i, seated });
     }
     function planter(u: number, v: number) {
       shadow(u, v, 2.2, 1.65);
@@ -855,6 +808,7 @@ export function prepare(
     revision:options?.revision??"stock",
     requestId:options?.requestId??0,
     batches,
+    people,
     position:new Float32Array(xyz),
     uv:new Float32Array(uv),
     index:new Uint32Array(indices),

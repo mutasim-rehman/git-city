@@ -1,0 +1,50 @@
+import { WORLD_DESTINATIONS, type WorldDestination } from "./landUse";
+import type { Place } from "./placeLayout";
+import { anarkali } from "./layouts/anarkali";
+import { chinar } from "./layouts/chinar";
+import { cinema } from "./layouts/cinema";
+import { civic } from "./layouts/civic";
+import { diner } from "./layouts/diner";
+import { farm } from "./layouts/farm";
+import { food } from "./layouts/food";
+import { hospital } from "./layouts/hospital";
+import { markaz } from "./layouts/markaz";
+import { pavilion } from "./layouts/pavilion";
+import { petrol } from "./layouts/petrol";
+import { site } from "./layouts/site";
+import { station } from "./layouts/station";
+import { workshop } from "./layouts/workshop";
+
+export { PARKED, type Place } from "./placeLayout";
+
+/** The special places, one file each in lib/city/layouts. */
+export const PLACES: Record<WorldDestination["archetype"], Place> = {
+  cinema,
+  night_market: food,
+  markaz,
+  civic_precinct: civic,
+  railway: station,
+  diner,
+  hospital,
+  workshop,
+  petrol,
+  village: chinar,
+  farmstead: farm,
+  construction: site,
+  park_pavilion: pavilion,
+  bazaar: anarkali,
+};
+
+/** One special place in the world, with a way to turn its own coordinates into the world's. */
+export type Placed = { dest: WorldDestination; place: Place; at: (x: number, z: number) => [number, number] };
+let known: Placed[] | null = null;
+export function placed(): Placed[] {
+  return (known ??= WORLD_DESTINATIONS.map((dest) => {
+    const place = PLACES[dest.archetype], c = Math.cos(dest.yaw), s = Math.sin(dest.yaw);
+    return { dest, place, at: (x: number, z: number): [number, number] => [dest.x + c * x + s * z, dest.z - s * x + c * z] };
+  }));
+}
+/** Is this point on the ground a place keeps for itself? */
+export const onPlace = (x: number, z: number, room = 0) => placed().some(({ dest, place }) => place.clear !== undefined && Math.hypot(x - dest.x, z - dest.z) < place.clear + room);
+/** Does this city block belong to a place that lays its own paving? */
+export const ownsBlock = (x0: number, x1: number, z0: number, z1: number) => placed().some(({ dest }) => dest.sectorId >= 0 && dest.x > x0 && dest.x < x1 && dest.z > z0 && dest.z < z1);

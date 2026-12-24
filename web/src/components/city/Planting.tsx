@@ -3,8 +3,9 @@ import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { boughs, foliageMask } from "./Boughs";
-import { grain, seconds,windStrength } from "./Surfaces";
+import { CLEAR_VIEW, daylight, eyeLine, grain, seconds, sunVector, windStrength } from "./Surfaces";
 import { painterlyCompile } from "./painterly";
+import { TREE_SHAPES, barkMaterial, leafMaterial } from "./AnimeTrees";
 
 export type Plant = [
   number,
@@ -16,7 +17,8 @@ export type Plant = [
   string,
   number?,
 ];
-type Kind = "pine" | "crown" | "trunk" | "grass";
+type Kind = "pine" | "crown" | "trunk" | "grass" | "tree";
+type Part = Exclude<Kind, "tree"> | "leaves0" | "leaves1" | "bark0" | "bark1";
 type Cell = {
   x: number;
   z: number;
@@ -57,7 +59,10 @@ function broadleafCluster(lobeCount: number, withBoughs: boolean) {
   const geometry = mergeGeometries(lobes)!;
   lobes.forEach((l) => l.dispose());
   geometry.attributes.uv.array.fill(0);
-  return withBoughs ? mergeGeometries([geometry, boughs(false)])! : geometry;
+  if (!withBoughs) return geometry;
+  // Close up, the solid core only fills gaps. It must stay inside the leaves.
+  geometry.scale(0.8, 0.74, 0.8).translate(0, 0.045, 0);
+  return mergeGeometries([geometry, boughs(false)])!;
 }
 
 // Lean 20-tri organic rounded silhouette for far LOD (replaces 8-tri octahedron diamond at minimal cost)
@@ -83,9 +88,46 @@ function broadleaf() {
 
 // Tiered Himalayan Deodar Cedar with drooping scalloped bough whorls (never a traffic cone!)
 function cedar() {
-  const heart = pine(4, 7).scale(0.55, 1, 0.55).toNonIndexed();
+  const heart = skirts().toNonIndexed();
   heart.attributes.uv.array.fill(0);
   return mergeGeometries([heart, boughs(true)])!;
+}
+
+// Close-up conifer body: overlapping skirts whose hems break into branch tips.
+function skirts() {
+  const tiers = 6,
+    sides = 22,
+    pos: number[] = [],
+    nor: number[] = [];
+  const n = new T.Vector3();
+  for (let i = 0; i < tiers; i++) {
+    const f = i / tiers,
+      top = -0.18 + f * 0.7,
+      drop = 0.3 - 0.13 * f,
+      radius = 0.47 * Math.pow(1 - f, 0.85) + 0.045;
+    const hem = (j: number) => {
+      const k = j % sides,
+        a = (k / sides) * Math.PI * 2 + i * 1.37,
+        tip = k % 2 ? 0.7 : 1 + 0.13 * Math.sin(k * 4.1 + i * 2.3);
+      return [Math.cos(a) * radius * tip, top - drop * (k % 2 ? 0.74 : 1.02), Math.sin(a) * radius * tip];
+    };
+    for (let j = 0; j < sides; j++) {
+      const a = hem(j + 1),
+        b = hem(j);
+      for (const v of [[0, top, 0], a, b]) {
+        pos.push(...v);
+        n.set(v[0], 0, v[2]);
+        if (!n.lengthSq()) n.set(a[0] + b[0], 0, a[2] + b[2]);
+        n.normalize().setY(0.62).normalize();
+        nor.push(n.x, n.y, n.z);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  return g;
 }
 
 function pine(tiers: number, sides: number) {
@@ -136,26 +178,31 @@ function branches() {
   return mergeGeometries(stems)!;
 }
 function tussock() {
-  const pos = [];
-  for (let j = 0; j < 24; j++) {
+  const pos: number[] = [],
+    index: number[] = [];
+  for (let j = 0; j < 17; j++) {
     const a = j * 2.4,
-      x = (Math.cos(a) * j) / 44,
-      z = (Math.sin(a) * j) / 44;
-    pos.push(
-      x - 0.042,
-      0,
-      z - 0.02,
-      x + 0.042,
-      0,
-      z + 0.02,
-      x * 1.33,
-      0.33 + 0.4 * Math.cos(17 * a) ** 2,
-      z * 1.31,
-    );
+      r = Math.sqrt(j) * 0.1,
+      x = Math.cos(a) * r,
+      z = Math.sin(a) * r,
+      tall = 0.42 + 0.42 * Math.cos(17 * a) ** 2,
+      lean = 0.12 + 0.2 * r + 0.1 * Math.abs(Math.sin(j * 3)),
+      c = Math.cos(a),
+      s = Math.sin(a),
+      k = pos.length / 3;
+    for (const [h, w] of [[0, 0.032], [0.55, 0.024]])
+      pos.push(x + c * lean * h * h - s * w, tall * h, z + s * lean * h * h + c * w, x + c * lean * h * h + s * w, tall * h, z + s * lean * h * h - c * w);
+    pos.push(x + c * lean, tall, z + s * lean);
+    index.push(k, k + 1, k + 3, k, k + 3, k + 2, k + 2, k + 3, k + 4);
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setIndex(index);
   g.computeVertexNormals();
+  // Light grass like the ground it grows from, not blade by blade.
+  const n = g.attributes.normal;
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.25, 1, n.getZ(i) * 0.25);
+  g.normalizeNormals();
   return g;
 }
 const trunk = new T.CylinderGeometry(0.28, 0.5, 1, 6, 1, true);
@@ -163,13 +210,17 @@ const grass = tussock();
 // Organic multi-lobed medium crown + lean 20-tri rounded far crown (eliminates diamonds AND keeps GPU tris lean!)
 const mediumCrown = broadleafCluster(3, false);
 const farCrown = organicFarCrown();
-const shapes: Record<Kind, T.BufferGeometry[]> = {
+const shapes: Record<Part, T.BufferGeometry[]> = {
+  leaves0: TREE_SHAPES[0].leaves,
+  leaves1: TREE_SHAPES[1].leaves,
+  bark0: TREE_SHAPES[0].bark,
+  bark1: TREE_SHAPES[1].bark,
   trunk: [branches(), trunk, trunk],
   grass: [grass, grass, grass],
   crown: [broadleaf(), mediumCrown, farCrown],
   pine: [cedar(), pine(3, 6), pine(2, 5)],
 };
-function material(kind: Kind, cutout = false) {
+function material(kind: Exclude<Kind, "tree">, cutout = false) {
   const m = new T.MeshStandardMaterial({
     roughness: 0.94,
     alphaMap: cutout ? foliageMask(kind === "pine") : null,
@@ -178,15 +229,16 @@ function material(kind: Kind, cutout = false) {
   });
   m.customProgramCacheKey = () => "plant-" + kind + Number(cutout);
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { grain, seconds,windStrength });
+    Object.assign(shader.uniforms, { grain, seconds, windStrength, sunVector, daylight, eyeLine });
     shader.vertexShader =
-      "uniform float seconds,windStrength; varying vec3 canopy; varying float topLight;\n" +
+      "uniform float seconds,windStrength; varying vec3 canopy; varying float topLight,mood;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
         vec3 origin=instanceMatrix[3].xyz;
         float shift=dot(origin.xz,vec2(.24,.17));
-        topLight=clamp(position.y+.52,0.,1.);
+        topLight=clamp(position.y${kind === "grass" ? "*1.3" : "+.52"},0.,1.);
+        mood=fract(sin(dot(floor(origin.xz),vec2(12.9898,78.233)))*43758.5453);
         ${
           kind === "trunk"
             ? ""
@@ -210,45 +262,81 @@ function material(kind: Kind, cutout = false) {
       `,
       );
     shader.fragmentShader =
-      "uniform sampler2D grain;varying vec3 canopy; varying float topLight;\n" +
+      (kind === "grass" ? "" : CLEAR_VIEW) +
+      "uniform sampler2D grain;uniform vec3 sunVector;uniform float daylight;varying vec3 canopy; varying float topLight,mood;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
       vec2 p=canopy.xz+canopy.y*vec2(.58,-.72);
       vec4 n=texture2D(grain,p*.094)-.5;
       float facets=texture2D(grain,p*.46).a-.5;
+      ${kind === "grass" ? "" : "clearView(vViewPosition,facets);"}
       ${
         kind === "trunk"
           ? `
         diffuseColor.rgb*=.82+.43*texture2D(grain,vec2(canopy.x+canopy.z,canopy.y*.07)).a;
       `
           : `
-        // Illustrated canopy: deep teal-emerald shade into warm sunlit leaf tops
-        diffuseColor.rgb *= mix(vec3(0.204, 0.416, 0.396), vec3(1.16, 1.18, 0.78), topLight);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.78, 0.62), (1.0 - topLight) * 0.28);
-        float leaves = texture2D(grain, p * 0.088).b;
-        float dapples = smoothstep(0.46, 0.74, leaves + 0.28 * facets);
-        diffuseColor.rgb *= 0.88 + 0.44 * n.a + 0.12 * n.b + 0.34 * facets + 0.22 * dapples;
-        diffuseColor.rgb += vec3(0.032, 0.042, 0.012) * smoothstep(0.18, 0.42, facets) * topLight;
+        // Painted canopy: cool green below, warm sunlit green on top.
+        vec3 leaf=diffuseColor.rgb;
+        // Each tree leans a little towards olive or blue-green.
+        leaf*=mix(vec3(.86,1.,1.08),vec3(1.2,1.04,.74),mood);
+        ${kind === "crown" ? `
+        // A few jacaranda and amaltas trees, as on Islamabad's avenues.
+        float bloom=smoothstep(.3,.72,topLight+.5*(texture2D(grain,p*.15).a-.5));
+        bloom*=smoothstep(1.,1.3,diffuseColor.g/max(diffuseColor.r,.001));
+        leaf=mix(leaf,vec3(.36,.24,.58),step(.955,mood)*bloom*.82);
+        leaf=mix(leaf,vec3(.80,.56,.10),step(.915,mood)*step(mood,.955)*bloom*.8);` : ""}
+        leaf*=mix(vec3(.42,.60,.74),${kind === "pine" ? "vec3(1.30,1.32,.98)" : "vec3(1.48,1.36,.80)"},smoothstep(.05,.95,topLight));
+        float clump=smoothstep(.36,.62,texture2D(grain,p*.088).a+.18*facets);
+        leaf*=.84+.3*clump+.16*n.a+.12*facets;
+        diffuseColor.rgb=leaf;
       `
       }`,
       );
-    painterlyCompile(shader, kind === "trunk" ? 0.12 : 0.26, 0.16);
+    if (kind !== "trunk")
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <normal_fragment_begin>",
+          // Leaves have no back face: keep the crown's outward normal on both sides.
+          "#include <normal_fragment_begin>\n normal=normalize(vNormal);",
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `{
+        // Sun glowing through thin leaves when you look towards it.
+        float through=pow(max(0.,dot(-normalize(vViewPosition),normalize(mat3(viewMatrix)*sunVector))),3.);
+        outgoingLight+=diffuseColor.rgb*vec3(1.25,1.05,.42)*through*(.25+.75*topLight)*${kind === "pine" ? ".25" : ".5"}*daylight;
+      }
+      #include <opaque_fragment>`,
+        );
+    if (kind === "grass" || kind === "crown")
+      shader.fragmentShader = shader.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>\n gl_FragColor.a=${kind === "grass" ? ".10" : ".45"};`);
+    painterlyCompile(shader, kind === "trunk" ? 0.12 : 0.26);
   };
   return m;
 }
-const detailed = {
+const leavesNear = leafMaterial(true),
+  leavesFar = leafMaterial(false),
+  bark = barkMaterial();
+const detailed: Partial<Record<Part, T.Material>> = {
+  leaves0: leavesNear,
+  leaves1: leavesNear,
   pine: material("pine", true),
   crown: material("crown", true),
 };
-const finishes = {
+const finishes: Record<Part, T.Material> = {
+  leaves0: leavesFar,
+  leaves1: leavesFar,
+  bark0: bark,
+  bark1: bark,
   trunk: material("trunk"),
   crown: material("crown"),
   pine: material("pine"),
   grass: material("grass"),
 };
 
-function Stand({ cell, kind }: { cell: Cell; kind: Kind }) {
+function Stand({ cell, kind }: { cell: Cell; kind: Part }) {
   const mesh = useRef<T.InstancedMesh>(null);
   useLayoutEffect(() => {
     const m = mesh.current!,
@@ -285,9 +373,7 @@ function Stand({ cell, kind }: { cell: Cell; kind: Kind }) {
           : far + 100);
     m.castShadow = d < 122 && kind !== "grass";
     m.material =
-      !cell.small && d < 165 && (kind === "pine" || kind === "crown")
-        ? detailed[kind]
-        : finishes[kind];
+      (!cell.small && d < 165 && detailed[kind]) || finishes[kind];
     m.geometry =
       shapes[kind][
         cell.small ? (d < 95 ? 1 : 2) : d < 165 ? 0 : d < 540 ? 1 : 2
@@ -302,7 +388,7 @@ function Stand({ cell, kind }: { cell: Cell; kind: Kind }) {
   );
 }
 
-export function Planting({ rows, kind }: { rows: Plant[]; kind: Kind }) {
+function Bed({ rows, kind }: { rows: Plant[]; kind: Part }) {
   const cells = useMemo(() => {
     const groups = new Map<string, Cell>();
     for (const row of rows) {
@@ -327,6 +413,25 @@ export function Planting({ rows, kind }: { rows: Plant[]; kind: Kind }) {
           cell={cell}
         />
       ))}
+    </>
+  );
+}
+
+/** Plants of one kind. A "tree" row is one whole tree, standing on its y. */
+export function Planting({ rows, kind }: { rows: Plant[]; kind: Kind }) {
+  // Two tree shapes, shared out evenly by position.
+  const [round, old] = useMemo(() => {
+    const sets: [Plant[], Plant[]] = [[], []];
+    if (kind === "tree") for (const row of rows) sets[Math.abs(Math.floor(row[0] * 1.7 + row[2] * 3.1)) % 2].push(row);
+    return sets;
+  }, [rows, kind]);
+  if (kind !== "tree") return <Bed rows={rows} kind={kind} />;
+  return (
+    <>
+      <Bed rows={round} kind="leaves0" />
+      <Bed rows={round} kind="bark0" />
+      <Bed rows={old} kind="leaves1" />
+      <Bed rows={old} kind="bark1" />
     </>
   );
 }

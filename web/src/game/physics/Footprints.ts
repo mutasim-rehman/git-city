@@ -56,14 +56,28 @@ export function contact(a:Box,b:Box):Contact|null {
 }
 
 type Pose={x:number;z:number;yaw:number};
-export type Moving={body:Box;vx:number;vz:number;mass:number;slow:(dv:number)=>void};
-export function moveBody(a:Box,to:Pose,v:{x:number;z:number},mass:number,index:GroundIndex,others:Moving[],report:(c:Contact)=>void){
+export type Motion={x:number;z:number;spin:number};
+export type Moving={body:Box;vx:number;vz:number;spin?:number;mass:number;
+  /** Receives the change in velocity and spin that the hit gives this body. */
+  push:(dx:number,dz:number,spin:number)=>void};
+// Bounce fades out for gentle touches, so parking against a wall does not rattle.
+const bounce=(closing:number,most:number)=>most*Math.min(1,Math.max(0,(closing-1.5)/5));
+const SCRAPE=.42;
+/** Resistance to being spun, for a solid box of this footprint. */
+export const inertia=(b:{w:number;d:number},mass:number)=>mass*(b.w*b.w+b.d*b.d)/3;
+/**
+ * Sweep a body to a new pose. Every hit trades momentum at the point of contact:
+ * it bounces along the surface normal, scrapes along the surface, and spins the
+ * car when the hit lands off centre. Returns the largest change in speed.
+ */
+export function moveBody(a:Box,to:Pose,v:Motion,mass:number,index:GroundIndex,others:Moving[],report:(c:Contact)=>void){
   const dx=to.x-a.x,dz=to.z-a.z;
   const turn=Math.atan2(Math.sin(to.yaw-a.yaw),Math.cos(to.yaw-a.yaw));
   // Bound corner travel under simultaneous translation and rotation.
   const count=Math.max(1,Math.ceil((Math.hypot(dx,dz)+Math.abs(turn)*Math.hypot(a.w,a.d))/.15));
   let sx=dx/count,sz=dz/count,da=turn/count;
   let strongest=0;
+  const own=inertia(a,mass);
   const resolved=new Set<Box>();
   for(let i=0;i<count;i++){
     const oldX=a.x,oldZ=a.z,oldYaw=a.yaw;
@@ -87,12 +101,28 @@ export function moveBody(a:Box,to:Pose,v:{x:number;z:number},mass:number,index:G
       sx-=nx*into;sz-=nz*into;
       if(resolved.has(body))return;
       resolved.add(body);
-      const closing=Math.max(0,-((v.x-(other?.vx??0))*nx+(v.z-(other?.vz??0))*nz));
-      const impulse=closing/(1/mass+(other?1/other.mass:0));
-      hit.speed=Math.hypot(v.x,v.z);hit.impulse=impulse;
-      v.x+=nx*impulse/mass;v.z+=nz*impulse/mass;
-      if(other&&impulse)other.slow(impulse/other.mass);
-      strongest=Math.max(strongest,impulse/mass);
+      // Speed of each body at the point where they touch.
+      const rx=hit.x-a.x,rz=hit.z-a.z,qx=hit.x-body.x,qz=hit.z-body.z,theirs=other?.spin??0;
+      const wx=v.x+v.spin*rz-(other?other.vx+theirs*qz:0),wz=v.z-v.spin*rx-(other?other.vz-theirs*qx:0);
+      const closing=-(wx*nx+wz*nz);
+      hit.speed=Math.hypot(v.x,v.z);
+      if(closing<=0){report(hit);return}
+      const heavy=other&&Number.isFinite(other.mass),their=heavy?inertia(body,other.mass):Infinity;
+      const ease=(x:number,z:number)=>{
+        const arm=rz*x-rx*z,far=qz*x-qx*z;
+        return 1/mass+arm*arm/own+(heavy?1/other.mass+far*far/their:0);
+      };
+      const j=(1+bounce(closing,other?.3:.24))*closing/ease(nx,nz);
+      // Scraping along the surface, limited by how hard the two are pressed together.
+      let tx=wx+closing*nx,tz=wz+closing*nz;
+      const slideSpeed=Math.hypot(tx,tz);
+      let k=0;
+      if(slideSpeed>1e-3){tx/=-slideSpeed;tz/=-slideSpeed;k=Math.min(SCRAPE*j,slideSpeed/ease(tx,tz))}
+      const ix=nx*j+tx*k,iz=nz*j+tz*k,was={x:v.x,z:v.z};
+      v.x+=ix/mass;v.z+=iz/mass;v.spin+=(rz*ix-rx*iz)/own;
+      if(heavy)other.push(-ix/other.mass,-iz/other.mass,-(qz*ix-qx*iz)/their);
+      hit.impulse=j;
+      strongest=Math.max(strongest,Math.hypot(v.x-was.x,v.z-was.z));
       report(hit);
     };
     index.at(a.x,a.z)?.forEach(b=>solve(b));

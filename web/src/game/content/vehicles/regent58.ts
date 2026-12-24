@@ -199,29 +199,6 @@ export function buildRegent58Glass(): T.BufferGeometry {
   return mergeSimple(parts);
 }
 
-/** Clear optical dome lenses over quad round headlamps & rear jet-age rocket tail jewels */
-export function buildRegent58LampCovers(): T.BufferGeometry {
-  const parts: T.BufferGeometry[] = [];
-  const noseW = planHalfW(Z_NOSE + 0.14);
-  for (const s of [-1, 1]) {
-    const hx = s * noseW * 0.69;
-    for (const off of [-0.15, 0.15]) {
-      const dome = new T.CylinderGeometry(0.088, 0.088, 0.022, 16);
-      dome.rotateX(Math.PI / 2);
-      dome.translate(hx + off, 1.28, Z_NOSE + 0.085);
-      parts.push(dome.toNonIndexed());
-      dome.dispose();
-    }
-  }
-  const tailW = planHalfW(Z_TAIL - 0.12);
-  for (const s of [-1, 1]) {
-    const rl = new T.BoxGeometry(0.22, 0.44, 0.02);
-    rl.translate(s * (tailW * 0.84), 1.62, Z_TAIL - 0.005);
-    parts.push(rl.toNonIndexed());
-    rl.dispose();
-  }
-  return mergeSimple(parts);
-}
 
 export function buildRegent58(
   paint: string,

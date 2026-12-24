@@ -268,27 +268,6 @@ export function buildCometGTGlass(): T.BufferGeometry {
   return mergeSimpleGeos(parts);
 }
 
-/** Flush transparent polycarbonate cover lenses sealing front headlights AND rear taillight cove */
-export function buildCometGTLampCovers(): T.BufferGeometry {
-  const parts: T.BufferGeometry[] = [];
-  const noseW = planHalfW(Z_NOSE + 0.12);
-  for (const s of [1, -1]) {
-    const cx = s * noseW * 0.64;
-    const g = new T.BoxGeometry(0.68, 0.23, 0.024);
-    g.rotateY(s * -0.08);
-    g.rotateX(-0.07);
-    g.translate(cx, 1.13, Z_NOSE + 0.055);
-    parts.push(g.toNonIndexed());
-    g.dispose();
-  }
-  // Smoked flush clear rear tail cluster lens cover
-  const tailW = planHalfW(Z_TAIL - 0.08);
-  const rearLens = new T.BoxGeometry(tailW * 1.66, 0.23, 0.02);
-  rearLens.translate(0, 1.32, Z_TAIL - 0.002);
-  parts.push(rearLens.toNonIndexed());
-  rearLens.dispose();
-  return mergeSimpleGeos(parts);
-}
 
 function mergeSimpleGeos(geos: T.BufferGeometry[]): T.BufferGeometry {
   let total = 0;
