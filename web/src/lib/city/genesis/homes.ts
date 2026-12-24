@@ -1,5 +1,7 @@
 import type { Building, CityId, PositionedBuilding } from "../../types";
-import { nearestNetworkRoad } from "../roadNetwork";
+import type { RoadSegment } from "../layout";
+import { CURVED_CORRIDORS, nearestNetworkRoad } from "../roadNetwork";
+import { FOUNDERS, along } from "./drive";
 import { GROUNDS, PAD, RESIDENCES, type Residence, type Tier } from "./index";
 import * as palaceGrounds from "./palace";
 
@@ -30,12 +32,13 @@ export function gateOf(r: Residence) {
   const [x, z] = outside(r, r.gate, PAD[r.tier][1] + 7);
   return { x, z, yaw: r.yaw };
 }
-/** Where a helicopter lands at the palace. The palace's own layout says where, as `helipad`: x and z in its own coordinates. */
+/** Where a helicopter lands at the palace, in the west garden. The palace draws the pad. Its layout can move it with `helipad`: x and z in its own coordinates. */
 export function landing() {
   const r = RESIDENCES.find((r) => r.tier === "palace");
   if (!r) return null;
-  const [x, z] = outside(r, ...((palaceGrounds as { helipad?: readonly [number, number] }).helipad ?? ([60, 44] as const)));
-  return { name: "Palace Helipad", x, z, y: r.y };
+  const [x, z] = outside(r, ...((palaceGrounds as { helipad?: readonly [number, number] }).helipad ?? ([-62, -36] as const)));
+  // The floor of the pad is a step above the grass.
+  return { name: "Palace Helipad", x, z, y: r.y + 0.2 };
 }
 const USUAL: Record<Tier, number> = { palace: 34, mansion: 15, villa: 11 };
 /** Height of the house above its own ground. */
@@ -71,6 +74,20 @@ export function plantHome(lot: Building): PositionedBuilding[] {
   if (!r) return [];
   const [w, d] = PAD[r.tier];
   return [{ ...lot, sectorId: -1, sectorLabel: HILL.name, x: r.x, y: r.y, z: r.z, width: w * 2, depth: d * 2, rotationY: r.yaw, gate: gateOf(r) }];
+}
+
+/**
+ * The driveways and Palace Way, for the route finder and the minimap. Each one starts
+ * in the middle of the road it leaves, so that a route can turn into it.
+ */
+export function privateRoads(): RoadSegment[] {
+  return CURVED_CORRIDORS.filter((c) => c.quiet).flatMap((c) => {
+    const [first] = c.points, road = along(FOUNDERS, first!.x, first!.z), line = road.d > 1 ? [road, ...c.points] : c.points;
+    return line.slice(1).map((b, i): RoadSegment => {
+      const a = line[i]!;
+      return { id: c.id + "_" + i, kind: "local", roadClass: c.roadClass, lanes: c.lanes, speedLimit: c.speedLimit, wear: c.wear, x1: a.x, z1: a.z, y1: a.y, x2: b.x, z2: b.z, y2: b.y, width: c.width };
+    });
+  });
 }
 
 /** How far a point is from the walls of a building, or from the edge of a home's plot. Zero inside. */

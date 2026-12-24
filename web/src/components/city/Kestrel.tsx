@@ -182,9 +182,11 @@ export function Ports({ space }: { space: Space }) {
   const root = useMemo(() => {
     const root = new T.Group(), lamps: Lamp[] = [];
     for (const { x, y, z, base, name, garden } of space.pads) {
-      const water = name === "South Quay" || name === "Azure Float", roof = !garden && (base === y - 17 || (!water && !ridgeSites.some(([a, b]) => a === x && b === z)));
+      // The palace draws its own.
+      if (garden) continue;
+      const water = name === "South Quay" || name === "Azure Float", roof = base === y - 17 || (!water && !ridgeSites.some(([a, b]) => a === x && b === z));
       let low = base;
-      if (!water && !roof && !garden) for (let i = 0; i < 16; i++) low = Math.min(low === base ? Infinity : low, openLand(x + 12 * Math.sin((i * Math.PI) / 8), z + 12 * Math.cos((i * Math.PI) / 8)) - 1);
+      if (!water && !roof) for (let i = 0; i < 16; i++) low = Math.min(low === base ? Infinity : low, openLand(x + 12 * Math.sin((i * Math.PI) / 8), z + 12 * Math.cos((i * Math.PI) / 8)) - 1);
       const p = new Press();
       p.at(x, y, z, 0.35, () => drawPad(p, water ? "water" : roof ? "roof" : "hill", y - low));
       // A gangway joins the float to the city quay.
