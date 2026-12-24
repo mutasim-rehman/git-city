@@ -332,7 +332,7 @@ export function home(p: Press, W: number, k: Look, seed: number, main: boolean, 
     if (fine) {
       const x = -e * (W / 2 - 5.1);
       if (seed % 3) { p.ink(chalk, M.paint, { line: 0 }); for (const u of [-0.32, 0, 0.32]) p.face(x + u - 0.035, x + u + 0.035, 0.2, 1.75, 0.015); p.face(x - 0.4, x + 0.4, 1.75, 1.82, 0.015).face(x + 1.3, x + 1.36, 1.2, 1.9, 0.015).face(x + 1.5, x + 1.56, 1.2, 1.9, 0.015).face(x + 1.7, x + 1.76, 1.2, 1.9, 0.015); }
-      else { const [X, Y, Z] = p.spot(x, 2.5, 0.05); out.signs.push({ x: X, y: Y, z: Z, yaw: p.yaw, w: 4.4, h: 2.6, cell: 64 + (seed & 7) }); }
+      else { const [X, Y, Z] = p.spot(x, 2.35, 0.05); out.signs.push({ x: X, y: Y, z: Z, yaw: p.yaw, w: 3.05, h: 1.8, cell: 64 + (seed & 7) }); }
       p.ink(pipe, M.iron).box(x0 + e * 2.3 - 0.07, x0 + e * 2.3 + 0.07, 0, GROUND, 0, 0.16, "b"); meters(p, x0 - e * 2.6, seed);
       for (let i = 0; i < 3; i++) if (r() < 0.6) potted(p, x0 - e * (3.4 + i * 1.2), 0, 0.5, 0.7 + 0.4 * r(), seed + i);
       p.ink(s("#d9cdb4"), M.slat).box(-0.6, 0.6, 4.9, 5.8, 0.02, 0.62, "b");

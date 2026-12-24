@@ -343,7 +343,7 @@ function rafters(h: Hall) {
       p.ink(k.iron, M.paint); const y = eaves - 0.1;
       p.box(-HALF, HALF, y - 0.26, y + 0.12, z - 0.17, z + 0.17, "").box(-0.2, 0.2, y, 13.9, z - 0.15, z + 0.15, "");
       for (const e of [-1, 1]) { p.rod(e * (HALF + 1.4), 6.1, z, 0, 14.25, z, 0.17); p.rod(e * 0.2, y + 0.9, z, e * 5.2, 11.3, z, 0.13); p.rod(e * 7.3, y, z, e * 7.3, 9.9, z, 0.11); p.rod(e * HALF, y - 1.7, z, e * (HALF - 1.8), y - 0.2, z, 0.14); }
-      p.ink(k.trim).plate(star(0, y - 0.05, 0.3), z + 0.17, z + 0.24);
+      p.ink(W.brass, M.iron).plate(star(0, y - 0.05, 0.34), z + 0.17, z + 0.24);
     }
   } else {
     // Bent ribs, like a boat turned over.

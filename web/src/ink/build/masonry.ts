@@ -446,6 +446,10 @@ inkOcc=hollow_;inkWarm=warm_;
 // Walls carry their own marks, so they need fewer pen strokes in the shade.
 // The ground has its own strokes as well; only grass and earth take the pen.
 inkPen*=mat_>39.5?.30:mat_>20.5?(mat_==24.||mat_==26.||mat_>32.5?.45:0.):mat_>.5&&mat_<16.?.42:.8;
+#ifdef INK_INDOORS
+// Under a roof the same wall is close to the eye and evenly lit: half the strokes are enough.
+inkPen*=.55;
+#endif
 `;
 
 const made: (T.MeshLambertMaterial | undefined)[] = [];
