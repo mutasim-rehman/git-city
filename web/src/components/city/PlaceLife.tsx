@@ -12,7 +12,7 @@ import { model } from "@/ink/build/stamp";
 import { millWheel, WHEEL } from "@/ink/land/beck";
 import { inkUniforms } from "@/ink/language";
 import { seen } from "@/ink/palette";
-import { placed } from "@/lib/city/places";
+import { PLACES, placed } from "@/lib/city/places";
 import { LINE, rail, railAt, trainAt } from "@/lib/city/railway";
 import { citySchedule } from "@/lib/city/schedule";
 import { windStrength } from "./Surfaces";
@@ -103,7 +103,7 @@ function Mill() {
 /** The arm of the tower crane. It works while the site works, and a pallet of bricks sways under it. */
 function Crane({ hour, rain }: { hour: number; rain: number }) {
   const { group, hung, at } = useMemo(() => {
-    const { dest, at: spot } = placed().find((p) => p.dest.archetype === "construction")!, [x, z] = spot(MAST.x, MAST.z), group = new T.Group();
+    const { dest, at: spot } = placed().find((p) => p.place === PLACES.construction)!, [x, z] = spot(MAST.x, MAST.z), group = new T.Group();
     const part = (draw: typeof jib) => { const m = new T.Mesh(model(draw), masonry()); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; return m; }, arm = part(jib), hung = part(load);
     hung.position.set(-23.9, 0.4, 0);
     group.position.set(x, dest.y + MAST.y, z);
