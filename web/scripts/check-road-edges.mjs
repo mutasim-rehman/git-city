@@ -7,7 +7,7 @@ registerHooks({resolve(id,ctx,next){
   return next(id,ctx);
 }});
 const {ground}=await import("../src/game/airspace.ts");
-const {CURVED_CORRIDORS}=await import("../src/lib/city/roadNetwork.ts");
+const {CURVED_CORRIDORS,edgeOf}=await import("../src/lib/city/roadNetwork.ts");
 const {pass,surface}=await import("../src/lib/city/relief.ts");
 const show=(name,list)=>{
   list.sort((a,b)=>a.step-b.step);
@@ -31,7 +31,7 @@ const sweep=(points,half)=>{
   return list;
 };
 show("pass",sweep(pass,10));
-for(const c of CURVED_CORRIDORS)show(c.id,sweep(c.points,c.width*.55+1.5));
+for(const c of CURVED_CORRIDORS)show(c.id,sweep(c.points,edgeOf(c)));
 // How steep is open country? Share of land by slope angle.
 const bins=Array(9).fill(0);let n=0;
 for(let x=-2400;x<2400;x+=37)for(let z=-2600;z<2000;z+=41){

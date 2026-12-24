@@ -1,5 +1,5 @@
 import { CURVED_CORRIDORS } from "../roadNetwork";
-import { along, BAYS, COURT, DRIVES, FOUNDERS, HALF, PALACE_DRIVE, station, type Station } from "./drive";
+import { along, BAYS, COURT, DRIVES, FOUNDERS, HALF, PALACE_DRIVE, SHOULDER, station, type Station } from "./drive";
 import { PAD, RESIDENCES } from "./index";
 
 /**
@@ -15,8 +15,6 @@ type Noise = (x: number, z: number, scale: number) => number;
 /** Something level: a strip of road from a to b, or a plot. */
 type Strip = { ax: number; az: number; ay: number; ab: number; dx: number; dz: number; l: number; rise: number; lean: number; hw: number };
 type Plate = { x: number; z: number; y: number; c: number; s: number; w: number; d: number };
-/** Level ground beside the carriageway: gutter, wall or parapet. */
-const SHOULDER = 3.4;
 
 const strips = (line: Station[], hw: number): Strip[] => line.slice(1).map((b, i) => { const a = line[i]!, l = hypot(b.x - a.x, b.z - a.z); return { ax: a.x, az: a.z, ay: a.y, ab: a.bank, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l, l, rise: b.y - a.y, lean: b.bank - a.bank, hw }; });
 const chinar = CURVED_CORRIDORS.find((c) => c.id === "chinar")!.points.filter((p) => p.x > 1590 && p.z < 460).map((p) => ({ x: p.x, z: p.z, y: p.y - 0.45, bank: 0 }));
@@ -201,6 +199,19 @@ export function terraceAt(x: number, z: number): number | null {
     if (p.side === b.side && p.d > HALF.road && p.d < HALF.road + b.deep && abs(p.s - b.s) < b.half) return p.y + p.bank * p.side * HALF.road;
   }
   return null;
+}
+/**
+ * How high anything may grow here, so that every home keeps its view of the city and the city keeps its
+ * view of the palace. Infinity where nothing is in the way.
+ */
+export function openView(x: number, z: number) {
+  let top = Infinity;
+  if (x < 1600 || x > 2360 || z < -460 || z > 320) return top;
+  for (const [i, p] of PLATES.entries()) {
+    const u = x - p.x, v = z - p.z, a = abs(p.c * u - p.s * v), b = p.s * u + p.c * v, out = (RESIDENCES[i]!.view === "back" ? -b : b) - p.d;
+    if (out > 0 && out < 95 && a < p.w + 3 + out * 0.12) top = min(top, p.y + 1.4 - out * 0.04);
+  }
+  return top;
 }
 /** Free distance to the nearest plot, driveway, stopping place or road on the hill. Nothing wild grows closer than a few steps. */
 export function clearOf(x: number, z: number) {

@@ -14,7 +14,9 @@ type Pin = [x: number, z: number, radius: number];
 type Flat = [x: number, z: number][];
 
 /** Height of Chinar road where Founder's Drive leaves it, of the palace gates, and of the forecourt. */
-export const FOOT_Y = 5.92, GATE_Y = 171.5, COURT_Y = 194;
+export const FOOT_Y = 5.92, GATE_Y = 173, COURT_Y = 194;
+/** How much Chinar road climbs across the mouth of Founder's Drive. The first steps of the drive lie on its slope. */
+const FOOT_BANK = -0.045;
 /** Corners of the line, from Chinar road up. Each is rounded with its radius, then the whole line is eased. */
 const PINS: Pin[] = [
   [1722, -12.2, 0], [1722, -46, 50], [1738, -100, 90], [1740, -170, 90], [1758, -232, 110], [1788, -294, 90],
@@ -72,21 +74,24 @@ function eased(line: Flat, reach: number, times: number) {
   return line;
 }
 const mean = (l: number[], r: number) => l.map((_, i) => { let a = 0, n = 0; for (let k = max(0, i - r); k <= min(l.length - 1, i + r); k++) { a += l[k]!; n++; } return a / n; });
-/** The finished line, with a point every `step` or so. Tight bends climb less than the open road and lean inwards. */
-function survey(pins: Pin[], step: number, y0: number, y1: number, level: [first: number, last: number], ease: number): Station[] {
+const ramp = (from: number, to: number, v: number) => { const t = max(0, min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
+/** The finished line, with a point every `step` or so. Tight bends climb less than the open road and lean inwards. The first and the last `level` units are flat. */
+function survey(pins: Pin[], step: number, y0: number, y1: number, level: [first: number, last: number], ease: number, foot = 0): Station[] {
   const fine = even(eased(even(rounded(pins), 2), 6, 3), 2), n = fine.length, L = (n - 1) * 2;
   const turn = fine.map((b, i) => { const a = fine[max(0, i - 2)]!, c = fine[min(n - 1, i + 2)]!, u = atan2(b[1] - a[1], b[0] - a[0]), v = atan2(c[1] - b[1], c[0] - b[0]); return i && i < n - 1 ? (((v - u + 3 * PI) % (2 * PI)) - PI) / 4 : 0; });
-  const grade = mean(mean(turn.map((k, i) => (i * 2 < level[0] || L - i * 2 < level[1] ? 0.05 : 1 - ease * min(1, abs(k) * 27))), 9), 9);
-  const lean = mean(mean(turn.map((k, i) => max(-0.06, min(0.06, k * 1.9)) * min(1, (i * 2) / 40, (L - i * 2) / 40)), 7), 7);
+  const grade = mean(mean(turn.map((k) => 1 - ease * min(1, abs(k) * 27)), 9), 9).map((g, i) => g * ramp(level[0], level[0] + 26, i * 2) * ramp(level[1], level[1] + 26, L - i * 2));
+  const lean = mean(mean(turn.map((k, i) => max(-0.06, min(0.06, k * 1.9)) * min(1, (i * 2) / 40, (L - i * 2) / 40)), 7), 7).map((k, i) => k + foot * (1 - ramp(9, 34, i * 2)));
   const up = (y1 - y0) / grade.reduce((a, g, i) => (i ? a + g : 0), 0), y = [y0];
   for (let i = 1; i < n; i++) y.push(y[i - 1]! + grade[i]! * up);
   const m = Math.round(L / step), mix = (l: number[], i: number, t: number) => l[i]! + (l[i + 1]! - l[i]!) * t;
   return Array.from({ length: m + 1 }, (_, k) => { const f = min(n - 1.0001, (k * (n - 1)) / m), i = floor(f), t = f - i, a = fine[i]!, b = fine[i + 1]!; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, y: mix(y, i, t), bank: mix(lean, i, t) }; });
 }
-export const FOUNDERS = survey(PINS, 7, FOOT_Y, GATE_Y, [10, 14], 0.42);
-export const PALACE_DRIVE = survey(PRIVATE, 7, GATE_Y, COURT_Y, [30, 24], 0.3);
+export const FOUNDERS = survey(PINS, 7, FOOT_Y, GATE_Y, [9, 24], 0.32, FOOT_BANK);
+export const PALACE_DRIVE = survey(PRIVATE, 7, GATE_Y, COURT_Y, [24, 8], 0.2);
 /** Half widths: Founder's Drive, the private drive, a driveway. */
 export const HALF = { road: 7, avenue: 6, drive: 4 } as const;
+/** Level ground on both sides of the two roads: gutter and wall on one, footpath and parapet on the other. */
+export const SHOULDER = 3.4;
 
 /** The place on a line nearest to a point: distance, distance along it, height there, side (left is positive), and the way it runs. */
 export function along(line: Station[], x: number, z: number) {
@@ -131,6 +136,8 @@ export const BAYS: Bay[] = [
   { name: "falls", s: 1156, side: 1, half: 17, deep: 13 },
 ];
 /** The round court in front of the palace gates, where visitors turn. */
-export const COURT = (() => { const p = station(FOUNDERS, lengthOf(FOUNDERS) - 14); return { x: p.x, z: p.z, y: GATE_Y, r: 24 }; })();
+export const COURT = (() => { const p = station(FOUNDERS, lengthOf(FOUNDERS)); return { x: p.x, z: p.z, y: GATE_Y, r: 24 }; })();
+/** How far into the private drive the gatehouse stands, just past the court. */
+export const GATEHOUSE = 34;
 /** The gatehouse of the palace. Its front looks at whoever comes up the road, and the drive runs along its z axis. */
-export const GATES = (() => { const p = station(PALACE_DRIVE, 24); return { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +atan2(-p.dx, -p.dz).toFixed(4) }; })();
+export const GATES = (() => { const p = station(PALACE_DRIVE, GATEHOUSE); return { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +atan2(-p.dx, -p.dz).toFixed(4) }; })();

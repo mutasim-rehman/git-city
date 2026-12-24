@@ -23,8 +23,10 @@ float fold_=(texture2D(inkNoise,vec2((u_+7.)*.0052,P_.y*.0014+u_*.0007)).a-textu
            +(texture2D(inkNoise,vec2((u_+34.)*.0011,P_.y*.0004+u_*.0002)).a-texture2D(inkNoise,vec2(u_*.0011,P_.y*.0004+u_*.0002)).a)*13.;
 N_=normalize(N_-axis_*clamp(fold_,-1.4,1.4)*smoothstep(.05,.30,steep_)*.95);
 
-float high_=smoothstep(190.,430.,P_.y),face_=steep_+.14*clump_+(.20+.95*(1.-smoothstep(.34,.56,steep_)))*broad_+.13*high_-.22*cedars(at_);
-float e_=.010+fwidth(face_)*.5,rocky_=smoothstep(.30-e_,.30+e_,face_),bare_=smoothstep(.150-e_,.150+e_,steep_+.34*broad_+.12*clump_+.05*fine_);
+// On Genesis Heights grass holds on steeper ground, and rock shows only where the hill breaks off.
+float estate_=estate(at_);
+float high_=smoothstep(190.,430.,P_.y),face_=steep_+.14*clump_+(.20+.95*(1.-smoothstep(.34,.56,steep_)))*broad_+.13*high_-.22*cedars(at_)-(.11-.30*min(0.,broad_))*estate_;
+float e_=.010+fwidth(face_)*.5,rocky_=smoothstep(.30-e_,.30+e_,face_),bare_=smoothstep(.150-e_,.150+e_,steep_+.34*broad_+.12*clump_+.05*fine_-.15*estate_);
 float level_=length((at_-vec2(-905.,-2220.))*vec2(.88,1.21))<565.?58.:-7.,over_=P_.y-level_;
 float ink_=0.,shade_=0.,line_=1.;
 
@@ -32,11 +34,12 @@ float ink_=0.,shade_=0.,line_=1.;
 float g_=broad_+.24*clump_+.05*fine_,ge_=.003+fwidth(g_)*.5;
 vec3 paint_=mix(${ink3("#8d8838")},${ink3("#a9943b")},smoothstep(.030-ge_,.030+ge_,g_));
 paint_=mix(paint_,${ink3("#757a35")},smoothstep(.045-ge_,.045+ge_,-g_));
+paint_=mix(paint_,paint_*vec3(.84,1.,.86),estate_);
 paint_=mix(paint_,mix(${ink3("#ad7450")},${ink3("#bd8557")},smoothstep(-ge_,ge_,clump_*.6+broad_)),bare_);
 
 // Terraces follow the height of the land, each step its own crop behind a dry stone wall.
 float t_=P_.y/2.5+fine_*.22+wob_.x*1.2,tf_=fract(t_),tw_=max(fwidth(t_),1e-4),tk_=floor(t_);
-float field_=smoothstep(${FARM.toFixed(2)},${(FARM + 0.02).toFixed(2)},farm(at_)+.5*clump_)*smoothstep(.008,.013,steep_)*(1.-smoothstep(.085,.10,steep_))*smoothstep(5.,8.,over_)*(1.-smoothstep(128.,136.,P_.y))*step(75.,length(at_-vec2(-511.,-2197.)));
+float field_=smoothstep(${FARM.toFixed(2)},${(FARM + 0.02).toFixed(2)},farm(at_)+.5*clump_)*smoothstep(.008,.013,steep_)*(1.-smoothstep(.085,.10,steep_))*smoothstep(5.,8.,over_)*(1.-smoothstep(128.,136.,P_.y))*step(75.,length(at_-vec2(-511.,-2197.)))*(1.-smoothstep(.02,.3,estate_));
 if(field_>.01){
   float plot_=floor(u_/44.+landRand(vec2(tk_,9.))*5.),k_=landRand(vec2(tk_,plot_)),seen_=1.-smoothstep(.25,.7,tw_);
   vec3 crop_=k_<.34?${ink3("#d2a443")}:k_<.62?${ink3("#8c943a")}:k_<.78?${ink3("#93624a")}:${ink3("#b3a03e")};
@@ -77,10 +80,13 @@ if(rocky_>.01){
   // Whole stretches of cliff are green and others bare. Stripes show only between the two.
   float lush_=texture2D(inkNoise,vec2(u_*.0021+.6,P_.y*.0049+u_*.0004)).a+.35*(texture2D(inkNoise,vec2(u_*.0117,P_.y*.021)).a-.54);
   float hang_=-.30+1.75*smoothstep(.50,.67,lush_)+.22*(landRand(vec2(floor(u_/17.+row_*.7),row_))-.5)+fine_*.8+clump_*.9+N_.y*.25-.55*high_;
+  hang_+=.30*estate_;
   float ledge_=smoothstep(hang_+bw_*.7+.01,hang_-bw_*.7-.01,fract(b_))*(1.-smoothstep(330.,420.,P_.y));
   // Far off only the whole patches are left.
   ledge_=mix(ledge_,smoothstep(.55,.62,hang_)*(1.-smoothstep(330.,420.,P_.y)),smoothstep(.10,.30,bw_));
-  rock_=mix(rock_,${ink3("#837f36")},ledge_);mark_*=1.-ledge_*.7;hollow_*=1.-ledge_;
+  // The hill of Genesis Heights is one warm stone, the same as its walls. The beds show as light and shade, not as stripes.
+  rock_=mix(rock_,${ink3("#bd9069")}*(.74+.62*dot(rock_,vec3(.4,.4,.2))),.78*estate_);
+  rock_=mix(rock_,mix(${ink3("#837f36")},${ink3("#75803a")},estate_),ledge_);mark_*=1.-ledge_*.7;hollow_*=1.-ledge_;
   N_=normalize(N_+(axis_*lean_.x+vec3(0.,lean_.y,0.))*rocky_*(1.-ledge_));
   paint_=mix(paint_,rock_,rocky_);ink_=mix(ink_,mark_,rocky_);shade_=hollow_*rocky_;line_=mix(1.,2.,rocky_);
 }

@@ -49,13 +49,13 @@ export function ground(x: number, z: number) {
   const road = nearestPass(x, z);
   if (road.distance < SHOULDER) return road.y;
   const net = nearestNetworkRoad(x, z);
-  if (net.distance < net.width * 0.55 + 1.5) return net.y;
+  if (net.distance < net.edge) return net.y;
   if (abs(x) < 800 && min(abs(z), abs(abs(z) - 840)) < 12) return 0;
   const garage = garageFloor(x, z);
   if (garage !== null) return garage;
   const country = openLand(x, z);
   if (road.distance < SHOULDER + VERGE) return verge(road.y, road.distance - SHOULDER, country);
-  const lip = net.width * 0.55 + 1.5;
+  const lip = net.edge;
   return net.distance < lip + VERGE ? verge(net.y, net.distance - lip, country) : country;
 }
 /** The terrain mesh itself, exactly as drawn. */

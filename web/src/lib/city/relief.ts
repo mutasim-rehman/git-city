@@ -178,7 +178,7 @@ export function surface(x: number, z: number) {
 export const gridX = (n: number) => (n >= -4 && n < 4 ? 12 : n >= -6 && n < 6 ? 36 : 96);
 export const gridZ = (n: number) => (n >= -6 && n < 3 ? 12 : n >= -7 && n < 5 ? 36 : 96);
 /** Spacing of the grid in one square, east and south. On Genesis Heights roads and terraces lie close together, so the ground there is finer. */
-export const grid = (X: number, Z: number): readonly [number, number] => ((Z === -1 || Z === 0) && X > 1 && X < 5 ? (X < 4 ? [6, 6] : [12, 12]) : [gridX(X), gridZ(Z)]);
+export const grid = (X: number, Z: number): readonly [number, number] => ((Z === -1 || Z === 0) && X > 1 && X < 5 ? [6, 6] : [gridX(X), gridZ(Z)]);
 const nodes = new Map<number, number>();
 function node(x: number, z: number) {
   const k = (x / 12 + 4096) * 8192 + z / 12 + 4096;

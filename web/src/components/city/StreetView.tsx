@@ -405,7 +405,7 @@ export function StreetView({
           crash(impact,dx,dz);
         }else if(Math.abs(Math.sin(body.yaw-wanted))>1e-6)wheel.yawVelocity*=.3;
         const netSurface = nearestNetworkRoad(p.x, p.z);
-        const onNetRoad = netSurface.distance < netSurface.width * 0.55 + 1.5;
+        const onNetRoad = netSurface.distance < netSurface.edge;
         const floor=ground(p.x,p.z);
         wheel.traction = onNetRoad
           ? roadClassGrip(netSurface.roadClass, wet.value)
