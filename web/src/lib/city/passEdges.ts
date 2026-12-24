@@ -46,7 +46,8 @@ function survey(side: number): Place[] {
     let kind: Kind = "flat", top = 0;
     if (net.open(road, s, side) || net.under(road, ex, ez, 3) || onGaragePlot(ex, ez, 2)) kind = "open";
     else if (lake(cx, cz) < 464) kind = "bridge";
-    else if (hill[3]! < -3) kind = "drop";
+    // The hill falls away further out, or the road itself runs on a bank.
+    else if (hill[3]! < -3 || hill[0]! < -1.5) kind = "drop";
     else if (settlementPadAt(ex, ez).blend < 0.25) {
       const most = 13 + 30 * hash(floor(s / 96), side + 7) + 9 * sin(s * 0.031 + side) + (hill[8]! > 60 ? 22 : 0);
       for (let h = 3; h <= most; h += 1.5) { if (reachOf(hill, h) > 60) break; top = h; }
