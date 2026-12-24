@@ -85,6 +85,13 @@ export const petrol: Draw = (p, _high, d, out) => void p.at(0, 0, 0, TURN, () =>
     p.ink(C.crimson, M.paint, { glow: 0.5 }).lathe([[r + 0.08, y + 0.3], [r + 0.1, y + 0.66]], 0, 0, 0, n, true);
     p.ink(C.amber, M.lamp, { phase: 8 }).lathe([[r + 0.1, y + 0.66], [r + 0.24, y + 0.73], [r + 0.1, y + 0.81]], 0, 0, 0, n, true);
     p.ink(SHELL).lathe([[r + 0.1, y + 0.81], [r * 0.7, y + 1.04], [0.02, y + 1.24]], 0, 0, 0, n, true);
+    // From the air: a red ring and the star of the house, painted on the roof.
+    const over = (q: number) => (q > r * 0.7 ? y + 0.81 + ((r + 0.1 - q) / (r * 0.3 + 0.1)) * 0.23 : y + 1.04 + (1 - q / (r * 0.7)) * 0.2) + 0.05;
+    p.ink(C.crimson, M.paint, { line: 1 }).lathe([[r * 0.93, over(r * 0.93)], [r * 0.8, over(r * 0.8)]], 0, 0, 0, n, true);
+    if (!near) return;
+    p.ink(C.teal, M.paint, { line: 1 });
+    const tip = (i: number): V3 => { const q = r * (i % 2 ? 0.27 : 0.62), a = (i / 16) * 2 * PI; return [sin(a) * q, over(q), cos(a) * q]; };
+    for (let i = 0; i < 16; i++) skin(p, [[0, over(0) + 0.01, 0], tip(i), tip(i + 1)]);
   }
   /** A pad on its stem. The ceiling holds the light. */
   function pad(r: number, y: number) {
