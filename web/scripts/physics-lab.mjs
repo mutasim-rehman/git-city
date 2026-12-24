@@ -1,11 +1,6 @@
 // Driving, crashes, slopes and smoothness, measured without a browser.
 import assert from "node:assert/strict";
-import {registerHooks} from "node:module";
-registerHooks({resolve(id,ctx,next){
-  if(id.startsWith("@/"))return next(new URL("../src/"+id.slice(2)+(/\.[jt]s$/.test(id)?"":".ts"),import.meta.url).href,ctx);
-  if(id.startsWith(".")&&!/\.[jt]s$/.test(id))return next(id+".ts",ctx);
-  return next(id,ctx);
-}});
+import "./map/hook.mjs";
 const {Vector3}=await import("three");
 const {VehicleController,GRAVITY}=await import("../src/game/physics/VehicleController.ts");
 const {GroundIndex,box,moveBody}=await import("../src/game/physics/Footprints.ts");

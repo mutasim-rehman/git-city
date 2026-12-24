@@ -1,11 +1,6 @@
 // Height difference where the driving surface leaves a road, sampled on both sides
 // of every road edge. A car rolls over small steps; large ones act as walls.
-import {registerHooks} from "node:module";
-registerHooks({resolve(id,ctx,next){
-  if(id.startsWith("@/"))return next(new URL("../src/"+id.slice(2)+(/\.[jt]s$/.test(id)?"":".ts"),import.meta.url).href,ctx);
-  if(id.startsWith(".")&&!/\.[jt]s$/.test(id))return next(id+".ts",ctx);
-  return next(id,ctx);
-}});
+import "./map/hook.mjs";
 const {ground}=await import("../src/game/airspace.ts");
 const {CURVED_CORRIDORS}=await import("../src/lib/city/roadNetwork.ts");
 const {pass,surface}=await import("../src/lib/city/relief.ts");
@@ -30,7 +25,7 @@ const sweep=(points,half)=>{
   }
   return list;
 };
-show("pass",sweep(pass,10));
+show("pass",sweep(pass,13));
 for(const c of CURVED_CORRIDORS)show(c.id,sweep(c.points,c.width*.55+1.5));
 // How steep is open country? Share of land by slope angle.
 const bins=Array(9).fill(0);let n=0;

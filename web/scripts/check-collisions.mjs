@@ -1,20 +1,6 @@
 // Node 24. Use the same procedural inputs as the browser, without a WebGL scene.
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {registerHooks,stripTypeScriptTypes} from "node:module";
-import {fileURLToPath} from "node:url";
-// "@/x" means src/x, and files are imported without their ending. Class fields need the full transform.
-registerHooks({
-  resolve(id,ctx,next){
-    if(id.startsWith("@/"))id=new URL("../src/"+id.slice(2),import.meta.url).href;
-    if((id.startsWith(".")||id.startsWith("file:"))&&!/\.(m?js|ts|json)$/.test(id))id+=".ts";
-    return next(id,ctx);
-  },
-  load(url,ctx,next){
-    if(!url.startsWith("file:")||!url.endsWith(".ts"))return next(url,ctx);
-    return {format:"module",shortCircuit:true,source:stripTypeScriptTypes(readFileSync(fileURLToPath(url),"utf8"),{mode:"transform"})};
-  },
-});
+import "./map/hook.mjs";
 const {box,GroundIndex,contact,moveBody}=await import("../src/game/physics/Footprints.ts");
 const {profiles,parked}=await import("../src/game/content/vehicleShapes.ts");
 const {drawGround}=await import("../src/ink/build/works.ts");
