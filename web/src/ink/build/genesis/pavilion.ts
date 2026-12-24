@@ -1,6 +1,6 @@
 import { C, M, PI, board, box, cos, max, min, person, rail, seen, sin, spread, steps, type Draw, type Pt, type V3 } from "../places/kit";
 import { FOAM, WATER, boulder, drape, fall, garage, glassWall, inside, lounger, pool, sofas, timber } from "./kit";
-import { CEDAR, CREAM, DARK, DECK, HONEY, LATTICE, MOSS, ORANGE, POST, SHINGLES, STONE, VERDIGRIS, khatamband, koi, lattice, lotus, oldTree, pillar, roofAt, screen, shikara, spandrel, sweep, type Sweep } from "./pavilionParts";
+import { CEDAR, CREAM, DARK, DECK, HONEY, LATTICE, MOSS, ORANGE, POST, SHINGLES, STONE, VERDIGRIS, khatamband, koi, lattice, lotus, pillar, roofAt, screen, shikara, spandrel, sweep, type Sweep } from "./pavilionParts";
 
 /**
  * The Long Pavilion: a houseboat that never sails. One low house of dark cedar lies the whole width of the
@@ -34,7 +34,7 @@ export const pavilion: Draw = (p, _high, d, out) => {
 
   /* ---- the ground and the water ---- */
   function ground() {
-    p.ink(GRASS, M.lawn); spread(p, -24, 24, -22, 20, 0.03);
+    p.ink(GRASS, M.lawn); spread(p, -24, 24, -22, 19, 0.03);
     p.ink(GRAVEL, M.earth); spread(p, -23.6, 8.8, 12, 18.6, 0.06);
     p.ink(PAVE, M.paving); spread(p, 8.8, 23.6, 9, 20, 0.07);
     // The front edge is a wall of dry stone: the road lies lower here.
@@ -206,7 +206,7 @@ export const pavilion: Draw = (p, _high, d, out) => {
     for (const [x, w, l, k] of [[10, 2.2, 1.5, 1], [15.2, 1.8, 1, 2], [19.6, 2.6, 1.9, 3]] as const) drape(p, x, T + 0.1, z + 1.09, w, l, k % 2 ? MOSS : C.leaf, k);
     p.at(x0 - 0.68, 0, 0, -PI / 2, () => { drape(p, 1.6, T + 0.1, 0, 2.6, 2, MOSS, 7); drape(p, 8.6, T + 0.1, 0, 1.8, 1.4, C.leaf, 8); });
     for (const [i, [x, q]] of ([[10, 7.6], [11.2, 5], [13, 8.2], [12.4, 3.6], [15.2, 6], [16.6, 8.4], [17.4, 4.6], [19.2, 7], [19.6, 3.8], [14.4, 4.2], [9.4, 3.4], [18.4, 9]] as const).entries()) p.ink([ORANGE, CREAM, C.mustard, C.rose][i % 4]!, M.paint, { line: 1 }).lathe([[0.02, 0], [0.24, 0.24], [0.02, 0.34]], x, T, q, 5, false);
-    for (const [i, [x, q, r]] of ([[21.8, 6, 1.1], [22.6, 1.6, 1.3], [23.3, 8, 0.8]] as const).entries()) boulder(p, x, max(0, T * (1 - (x - x1) / 3.3)) - 0.3, q, r, r * 0.9, 1, i + 40, 0.6, MOSS, STONE);
+    for (const [i, [x, q, r]] of ([[21.8, 6, 1.1], [22.6, 1.6, 1.3], [23.3, 8, 0.8]] as const).entries()) boulder(p, x, max(0, T * (1 - (x - x1) / 3.3)) - 0.55, q, r, r * 0.9, 1, i + 40, 0.6, MOSS, STONE);
   }
   /** A gate with a roof of its own. Its two lattice leaves stand open. */
   function gate() {
@@ -274,9 +274,8 @@ export const pavilion: Draw = (p, _high, d, out) => {
 
   /* ---- the garden ---- */
   function garden() {
-    oldTree(p, -17.2, 0, 14.6, 0.5, d);
     if (!near) return;
-    // Its mound of moss, and stones in the raked gravel.
+    // A mound of moss under the old chinar, and stones in the raked gravel.
     p.ink(MOSS, M.lawn).lathe([[2.9, 0.05], [2.3, 0.35], [1.1, 0.6], [0.02, 0.65]], -17.4, 0, 14.6, fine ? 11 : 6, false);
     const rocks: [number, number, number, number][] = [[-8.4, 15.4, 1.1, 1.5], [-7, 14.8, 0.7, 0.7], [0.6, 16.4, 0.9, 0.8], [-13, 17.2, 0.8, 0.6]];
     for (const [i, [x, z, r, h]] of rocks.entries()) if (fine || !i) boulder(p, x, 0.05, z, r, h, r > 0.85 ? d : 1, i + 11, 0.4, MOSS, STONE);

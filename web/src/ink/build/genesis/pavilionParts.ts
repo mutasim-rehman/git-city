@@ -1,7 +1,7 @@
-import { C, M, PI, abs, box, cos, max, min, rnd, round, seen, sin, tube, type Level, type Press, type Pt, type V3 } from "../places/kit";
-import { timber, tuft } from "./kit";
+import { C, M, PI, abs, box, cos, max, min, round, seen, sin, tube, type Level, type Press, type Pt, type V3 } from "../places/kit";
+import { timber } from "./kit";
 
-/** Parts of The Long Pavilion that stand on their own: swept roofs, lattice, the wooden ceiling, the boat and the old tree. */
+/** Parts of The Long Pavilion that stand on their own: swept roofs, lattice, the wooden ceiling, the boat and the lamps. */
 export const CEDAR = seen("#7b452e"), DARK = seen("#57342a"), POST = seen("#96532f"), LATTICE = seen("#b8713f"), HONEY = seen("#dda05a"), DECK = seen("#ad7850"), SHINGLES = [seen("#55454a"), seen("#604c4c"), seen("#4c3f47")], VERDIGRIS = seen("#5f9c86"), ORANGE = seen("#c9602c"), CREAM = seen("#f0dfb8"), STONE = seen("#a3958a"), MOSS = seen("#7c8a3a");
 
 /* ---- swept roofs ---- */
@@ -52,10 +52,10 @@ export function sweep(p: Press, r: Sweep, d: Level, o: SweepLook) {
   if (!d) return;
   // Boards that follow the curve of both ends.
   p.ink(CEDAR, M.plank);
-  for (const e of [-1, 1]) for (const s of [-1, 1]) for (let k = 0; k < V.length - 1; k++) { const a = onRoof(r, e, V[k]!, s, 0.2), b = onRoof(r, e, V[k + 1]!, s, 0.2), x = e * 0.06, q = [[b[0] + x, b[1] - 0.62, b[2]], [b[0] + x, b[1], b[2]], [a[0] + x, a[1], a[2]], [a[0] + x, a[1] - 0.62, a[2]]] as V3[]; if (e * s > 0) p.quad(...q[0]!, ...q[1]!, ...q[2]!, ...q[3]!); else p.quad(...q[3]!, ...q[2]!, ...q[1]!, ...q[0]!); }
+  for (const e of [-1, 1]) for (const s of [-1, 1]) for (let k = 0; k < V.length - 1; k++) { const a = onRoof(r, e, V[k]!, s, 0.2), b = onRoof(r, e, V[k + 1]!, s, 0.2), x = e * 0.06, q = [[b[0] + x, b[1] - 0.62, b[2]], [b[0] + x, b[1], b[2]], [a[0] + x, a[1], a[2]], [a[0] + x, a[1] - 0.62, a[2]]] as V3[]; if (e * s < 0) p.quad(...q[0]!, ...q[1]!, ...q[2]!, ...q[3]!); else p.quad(...q[3]!, ...q[2]!, ...q[1]!, ...q[0]!); }
   if (d < 2) return;
   // Carved drops hang along the eave like a fringe, and beams show behind them.
-  if (drops) { p.ink(HONEY, M.paint, { line: 1 }); const n = round((2 * r.long) / drops); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const u = (k: number) => -1 + (2 * (i + k)) / n, a = onRoof(r, u(0.08), 1, s, -0.24), b = onRoof(r, u(0.92), 1, s, -0.24), c = onRoof(r, u(0.5), 1, s, -0.24), q = (v: V3, y: number): V3 => [v[0], v[1] - y, v[2] + s * 0.03]; lay([q(a, -0.14), q(c, 0.5), q(b, -0.14), q(b, -0.14)], s); } }
+  if (drops) { p.ink(HONEY, M.paint, { line: 1 }); const n = round((2 * r.long) / drops); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const u = (k: number) => -1 + (2 * (i + k)) / n, a = onRoof(r, u(0.08), 1, s, -0.24), b = onRoof(r, u(0.92), 1, s, -0.24), c = onRoof(r, u(0.5), 1, s, -0.24), q = (v: V3, y: number): V3 => [v[0], v[1] - y, v[2] + s * 0.03]; lay([q(a, -0.14), q(c, 0.42), q(b, -0.14), q(b, -0.14)], s); } }
   if (!beams) return;
   p.ink(DARK); const n = round((2 * r.long) / beams);
   for (let i = 0, s = 1; i <= n; i++) { const u = -0.98 + (1.96 * i) / n, a = onRoof(r, u, 0.8, s, -0.5), b = onRoof(r, u, 0.965, s, -0.52), w = 0.1; lay([[b[0] - w, b[1], b[2]], [b[0] + w, b[1], b[2]], [a[0] + w, a[1], a[2]], [a[0] - w, a[1], a[2]]], -s); for (const e of [-w, w]) { const q: V3[] = [[b[0] + e, b[1], b[2]], [a[0] + e, a[1], a[2]], [a[0] + e, a[1] + 0.2, a[2]], [b[0] + e, b[1] + 0.2, b[2]]]; lay(e * s > 0 ? q : [q[1]!, q[0]!, q[3]!, q[2]!], 1); } }
@@ -163,33 +163,7 @@ export function koi(p: Press, x: number, y: number, z: number, yaw: number, s: n
   });
 }
 
-/* ---- the garden ---- */
-const AUTUMN: [string, string, string] = [seen("#8e3424"), seen("#c4552a"), seen("#e58d3a")], BARK = seen("#8c6f5c");
-/** An old chinar in its autumn colours, bent by the wind until it leans out over the water. Its foot is at x, z and it leans along its own x. */
-export function oldTree(p: Press, x: number, y: number, z: number, yaw: number, d: Level) {
-  const way: V3[] = [[-0.3, -0.2, 0], [0.5, 1.1, 0.1], [0.1, 2.5, -0.3], [-0.7, 3.8, 0.1], [0.2, 5.2, 0.5], [2, 6.1, 0.3], [4.2, 6.5, -0.3], [6.3, 7.1, 0.1]], girth = [0.95, 0.66, 0.6, 0.52, 0.46, 0.36, 0.26, 0.13];
-  const arms: [number, V3[], number][] = [[3, [[-2.1, 4.7, -0.5], [-3.3, 5.5, -0.2]], 0.28], [4, [[0.3, 6.7, 1.3], [-0.5, 7.9, 1.2]], 0.26], [5, [[2.7, 7.3, -0.9], [2.4, 8.4, -1.3]], 0.22], [2, [[1.3, 3.3, 1.2], [2.4, 3.7, 2.1]], 0.17]];
-  const pads: [number, number, number, number][] = [[-3.6, 5.7, -0.2, 2.1], [-0.7, 8.1, 1.2, 2.3], [2.5, 8.7, -1.4, 2.4], [6.2, 7.2, 0.1, 2.2], [4.4, 6.9, -1.2, 1.7], [2.6, 3.9, 2.2, 1.35], [0.4, 6.9, -1.4, 1.7]];
-  p.at(x, y, z, yaw, () => {
-    if (d) {
-      p.ink(BARK, M.plank);
-      for (let i = 0; i < way.length - 1; i++) tube(p, way[i]!, way[i + 1]!, girth[i]!, girth[i + 1]!, d > 1 ? 7 : 4, false);
-      for (const [from, pts, g] of arms) { let a = way[from]!, q = g * 1.2; for (const b of pts) { tube(p, a, b, q, q * 0.68, d > 1 ? 5 : 3, false); a = b; q *= 0.68; } }
-      if (d > 1) for (const a of [0.4, 1.9, 3.4, 4.9]) tube(p, [-0.2 + cos(a) * 0.3, 0.6, sin(a) * 0.3], [-0.2 + cos(a) * 1.6, -0.12, sin(a) * 1.6], 0.34, 0.12, 5, false);
-    } else p.ink(BARK).rod(0, 0, 0, 0.2, 5.4, 0, 0.5);
-    pads.forEach(([X, Y, Z, r], i) => {
-      if (!d && i > 3) return;
-      const q = rnd(i * 31 + 5), k = [5, 7, 12][d]!, wide = Array.from({ length: k }, (_, g) => (d > 1 ? (g % 2 ? 1.1 : 0.84) : 1) * (0.88 + 0.26 * q())), sag = wide.map(() => (q() - 0.5) * 0.2 * r);
-      if (!d) return void p.ink(AUTUMN[1], M.leaf).lathe([[r * 1.1, 0], [0.02, r * 0.6]], X, Y, Z, k, false, i);
-      // A cloud of leaves with a ragged rim: hollow below, sunlit on top.
-      const ring = (R: number, H: number, e: number): V3[] => wide.map((w, g) => { const a = i + (g / k) * 2 * PI; return [X + sin(a) * r * R * (1 + (w - 1) * e), Y + r * H + sag[g]! * e, Z + cos(a) * r * R * (1 + (w - 1) * e)]; });
-      const rows = [ring(0.02, 0.12, 0), ring(0.66, -0.06, 1), ring(1, 0.06, 1), ring(0.74, 0.38, 0.8), ring(0.02, 0.56, 0)];
-      for (let m = 0; m < 4; m++) for (let g = 0; g < k; g++) { const h = (g + 1) % k, [a, b, c, e] = [rows[m]![g]!, rows[m]![h]!, rows[m + 1]![h]!, rows[m + 1]![g]!]; p.ink(m < 2 ? seen("#a5432a") : m === 2 ? AUTUMN[1] : AUTUMN[2], M.leaf, { line: 1, hollow: m ? 0 : 0.08 }).quad(...a, ...b, ...c, ...e); }
-      // Leaves with five points, as a chinar has them, stand out all round.
-      for (let g = 0, m = d > 1 ? 9 : 0; g < m; g++) { const a = g * 2.39996 + i, high = g % 3 === 0, e = high ? 0.5 : 1; p.ink(AUTUMN[high ? 2 : g % 3 === 1 ? 1 : 0]!, M.leaf, { line: 1 }); tuft(p, X + sin(a) * r * e, Y + r * (high ? 0.46 : 0.08), Z + cos(a) * r * e, [sin(a) * e, high ? 0.9 : 0.35, cos(a) * e], r * (0.24 + 0.1 * q()), i * 17 + g, 10, 0.5); }
-    });
-  });
-}
+/* ---- lamps ---- */
 /** A box of lit lattice under a small copper hat. `stand` puts it on a post, otherwise it hangs from a chain of that length. Its light is listed with the other lamps. */
 export function lattice(p: Press, x: number, y: number, z: number, s: number, d: Level, stand = 0, chain = 0.5) {
   if (!d) return;
