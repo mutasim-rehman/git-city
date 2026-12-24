@@ -1,4 +1,5 @@
 import { onGaragePlot } from "./garages";
+import { mohalla, shades } from "./mohalla";
 import { parkTrees } from "./park";
 import { ownsBlock, placed } from "./places";
 import { onPier } from "./relief";
@@ -64,10 +65,12 @@ export function scenery(layout: CityLayoutResult) {
   });
   // One tree at the corner of most plots, on the pavement.
   layout.buildings.forEach(({ x, z, width: w, depth: d, sectorId: i }, k) => {
-    if (k % 3 !== 1 && clear(x + w * 0.52, z + d * 0.49)) tree(x + w * 0.52, z + d * 0.49, i, k);
+    if (k % 3 !== 1 && !mohalla(x + w * 0.52, z + d * 0.49) && clear(x + w * 0.52, z + d * 0.49)) tree(x + w * 0.52, z + d * 0.49, i, k);
   });
   for (const { x, z, islandRadius: R, districtId } of ROUNDABOUTS)
     for (let t = 0; t < 4; t++) tree(x + cos((t + 0.5) * PI * 0.5) * R * 0.9, z + sin((t + 0.5) * PI * 0.5) * R * 0.9, districtId, t, "cypress");
+  // The old quarter has fewer trees, but each is old and has a seat about its trunk.
+  trunks.push(...shades().map((t): Trunk => [t.x, t.z, t.h, t.kind, t.wide]));
   trunks.push(...parkTrees());
   // The special places choose their own.
   for (const { dest, place, at } of placed())

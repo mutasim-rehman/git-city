@@ -1,9 +1,11 @@
 import { massing, GROUND, STOREY, type Side } from "@/lib/city/massing";
+import { mohalla } from "@/lib/city/mohalla";
 import { nightlife } from "@/lib/city/nightlife";
 import type { PositionedBuilding } from "@/lib/types";
 import { seen } from "../palette";
 import { M, Press, type Printed } from "./press";
 import { PAINTS, extras, iron, look, rnd, type Extras, type Named } from "./facade";
+import { homeLook } from "./homes";
 import { house, tower } from "./house";
 
 export type Lot = Pick<PositionedBuilding, "id" | "x" | "z" | "width" | "depth" | "floors" | "sectorId" | "architecture"> & { /** Keep the roof clear for a landing pad. */ pad?: boolean };
@@ -48,13 +50,13 @@ function works(p: Press, w: number, d: number, H: number, seed: number, wall: st
 
 /** One developer building: a run of houses on the street and, for the busy ones, a tower behind. */
 export function plot(p: Press, high: Press, b: Lot, detail: 0 | 1 | 2, out: Extras) {
-  const m = massing(b), late = nightlife(b.x, b.z + m.front * b.depth * 0.42);
+  const m = massing(b), street = b.z + m.front * b.depth * 0.42, late = nightlife(b.x, street), old = mohalla(b.x, street);
   p.at(b.x, 0, b.z, m.front === 1 ? 0 : Math.PI, () => {
     const left: Side = m.front === 1 ? m.west : m.east, right: Side = m.front === 1 ? m.east : m.west;
     m.houses.forEach((h, i) => {
       const x = h.x * m.front, first = m.front === 1 ? i === 0 : i === m.houses.length - 1, last = m.front === 1 ? i === m.houses.length - 1 : i === 0;
       const near = (j: number) => m.houses[j];
-      const kind: Named = b.architecture === "mill" ? "brick" : lookFor(b.id, b.sectorId, h.seed), k = { ...look(kind, h.seed), ...late };
+      const kind: Named = b.architecture === "mill" ? "brick" : lookFor(b.id, b.sectorId, h.seed), k = old ? homeLook(h.seed) : { ...look(kind, h.seed), ...late };
       // A wall shows above a lower neighbour.
       const seenOver = (j: number): Side => { const n = near(j); return n && n.storeys < h.storeys ? "wall" : "none"; };
       const a = m.front === 1 ? i - 1 : i + 1, c = m.front === 1 ? i + 1 : i - 1;

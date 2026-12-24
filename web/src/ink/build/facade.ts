@@ -1,6 +1,7 @@
 import { seen } from "../palette";
 import type { Look as Clothes } from "./figures";
 import { GROUND, STOREY } from "@/lib/city/massing";
+import { home, upstairs } from "./homes";
 import { M, Press, archLine, hole, hood, reveal, wall, type Arch, type Hole, type Matter, type Pt } from "./press";
 
 export { GROUND, STOREY };
@@ -17,6 +18,8 @@ export type Look = {
   set: 1 | 2 | 3;
   /** After dark: the share of shops that stay open, and the share with coloured lights. */
   open?: number; neon?: number;
+  /** The paint at the foot of a family house. A front that has it gets a home at street level, not shops. */
+  dado?: string;
 };
 export type Named = "brick" | "haveli" | "mall" | "saddar" | "deco" | "studio";
 const s = seen;
@@ -60,6 +63,8 @@ export type Front = {
   detail: 0 | 1 | 2;
   /** Leave out the shops, for a front that starts above another roof. */
   ground?: boolean;
+  /** The side with the family door, on a house without shops. */
+  main?: boolean;
 };
 
 const rnd = (seed: number) => {
@@ -257,9 +262,9 @@ function guest(p: Press, x: number, y: number, z: number, turn: number, seed: nu
 
 /** Some shops close after dark. The same ones do at every level of detail. */
 const closed = (seed: number, k: Look) => rnd(seed * 7 + 5)() > (k.open ?? 0.8);
-const isDoor = (seed: number) => rnd(seed * 3 + 11)() < 0.16;
+export const isDoor = (seed: number) => rnd(seed * 3 + 11)() < 0.16;
 /** The light a bay throws on the pavement. */
-function glowOf(p: Press, x: number, seed: number, k: Look) {
+export function glowOf(p: Press, x: number, seed: number, k: Look) {
   if (closed(seed, k)) return;
   const r = rnd(seed * 5 + 23), a = r(), b = r(), c = r();
   if (isDoor(seed)) p.shine(x, 0, 1.1, 5.5, 0.5, 1);
@@ -267,7 +272,7 @@ function glowOf(p: Press, x: number, seed: number, k: Look) {
 }
 
 /** One bay of the street floor: an arch with a real shop behind it. */
-function shop(p: Press, x: number, B: number, k: Look, seed: number, out: Extras, detail: number) {
+export function shop(p: Press, x: number, B: number, k: Look, seed: number, out: Extras, detail: number) {
   const r = rnd(seed * 3 + 11), fine = detail > 1, cusp = k.street === "cusp";
   const flat = k.street === "flat", w = Math.min(B - (flat ? 0.7 : cusp ? 1.5 : 1.15), 4.3), spring = flat ? 4.55 : 3.15, rise = flat ? 0 : k.street === "round" ? w / 2 : Math.min(2.35, w * 0.6);
   const h = hole(k.street, x, w, 0.22, spring, rise, fine ? 6 : 3), door = r() < 0.16;
@@ -317,7 +322,7 @@ function shop(p: Press, x: number, B: number, k: Look, seed: number, out: Extras
 }
 
 /** Windows of one bay on one floor. Returns the holes to cut. */
-function windows(k: Look, x: number, B: number, y: number, tall: number): Hole[] {
+export function windows(k: Look, x: number, B: number, y: number, tall: number): Hole[] {
   const n = B < 3 ? 1 : k.set, foot = y + (k.set === 3 ? 1.35 : 0.98);
   const w = k.set === 3 ? Math.min(1.25, B / 3.4) : n === 2 ? Math.min(1.25, B * 0.27) : Math.min(1.75, B * 0.44), gap = k.set === 3 ? w + 0.16 : w + 0.34;
   const rise = k.upper === "flat" ? 0 : k.upper === "round" ? w / 2 : k.upper === "segment" ? w * 0.24 : w * 0.72;
@@ -330,12 +335,15 @@ export function facade(p: Press, W: number, o: Front, out: Extras) {
   const base = ground ? GROUND : 0, H = base + storeys * STOREY;
   const n = Math.max(1, Math.round(W / (k.set === 3 ? 5.4 : 4.9))), B = W / n, L = -W / 2;
   const at = (i: number) => L + (i + 0.5) * B;
-  if (street && ground) for (let i = 0; i < n; i++) glowOf(p, at(i), seed * 17 + i * 29, k);
+  const homely = !!k.dado && street && ground;
+  if (homely) home(p, W, k, seed, o.main !== false, detail, out);
+  else if (street && ground) for (let i = 0; i < n; i++) glowOf(p, at(i), seed * 17 + i * 29, k);
   if (!detail) return far(p, W, H, n, o);
 
   /* street floor */
   if (ground) {
-    if (street) {
+    if (homely) { /* drawn above */ }
+    else if (street) {
       const holes: Hole[] = [];
       for (let i = 0; i < n; i++) holes.push(shop(p, at(i), B, k, seed * 17 + i * 29, out, detail));
       p.ink(k.wall, k.stuff);
@@ -378,6 +386,7 @@ export function facade(p: Press, W: number, o: Front, out: Extras) {
     for (let f = 1; f < storeys; f++) p.box(L, -L, base + f * STOREY - 0.12, base + f * STOREY + 0.1, 0, 0.2, "blr");
     hung();
     p.box(L - 0.4, -L + 0.4, H - 0.36, H + 0.04, 0, 0.6, "b");
+    if (homely) upstairs(p, W, k, seed, storeys, detail, Array.from({ length: n }, (_, i) => ({ x: at(i), w: B })), boxed);
     return parapet(p, W, H, k, seed, false, street);
   }
 
@@ -441,6 +450,7 @@ export function facade(p: Press, W: number, o: Front, out: Extras) {
   for (let i = 0; i < m; i++) { const x = L + (W * (i + 0.5)) / m; p.box(x - 0.13, x + 0.13, H - 0.72, H - 0.36, 0, 0.5, "bu"); }
   p.box(L - 0.5, -L + 0.5, H - 0.36, H - 0.12, 0, 0.72, "b");
   p.box(L - 0.3, -L + 0.3, H - 0.12, H + 0.04, 0, 0.5, "bd");
+  if (homely) upstairs(p, W, k, seed, storeys, detail, Array.from({ length: n }, (_, i) => ({ x: at(i), w: B })), boxed);
   parapet(p, W, H, k, seed, true, street);
 }
 
@@ -536,7 +546,7 @@ function lane(p: Press, W: number, seed: number, out: Extras) {
 /** A distant front: flat wall with drawn windows, a true cornice and the odd balcony. */
 function far(p: Press, W: number, H: number, n: number, o: Front) {
   const { look: k, storeys, street, seed } = o, L = -W / 2, ground = o.ground !== false, base = ground ? GROUND : 0;
-  if (ground) {
+  if (ground && !(k.dado && street)) {
     if (street) {
       const shut = (i: number) => closed(seed * 17 + i * 29, k);
       for (let i = 0, j = 0; i < n; i = j) {

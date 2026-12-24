@@ -1,5 +1,6 @@
 import { spot, streets, type Corner, type Span, type Spot, type Street } from "@/lib/city/junctions";
 import { ROUNDABOUTS } from "@/lib/city/roadNetwork";
+import { mohalla } from "@/lib/city/mohalla";
 import { TANK } from "@/lib/city/park";
 import { ownsBlock } from "@/lib/city/places";
 import { cityRoads, shores } from "@/lib/city/sound";
@@ -110,6 +111,37 @@ const sectorOf = (id: string) => {
 const inland = (x: number, z: number) => shores.some((o) => abs(x - o.x) < o.n * o.w && abs(z - o.z) < o.m * o.d);
 const plain = (r: Street) => r.surface === "city" && !r.id.startsWith("pier");
 
+/** The part of a road that is laid in brick, because it runs through the old quarter, and the parts that are not. */
+function paved(r: Street): { brick: Span[]; plain: Span[] } {
+  const brick: Span[] = [], plain: Span[] = [];
+  if (r.id[0] !== "2" || r.hw > 9) return { brick, plain: [[0, r.length]] };
+  let from = 0, was = false;
+  for (let t = 0; t <= r.length; t += 0.5) {
+    const [x, , z] = spot(r, t, 0), is = mohalla(x, z);
+    if (t && is !== was) { (was ? brick : plain).push([from, t]); from = t; }
+    was = is;
+  }
+  (was ? brick : plain).push([from, r.length]);
+  return { brick, plain };
+}
+const within = (spans: Span[], s: number) => spans.some(([a, b]) => s >= a && s <= b);
+/** Brick on edge, a drain with a stone lip down each side, and a worn stone sill where the asphalt ends. */
+function brickLane(f: Floor, r: Street, spans: Span[], net: ReturnType<typeof streets>) {
+  const brick = ink("#a9664c", M.yard, r.index), worn = ink("#b9765a", M.yard, r.index + 3), lip = ink("#cbb594", M.kerb, 0, 1), wet = ink("#39434a", M.road, 40, 1);
+  f.lane(brick, r, spans, -r.hw, -2.6, LEVEL.road); f.lane(brick, r, spans, 2.6, r.hw, LEVEL.road);
+  // The middle is polished by a hundred years of feet.
+  f.lane(worn, r, spans, -2.6, 0, LEVEL.road); f.lane(worn, r, spans, 0, 2.6, LEVEL.road);
+  for (const side of [-1, 1]) for (const [a, b] of net.visible(r, side * (r.hw - 0.6))) for (const [from, to] of spans) {
+    const u = max(a, from), v = min(b, to);
+    if (v - u < 2) continue;
+    f.lane(wet, r, [[u, v]], side * (r.hw - 0.12), side * (r.hw - 0.52), LEVEL.paint);
+    f.lane(lip, r, [[u, v]], side * (r.hw - 0.52), side * (r.hw - 0.84), LEVEL.paint + 0.01);
+    // A slab across the drain here and there, for a cart or a pram.
+    for (let s = u + 5; s < v - 3; s += 13 + 6 * rand(s, r.index + side)) f.lane(ink(STONE, M.block), r, [[s, s + 1.3]], side * (r.hw - 0.02), side * (r.hw - 0.95), LEVEL.paint + 0.03);
+  }
+  for (const [from, to] of spans) for (const s of [from, to]) if (s > 1 && s < r.length - 1) f.lane(ink("#d8bf98", M.kerb), r, [[s - 0.45, s + 0.45]], -r.hw, r.hw, LEVEL.paint);
+}
+
 /** Roads, crossings, corners, kerbs and pavements. */
 export function drawRoads(f: Floor) {
   const net = streets(), classes = new Map(cityRoads().map((r) => [r.id, r.roadClass]));
@@ -118,23 +150,24 @@ export function drawRoads(f: Floor) {
 
   for (const r of net.streets) {
     if (!plain(r)) continue;
-    const span = r.id.startsWith("span"), kind = classes.get(r.id), avenue = kind === "avenue", i = sectorOf(r.id);
+    const span = r.id.startsWith("span"), kind = classes.get(r.id), avenue = kind === "avenue", i = sectorOf(r.id), lay = paved(r);
     if (r.ring) {
       f.lane(asphalt(r), r, [[0, r.length]], -r.hw, 0, 0.074, 2.6);
       f.lane(asphalt(r), r, [[0, r.length]], 0, r.hw, 0.074, 2.6);
     } else {
-      f.lane(asphalt(r), r, [[0, r.length]], -r.hw, 0, span ? 0.07 : LEVEL.road);
-      f.lane(asphalt(r), r, [[0, r.length]], 0, r.hw, span ? 0.07 : LEVEL.road);
+      f.lane(asphalt(r), r, lay.plain, -r.hw, 0, span ? 0.07 : LEVEL.road);
+      f.lane(asphalt(r), r, lay.plain, 0, r.hw, span ? 0.07 : LEVEL.road);
+      if (lay.brick.length) brickLane(f, r, lay.brick, net);
       // Dashes down the middle, laid by hand: no two are quite the same length.
       for (const [a, b] of net.visible(r, 0)) {
         const gap = span ? 5 : b - a > 62 ? 24 : 10;
-        for (let s = a + gap; s < b - gap - 3; s += 12) f.lane(avenue || span ? amber : cream, r, [[s, s + 4.2 + rand(s, r.index)]], -0.15, 0.15, LEVEL.paint);
+        for (let s = a + gap; s < b - gap - 3; s += 12) if (!within(lay.brick, s + 2)) f.lane(avenue || span ? amber : cream, r, [[s, s + 4.2 + rand(s, r.index)]], -0.15, 0.15, LEVEL.paint);
       }
       if (avenue || span || kind === "arterial")
         for (const side of [-1, 1]) f.lane(cream, r, net.visible(r, side * (r.hw - 1)), side * (r.hw - 1.1), side * (r.hw - 0.9), LEVEL.paint);
       if (kind === "commercial")
         for (const side of [-1, 1])
-          for (const [a, b] of net.visible(r, side * (r.hw - 1))) for (let s = a + 12; s < b - 11; s += 6.2) f.lane(cream, r, [[s, s + 0.17]], side * (r.hw - 0.4), side * (r.hw - 2.5), LEVEL.paint);
+          for (const [a, b] of net.visible(r, side * (r.hw - 1))) for (let s = a + 12; s < b - 11; s += 6.2) if (!within(lay.brick, s)) f.lane(cream, r, [[s, s + 0.17]], side * (r.hw - 0.4), side * (r.hw - 2.5), LEVEL.paint);
     }
     if (span) continue;
 
@@ -164,6 +197,7 @@ export function drawRoads(f: Floor) {
       if (!r.ring)
         for (const [a, b] of net.visible(r, side * (r.hw - 1)))
           for (let s = a + 30; s < b - 20; s += 88) {
+            if (within(lay.brick, s)) continue;
             f.lane(ink(COAL, M.paint), r, [[s, s + 2]], side * (r.hw - 0.1), side * (r.hw - 1.1), LEVEL.paint);
             f.lane(ink("#8d8078", M.slat), r, [[s + 0.12, s + 1.88]], side * (r.hw - 0.2), side * (r.hw - 1), 0.15);
           }
@@ -186,7 +220,7 @@ export function drawRoads(f: Floor) {
     if (!across || !along) continue;
     const y = LEVEL.join, main = arms.reduce((a, b) => (b.street.hw > a.street.hw ? b : a)).street;
     // The middle of a crossing carries strokes in the direction of the bigger road.
-    const black = ink(ROAD[sectorOf(main.id)]!, M.road, 255, 0), upright = abs(main.side[0]![0]) > 0.5;
+    const old = mohalla(c.x, c.z), black = old ? ink("#a9664c", M.yard) : ink(ROAD[sectorOf(main.id)]!, M.road, 255, 0), upright = abs(main.side[0]![0]) > 0.5;
     const uv = (p: Spot) => (upright ? [p[0] - c.x, p[2] - c.z] : [p[2] - c.z, p[0] - c.x]);
     const patch = (a: Spot, b: Spot, d: Spot, e?: Spot) => (e ? f.quad(black, a, b, d, e, [...uv(a), ...uv(b), ...uv(d), ...uv(e)]) : f.tri(black, a, b, d, [...uv(a), ...uv(b), ...uv(d)]));
     if (arms.length === 2 && c.arms.length === 2) {
@@ -212,6 +246,7 @@ export function drawRoads(f: Floor) {
       const at = (d: number) => s0 + way * d;
       const bar = (d0: number, d1: number, o0: number, o1: number, i = cream) => f.quad(i, spot(r, at(d0), o0, LEVEL.paint), spot(r, at(d0), o1, LEVEL.paint), spot(r, at(d1), o1, LEVEL.paint), spot(r, at(d1), o0, LEVEL.paint));
       const civic = classes.get(r.id) === "avenue";
+      if (mohalla(...(([x, , z]) => [x, z] as const)(spot(r, at(mouth + 6), 0))) && r.hw < 9) continue;
       const zebra = civic || seed < 0.62;
       if (zebra) {
         const wide = r.hw - 1.4, n = floor((wide * 2) / 1.45);
@@ -234,7 +269,7 @@ export function drawRoads(f: Floor) {
   for (const corner of net.corners) {
     if (!plain(corner.a) || !plain(corner.b)) continue;
     const bow = curve(corner), y = LEVEL.turn, tip: Spot = [corner.tip[0], y, corner.tip[2]], i = sectorOf(corner.a.id);
-    const black = ink(ROAD[i]!, M.road, 255, 0), walk = ink(WALKS[i]!, M.paving), uv = (p: Spot) => [p[0] - tip[0], p[2] - tip[2]];
+    const black = mohalla(tip[0], tip[2]) && corner.a.hw < 9 && corner.b.hw < 9 ? ink("#a9664c", M.yard) : ink(ROAD[i]!, M.road, 255, 0), walk = ink(WALKS[i]!, M.paving), uv = (p: Spot) => [p[0] - tip[0], p[2] - tip[2]];
     const wide = classes.get(corner.a.id) === "avenue" || classes.get(corner.b.id) === "avenue" || corner.a.ring || corner.b.ring;
     let run = 0;
     for (let k = 1; k < bow.length; k++) {

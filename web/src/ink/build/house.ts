@@ -95,7 +95,10 @@ function rooftop(p: Press, w: number, d: number, y: number, k: Look, seed: numbe
   const x = X(), z = Z();
   p.at(x, y, z, r() * 6, () => p.ink(s("#e6dcc4")).lathe([[0.05, 0], [0.45, 0.12], [0.72, 0.36]], 0, 1.0, 0, 9).ink(iron, M.iron).rod(0, 0, 0, 0, 1, 0, 0.05));
   if (r() < 0.6) { const a = X(), b = Z(); p.ink(s("#c79a5a"), M.jali, { phase: 10 }).box(a - 1.3, a + 1.3, y + 0.5, y + 0.6, b - 0.6, b + 0.6, ""); }
-  for (let i = 0; i < 3; i++) { const a = X(), b = Z(), h = 0.5 + r() * 0.5; p.ink(s("#b8593f")).lathe([[0.18, 0], [0.26, 0.4]], a, y, b, 7).ink([s("#6f8a3a"), s("#4c6e35")][i % 2]!, M.leaf).lathe([[0.1, 0.35], [h * 0.8, 0.5 + h * 0.4], [h * 0.6, 0.5 + h], [0.03, 0.6 + h * 1.4]], a, y, b, 6, false); }
+  for (let i = 0; i < 3; i++) { const a = X(), b = Z(), h = 0.5 + r() * 0.5; p.ink(s("#b8593f")).lathe([[0.18, 0], [0.26, 0.4]], a, y, b, 7);
+    // Three soft cushions of leaves, never one hard ball.
+    for (let j = 0; j < 3; j++) { const q = h * (0.74 - j * 0.12), t = r() * 6.28, o = j ? h * 0.42 : 0; p.ink([s("#6f8a3a"), s("#4c6e35"), s("#93994a")][(i + j) % 3]!, M.leaf, { hollow: 0.08 }).lathe([[0.02, -0.5 * q], [0.76 * q, -0.24 * q], [q, 0.2 * q], [0.72 * q, 0.66 * q], [0.02, 0.86 * q]], a + Math.sin(t) * o, y + 0.44 + h * (0.42 + j * 0.34), b + Math.cos(t) * o, 6, true, t); }
+  }
 }
 
 export type Plot = { w: number; d: number; storeys: number; look: Look; seed: number; sides: { front: Side; back: Side; left: Side; right: Side }; detail: 0 | 1 | 2; corner?: -1 | 0 | 1 | 2; bare?: boolean; /** Storeys of the lower neighbour that hides the foot of a side wall. */ over?: { left: number; right: number } };
@@ -112,7 +115,7 @@ export function house(p: Press, o: Plot, out: Extras) {
         const mw = Math.min(width - 0.8, 11.5), mh = Math.min(free, mw * 1.35), pick = (seed * 7 + n * 5) % 11;
         if (detail && pick < 9 && mw > 4.8 && mh > mw * 0.62) mural(p, (n === 2 ? -1 : n === 3 ? 1 : 0) * Math.max(0, width / 2 - mw / 2 - 1.2), H + 0.5 - mh, mw, mh, (seed + n) % MURALS + ((seed >> 4) & 7) * MURALS, out);
         else if (fine && pick < 9 && width > 9 && storeys > 2 && !hides) { const [X, Y, Z] = p.spot(0, H - 4.6, 0.05); out.signs.push({ x: X, y: Y, z: Z, yaw: p.yaw, w: 8, h: 5.4, cell: 64 + ((seed >> 2) & 7) }); }
-      } else facade(p, width, { look: k, storeys, seed: seed + n * 7, street: kind === "street", detail }, out);
+      } else facade(p, width, { look: k, storeys, seed: seed + n * 7, street: kind === "street", detail, main: n === 0 }, out);
     });
   };
   side(sides.front, w, 0, d / 2, 0, 0);
