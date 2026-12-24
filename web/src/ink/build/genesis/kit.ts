@@ -13,7 +13,7 @@ export { C };
 export type Vine = "crimson" | "magenta" | "orange" | "white" | "wisteria" | "rose" | "green";
 /** In the shade of the plant, in open light, in full sun. */
 const VINES: Record<Vine, [string, string, string]> = {
-  crimson: [seen("#93222f"), seen("#bb2f38"), seen("#dc5146")], magenta: [seen("#8e2153"), seen("#b92c69"), seen("#d95a88")], orange: [seen("#a94f24"), seen("#d4732e"), seen("#efa04a")],
+  crimson: [seen("#a3262f"), seen("#c2313a"), seen("#e0574a")], magenta: [seen("#a02459"), seen("#c2306f"), seen("#e0608f")], orange: [seen("#a94f24"), seen("#d4732e"), seen("#efa04a")],
   white: [seen("#b3ab86"), seen("#e6dcc0"), seen("#fbf3df")], wisteria: [seen("#57478a"), seen("#7a68b4"), seen("#a594d4")], rose: [seen("#a8435a"), seen("#cf667a"), seen("#eb98a0")], green: [seen("#3b5729"), seen("#56742f"), seen("#83963f")],
 };
 const LEAF = seen("#3f5f2c"), LEAFY = seen("#66803a"), STEM = seen("#7a5a44");
@@ -32,30 +32,45 @@ export type ClimberLook = {
   /** How far the crown folds back over the top of the wall. */ over?: number;
   /** Where crooked stems come up, and the height they start from. */ stems?: number[]; foot?: number;
   /** 0 gives an even lower edge, 1 long strands with gaps between them. */ hang?: number;
+  /** How thick the clusters of petals lie. 1 shows leaves between them, 2 hides them. */ rich?: number;
 };
 /** A flowering climber on a wall at z, from x0 to x1. Its crown is at y1 and its longest strands reach down to y0. Hang it on a parapet, over an arcade, or round a window. */
 export function climber(p: Press, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, o: ClimberLook = {}) {
-  const { hue = "magenta", seed = 1, deep = 0.7, over = 0, stems = [], foot = 0, hang = 0.7 } = o, hues = Array.isArray(hue) ? hue : [hue], L = x1 - x0, H = y1 - y0, r = rnd(seed * 13 + 5);
+  const { hue = "magenta", seed = 1, deep = 0.7, over = 0, stems = [], foot = 0, hang = 0.7, rich = 1 } = o, hues = Array.isArray(hue) ? hue : [hue], L = x1 - x0, H = y1 - y0, r = rnd(seed * 13 + 5);
   const long = (x: number) => { const w = 0.5 + 0.3 * sin(x * 1.31 + seed * 1.7) + 0.2 * sin(x * 2.9 + seed * 4.1), end = min(1, (x - x0) / 1.4 + 0.35, (x1 - x) / 1.4 + 0.35); return H * (1 - hang * 0.72 * (1 - w)) * end; };
   const crest = (x: number) => y1 + 0.16 * sin(x * 1.9 + seed) + 0.1 * sin(x * 4.3 + seed * 3), at = (x: number) => hues[floor((x - x0) / 4.7 + seed + 0.5 * sin(x * 2.1)) % hues.length]!;
-  const m = max(2, ceil(L / (d === 2 ? 1 : d ? 1.6 : 3.4))), line = Array.from({ length: m + 1 }, (_, i) => x0 + (L * i) / m), back = d === 2 ? 0.05 : deep * 0.55;
-  if (d === 2) p.ink(LEAF, M.leaf, { hollow: 0.25, line: 1 }); else p.ink(VINES[hues[0]!][1], hues[0] === "green" ? M.leaf : M.bloom, { line: 1 });
-  p.ribbon(line.map((x): Pt => [x, crest(x) - long(x) * (d === 2 ? 0.86 : 1)]), line.map((x): Pt => [x, crest(x)]), z + back);
-  if (d < 2 || over > 0.3) { if (d === 2) p.ink(LEAF, M.leaf, { line: 1 }); sheet(p, [x0, y1 + 0.04, z + back], [x1, y1 + 0.04, z + back], [x1, y1 + 0.02, z - over], [x0, y1 + 0.02, z - over]); }
-  if (!d) return;
+  if (!d) {
+    const m = max(2, ceil(L / 3.4)), line = Array.from({ length: m + 1 }, (_, i) => x0 + (L * i) / m), front = z + deep * 0.55;
+    p.ink(VINES[hues[0]!][1], M.leaf, { line: 1 }).ribbon(line.map((x): Pt => [x, crest(x) - long(x)]), line.map((x): Pt => [x, crest(x)]), front);
+    sheet(p, [x0, y1 + 0.04, front], [x1, y1 + 0.04, front], [x1, y1 + 0.02, z - over], [x0, y1 + 0.02, z - over]);
+    return;
+  }
   for (const [i, X] of stems.entries()) {
     const n = d > 1 ? 5 : 2, top = y1 - H * 0.3, way = (t: number): V3 => [X + sin(t * 5 + i * 2 + seed) * 0.34 * t, foot + (top - foot) * t, z + 0.16 + 0.1 * sin(t * 7 + i)];
     p.ink(STEM); for (let k = 0; k < n; k++) tube(p, way(k / n), way((k + 1) / n), 0.17 - 0.11 * (k / n), 0.17 - 0.11 * ((k + 1) / n), d > 1 ? 5 : 3, false);
   }
-  const step = d > 1 ? 0.84 : 1.9, cols = max(1, round(L / step)), sides = d > 1 ? 10 : 6, big = d > 1 ? 0.68 : 1.1;
-  for (let i = 0; i < cols; i++) {
-    const x = x0 + ((i + 0.5 + (r() - 0.5) * 0.7) / cols) * L, len = long(x), v = VINES[at(x)]!;
-    for (let j = -1, y = crest(x); y > crest(x) - len + 0.1 && j < 12; j++, y -= (d > 1 ? 0.62 : 1.1) * (0.85 + 0.3 * r())) {
-      const t = (crest(x) - y) / H, lean = (r() - 0.5) * 0.8, k = r(), X = x + (r() - 0.5) * 0.4;
-      if (j > 0 && k < 0.18) p.ink(k < 0.08 ? LEAFY : LEAF, M.leaf, { line: 1 }); else p.ink(v[(j < 1 && k > 0.3) || k > 0.86 ? 2 : k < 0.4 || t > 0.62 ? 0 : 1], petals(at(x), k * 7), { line: 1 });
-      if (j < 0) tuft(p, X, y + 0.05, z + deep * 0.2 - over * r(), [lean, 1, 0.5], big * (0.95 + 0.3 * r()), seed * 31 + i * 7, sides);
-      else tuft(p, X, y - 0.1, z + 0.14 + deep * max(0.12, 0.8 - t * 0.8), [lean, 0.6 - t * 1.1, 1], big * (1.08 - 0.5 * t) * (0.85 + 0.35 * r()), seed * 31 + i * 7 + j * 3 + 1, sides);
-    }
+  // The body: flowers among dark leaves, in three folds from the top of the wall out over its edge and down.
+  const m = max(2, round(L / (d > 1 ? 0.95 : 1.8))), cols = Array.from({ length: m + 1 }, (_, i) => {
+    const end = i === 0 || i === m, x = x0 + (L * i) / m + (end ? 0 : ((r() - 0.5) * L * 0.4) / m), c = crest(x), len = long(x), q = deep * (end ? 0.25 : 0.55 + 0.4 * r());
+    return [[x, c + 0.02, z - over * (0.5 + 0.5 * r()) - 0.02], [x, c - 0.14, z + q * 0.7], [x, c - len * 0.42, z + 0.08 + q], [x, c - len * (i % 2 ? 0.84 : 0.7), z + 0.08]] as V3[];
+  });
+  for (let i = 0; i < m; i++) {
+    const a = cols[i]!, b = cols[i + 1]!, x = (a[0]![0] + b[0]![0]) / 2, v = VINES[at(x)]!, green = at(x) === "green";
+    for (let k = 0; k < 3; k++) p.ink(green ? (k === 2 ? LEAF : v[1 - k]!) : v[k === 0 ? 2 : 1], green ? M.leaf : M.bloom, { line: 1, phase: i * 7 }).quad(...a[k + 1]!, ...b[k + 1]!, ...b[k]!, ...a[k]!);
+  }
+  // Heavy clusters on top of it that break its outline, and shoots that hang below.
+  const many = round(L * rich * (d > 1 ? 1.25 + min(1.9, H * 0.42) : 0.75)), sides = d > 1 ? 10 : 6;
+  for (let i = 0; i < many; i++) {
+    const s = ((i * 0.618 + seed * 0.13) % 1) * 1.02, u = ((i + 0.25 + 0.5 * r()) / many) * m, k = min(m - 1, floor(u)), t = u - k, j = s < 0.2 ? 0 : s < 0.6 ? 1 : 2, w = j === 0 ? s / 0.2 : j === 1 ? (s - 0.2) / 0.4 : (s - 0.6) / 0.4;
+    const mid = (n: number): V3 => { const a = cols[k]![n]!, b = cols[k + 1]![n]!; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }, A = mid(j), B = mid(j + 1), x = A[0] + (B[0] - A[0]) * w, y = A[1] + (B[1] - A[1]) * w, Z = A[2] + (B[2] - A[2]) * w;
+    const q = r(), v = VINES[at(x)]!, big = (d > 1 ? 0.5 + 0.2 * r() : 0.95) * (1 - 0.25 * s);
+    if (q < 0.2 && j) p.ink(q < 0.1 ? LEAFY : LEAF, M.leaf, { line: 1 }); else p.ink(v[j === 0 || q > 0.78 ? 2 : q < 0.42 ? 0 : 1], petals(at(x), q * 5), { line: 1 });
+    tuft(p, x, y, Z + 0.05, [(r() - 0.5) * 1.1, j === 0 ? 1.1 : 0.55 - s * 0.7, j === 0 ? 0.6 : 1], big, seed * 31 + i * 7, sides, 0.66);
+  }
+  if (d > 1) for (let i = 1; i < m; i += 2) {
+    if (r() > hang + 0.1) continue;
+    const [X, Y, Z] = cols[i]![3]!, v = VINES[at(X)]!, n = 2 + (r() < 0.5 ? 1 : 0);
+    for (let k = 0; k < n; k++) { p.ink(k === 1 ? LEAF : v[k ? 0 : 1], M.leaf, { line: 1 }); tuft(p, X + 0.12 * sin(k * 2 + i), Y + 0.08 - k * 0.4, Z + 0.12, [(r() - 0.5) * 0.8, 0.1, 1], 0.4 - k * 0.09, seed * 57 + i * 5 + k, 8, 0.6); }
   }
 }
 /** Leaves and flowers spread over a flat top, such as the roof of a pergola. `full` 1 covers it all, less leaves one end open. */
@@ -446,8 +461,8 @@ export function tiled(p: Press, hw: number, hd: number, y: number, rise: number,
   for (const e of [-1, 1]) for (const f of [-1, 1]) if (hip || d > 1) p.rod(e * X, low + 0.1, f * Z, e * r, top + 0.1, 0, hip ? 0.2 : 0.17);
   return top;
 }
-/** A wall of rough field stones, cut like wall() from ../press. Choose the paint first: p.ink(paint, M.crag, { phase }). A larger k makes smaller stones. */
-export function rubble(p: Press, x0: number, x1: number, y0: number, y1: number, holes: Hole[] = [], z = 0, k = 2.3) {
+/** A wall of rough field stones, cut like wall() from ../press. Choose the paint first: p.ink(paint, M.crag, { phase }), with a phase of 0, 19, 56 or 75 for stones of good size. A larger k makes them smaller. */
+export function rubble(p: Press, x0: number, x1: number, y0: number, y1: number, holes: Hole[] = [], z = 0, k = 3) {
   const piece = (a: number, b: number, c: number, e: number) => {
     if (b - a < 1e-3 || e - c < 1e-3) return;
     const n = ceil((b - a) / 16);
@@ -461,6 +476,28 @@ export function rubble(p: Press, x0: number, x1: number, y0: number, y1: number,
     at = r;
   }
   piece(at, x1, y0, y1);
+}
+
+/* ---- pots and lamps on walls ---- */
+/** A pot of flowers, about 1.4 high at size 1. 90 triangles. */
+export function flowerPot(p: Press, x: number, y: number, z: number, size: number, d: Level, pot: string = C.clay, hue: Vine = "crimson", seed = 1) {
+  if (!d) return;
+  p.ink(pot).lathe([[0.26 * size, 0], [0.4 * size, 0.52 * size], [0.45 * size, 0.54 * size], [0.42 * size, 0.66 * size]], x, y, z, d > 1 ? 7 : 4, true);
+  p.ink(LEAF, M.leaf, { line: 1 }).lathe([[0.3 * size, 0.6 * size], [0.52 * size, 0.84 * size], [0.36 * size, 1.12 * size], [0.03, 1.2 * size]], x, y, z, d > 1 ? 6 : 4, false, seed);
+  if (d > 1) for (let i = 0; i < 4; i++) { const a = i * 1.7 + seed, up = i % 2 ? 0.92 : 1.12; p.ink(VINES[hue][i % 3 ? 1 : 2], M.leaf, { line: 1 }); tuft(p, x + sin(a) * 0.34 * size, y + up * size, z + cos(a) * 0.34 * size, [sin(a), 0.8, cos(a)], 0.27 * size, seed * 7 + i, 6, 0.6); }
+}
+/** A small pot that hangs on a wall at z, as in the courts of Cordoba. 30 triangles. */
+export function wallPot(p: Press, x: number, y: number, z: number, pot: string = C.teal, hue: Vine = "crimson", seed = 1) {
+  p.ink(pot).lathe([[0.03, -0.42], [0.24, -0.26], [0.32, 0.08]], x, y, z + 0.03, 4, false, -PI / 2, PI);
+  p.ink(LEAFY, M.leaf, { line: 1 }); tuft(p, x, y + 0.2, z + 0.16, [0.3, 0.5, 1], 0.46, seed * 11 + 5, 8, 0.6);
+  p.ink(VINES[hue][seed % 2 ? 1 : 2], M.leaf, { line: 1 }); tuft(p, x + 0.1, y + 0.34, z + 0.3, [0.2, 0.5, 1], 0.3, seed * 5 + 3, 8, 0.62); tuft(p, x - 0.16, y + 0.12, z + 0.36, [-0.3, 0.2, 1], 0.24, seed * 3 + 1, 6, 0.62);
+}
+/** An iron lamp on a wall at z. Add p.shine yourself where its light should fall. 36 triangles. */
+export function wallLamp(p: Press, x: number, y: number, z: number, d: Level, size = 1, glass: string = C.glow, iron: string = C.ink) {
+  if (!d) return;
+  p.ink(iron, M.iron, { line: 1 }).box(x - 0.05, x + 0.05, y + 0.3 * size, y + 0.4 * size, z, z + 0.62 * size, "b");
+  p.ink(glass, M.lamp, { phase: 9 }).lathe([[0.12 * size, -0.42 * size], [0.24 * size, 0.12 * size]], x, y, z + 0.5 * size, 4, false, PI / 4);
+  p.ink(iron, M.iron, { line: 1 }).lathe([[0.32 * size, 0.1 * size], [0.04, 0.34 * size]], x, y, z + 0.5 * size, 4, false, PI / 4).lathe([[0.02, -0.56 * size], [0.14 * size, -0.42 * size]], x, y, z + 0.5 * size, 4, false, PI / 4);
 }
 
 // --- add new parts above this line ---

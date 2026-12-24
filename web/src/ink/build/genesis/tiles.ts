@@ -11,7 +11,7 @@ export const GREEN_GLAZE = [seen("#2f6f55"), seen("#3a805f"), seen("#265c4b"), s
  * Rows of barrel tiles on a slope. a-b is the lower edge from left to right, c-e the upper edge from right to left, as in
  * `sheet`. The rows run straight up from the lower edge and are cut where a hip leans in, so it also takes triangles.
  */
-export function pantiles(p: Press, a: V3, b: V3, c: V3, e: V3, d: Level, paints: readonly string[] = TERRACOTTA, seed = 1, pitch = 0.64) {
+export function pantiles(p: Press, a: V3, b: V3, c: V3, e: V3, d: Level, paints: readonly string[] = TERRACOTTA, seed = 1, pitch = 0.76) {
   if (!d) { p.ink(paints[0]!); sheet(p, a, b, c, e); return; }
   const sub = (q: V3, o: V3): V3 => [q[0] - o[0], q[1] - o[1], q[2] - o[2]], dot = (q: V3, o: V3) => q[0] * o[0] + q[1] * o[1] + q[2] * o[2];
   const L = hypot(...sub(b, a)), u = sub(b, a).map((v) => v / L) as V3, w = sub(e, a), left = dot(w, u), g0: V3 = [w[0] - u[0] * left, w[1] - u[1] * left, w[2] - u[2] * left], H = hypot(...g0), g = g0.map((v) => v / H) as V3;

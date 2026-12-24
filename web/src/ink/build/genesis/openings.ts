@@ -9,13 +9,14 @@ export type Opening = {
   /** Paint of frames and doors. */ wood?: string; cols?: number; rows?: number;
   /** Paint of shutters folded back against the wall. */ shut?: string; /** Iron bars in front of the panes. */ bars?: boolean;
   /** No raised band round this one. */ plain?: boolean;
+  /** Laid on the wall instead of cut into it: 14 triangles. For walls that few people see. */ flat?: boolean;
 };
 export type WallLook = {
   paint?: string; stuff?: Matter; phase?: number;
   /** Paint, material and width of the raised band round each opening. 0 leaves it out. */ trim?: string; trimStuff?: Matter; band?: number;
   /** Thickness of the wall that shows in the openings, and its paint. */ deep?: number; inner?: string; iron?: string;
 };
-/** A wall at z that faces +z, from x0 to x1 and y0 to y1, with openings cut through it. They may be listed in any order. About 90 triangles a window close by, 30 across the street. */
+/** A wall at z that faces +z, from x0 to x1 and y0 to y1, with openings cut through it. They may be listed in any order, but not one above another: use one call for each floor. About 90 triangles a window close by, 30 across the street. */
 export function cutWall(p: Press, x0: number, x1: number, y0: number, y1: number, z: number, d: Level, list: Opening[], o: WallLook = {}) {
   const { paint = C.white, stuff = M.plaster, phase = 122, trim = C.cream, trimStuff = M.block, band = 0.24, deep = 0.5, inner = paint, iron = C.ink } = o, fine = d > 1;
   const gaps = [...list].sort((a, b) => a.x - b.x);
@@ -25,12 +26,19 @@ export function cutWall(p: Press, x0: number, x1: number, y0: number, y1: number
     for (const g of gaps) { const top = g.foot + g.h + (g.rise ?? 0) * 0.8; if (g.fill === "door") p.ink(g.wood ?? C.wood).face(g.x - g.w / 2, g.x + g.w / 2, g.foot, top, z + 0.03); else if (g.fill === "open") p.ink(C.ink, M.paint, { hollow: 0.5 }).face(g.x - g.w / 2, g.x + g.w / 2, g.foot, top, z + 0.03); else p.ink(g.wood ?? C.deep, M.glass, { phase: g.phase ?? 7 }).quad(g.x - g.w / 2, g.foot, z + 0.03, g.x + g.w / 2, g.foot, z + 0.03, g.x + g.w / 2, top, z + 0.03, g.x - g.w / 2, top, z + 0.03, [0, 0, 2, 0, 2, 3, 0, 3]); }
     return;
   }
-  const cut = gaps.map((g) => hole(g.kind ?? (g.rise ? "round" : "flat"), g.x, g.w, g.foot, g.foot + g.h, g.rise ?? 0, fine ? 5 : 2));
+  for (const g of gaps) if (g.flat) {
+    const l = g.x - g.w / 2, r = g.x + g.w / 2, top = g.foot + g.h + (g.rise ?? 0), n = max(1, round(g.w / 0.85)), m = max(2, round((top - g.foot) / 0.95));
+    p.ink(g.wood ?? C.deep, M.glass, { phase: g.phase ?? 7 }).quad(l, g.foot, z + 0.04, r, g.foot, z + 0.04, r, top, z + 0.04, l, top, z + 0.04, [0, 0, n, 0, n, m, 0, m]);
+    p.ink(trim).box(l - 0.2, r + 0.2, g.foot - 0.2, g.foot, z, z + 0.2, "bd").box(l - 0.2, r + 0.2, top, top + 0.2, z, z + 0.24, "b");
+  }
+  gaps.splice(0, gaps.length, ...gaps.filter((g) => !g.flat));
+  p.ink(paint, stuff, { phase });
+  const cut = gaps.map((g) => hole(g.kind ?? (g.rise ? "round" : "flat"), g.x, g.w, g.foot, g.foot + g.h, g.rise ?? 0, fine ? 5 : g.w > 2.6 ? 4 : 2));
   wall(p, x0, x1, y0, y1, cut, z);
   gaps.forEach((g, i) => {
     const q = cut[i]!, l = g.x - g.w / 2, r = g.x + g.w / 2, spring = g.foot + g.h, top = spring + (g.rise ?? 0), back = z - deep, wood = g.wood ?? C.deep, low = g.foot <= y0 + 0.4;
     reveal(p.ink(inner, M.paint, { hollow: 0.06 }), q, back, z, !low);
-    if (band && !g.plain) hood(p.ink(trim, trimStuff), q, band, z, z + 0.1, fine || low ? g.h : 0, fine);
+    if (band && !g.plain) hood(p.ink(trim, trimStuff), q, band, z, z + 0.1, fine || low ? g.h : 0, fine && band > 0.3);
     if (g.fill === "open") return;
     if (g.fill === "door") {
       // Two leaves with panels and studs, and a fan of lit glass in the arch.
@@ -49,10 +57,10 @@ export function cutWall(p: Press, x0: number, x1: number, y0: number, y1: number
     if (!low) p.ink(trim, trimStuff).box(l - 0.24, r + 0.24, g.foot - 0.2, g.foot, z - 0.02, z + 0.26, "b");
     if (g.shut) {
       const s = min(g.w * 0.5, 1.3), H = g.h + (g.rise ?? 0) * 0.55, off = band && !g.plain ? band + 0.02 : 0.04;
-      for (const e of [-1, 1]) { const a = e < 0 ? l - off - s : r + off; p.ink(g.shut, M.slat).box(a, a + s, g.foot, g.foot + H, z + 0.02, z + 0.12, "bd"); if (fine) p.ink(g.shut).box(a, a + s, g.foot + H * 0.48, g.foot + H * 0.55, z + 0.1, z + 0.15, "blr").box(a, a + 0.11, g.foot, g.foot + H, z + 0.1, z + 0.15, "bdu").box(a + s - 0.11, a + s, g.foot, g.foot + H, z + 0.1, z + 0.15, "bdu"); }
+      for (const e of [-1, 1]) { const a = e < 0 ? l - off - s : r + off; p.ink(g.shut, M.slat).box(a, a + s, g.foot, g.foot + H, z + 0.02, z + 0.12, "bd"); if (fine) p.ink(g.shut).face(a, a + s, g.foot + H * 0.47, g.foot + H * 0.55, z + 0.14).face(a, a + 0.12, g.foot, g.foot + H, z + 0.14).face(a + s - 0.12, a + s, g.foot, g.foot + H, z + 0.14).face(a, a + s, g.foot, g.foot + 0.14, z + 0.14).face(a, a + s, g.foot + H - 0.14, g.foot + H, z + 0.14); }
     }
     if (!fine) return;
-    p.ink(wood).box(g.x - 0.06, g.x + 0.06, g.foot, top, back, back + 0.12, "bud").box(l, r, spring - 0.06, spring + 0.06, back, back + 0.12, "blr").box(l, l + 0.12, g.foot, spring, back, back + 0.1, "bud").box(r - 0.12, r, g.foot, spring, back, back + 0.1, "bud");
+    p.ink(wood).box(g.x - 0.06, g.x + 0.06, g.foot, top, back, back + 0.12, "bud").box(l, r, spring - 0.06, spring + 0.06, back, back + 0.12, "blr").face(l, l + 0.12, g.foot, spring, back + 0.04).face(r - 0.12, r, g.foot, spring, back + 0.04);
     if (g.bars) {
       p.ink(iron, M.iron, { line: 1 });
       const n = max(3, round(g.w / 0.42)), Z = z + 0.16;
@@ -73,7 +81,7 @@ export function ironBalcony(p: Press, x: number, y: number, z: number, w: number
   p.ink(iron, M.iron, { line: 1 });
   const n = max(4, round(w / 0.42));
   // Bars with a belly, as in Seville.
-  const bar = (ax: number, az: number, ox: number, oz: number) => { const line: Pt[] = [[0, 0], [0.16, h * 0.34], [0, h * 0.72], [0, h]]; for (let k = 0; k < 3; k++) { const [a, b] = line[k]!, [c, e] = line[k + 1]!; p.rod(ax + ox * a, y + b, az + oz * a, ax + ox * c, y + e, az + oz * c, 0.034); } };
+  const bar = (ax: number, az: number, ox: number, oz: number) => { const line: Pt[] = [[0, 0], [0.17, h * 0.34], [0, h]]; for (let k = 0; k < 2; k++) { const [a, b] = line[k]!, [c, e] = line[k + 1]!; p.rod(ax + ox * a, y + b, az + oz * a, ax + ox * c, y + e, az + oz * c, 0.034); } };
   for (let k = 0; k <= n; k++) bar(l + 0.05 + ((w - 0.1) * k) / n, Z, 0, 1);
   const m = max(1, round(out / 0.5)); for (let k = 0; k < m; k++) for (const e of [-1, 1]) bar(e < 0 ? l + 0.05 : r - 0.05, z + 0.1 + ((out - 0.2) * k) / m, e, 0);
   for (const e of [-1, 1]) { const X = x + e * (w / 2 - 0.35); tube(p, [X, y - 1.1, z + 0.05], [X, y - 0.5, z + out * 0.45], 0.05, 0.05, 4, false); tube(p, [X, y - 0.5, z + out * 0.45], [X, y - 0.24, z + out * 0.86], 0.05, 0.05, 4, false); }
