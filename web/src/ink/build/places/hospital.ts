@@ -263,8 +263,9 @@ export const hospital: Draw = (p, _high, d, out) => {
   /* ---- 1968 ---- */
   /** Seven floors of wards behind sunshades, a stair in brick and a place to land on top. */
   function newBlock() {
-    const W = 24, D = 9.5, S = 3.9, N = 7, H = N * S;
-    p.at(0, 0, -40, 0, () => {
+    const W = 24, D = 8, S = 3.9, N = 7, H = N * S;
+    // The Fountain Court garage stands right behind, from z = -41.5 on.
+    p.at(0, 0, -32, 0, () => {
       around(p, W, D, (w, z, i) => {
         const n = i % 2 ? 4 : 12, b = (2 * w) / n;
         if (!near) { drawn(-w, w, 0, H, z, n, N, CREAM, M.panesPlaster, 3 + (i << 3)); p.ink(WHITE).face(-w, w, H, H + 1, z); return; }
@@ -279,7 +280,7 @@ export const hospital: Draw = (p, _high, d, out) => {
       });
       p.ink(C.roofing, M.roof).slab(-W, W, -D, D, H + 0.02);
       // The stair, with the sign that can be seen from the far end of the avenue.
-      p.at(27, 0, 0, 0, () => {
+      p.at(27, 0, -3, 0, () => {
         const T = 33;
         for (const [w, z, yaw, k] of [[3.1, 4.6, 0, 0], [4.6, 3.1, PI / 2, 1], [3.1, 4.6, PI, 2], [4.6, 3.1, -PI / 2, 3]] as const) p.at(0, 0, 0, yaw, () => {
           p.ink(BRICK, M.brick).face(-w, w, 0, T, z); p.ink(WHITE).box(-w - 0.15, w + 0.15, T - 0.3, T + 0.2, z - 0.4, z + 0.2, "b"); if (k === 0 || k === 1) roundel(0, T - 3.4, z, 2.1); if (!near) return;
@@ -291,7 +292,7 @@ export const hospital: Draw = (p, _high, d, out) => {
       p.ink(CREAM, M.plaster, { phase: 122 }); box(p, 11, H, -2, 9, 3.2, 7); if (!near) return; p.ink(WHITE); box(p, 11, H + 3.2, -2, 9.6, 0.3, 7.6, ""); for (const x of [18.6, 21.6]) p.ink(C.indigo).lathe([[1.2, 0.5], [1.2, 2.2], [0.3, 2.7]], x, H, 4, fine ? 10 : 6, true);
     });
     // A glazed bridge ties the new house to the old one.
-    p.at(0, F1, -22.6, 0, () => { p.ink(WHITE).box(-2.4, 2.4, -0.5, 0, -8, 7.6, "fb").box(-2.7, 2.7, 3.6, 4, -8, 7.6, "fb"); for (const e of [-1, 1]) p.at(e * 2.4, 0, -0.2, e * (PI / 2), () => p.ink(C.teal, M.glass, { phase: 31 }).quad(-7.8, 0, 0, 7.8, 0, 0, 7.8, 3.6, 0, -7.8, 3.6, 0, [0, 0, 10, 0, 10, 2, 0, 2])); if (near) { p.ink(WHITE); for (const z of [-4.5, 3.5]) for (const x of [-1.9, 1.9]) p.box(x - 0.25, x + 0.25, -F1, -0.5, z - 0.25, z + 0.25, "ud"); } });
+    p.at(0, F1, -19.5, 0, () => { p.ink(WHITE).box(-2.4, 2.4, -0.5, 0, -4.5, 4.5, "fb").box(-2.7, 2.7, 3.6, 4, -4.5, 4.5, "fb"); for (const e of [-1, 1]) p.at(e * 2.4, 0, 0, e * (PI / 2), () => p.ink(C.teal, M.glass, { phase: 31 }).quad(-4.5, 0, 0, 4.5, 0, 0, 4.5, 3.6, 0, -4.5, 3.6, 0, [0, 0, 6, 0, 6, 2, 0, 2])); if (near) { p.ink(WHITE); for (const x of [-1.9, 1.9]) p.box(x - 0.25, x + 0.25, -F1, -0.5, -0.25, 0.25, "ud"); } });
   }
   /** Blue deck, white ring, white H, a net round the edge and a sock for the wind. */
   function pad() {

@@ -50,6 +50,17 @@ for(const g of GARAGES){
   }
 }
 console.log(drawn,"garages with a free start, way out and bay");
+// Special places, homes and the gates and stops of Genesis Heights: solid, clear of every road, and never inside each other.
+const {placeSolids}=await import("../src/game/placeSolids.ts");
+const {placed}=await import("../src/lib/city/places.ts");
+clear.push(...placeSolids(space));
+const corners=(x,z,yaw,w,d)=>[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>[x+Math.cos(yaw)*u+Math.sin(yaw)*v,z-Math.sin(yaw)*u+Math.cos(yaw)*v]);
+const apart=(A,B)=>[A,B].some(P=>P.some(([x0,z0],i)=>{const [x1,z1]=P[(i+1)%4],over=Q=>Q.map(([x,z])=>x*(z1-z0)-z*(x1-x0)),a=over(A),b=over(B);return Math.max(...a)<=Math.min(...b)||Math.max(...b)<=Math.min(...a)}));
+const plots=[...placed().flatMap(({dest,place,at})=>place.solids.map(([x,z,w,d,,turn=0])=>({of:dest.id,what:x+","+z,at:corners(...at(x,z),dest.yaw+turn,w,d)}))),...GARAGES.map(g=>({of:"garage "+g.id,what:"plot",at:corners(g.x,g.z,g.yaw,10.5,8.5)}))];
+const inside=[];
+for(const [i,a] of plots.entries())for(const b of plots.slice(i+1))if(a.of!==b.of&&!apart(a.at,b.at))inside.push(a.of+" ["+a.what+"] in "+b.of+" ["+b.what+"]");
+assert.deepEqual(inside,[],"places stand inside each other");
+console.log(plots.length,"walls of places and garage plots, none inside another");
 for(const [x,z,h] of trunks)clear.push(space.add(x,z,.55,.55,h*.45,"trunk"));
 for(const [i,[x,z,w,d,h,kind,yaw]] of works.entries())clear.push(yaw?space.physical.add(box(kind,"works "+i+" at "+Math.round(x)+","+Math.round(z),x,z,w,d,h,0,yaw)):space.add(x,z,w,d,h,kind,"works "+i+" at "+Math.round(x)+","+Math.round(z)));
 for(const [i,tasks] of jobs.entries())for(const [,a,b] of tasks)for(const e of [-1,1]){
