@@ -1301,7 +1301,7 @@ export function CityCanvas({
             {!legacy && <PostScene space={space} l={life} />}
             {!legacy && <PlaceLife hour={climate.hour} rain={climate.rain} />}
             {!legacy && <Dressing space={space} reach={quality === "low" ? 120 : quality === "medium" ? 190 : quality === "high" ? 260 : 330} />}
-            {!legacy && <GarageHouses space={space} night={night} />}
+            {!legacy && <GarageHouses space={space} />}
             {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}
             {!legacy && <StreetLife space={space} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} reach={quality === "low" ? 70 : quality === "medium" ? 100 : 135} most={quality === "low" ? 90 : quality === "medium" ? 170 : 280} />}
             <People />

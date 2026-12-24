@@ -274,7 +274,7 @@ export function GarageScreen({
           <div className="gr-list">
             {GARAGES.map((g, i) => (
               <button key={g.id} aria-pressed={g.id === garage.id} onClick={() => visit(g.id)} onDoubleClick={go}>
-                <b style={{ background: g.colors[4] }}>{i + 1}</b>
+                <b style={{ background: g.mark }}>{i + 1}</b>
                 <span>
                   <strong>{g.name}</strong>
                   <small>{g.district}</small>
@@ -293,7 +293,7 @@ export function GarageScreen({
         </section>
       ) : (
         <section className="gr-panel pp" key="car">
-          <span className="pp-tag" style={{ background: garage.colors[4] }}>
+          <span className="pp-tag" style={{ background: garage.mark }}>
             {garage.name}
           </span>
           <h2>{getGameCarConfig(id).label}</h2>
