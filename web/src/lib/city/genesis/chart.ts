@@ -85,6 +85,6 @@ export const PALACE: [paint: string, path: string][] = [
   ["#eeb23e", "M0-6.6Q-6.2-15.6 0-25.6Q6.2-15.6 0-6.6Z"],
 ];
 /** Where the name of the district is written: under the hill, clear of the roofs and of the road below. */
-export const LABEL = { x: RESIDENCES.reduce((most, r) => max(most, r.x), -Infinity) - 60, z: Math.max(...RESIDENCES.map((r) => r.z + Math.hypot(...PAD[r.tier]) * 0.8)) + 46 };
+export const LABEL = { x: RESIDENCES.reduce((most, r) => max(most, r.x), -Infinity) + 60, z: Math.max(...RESIDENCES.map((r) => r.z + Math.hypot(...PAD[r.tier]) * 0.8)) + 46 };
 /** The home that stands above all others, if there is one. */
 export const palace = RESIDENCES.find((r) => r.tier === "palace");

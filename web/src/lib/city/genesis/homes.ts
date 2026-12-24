@@ -3,7 +3,7 @@ import type { RoadSegment } from "../layout";
 import { CURVED_CORRIDORS, nearestNetworkRoad } from "../roadNetwork";
 import { FOUNDERS, along } from "./drive";
 import { GROUNDS, PAD, RESIDENCES, type Residence, type Tier } from "./index";
-import * as palaceGrounds from "./palace";
+import { helipad } from "./palace";
 
 /**
  * The homes on Genesis Heights as places people live: who is at home, what the panels say,
@@ -32,11 +32,11 @@ export function gateOf(r: Residence) {
   const [x, z] = outside(r, r.gate, PAD[r.tier][1] + 7);
   return { x, z, yaw: r.yaw };
 }
-/** Where a helicopter lands at the palace, in the west garden. The palace draws the pad. Its layout can move it with `helipad`: x and z in its own coordinates. */
+/** Where a helicopter lands at the palace. Its layout says where, and the palace draws the pad. */
 export function landing() {
   const r = RESIDENCES.find((r) => r.tier === "palace");
   if (!r) return null;
-  const [x, z] = outside(r, ...((palaceGrounds as { helipad?: readonly [number, number] }).helipad ?? ([-62, -36] as const)));
+  const [x, z] = outside(r, ...helipad);
   // The floor of the pad is a step above the grass.
   return { name: "Palace Helipad", x, z, y: r.y + 0.2 };
 }

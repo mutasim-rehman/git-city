@@ -264,8 +264,10 @@ export function Atlas({
             })}
           {zoom > TITLES &&
             homes.map((b) => {
-              const { left, top } = pos(b),
-                big = Math.min(17, 7.5 + zoom * 0.7);
+              const { left, top: seat } = pos(b),
+                big = Math.min(17, 7.5 + zoom * 0.7),
+                // The palace has its sign in the middle, so its name goes below that.
+                top = b.home === palace?.key ? seat + 30 : seat;
               return (
                 <g key={b.id} className="villa" textAnchor="middle">
                   <text x={left} y={top + 3} fontSize={big}>
