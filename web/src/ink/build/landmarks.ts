@@ -15,7 +15,7 @@ const copper = s("#4f9a8a"), gold = s("#e6b04f"), roofing = s("#c79a80"), brick 
 
 /** x, z, half width, half depth, height */
 export type Block = [number, number, number, number, number];
-export type Landmark = { name: string; x: number; z: number; blocks: Block[]; draw: (p: Press, high: Press, detail: 0 | 1 | 2, out: Extras) => void };
+export type Landmark = { name: string; x: number; z: number; /** From its middle to its edge, if it is wider than its map square. */ reach?: number; blocks: Block[]; draw: (p: Press, high: Press, detail: 0 | 1 | 2, out: Extras) => void };
 
 const around = (p: Press, hw: number, hd: number, side: (W: number, D: number, i: number) => void) =>
   ([[hw, hd, 0], [hd, hw, Math.PI / 2], [hw, hd, Math.PI], [hd, hw, -Math.PI / 2]] as const).forEach(([W, D, yaw], i) => p.at(0, 0, 0, yaw, () => side(W, D, i)));

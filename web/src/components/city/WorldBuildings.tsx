@@ -151,7 +151,12 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
     const p: Pose = detailAt ?? { x: 0, z: -200 }, speed = p.speed ?? 0, yaw = p.yaw ?? 0, lead = air ? 5 : 3.4;
     const ahead = { x: p.x + (p.vx ?? -Math.sin(yaw) * speed) * lead, z: p.z + (p.vz ?? -Math.cos(yaw) * speed) * lead };
     const view = camera.getWorldDirection(new T.Vector3());
-    const range = (c: Cell, a: Point) => Math.hypot(Math.max(0, Math.abs(c.x - a.x) - CELL / 2), Math.max(0, Math.abs(c.z - a.z) - CELL / 2));
+    // A square is as near as its nearest edge, or the edge of a landmark that is wider than the square.
+    const range = (c: Cell, a: Point) => {
+      let d = Math.hypot(Math.max(0, Math.abs(c.x - a.x) - CELL / 2), Math.max(0, Math.abs(c.z - a.z) - CELL / 2));
+      for (const [x, z, r] of c.spots) d = Math.min(d, Math.max(0, Math.hypot(x - a.x, z - a.z) - r));
+      return d;
+    };
     const focus = target ?? p, jobs: { cell: Cell; detail: Detail; order: number }[] = [];
     let done = 0;
     for (const c of squares) {
