@@ -33,6 +33,8 @@ import { Train } from "@/components/city/PlaceLife";
 import { Harbour, Traffic } from "@/components/city/Harbour";
 import { DRAW } from "@/ink/build/places";
 import { footing } from "@/ink/build/places/kit";
+import { HOMES } from "@/ink/build/genesis";
+import { GROUNDS, PAD, RESIDENCES } from "@/lib/city/genesis";
 import { PLACES } from "@/lib/city/places";
 import { WORLD_DESTINATIONS } from "@/lib/city/landUse";
 import { Grove } from "@/ink/nature/Grove";
@@ -273,9 +275,18 @@ function Murals() {
 function One() {
   const q = useMemo(() => new URLSearchParams(location.search), []), is = (q.get("is") ?? "cinema") as keyof typeof DRAW, d = Number(q.get("d") ?? 2) as 0 | 1 | 2;
   const made = useMemo(() => {
-    const p = new Press(), high = new Press(), out = extras(), floor = new Press(), place = PLACES[is], garden: Garden = {}, g = new T.Group(), dest = WORLD_DESTINATIONS.find((w) => w.archetype === is)!, wild = dest.sectorId < 0;
-    const lift = wild && !q.has("flat") ? footing(is) : () => 0;
-    if (wild && !q.has("flat")) {
+    const p = new Press(), high = new Press(), out = extras(), floor = new Press(), home = q.get("scene") === "home", own = home ? RESIDENCES.find((r) => r.key === is) ?? RESIDENCES.at(-1)! : undefined, place = home ? GROUNDS[is] : PLACES[is], garden: Garden = {}, g = new T.Group(), dest = own ? { ...own, sectorId: -1 } : WORLD_DESTINATIONS.find((w) => w.archetype === is)!, wild = dest.sectorId < 0;
+    // A home stands on its level pad, with the road along the front and the hill rising on one side and falling on the other.
+    const [PW, PD] = PAD[own?.tier ?? "villa"], up = own?.view === "front" ? 1 : -1;
+    const slope = (x: number, z: number) => { const out = Math.max(0, Math.abs(x) - PW - 4) * 0.12; return z < -PD - 1 ? up * Math.min(60, (-PD - 1 - z) * 0.62) + out * up : z > PD + 20 ? -up * Math.min(60, (z - PD - 20) * 0.55) : 0; };
+    const lift = home && !q.has("land") ? slope : wild && !q.has("flat") ? footing(dest) : () => 0;
+    if (home && !q.has("land")) {
+      const R = 170, step = 5;
+      for (let z = -R; z < R; z += step) for (let x = -R; x < R; x += step) {
+        const a = slope(x, z), b = slope(x + step, z), k = slope(x, z + step), l = slope(x + step, z + step), on = z >= PD + 5 && z < PD + 20, steep = Math.max(a, b, k, l) - Math.min(a, b, k, l) > 6;
+        floor.ink(on ? seen("#837679") : steep ? seen("#b08a63") : seen("#8b8f42"), on ? M.road : steep ? M.earth : M.lawn, { line: 0 }).quad(x, k - 0.03, z + step, x + step, l - 0.03, z + step, x + step, b - 0.03, z, x, a - 0.03, z);
+      }
+    } else if (wild && !q.has("flat")) {
       // The ground as it is in the game, with its roads, in the place's own coordinates.
       const c = Math.cos(dest.yaw), s = Math.sin(dest.yaw), R = 150, step = 5, n = (R * 2) / step + 1, h: number[] = [], road: boolean[] = [];
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * step - R, z = j * step - R, X = dest.x + c * x + s * z, Z = dest.z - s * x + c * z; h.push(landAt(X, Z) - dest.y - 0.03); const near = nearestNetworkRoad(X, Z); road.push(near.distance < near.width / 2); }
@@ -287,7 +298,7 @@ function One() {
       floor.ink(seen("#cbb09a"), M.yard).slab(-59, 59, -39, 40, 0).ink(seen("#d9a68c"), M.paving).slab(-68, 68, 40, 45.6, 0.1).ink(seen("#837679"), M.road).slab(-90, 90, 45.6, 60.6, 0.06).ink(seen("#d9a68c"), M.paving).slab(-68, 68, 60.6, 66, 0.1);
     }
     const t = performance.now();
-    p.at(0, 0, 0, 0, () => DRAW[is]!(p, high, d, out));
+    p.at(0, 0, 0, 0, () => (home ? HOMES[is] : DRAW[is])!(p, high, d, out));
     const body = p.done(), ms = performance.now() - t;
     g.add(solid(floor.done(), false), solid(body, true));
     if (high.n) g.add(solid(high.done(), false));
@@ -306,4 +317,4 @@ function One() {
   useFrame(({ clock }) => { seconds.value = clock.elapsedTime; });
   return <><primitive object={made.g} /><Grove garden={made.garden} /><Standing /><People />{new URLSearchParams(location.search).get("is") === "railway" && <Train own />}</>;
 }
-export const SCENES: Record<string, Scene> = { place: One, murals: Murals, hills: Hills, trees: Trees, cars: Cars, cast: Cast, props: Props, world: World, solids: Solids, front: Front, street: Street, city: City };
+export const SCENES: Record<string, Scene> = { place: One, home: One, murals: Murals, hills: Hills, trees: Trees, cars: Cars, cast: Cast, props: Props, world: World, solids: Solids, front: Front, street: Street, city: City };

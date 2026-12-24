@@ -3,13 +3,17 @@
  * Only words, colours and where each board sits on the sheet are kept here, so
  * the helper threads can use it too. The painting is done in signs.ts.
  */
-export type BoardStyle = "title" | "arch" | "stone" | "rail" | "shop" | "blade" | "totem" | "times" | "film" | "menu" | "notice" | "verse";
+export type BoardStyle = "title" | "arch" | "stone" | "rail" | "shop" | "blade" | "totem" | "times" | "film" | "menu" | "notice" | "verse" | "plate" | "way";
 export type Board = { at: [number, number, number, number]; style: BoardStyle; en: string; ur: string; ink: [string, string, string]; more?: string[] };
 /** The shared sheet: shop boards and posters above this line, the boards of the special places below it. */
-export const SHEET = { w: 2048, h: 4096, from: 2048 };
+export const SHEET = { w: 2048, h: 5504, from: 2048, homes: 4096 };
 
 const title = (i: number, en: string, ur: string, ink: Board["ink"], style: BoardStyle = "title"): Board => ({ at: [(i % 2) * 1024, SHEET.from + Math.floor(i / 2) * 128, 1024, 128], style, en, ur, ink });
 const shop = (i: number, en: string, ur: string, ink: Board["ink"], style: BoardStyle = "shop"): Board => ({ at: [(i % 4) * 512, SHEET.from + 1024 + Math.floor(i / 4) * 96, 512, 96], style, en, ur, ink });
+/** An engraved nameplate: name of the house, and its owner's GitHub name below. */
+const plate = (i: number, en: string, owner: string, ink: Board["ink"]): Board => ({ at: [(i % 2) * 1024, SHEET.homes + Math.floor(i / 2) * 128, 1024, 128], style: "plate", en, ur: "@" + owner, ink });
+/** A road sign on Genesis Heights. */
+const way = (i: number, en: string, ur: string, ink: Board["ink"]): Board => ({ at: [i * 512, SHEET.homes + 1280, 512, 128], style: "way", en, ur, ink });
 const LOW = SHEET.from + 1600;
 
 // Ground, lettering, second colour.
@@ -65,6 +69,25 @@ export const BOARD = {
   menu: { at: [1536, LOW, 256, 256], style: "menu", en: "TODAY", ur: "آج", ink: ["#26333a", "#f5e3bf", "#e9ae3c"], more: ["Karahi  1200", "Naan  40", "Chai  80", "Kulfi  150"] } as Board,
   notice: { at: [1792, LOW, 256, 256], style: "notice", en: "HARD HATS", ur: "ہیلمٹ پہنیں", ink: ["#e6a02c", "#211c1f", "#fdf0d2"] } as Board,
   toll: { at: [1536, LOW + 256, 512, 96], style: "shop", en: "Mountain Line", ur: "پہاڑی ریل", ink: ["#1f4b3f", "#fbe9c0", "#e6b04a"] } as Board,
+  home_palace: plate(0, "GENESIS PALACE", "mutasim-rehman", ["#17212b", "#f3cf7e", "#c99a45"]),
+  home_noor: plate(1, "NOOR COURT", "FatimaMalik131", ["#1d5558", "#fbeecb", "#d9b45e"]),
+  home_skyline: plate(2, "SKYLINE HOUSE", "mohammad-malik", ["#26282d", "#f5e6c4", "#c9783f"]),
+  home_cypress: plate(3, "CYPRESS HALL", "ArhumKhan10", ["#5b2a22", "#fbe6bd", "#d8a34c"]),
+  home_winter: plate(4, "THE WINTER GARDEN", "muntaha-asim", ["#234436", "#f7ecca", "#8fb79a"]),
+  home_steps: plate(5, "WHITE STEPS", "laraib-b", ["#f1e6d0", "#21466f", "#2f6f9c"]),
+  home_jharoka: plate(6, "JHAROKA HOUSE", "Hamza-Jehangir", ["#6e2f22", "#fbe2ae", "#e0a04a"]),
+  home_bougainvillea: plate(7, "BOUGAINVILLEA", "Aqsa-Fayaz", ["#8b2450", "#fdeed2", "#f0bd62"]),
+  home_pavilion: plate(8, "THE LONG PAVILION", "yayaq1", ["#2b231f", "#f0dfb8", "#b5653a"]),
+  home_pomegranate: plate(9, "POMEGRANATE COURT", "manal-aamir", ["#f0dcb4", "#7a1f2b", "#b8443a"]),
+  home_observatory: plate(10, "THE OBSERVATORY", "ahmadinho11", ["#24365a", "#f5e3bf", "#e0a93f"]),
+  home_liner: plate(11, "THE LINER", "Armubakh", ["#f3e9d6", "#1f3f5c", "#c4472f"]),
+  home_nine: plate(12, "LEVEL NINE", "aarab-malik", ["#3c2350", "#fbe08a", "#e56a4a"]),
+  home_sixteen: plate(13, "SIXTEEN BEAMS", "short-int-ali", ["#3a2a20", "#f6dfae", "#8aa04c"]),
+  home_gulmohar: { ...plate(14, "GULMOHAR HOUSE", "", ["#7c2a1e", "#fdebc4", "#f0a24a"]), ur: "Iffah Kashif" },
+  genesis: way(0, "GENESIS HEIGHTS", "Private hill, visitors welcome", ["#17212b", "#f3cf7e", "#c99a45"]),
+  founders: way(1, "FOUNDER'S DRIVE", "Slow, bends ahead", ["#1f4b3f", "#fbe9c0", "#e6b04a"]),
+  lookout: way(2, "CITY VIEW", "Stop here", ["#5b3a2a", "#fbe9c0", "#e6b04a"]),
+  palaceWay: way(3, "GENESIS PALACE", "Straight on", ["#1f4b3f", "#fbe9c0", "#e6b04a"]),
   school: { at: [1536, LOW + 352, 512, 96], style: "shop", en: "Reading Room", ur: "مطالعہ گاہ", ink: ["#5a3a2c", "#fbe6bd", "#e6b04a"] } as Board,
 } satisfies Record<string, Board>;
 export type BoardName = keyof typeof BOARD;

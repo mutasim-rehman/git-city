@@ -285,6 +285,20 @@ const HANDS: Record<Board["style"], (c: C, b: Board, w: number, h: number) => vo
     c.textAlign = "left"; say(c, en, `italic 900 34px ${SERIF}`, 28, 44, 120, second); c.textAlign = "right"; say(c, ur, `700 42px ${URDU}`, w - 28, 38, 90, second);
     more.forEach((t, i) => { const [a, b] = t.split("  "), y = 92 + i * 40; c.textAlign = "left"; say(c, a!, `italic 600 27px ${SERIF}`, 28, y, 130, letter); c.textAlign = "right"; say(c, b!, `italic 600 27px ${SERIF}`, w - 28, y, 80, letter); });
   },
+  // Engraved metal: a double rule, four screws, the name of the house and its owner.
+  plate: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    c.strokeStyle = second; c.lineWidth = 5; c.strokeRect(9, 9, w - 18, h - 18); c.lineWidth = 2; c.strokeRect(19, 19, w - 38, h - 38);
+    for (const x of [34, w - 34]) for (const y of [34, h - 34]) { c.fillStyle = second; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
+    c.textAlign = "center";
+    say(c, en, `700 60px ${SERIF}`, w / 2, 53, w - 140, letter, { shade: "#0006", drop: 3, wide: 7 });
+    say(c, ur, `700 28px ${NARROW}`, w / 2, 98, w - 200, second, { wide: 3 });
+  },
+  way: (c, { en, ur, ink: [, letter, second] }, w, h) => {
+    c.strokeStyle = letter; c.lineWidth = 5; c.strokeRect(9, 9, w - 18, h - 18);
+    c.textAlign = "center";
+    say(c, en, `900 48px ${NARROW}`, w / 2, 52, w - 56, letter, { wide: 3 });
+    say(c, ur, `italic 600 26px ${SERIF}`, w / 2, 97, w - 80, second);
+  },
   notice: (c, { en, ur, ink: [, letter, second] }, w, h) => {
     c.save(); c.beginPath(); c.rect(0, h - 44, w, 44); c.clip(); c.fillStyle = letter; for (let i = -2; i < 12; i++) { c.beginPath(); c.moveTo(i * 44, h); c.lineTo(i * 44 + 22, h); c.lineTo(i * 44 + 66, h - 44); c.lineTo(i * 44 + 44, h - 44); c.fill(); } c.restore();
     c.strokeStyle = letter; c.lineWidth = 7; c.strokeRect(8, 8, w - 16, h - 16);
