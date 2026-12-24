@@ -106,8 +106,9 @@ export class Press {
     const C = Math.cos(yaw), S = Math.sin(yaw);
     this.c = c * C - s * S;
     this.s = s * C + c * S;
-    make();
-    this.ox = ox; this.oy = oy; this.oz = oz; this.c = c; this.s = s;
+    // Even if a drawing fails halfway, the next one starts from the right place.
+    try { make(); }
+    finally { this.ox = ox; this.oy = oy; this.oz = oz; this.c = c; this.s = s; }
     return this;
   }
   /** Where a local point ends up, for things kept outside this mesh. */

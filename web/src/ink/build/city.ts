@@ -22,7 +22,10 @@ export function cells(buildings: Pick<PositionedBuilding, "id" | "x" | "z" | "wi
 }
 export function build(cell: Cell, detail: 0 | 1 | 2): Built {
   const from = performance.now(), all = landmarks();
-  const made = tile(cell.lots, detail, (p, high, out) => { for (const i of cell.marks) all[i]!.draw(p, high, detail, out); });
+  const made = tile(cell.lots, detail, (p, high, out) => {
+    // One broken drawing leaves a gap in the street. It never takes the city down.
+    for (const i of cell.marks) try { all[i]!.draw(p, high, detail, out); } catch (e) { console.error("Could not draw " + (all[i]!.name ?? "a landmark"), e); }
+  });
   return { ...made, key: cell.key, detail, ms: performance.now() - from };
 }
 export function parts(b: Built): ArrayBuffer[] {
