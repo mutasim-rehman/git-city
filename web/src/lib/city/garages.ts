@@ -21,6 +21,8 @@ export interface Garage {
   road?: number;
   /** How far out the drive starts. Set where the kerb is too tight for the camera. */
   start?: number;
+  /** Ground it keeps beyond its plot, in its own axes: left, right, back and front edge. No tree or grass grows there. */
+  yard?: [number, number, number, number];
   /** Its colour in lists. Ink-black words must be easy to read on it. */
   mark: string;
   cars: [CarVariant, CarVariant, CarVariant];
@@ -73,7 +75,7 @@ export const GARAGES: Garage[] = [
   {
     id: "corniche", name: "Corniche Boathouse", district: "South Coast", known: "Sunday cruisers",
     about: "White walls, sea air, sand on the floor. The coast road starts outside.",
-    x: 788, z: 890, yaw: -3.06, y: 4.1, road: 3.98, mark: "#6ca6cc", cars: ["cm7", "cm6", "cm1"],
+    x: 788, z: 890, yaw: -3.06, y: 4.1, road: 3.98, yard: [-34, 32, -47, 13], mark: "#6ca6cc", cars: ["cm7", "cm6", "cm1"],
   },
 ];
 export const DEFAULT_GARAGE = GARAGES[0].id;
@@ -95,9 +97,11 @@ export function onGaragePlot(x: number, z: number, margin = 0) {
   return GARAGES.some((g) => {
     const dx = x - g.x,
       dz = z - g.z;
-    if (hypot(dx, dz) > 24 + margin) return false;
+    if (hypot(dx, dz) > (g.yard ? 60 : 24) + margin) return false;
     const u = dx * cos(g.yaw) - dz * sin(g.yaw),
       v = dx * sin(g.yaw) + dz * cos(g.yaw);
+    // Tracks lead from the road into the yard on both sides of the house.
+    if (g.yard && u > g.yard[0] - margin && u < g.yard[1] + margin && v > g.yard[2] - margin && (v < g.yard[3] + margin || (abs(abs(u) - 18) < 4 && v < 20))) return true;
     if (abs(u) < PLOT.w + margin && v > -PLOT.d - margin && v < PLOT.d + 5 + margin) return true;
     return g.road !== undefined && abs(u - BAY.x) < DRIVE.w + 1 + margin && v > 0 && v < PLOT.d + DRIVE.l + 3;
   });
