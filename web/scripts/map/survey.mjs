@@ -21,6 +21,7 @@ const { QUAY, LIGHT } = await import("@/lib/city/harbour");
 const { landmarks } = await import("@/ink/build/landmarks");
 const { WORLD_DESTINATIONS } = await import("@/lib/city/landUse");
 const { roofOn, roadPaint } = await import("@/lib/city/cartography");
+const { PALACE, palace, sketches } = await import("@/lib/city/genesis/chart");
 const whole = Math.round, roads = streets().streets.map((r) => {
   const pts = [];
   r.pts.forEach((p, i) => { const q = [whole(p[0]), whole(p[2])], last = pts[pts.length - 1]; if (!last || i === r.pts.length - 1 || Math.hypot(q[0] - last[0], q[1] - last[1]) > 13) pts.push(q); });
@@ -31,6 +32,9 @@ writeFileSync(join(out, "city.json"), JSON.stringify({
   park: { QUARTER, TANK, CHANNEL, OVAL, MINAR, trees: parkTrees().map(([x, z, h, k]) => [whole(x), whole(z), h, k]) }, quay: QUAY, light: LIGHT,
   marks: landmarks().filter((m) => m.name !== "Gatehouse" && m.name !== "Strings").map((m) => [m.name, whole(m.x), whole(m.z)]),
   places: WORLD_DESTINATIONS.map((d) => [d.archetype, whole(d.x), whole(d.z)]),
+  // Every home on Genesis Heights, and the palace again as a sign.
+  homes: sketches().map(({ home, ...h }) => ({ palace: home === palace, z: whole(home.z), ...h })),
+  palace: palace ? { x: whole(palace.x), z: whole(palace.z), sign: PALACE } : null,
 }));
 if (process.argv[3] === "city") { console.log("city only:", roads.length, "roads"); process.exit(0); }
 
