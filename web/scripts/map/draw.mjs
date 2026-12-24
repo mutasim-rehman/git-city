@@ -194,6 +194,14 @@ const hall = {
   diner: (x, z) => box(x, z + 12, 44, 24, 10, "#b5362a") + box(x + 30, z + 14, 7, 5, 36, "#e6a632"),
   farmstead: (x, z) => box(x, z + 14, 44, 28, 14, "#b5503a") + rib(`M${x - 22} ${z - 14}h44`, 2, I, 1) + box(x + 32, z + 16, 16, 16, 34, "#efdcb6") + dome(x + 32, z - 26, 8, "#94492f"),
 };
+/* Genesis Heights: every home as it stands, with the shapes the game's own map uses. */
+const crowns = (list) => list.map(([c, d]) => `<path d="${d}" fill="${c}" stroke-width="2.4" paint-order="stroke"/>`).join("");
+for (const h of city.homes ?? []) {
+  ground += `<path d="${h.plot}" fill="#a7a44a" stroke="${I}" stroke-width="1.7" stroke-linejoin="round"/><path d="${h.court}" fill="#e9cf9b"/>`;
+  if (h.palace) continue;
+  cast += h.shade;
+  upright.push([h.z, `<g stroke="${I}" stroke-width="1.5" stroke-linejoin="round">${crowns(h.behind)}${h.blocks.map((b) => `<path d="${b.walls}" fill="${h.wall}"/><path d="${b.roof}" fill="${h.paint}"/>`).join("")}${crowns(h.before)}</g>`]);
+}
 function rect2(x, y, w, d) { return `M${x - w / 2} ${y - d / 2 + 0}h${w}v${d}h${-w}Z`; }
 for (const [name, x, z] of [...city.marks, ...city.places]) if (hall[name]) upright.push([z + 20, hall[name](x, z)]);
 ground += `<path d="${cast}" fill="${I}" fill-opacity=".42"/>`;
@@ -209,6 +217,11 @@ mark(city.park.MINAR.x, city.park.MINAR.z + 6, 1.05, lit("M-19 0V-9H19V0Z", "#e9
 mark(city.light.x, city.light.z, 1.1, lit("M-22 4Q-20-10 0-12T24 4Z", "#a9744a") + lit("M-9-8L-5.5-58H5.5L9-8Z", "#f7ecd2") + `<path d="M-8-20L-7.2-32H7.2L8-20ZM-6.6-42L-6-52H6L6.6-42Z" fill="#b5362a" stroke="none"/>` + dusk("M2-9V-57H5L8.4-9Z", "#e9cb98") + `<path d="M-9-8L-5.5-58H5.5L9-8Z" fill="none"/>` + lit("M-9-58H9V-62H-9Z", "#2f7479") + lit("M-5-62V-72H5V-62Z", "#ffc35c") + lit("M-7-72L0-81L7-72Z", "#b5362a"));
 // The old fort on its hill.
 mark(-2006, -976, 1.25, lit("M-46 6V-20H-42V-24H-37V-20H-31V-24H-26V-20H26V-24H31V-20H37V-24H42V-20H46V6Z", "#cf9358") + dusk("M8-19H45V5H8Z", "#cf9358") + lit("M-54 8V-32H-34V8ZM34 8V-32H54V8Z", "#dba35f") + dusk("M46-31H53V7H46ZM-42-31H-35V7H-42Z", "#dba35f") + lit("M-56-32H-32V-38H-56ZM32-32H56V-38H32Z", "#e9cb98") + lit("M-9 7V-5Q-9-14 0-17Q9-14 9-5V7Z", "#3b2621") + `<path d="M-44-38V-60" fill="none"/>` + lit("M-44-60Q-34-64-25-58Q-34-54-44-51Z", "#b5362a"));
+// The palace at the top of Founder's Drive.
+if (city.palace) {
+  const { x, z, sign } = city.palace, k = 3.7;
+  upright.push([z + 30, `<g transform="translate(${x} ${z + 26}) scale(${k})" stroke="${I}" stroke-width="${f(2.7 / k)}" stroke-linejoin="round"><path d="M-15 0L-9 5H24L15 0Z" fill="${I}" fill-opacity=".42" stroke="none"/>${sign.map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join("")}</g>`]);
+}
 // Little waves far from land.
 let waves = ""; for (let i = 0, n = 0; i < 5200 && n < 620; i++) { const x = X0 + 40 + rnd() * (SIDE - 80), z = Z0 + 40 + rnd() * (SIDE - 80), k = cell(x, z); if (toLand[k] * STEP < 84 || taken.has("w" + floor(x / 62) + ":" + floor(z / 40))) continue; taken.add("w" + floor(x / 62) + ":" + floor(z / 40)); n++; const a = 10 + 8 * rnd(); waves += `M${f(x)} ${f(z)}q${f(a / 2)} ${f(-a * 0.42)} ${f(a)} 0q${f(a / 2)} ${f(-a * 0.42)} ${f(a)} 0${rnd() > 0.5 ? `q${f(a / 2)} ${f(-a * 0.42)} ${f(a)} 0` : ""}`; }
 /* A compass rose, and a dhow on her way to the marina. */

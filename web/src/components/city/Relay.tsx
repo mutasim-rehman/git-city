@@ -3,6 +3,8 @@ import { pass, nearestPass } from "@/lib/city/relief";
 import { useEffectEvent, useCallback, useEffect, useState } from "react";
 import { jobs } from "@/lib/city/jobs";
 import { crossings, shores } from "@/lib/city/sound";
+import { HILL, onHill } from "@/lib/city/genesis/homes";
+import { ground } from "@/game/airspace";
 import "./relay.css";
 
 export { jobs };
@@ -194,6 +196,7 @@ export function RelayHUD({
     onPass.index > 0 &&
     onPass.index < pass.length - 3 &&
     !r.tour;
+  const up = !r.tour && !!pose && onHill(pose.x, pose.z);
   const turn = Math.atan2(dx, -dz) + (pose?.yaw ?? 0);
   return (
     <div className="shore">
@@ -208,7 +211,9 @@ export function RelayHUD({
           　＋
         </small>
         <strong>
-          {climbing
+          {up
+            ? HILL.name
+            : climbing
             ? onPass.index < 56
               ? "Juniper Rise"
               : onPass.index < 104
@@ -222,7 +227,9 @@ export function RelayHUD({
           <span style={{ transform: "rotate(" + turn + "rad)" }}>↑</span>
         </strong>
         <div>
-          {climbing
+          {up
+            ? HILL.drive + " · " + Math.round(ground(pose.x, pose.z) + 7) + " m ASL"
+            : climbing
             ? "Calder Scenic Drive · " + Math.round(onPass.y + 7) + " m ASL"
             : n === 7 && !r.tour
               ? "Open the weekly circuit"

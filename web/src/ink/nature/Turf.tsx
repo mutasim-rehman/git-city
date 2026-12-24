@@ -6,6 +6,8 @@ import type { Climate } from "@/components/city/Climate";
 import { seconds } from "@/components/city/Surfaces";
 import { ground, openLand } from "@/game/airspace";
 import { onGaragePlot } from "@/lib/city/garages";
+import { deckAt } from "@/lib/city/decks";
+import { clearOf } from "@/lib/city/genesis/hill";
 import { hash, nearestPass, surface, urban } from "@/lib/city/relief";
 import { nearestNetworkRoad, settlementPadAt } from "@/lib/city/roadNetwork";
 import type { Block } from "../build/rails";
@@ -92,7 +94,7 @@ function sowPatch(mesh: T.InstancedMesh, first: number, gx: number, gz: number, 
         const a = hash(gx * 3 + i, gz + c * 5) * 6.283, r = (0.25 + 2.3 * sqrt(hash(gz + i * 7, gx + c))) * (i ? 1 : 0.2), u = x + cos(a) * r, v = z + sin(a) * r;
         if (pass - r < 12.9 || net.distance - r < net.width / 2 + 1.3 || urban(u, v) < 3) continue;
         const y = openLand(u, v), sx = openLand(u + 1.5, v) - y, sz = openLand(u, v + 1.5) - y, steep = 1 - 1 / hypot(sx / 1.5, 1, sz / 1.5);
-        if (steep > 0.29 || y < surface(u, v) + 1.4 || y > 330 || built.has(spotKey(u, v)) || onGaragePlot(u, v, 1) || settlementPadAt(u, v).blend > 0.5 || abs(ground(u, v) - y) > 0.6) continue;
+        if (steep > 0.29 || y < surface(u, v) + 1.4 || y > 330 || built.has(spotKey(u, v)) || onGaragePlot(u, v, 1) || settlementPadAt(u, v).blend > 0.5 || clearOf(u, v) < 0.6 || abs(ground(u, v) - y) > 0.6 || deckAt(u, v) !== null) continue;
         const n = first + c * EACH + i, tall = (i ? 0.62 : 1) * (0.75 + 0.75 * hash(u, v)), wide = tall * (1.05 + 0.5 * hash(v, u));
         o.position.set(u, y - 0.06, v);
         o.scale.set(wide, tall, wide);

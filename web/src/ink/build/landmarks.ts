@@ -5,6 +5,7 @@ import { M, Press, hole, hood, reveal, wall, type Pt } from "./press";
 import { GROUND, PAINTS, STOREY, awning, facade, garden, iron, jharoka, lantern, lime, look, rnd, type Extras, type Look, type Named } from "./facade";
 import { chhatri, dome, house, tower, turret } from "./house";
 import { laneGates } from "./lanes";
+import { residences } from "./genesis";
 import { places } from "./places";
 import { garages } from "./garages/street";
 
@@ -341,9 +342,7 @@ export function landmarks(): Landmark[] {
     ]);
     add("Station shed", u, 840 + v, shed, (p, _h, d) => station(p, u, 840 + v, 95 + n, d));
   }
-  list.push(...places());
-  list.push(...garages());
-  list.push(...laneGates());
+  list.push(...places(), ...residences(), ...garages(), ...laneGates());
   // Narrow houses where the free-standing shops used to be.
   for (const site of shops()) {
     const x = site.x - 3 * Math.sin(site.angle), up = 2 + (site.seed % 3), kind: Named = (["brick", "haveli", "mall", "saddar", "brick", "deco"] as const)[site.venue % 6]!;

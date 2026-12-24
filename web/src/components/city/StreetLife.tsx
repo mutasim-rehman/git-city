@@ -68,7 +68,7 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
       for (const list of streets.values()) for (const b of list) b.ready = undefined;
       n.key = "";
       for (const p of stage.props) for (const s of gather(p)) {
-        if (space.block(s.x, s.z, 0.18) > s.y + 0.9 && !s.dry && s.pose !== 1) continue;
+        if (space.block(s.x, s.z, 0.18, s.y + 2.2) > s.y + 0.9 && !s.dry && s.pose !== 1) continue;
         const k = cellOf(s.x, s.z), l = n.props.get(k);
         if (l) l.push(s); else n.props.set(k, [s]);
       }
@@ -115,7 +115,7 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
       if (!b.ready) {
         if (fresh >= 3) continue;
         fresh++;
-        prepare(b, (x, z, r) => space.block(x, z, r) > 0.45);
+        prepare(b, (x, z, r) => space.block(x, z, r, 2.2) > 0.45);
       }
       const { lanes, walkers, souls } = b.ready!;
       for (const s of souls) stand(s);
@@ -126,7 +126,7 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
     function walk(b: Beat, lane: Float32Array, w: Walker) {
       if (w.beside && Math.random() < dt * 5) {
         const [bx, , bz] = spot(b.street, w.s + w.way * 0.6, b.side * (b.street.hw + laneAt(b, lane, w.s + w.way * 0.6) + w.beside * 1.5));
-        w.blocked = space.block(bx, bz, 0.3) > 0.45;
+        w.blocked = space.block(bx, bz, 0.3, 2.2) > 0.45;
       }
       // Two people side by side fall into line where a parked car leaves room for one.
       w.tuck += ((w.blocked ? 1 : 0) - w.tuck) * (1 - Math.exp(-dt * 3));

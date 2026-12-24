@@ -324,7 +324,7 @@ export function StreetView({
       }
     };
     // Clearance for route planning is deliberately separate from contact.
-    const solid=(x:number,z:number)=>space.block(x,z,1.9)>ground(x,z)+.5;
+    const solid=(x:number,z:number)=>{const g=ground(x,z);return space.block(x,z,1.9,g+4)>g+.5};
     const snapshot = game.update(delta, (fixedDt) => {
       if(!paused)npcTraffic.step(fixedDt, airborne?null:car,time.current,solid,hour,rain,space.physical);
       if(coastal&&!inspecting){
@@ -405,7 +405,7 @@ export function StreetView({
           crash(impact,dx,dz);
         }else if(Math.abs(Math.sin(body.yaw-wanted))>1e-6)wheel.yawVelocity*=.3;
         const netSurface = nearestNetworkRoad(p.x, p.z);
-        const onNetRoad = netSurface.distance < netSurface.width * 0.55 + 1.5;
+        const onNetRoad = netSurface.distance < netSurface.edge;
         const floor=ground(p.x,p.z);
         wheel.traction = onNetRoad
           ? roadClassGrip(netSurface.roadClass, wet.value)

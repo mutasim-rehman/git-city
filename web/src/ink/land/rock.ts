@@ -17,6 +17,8 @@ vec3 strata(float band){
   float k=mod(band+3.*floor(band/8.),8.);
   return ${STRATA.slice(0, 7).map((c, i) => `k<${i + 0.5}?${ink3(c)}:`).join("")}${ink3(STRATA[7]!)};
 }
+/** The hill of Genesis Heights is one warm stone, the same as its walls. Its beds show as light and shade, not as stripes. */
+vec3 hillStone(vec3 rock,vec2 at){float e=estate(at);return e>.001?mix(rock,${ink3("#bd9069")}*(.74+.62*dot(rock,vec3(.4,.4,.2))),.78*e):rock;}
 /**
  * h runs up through the beds, u along the face. Returns the paint. ink is the
  * pen, lean the small turn of each block, shade the hollow under a ledge.

@@ -104,14 +104,15 @@ export class NpcTraffic {
   constructor(graph: RoadGraph, maxCars = 10, spawn?: { x: number; z: number }) {
     this.graph = graph;
     this.maxCars = Math.max(0, Math.min(48, maxCars));
-    this.nodeIds = Array.from(graph.nodes.keys());
-    for (const n of graph.nodes.values()) {
+    const open = [...graph.nodes.values()].filter((n) => !graph.quiet.has(n.id));
+    this.nodeIds = open.map((n) => n.id);
+    for (const n of open) {
       const key = cell(n.x, n.z), list = this.map.get(key);
       if (list) list.push(n.id);
       else this.map.set(key, [n.id]);
     }
     this.nearby = spawn
-      ? [...graph.nodes.values()]
+      ? open
           .filter((n) => {
             const d = Math.hypot(n.x - spawn.x, n.z - spawn.z);
             return d > 33 && d < 360;

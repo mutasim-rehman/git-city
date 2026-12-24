@@ -1,13 +1,14 @@
 import { ridgeSites } from "@/game/airspace";
 import { onGaragePlot } from "@/lib/city/garages";
 import { harbourEdge } from "@/lib/city/harbour";
-import { beckAt, gridX, gridZ, hash, land, nearestPass, surface, urban } from "@/lib/city/relief";
+import { clearOf, homeNear, openView } from "@/lib/city/genesis/hill";
+import { beckAt, grid, gridPoint, hash, land, nearestPass, surface, urban } from "@/lib/city/relief";
 import { lineDistance } from "@/lib/city/railway";
 import { nearestNetworkRoad, settlementPadAt } from "@/lib/city/roadNetwork";
 import { sow, type Garden } from "../nature/garden";
 import type { Species } from "../nature/trees";
 import { forestFloor } from "./forest";
-import { cedars, farm, FARM, wood } from "./zones";
+import { cedars, estate, farm, FARM, wood } from "./zones";
 
 /**
  * The open land, cut into patches. Each patch is a grid of true heights with
@@ -21,11 +22,11 @@ export type Wild = { garden: Garden; stones: Stone[] };
 
 /** One patch of ground. `heights` is the 512 by 512 map of the whole land, 16 units a square. */
 export function patch(X: number, Z: number, wild: Wild, heights: Uint8Array) {
-  const dx = gridX(X), dz = gridZ(Z), W = SIDE / dx + 1, H = SIDE / dz + 1, n = W * H, x0 = X * SIDE, z0 = Z * SIDE;
+  const [dx, dz] = grid(X, Z), W = SIDE / dx + 1, H = SIDE / dz + 1, n = W * H, x0 = X * SIDE, z0 = Z * SIDE;
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), level = new Float32Array(n), depth = new Float32Array(n), city = new Float32Array(n);
   for (let j = 0, k = 0; j < H; j++)
     for (let i = 0; i < W; i++, k++) {
-      const x = x0 + i * dx, z = z0 + j * dz, y = land(x, z);
+      const x = x0 + i * dx, z = z0 + j * dz, y = !i || !j || i === W - 1 || j === H - 1 ? gridPoint(x, z) : land(x, z);
       position[k * 3] = x; position[k * 3 + 1] = y; position[k * 3 + 2] = z;
       level[k] = surface(x, z);
       depth[k] = level[k]! - y;
@@ -64,9 +65,13 @@ export function patch(X: number, Z: number, wild: Wild, heights: Uint8Array) {
 }
 
 function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz: number, W: number, H: number, normal: Float32Array, ground: (x: number, z: number) => number) {
+  // Finer ground does not carry more plants: four small squares count as one.
+  const gx = dx, gz = dz, by = dx < 12 ? 2 : 1;
+  dx *= by;
+  dz *= by;
   const tries = min(4, round((dx * dz) / 144));
-  for (let j = 0; j < H - 1; j++)
-    for (let i = 0; i < W - 1; i++)
+  for (let j = 0; j < (H - 1) / by; j++)
+    for (let i = 0; i < (W - 1) / by; i++)
       for (let t = 0; t < tries; t++) {
         const a = x0 + i * dx, b = z0 + j * dz, r = hash(a + t * 7, b), s = hash(b + 41, a + t * 13);
         const x = a + dx * (0.06 + 0.88 * hash(a + 84, b + t * 5)), z = b + dz * (0.06 + 0.88 * hash(a + t * 3, b + 17));
@@ -74,11 +79,11 @@ function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz:
         const y = ground(x, z), over = y - surface(x, z);
         if (over < 0.4 || y > 440 || (abs(x) < 800 && min(abs(z), abs(abs(z) - 840)) < 19)) continue;
         const pass = nearestPass(x, z).distance, net = nearestNetworkRoad(x, z), road = min(pass, net.distance + 10 - net.width / 2);
-        if (road < 14.5 || onGaragePlot(x, z, 4.5) || settlementPadAt(x, z).blend > 0.2 || lineDistance(x, z) < 10 || beckAt(x, z).out < 3) continue;
+        if (road < 14.5 || onGaragePlot(x, z, 4.5) || settlementPadAt(x, z).blend > 0.2 || lineDistance(x, z) < 10 || beckAt(x, z).out < 3 || clearOf(x, z) < 9) continue;
         if (abs(x + 898) < 39 && z < -2470 && z > -2720) continue;
         if (ridgeSites.some(([p, q]) => hypot(p! - x, q! - z) < 24)) continue;
-        const k = (j * W + i) * 3, slope = hypot(normal[k]!, normal[k + 2]!) / normal[k + 1]!, thick = wood(x, z), old = cedars(x, z), near = road < 105;
-        const field = farm(x, z) > FARM - 0.02 && slope > 0.12 && slope < 0.45 && over > 5 && y < 134 && old < 0.2;
+        const k = (Math.round((b - z0) / gz) * W + Math.round((a - x0) / gx)) * 3, slope = hypot(normal[k]!, normal[k + 2]!) / normal[k + 1]!, thick = wood(x, z), old = cedars(x, z), near = road < 105, tended = estate(x, z);
+        const field = farm(x, z) > FARM - 0.02 && slope > 0.12 && slope < 0.45 && over > 5 && y < 134 && old < 0.2 && tended < 0.1;
         const put = (kind: Species, u: number, v: number, h: number, wide = 1, tint?: number) => {
           const g = ground(u, v);
           if (g < surface(u, v) + 0.1 || (near && nearestPass(u, v).distance < 13)) return;
@@ -91,6 +96,25 @@ function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz:
           if (slope < 0.5 && r > 0.55 && (near || s > 0.5)) ring(5, 3.6, (u, v, m) => put("reed", u, v, 2 + 1.5 * hash(m, a)));
           else if (r < 0.10) stones.push([x, y - 0.8, z, 4 + 5 * s, 3 + 3 * s, 4 + 4 * r * 10, r * 50, floor(s * 3)]);
           else if (r < 0.16 && slope < 0.4) put("palm", x, z, 13 + 6 * s);
+          continue;
+        }
+        // Genesis Heights is planted by hand: city trees at its foot, cypress and olive in the middle, pine and cedar on top.
+        if (tended > 0.35) {
+          // No loose rock lies under the rooms and terraces that reach out over the slope.
+          const room = openView(x, z) - y, rocky = homeNear(x, z) > 24, q = hash(a + 9, b + 31 + t), group = thick * 0.09 + (sin(x * 0.043 + z * 0.021) > 0.35 ? 0.13 : 0);
+          if (r < 0.13 + group && slope < 1.25) {
+            let kind: Species = y < 34 ? (q < 0.3 ? "shade" : q < 0.46 ? "flame" : q < 0.6 ? "gold" : q < 0.7 ? "blossom" : q < 0.84 ? "poplar" : "cypress") : y < 104 ? (q < 0.32 ? "cypress" : q < 0.58 ? "shade" : q < 0.82 ? "chir" : q < 0.9 ? "gold" : q < 0.96 ? "blossom" : "flame") : q < 0.36 ? "chir" : q < 0.7 ? "deodar" : q < 0.86 ? "cypress" : "shade";
+            let h = kind === "chir" ? 15 + 8 * s : kind === "deodar" ? 14 + 11 * s : kind === "cypress" ? 11 + 7 * s : kind === "poplar" ? 16 + 6 * s : kind === "blossom" ? 7 + 3 * s : 10 + 6 * s;
+            if (h > room) { kind = room > 6 && s > 0.4 ? "blossom" : "bougain"; h = min(room, kind === "blossom" ? 9 : 3 + 2 * s); }
+            if (h > 2) { put(kind, x, z, h); if (kind === "cypress" && s > 0.3) for (const e of [-1, 1]) put(kind, x + e * 3.6, z + e * 1.3, h * (0.72 + 0.16 * hash(e + 3, a))); }
+            ring(3, 4.2, (u, v, m) => put(m ? "bush" : "fern", u, v, m ? 1.2 + 1.6 * hash(m, b) : 1.4));
+          } else if (slope > 0.9) {
+            if (s < 0.2 && rocky) stones.push([x, y - 1.6, z, 5 + 9 * hash(a, 7), 4 + 6 * hash(b, 5), 5 + 6 * r, r * 90, floor(r * 9) % 3]);
+            else if (r < 0.62) put(q < 0.22 ? "bougain" : "bush", x, z, min(room, 1.8 + 2.4 * s));
+          } else if (r < 0.56) {
+            const drift = sin(x * 0.061) * cos(z * 0.053) > 0.2;
+            ring(4, 5, (u, v, m) => put(drift && m < 2 ? "flower" : m === 3 ? "grass" : "bush", u, v, drift && m < 2 ? 1.1 : m === 3 ? 1.2 : 1 + 1.7 * hash(m, a), 1, drift && m < 2 ? s : undefined));
+          } else if (s > 0.93 && rocky) stones.push([x, y - 0.7, z, 3 + 4 * r, 2 + 3 * r, 3 + 3 * r, r * 70, floor(r * 9) % 3]);
           continue;
         }
         // Bare rock: a few cedars that found a crack, and bushes on the ledges.

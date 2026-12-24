@@ -11,6 +11,9 @@ import type { CityId } from "@/lib/types";
 import type { Project } from "@/lib/district/district";
 import { hash } from "@/lib/district/architecture";
 import { useWorkspace } from "@/components/city/WorldWorkspace";
+import { RESIDENCES, residenceOf } from "@/lib/city/genesis";
+import { HILL, aboutHome } from "@/lib/city/genesis/homes";
+import { plain } from "@/game/directions";
 import { THEME_NAMES, themesFor, toneOf, type Theme } from "@/lib/flat";
 import { releaseBend } from "@/components/city/bend";
 import { Cutaway, type Caption } from "@/components/Cutaway";
@@ -36,7 +39,12 @@ const short = (t: string, n = 30) => {
 const SHARED: [Theme, string][] = [["tea", "Shared kitchen"], ["garden", "Shared garden"], ["art", "Shared studio"], ["study", "Shared library"]];
 const month = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : null);
 
-interface Resident { name: string; since: string; repos: number; commits: number; field: string }
+interface Resident { name: string; since: string; repos: number; commits: number; field: string; /** The name on the door of someone who is not on GitHub. */ guest?: string }
+/** Someone who is not on GitHub has no projects to look up. */
+const NOTHING: ReturnType<typeof useWorkspace> = { key: "", value: { projects: [], links: [] } };
+const doorbell = (p: Resident) => p.guest ?? "@" + p.name;
+/** The home on Genesis Heights this person lives in, if they do. */
+const houseOf = (city: string, name: string) => (city === HILL.city ? residenceOf(name) : undefined);
 type Book = { people: Resident[]; homes: string[] };
 const books = new Map<string, Promise<Book>>();
 /** Everyone who lives in the city, and the homes worth seeing first. */
@@ -48,8 +56,8 @@ function openBook(city: string) {
       homes: (homes as [string, number][]).map((h) => h[0]),
       people: (csv as string).trim().split("\n").slice(1).map((line) => {
         const [name, , , since, repos, commits, field = ""] = line.trim().split(",");
-        return { name, since: since.slice(0, 4), repos: +repos || 0, commits: +commits || 0, field };
-      }),
+        return { name, since: since.slice(0, 4), repos: +repos || 0, commits: +commits || 0, field } as Resident;
+      }).concat(RESIDENCES.filter((r) => r.guest && city === HILL.city).map((r) => ({ name: r.owner, guest: r.guest, since: "", repos: 0, commits: 0, field: "" }))),
     }));
     b.catch(() => books.delete(city));
     books.set(city, b);
@@ -72,7 +80,7 @@ function build(who: Resident, projects: Project[], themes: Theme[]) {
   const [kind, shared] = SHARED.find(([k]) => !themes.includes(k)) ?? SHARED[seed % 4]!;
   const made = plan([{ kind: "living", tone, seed, project: null }, ...projects.map((p, i) => ({ kind: themes[i]!, tone: toneOf(p), seed: hash(p.name) % 997, project: i }))], seed, { kind, tone, seed: seed + 5, project: null });
   const captions: Caption[] = made.cells.map((c) => {
-    if (c.kind === "living") return { title: "@" + short(who.name, 20), note: who.since ? "since " + who.since : "at home" };
+    if (c.kind === "living") return { title: who.guest ?? "@" + short(who.name, 20), note: who.since ? "since " + who.since : "at home" };
     const p = c.project === null ? null : projects[c.project]!;
     return p ? { title: short(p.name), note: p.stars ? "★ " + p.stars : "" } : { title: c.kind === "spare" ? "To let" : shared, note: "" };
   });
@@ -129,22 +137,31 @@ export function FlatScreen({ city, onCity, person = "", project = null, back }: 
     () => book?.value?.people.find((p) => p.name.toLowerCase() === visiting.toLowerCase()) ?? { name: visiting, since: "", repos: 0, commits: 0, field: "" },
     [book, visiting],
   );
-  const sheet = useWorkspace(city, visiting || undefined);
+  const house = houseOf(city, visiting);
+  const found = useWorkspace(city, house?.guest ? undefined : visiting || undefined),
+    sheet = house?.guest ? NOTHING : found;
   const projects = useMemo(() => sheet?.value.projects.slice(0, 12) ?? [], [sheet]);
   const themes = useMemo(() => themesFor(projects), [projects]);
   const home = useMemo(() => (visiting && sheet && book ? build(who, projects, themes) : null), [who, projects, themes, sheet, book, visiting]);
   const hits = useMemo(() => {
-    const q = find.trim().toLowerCase().replace(/^@/, "");
+    const q = plain(find);
     if (!q || !book?.value) return [];
     const first: Resident[] = [],
-      rest: Resident[] = [];
+      rest: Resident[] = [],
+      hill: Resident[] = [];
     for (const p of book.value.people) {
-      const i = p.name.toLowerCase().indexOf(q);
-      if (i === 0) first.push(p);
+      const i = plain(p.name).indexOf(q),
+        house = houseOf(city, p.name);
+      if (house && i < 0 && !plain(HILL.name + house.title).includes(q)) continue;
+      if (house) hill.push(p);
+      else if (i === 0) first.push(p);
       else if (i > 0 && rest.length < 6) rest.push(p);
     }
-    return [...first.sort((a, b) => a.name.length - b.name.length || b.commits - a.commits), ...rest].slice(0, 6);
-  }, [find, book]);
+    first.sort((a, b) => a.name.length - b.name.length || b.commits - a.commits);
+    // The exact name comes first, then the homes on the hill.
+    const exact = first.length && plain(first[0]!.name) === q ? first.splice(0, 1) : [];
+    return [...exact, ...hill, ...first, ...rest].slice(0, Math.max(6, exact.length + hill.length + 3));
+  }, [find, book, city]);
   const card = picked === null ? null : projects[picked];
 
   useEffect(() => releaseBend(), []);
@@ -202,7 +219,7 @@ export function FlatScreen({ city, onCity, person = "", project = null, back }: 
           {home && (
             <>
               <RoomLight air={DUSK} at={[0, home.made.height / 2, 2]} from={[13, home.made.height / 2 + 27, 50]} reach={Math.max(home.made.width / 2 + 4, home.made.height / 2 + 9)} near={6} far={120} />
-              <Cutaway plan={home.made} city={city} name={who.name} seed={home.seed} commits={who.commits} captions={home.captions} chosen={picked} choose={choose} near={picked !== null} />
+              <Cutaway plan={home.made} city={city} name={doorbell(who)} seed={home.seed} commits={who.commits} captions={home.captions} chosen={picked} choose={choose} near={picked !== null} />
               <group position={[0, home.made.height + 2.9, 5.0]}>
                 <InkLamp slot={0} color="#ffb45a" reach={home.made.width * 0.42} power={1.5} />
               </group>
@@ -248,7 +265,7 @@ export function FlatScreen({ city, onCity, person = "", project = null, back }: 
           <div className="fl-hits">
             {hits.map((h) => (
               <button key={h.name} onClick={() => visit(h.name)}>
-                @{h.name} <small>{count(h.repos, "project")}</small>
+                {doorbell(h)} <small>{houseOf(city, h.name)?.title ?? count(h.repos, "project")}</small>
               </button>
             ))}
             {!hits.length && <small>{book ? "Nobody by that name lives in this city." : "Opening the address book…"}</small>}
@@ -259,9 +276,17 @@ export function FlatScreen({ city, onCity, person = "", project = null, back }: 
         </button>
         {visiting && (
           <>
-            <h2 className="fl-name">@{visiting}</h2>
+            {house && <span className="pp-tag">{HILL.name}</span>}
+            <h2 className="fl-name">{house?.guest ?? "@" + visiting}</h2>
+            {house && (
+              <p>
+                <b>{house.title}.</b> {aboutHome(house)}
+              </p>
+            )}
             <p>
-              {!sheet
+              {house?.guest
+                ? "Not on GitHub, so there are no projects to show. Come in and look round."
+                : !sheet
                 ? "Ringing the bell…"
                 : sheet.error
                   ? "The project list did not load. Try again in a moment."
@@ -280,9 +305,11 @@ export function FlatScreen({ city, onCity, person = "", project = null, back }: 
                 </button>
               ))}
             </div>
-            <a className="pp-btn small" href={"https://github.com/" + encodeURIComponent(visiting)} target="_blank" rel="noreferrer">
-              GitHub page ↗
-            </a>
+            {!house?.guest && (
+              <a className="pp-btn small" href={"https://github.com/" + encodeURIComponent(visiting)} target="_blank" rel="noreferrer">
+                GitHub page ↗
+              </a>
+            )}
           </>
         )}
         {book && !book.value && <p>The address book did not load. Check your connection and come back.</p>}

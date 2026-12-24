@@ -2,7 +2,7 @@ import { foliage } from "@/ink/nature/foliage";
 import { leafOf } from "@/ink/nature/garden";
 import { Calder } from "@/components/city/Calder";
 import { prepareTerrain } from "@/components/city/terrainCache";
-import { ground as landAt, type Space } from "@/game/airspace";
+import { ground as landAt, openLand, type Space } from "@/game/airspace";
 import { nearestNetworkRoad } from "@/lib/city/roadNetwork";
 import { GIANTS, LOW, plantShape, sizes, SPECIES, SPREAD, type Species } from "@/ink/nature/trees";
 import { seconds } from "@/components/city/Surfaces";
@@ -23,6 +23,7 @@ import { MURALS, mural } from "@/ink/build/murals";
 import { signMesh } from "@/ink/build/signs";
 import { build, cells as squares } from "@/ink/build/city";
 import { landmarks } from "@/ink/build/landmarks";
+import { dressing } from "@/lib/city/dressing";
 import { useFrame } from "@react-three/fiber";
 import { fleet } from "@/game/content/vehicleShapes";
 import { Motor } from "@/game/content/Coachwork";
@@ -34,6 +35,8 @@ import { Train } from "@/components/city/PlaceLife";
 import { Harbour, Traffic } from "@/components/city/Harbour";
 import { DRAW } from "@/ink/build/places";
 import { footing } from "@/ink/build/places/kit";
+import { HOMES } from "@/ink/build/genesis";
+import { GROUNDS, PAD, RESIDENCES } from "@/lib/city/genesis";
 import { PLACES } from "@/lib/city/places";
 import { WORLD_DESTINATIONS } from "@/lib/city/landUse";
 import { Grove } from "@/ink/nature/Grove";
@@ -252,7 +255,29 @@ function Hills() {
   useEffect(() => { const t = performance.now(); void prepareTerrain(() => {}).then(() => { Object.assign(window, { __count: { ms: Math.round(performance.now() - t) }, __ready: true }); set(true); }); }, []);
   useFrame(({ clock }) => { seconds.value = clock.elapsedTime; });
   const lively = useMemo(() => new URLSearchParams(location.search).has("city"), []);
-  return <>{ready && <Calder space={space} plots={plots} />}<primitive object={floor} />{lively && <><Harbour /><Traffic mask={127} quarters={7} /><Standing /><People /></>}</>;
+  return <>{ready && <Calder space={space} plots={plots} />}<primitive object={floor} />{ready && new URLSearchParams(location.search).has("estate") && <Estate />}{lively && <><Harbour /><Traffic mask={127} quarters={7} /><Standing /><People /></>}</>;
+}
+/** Everything built on Genesis Heights: homes, roads and stopping places, with their people, cars and lamps. ?estate=1&at=x,z&near=90 is the part drawn in full. */
+function Estate() {
+  const g = useMemo(() => group((g) => {
+    const q = new URLSearchParams(location.search), [cx, cz] = (q.get("at") ?? "1900,-150").split(",").map(Number) as [number, number], near = Number(q.get("near") ?? 90), sum = [0, 0, 0], here = (x: number, z: number) => x > 1600 && x < 2430 && z > -520 && z < 340;
+    const cut = cutShapes(), m = masonry(), cars = parkedModels(), about = dressing(() => true, landAt);
+    for (const [i, l] of landmarks().entries()) {
+      if (!here(l.x, l.z)) continue;
+      const p = new Press(), high = new Press(), out = extras(), r = Math.hypot(l.x - cx, l.z - cz), d = r < near ? 2 : r < near + 215 ? 1 : 0;
+      try { l.draw(p, high, d, out); } catch (e) { console.log("cannot draw", l.name, String(e)); continue; }
+      sum[d]! += p.f + high.f;
+      if (p.n) { const a = p.done(); g.add(solid(a, r < 330)); shine("estate " + i, a.lamps); }
+      if (high.n) g.add(solid(high.done(), false));
+      const signs = signMesh(out.signs); if (signs) g.add(signs);
+      if (out.people.length) register("estate " + i, out.people);
+    }
+    for (const o of about.props) if (here(o.x, o.z)) for (const part of propModel(o.kind, o.seed).parts) { const e = new T.Mesh(cut[part.shape]!, m); e.matrixAutoUpdate = false; e.matrix.makeRotationY(o.yaw).setPosition(o.x, o.y, o.z).multiply(part.matrix); e.castShadow = e.receiveShadow = true; g.add(e); }
+    for (const c of about.cars) if (here(c.x, c.z)) { const o = new T.Mesh(cars[c.model % cars.length]!, coachMaterial()); o.position.set(c.x, c.y, c.z); o.rotation.y = c.yaw; o.castShadow = o.receiveShadow = true; g.add(o); }
+    Object.assign(window, { __estate: sum });
+    console.log("estate triangles far, middle, near:", sum.join(" "));
+  }), []);
+  return <><primitive object={g} /><Standing /><People /></>;
 }
 /** Draws everyone who has been given a place, as the game does. */
 function Standing() {
@@ -281,12 +306,21 @@ function Murals() {
 function One() {
   const q = useMemo(() => new URLSearchParams(location.search), []), is = (q.get("is") ?? "cinema") as keyof typeof DRAW, d = Number(q.get("d") ?? 2) as 0 | 1 | 2;
   const made = useMemo(() => {
-    const p = new Press(), high = new Press(), out = extras(), floor = new Press(), place = PLACES[is], garden: Garden = {}, g = new T.Group(), dest = WORLD_DESTINATIONS.find((w) => w.archetype === is)!, wild = dest.sectorId < 0;
-    const lift = wild && !q.has("flat") ? footing(dest) : () => 0;
-    if (wild && !q.has("flat")) {
+    const p = new Press(), high = new Press(), out = extras(), floor = new Press(), home = q.get("scene") === "home", own = home ? RESIDENCES.find((r) => r.key === is) ?? RESIDENCES.at(-1)! : undefined, place = home ? GROUNDS[is] : PLACES[is], garden: Garden = {}, g = new T.Group(), dest = own ? { ...own, sectorId: -1 } : WORLD_DESTINATIONS.find((w) => w.archetype === is)!, wild = dest.sectorId < 0;
+    // A home stands on its level pad, with the road along the front and the hill rising on one side and falling on the other.
+    const [PW, PD] = PAD[own?.tier ?? "villa"], up = own?.view === "front" ? 1 : -1;
+    const slope = (x: number, z: number) => { const out = Math.max(0, Math.abs(x) - PW - 4) * 0.12; return z < -PD - 1 ? up * Math.min(60, (-PD - 1 - z) * 0.62) + out * up : z > PD + 20 ? -up * Math.min(60, (z - PD - 20) * 0.55) : 0; };
+    const lift = home && !q.has("land") ? slope : wild && !q.has("flat") ? footing(dest) : () => 0;
+    if (home && !q.has("land")) {
+      const R = 170, step = 5;
+      for (let z = -R; z < R; z += step) for (let x = -R; x < R; x += step) {
+        const a = slope(x, z), b = slope(x + step, z), k = slope(x, z + step), l = slope(x + step, z + step), on = z >= PD + 5 && z < PD + 20, steep = Math.max(a, b, k, l) - Math.min(a, b, k, l) > 6;
+        floor.ink(on ? seen("#837679") : steep ? seen("#b08a63") : seen("#8b8f42"), on ? M.road : steep ? M.earth : M.lawn, { line: 0 }).quad(x, k - 0.03, z + step, x + step, l - 0.03, z + step, x + step, b - 0.03, z, x, a - 0.03, z);
+      }
+    } else if (wild && !q.has("flat")) {
       // The ground as it is in the game, with its roads, in the place's own coordinates.
       const c = Math.cos(dest.yaw), s = Math.sin(dest.yaw), R = 150, step = 5, n = (R * 2) / step + 1, h: number[] = [], road: boolean[] = [];
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * step - R, z = j * step - R, X = dest.x + c * x + s * z, Z = dest.z - s * x + c * z; h.push(landAt(X, Z) - dest.y - 0.03); const near = nearestNetworkRoad(X, Z); road.push(near.distance < near.width / 2); }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * step - R, z = j * step - R, X = dest.x + c * x + s * z, Z = dest.z - s * x + c * z; h.push((home ? openLand : landAt)(X, Z) - dest.y - 0.03); const near = nearestNetworkRoad(X, Z); road.push(near.distance < near.width / 2); }
       for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) {
         const a = j * n + i, b = a + 1, k = a + n, l = k + 1, x = i * step - R, z = j * step - R, on = road[a]! && road[l]!, steep = Math.max(h[a]!, h[b]!, h[k]!, h[l]!) - Math.min(h[a]!, h[b]!, h[k]!, h[l]!) > 6;
         floor.ink(on ? seen("#837679") : steep ? seen("#b08a63") : seen("#8b8f42"), on ? M.road : steep ? M.earth : M.lawn, { line: 0 }).quad(x, h[k]!, z + step, x + step, h[l]!, z + step, x + step, h[b]!, z, x, h[a]!, z);
@@ -295,7 +329,7 @@ function One() {
       floor.ink(seen("#cbb09a"), M.yard).slab(-59, 59, -39, 40, 0).ink(seen("#d9a68c"), M.paving).slab(-68, 68, 40, 45.6, 0.1).ink(seen("#837679"), M.road).slab(-90, 90, 45.6, 60.6, 0.06).ink(seen("#d9a68c"), M.paving).slab(-68, 68, 60.6, 66, 0.1);
     }
     const t = performance.now();
-    p.at(0, 0, 0, 0, () => DRAW[is]!(p, high, d, out));
+    p.at(0, 0, 0, 0, () => (home ? HOMES[is] : DRAW[is])!(p, high, d, out));
     const body = p.done(), ms = performance.now() - t;
     g.add(solid(floor.done(), false), solid(body, true));
     if (high.n) g.add(solid(high.done(), false));
@@ -365,4 +399,4 @@ function Garage() {
   useFrame(({ clock }) => { seconds.value = clock.elapsedTime; });
   return <><primitive object={made} /><Standing /><People /></>;
 }
-export const SCENES: Record<string, Scene> = { place: One, garage: Garage, murals: Murals, hills: Hills, trees: Trees, cars: Cars, cast: Cast, props: Props, world: World, solids: Solids, front: Front, street: Street, city: City };
+export const SCENES: Record<string, Scene> = { place: One, home: One, garage: Garage, murals: Murals, hills: Hills, trees: Trees, cars: Cars, cast: Cast, props: Props, world: World, solids: Solids, front: Front, street: Street, city: City };

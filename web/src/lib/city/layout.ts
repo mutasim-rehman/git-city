@@ -61,6 +61,8 @@ export interface RoadSegment {
 
 export interface CityLayoutResult {
   buildings: PositionedBuilding[];
+  /** Homes on Genesis Heights. They are kept apart because they are drawn and made solid as places, not as city blocks. */
+  homes?: PositionedBuilding[];
   bounds: LayoutRect;
   cityBounds: LayoutRect;
   sectors: SectorRect[];

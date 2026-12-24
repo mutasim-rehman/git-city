@@ -1,6 +1,7 @@
 "use client";
 
 import { SHEET, roadPaint } from "@/lib/city/cartography";
+import { PALACE, palace, sketches } from "@/lib/city/genesis/chart";
 import { GARAGES } from "@/lib/city/garages";
 import * as React from "react";
 import type { RoadGraph, RoadNodeId } from "../world/RoadGraph";
@@ -98,6 +99,21 @@ export function Minimap({
       }),
     [graph, bounds, size],
   );
+  // The homes on the hill, in the units of the world, scaled down as one group.
+  const homes = React.useMemo(() => {
+    const o = project(bounds, 0, 0, size), s = project(bounds, 1, 0, size).x - o.x;
+    return (
+      <g transform={`translate(${o.x} ${o.y}) scale(${s})`} stroke="#17181d" strokeWidth={1.6} strokeLinejoin="round">
+        {sketches().map((h) => (
+          <g key={h.home.key}>
+            <path d={h.plot} fill="#a7a44a" />
+            <path d={h.court} fill="#e9cf9b" stroke="none" />
+            {h.blocks.map((b, i) => <g key={i}><path d={b.walls} fill={h.wall} /><path d={b.roof} fill={h.paint} /></g>)}
+          </g>
+        ))}
+      </g>
+    );
+  }, [bounds, size]);
   const routePoints = React.useMemo(() => {
     if (!route.length) return "";
     const pts = route
@@ -211,6 +227,15 @@ export function Minimap({
             ))}
           </g>
         ))}
+        {sheet && homes}
+        {sheet && palace && (() => {
+          const p = project(bounds, palace.x, palace.z, size);
+          return (
+            <g transform={`translate(${p.x} ${p.y}) scale(${1 / zoom}) translate(0 12)`} stroke="#17181d" strokeWidth={1.7} strokeLinejoin="round">
+              {PALACE.map(([paint, d]) => <path key={paint} d={d} fill={paint} />)}
+            </g>
+          );
+        })()}
         {GARAGES.map((g) => {
           const p = project(bounds, g.x, g.z, size);
           return (

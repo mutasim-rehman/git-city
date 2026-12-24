@@ -29,6 +29,10 @@ export type BuildingFieldStyle =
 
 export interface Building {
   architecture?: string;
+  /** Set for a home on Genesis Heights: its key in lib/city/genesis. */
+  home?: string;
+  /** The name to show for an owner who has no GitHub account. */
+  guest?: string;
   communityIndex?: number;
   workspaces?: {person:Building;start:number;end:number}[];
   communityName?: string;
@@ -69,6 +73,10 @@ export interface Building {
 export interface PositionedBuilding extends Building {
   x: number;
   z: number;
+  /** Height of the ground under it. Left out at street level. */
+  y?: number;
+  /** Where a car stops, and which way it then faces. Left out for a building that opens on the street. */
+  gate?: { x: number; z: number; yaw: number };
   /**
    * Optional Y-axis rotation in radians, used by the renderer
    * to align buildings with curved roads or other layout logic.

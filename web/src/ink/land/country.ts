@@ -8,6 +8,7 @@ import type { Stone } from "./hills";
 import { drawBeck } from "./beck";
 import { cliffLine, cliffPlaces, FALLS } from "./falls";
 import { drawForest } from "./forest";
+import { drawFounders } from "./founders";
 import { drawHarbour } from "./harbour";
 import { cliffs, drawPassage } from "./passage";
 import { drawCountryRoads } from "./roads";
@@ -31,6 +32,7 @@ export function drawCountry(garden: Garden, stones: Stone[]): Ground {
     stones.push([FALLS.x + Math.cos(a) * r * 1.35, FALLS.pool - 0.9, FALLS.z - 2 + Math.sin(a) * r * 0.62, w, w * (0.5 + 0.3 * hash(i, 37)), w * 0.9, a * 9, i % 3]);
   }
   azure(garden, stones);
+  drawFounders(tall, garden, stones, blocks);
   for (const { dest, place, at } of placed())
     if (dest.sectorId < 0) for (const [kind, lx, lz, h, wide] of place.trees) { const [x, z] = at(lx, lz); sow(garden, kind, x, drawnLand(x, z) - 0.15, z, h, wide); }
   return { flat: flat.done(), tall: tall.done(), rails: rails.done(), blocks };

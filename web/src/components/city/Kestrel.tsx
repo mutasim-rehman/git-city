@@ -181,7 +181,9 @@ export function Blades() {
 export function Ports({ space }: { space: Space }) {
   const root = useMemo(() => {
     const root = new T.Group(), lamps: Lamp[] = [];
-    for (const { x, y, z, base, name } of space.pads) {
+    for (const { x, y, z, base, name, garden } of space.pads) {
+      // The palace draws its own.
+      if (garden) continue;
       const water = name === "South Quay" || name === "Azure Float", roof = base === y - 17 || (!water && !ridgeSites.some(([a, b]) => a === x && b === z));
       let low = base;
       if (!water && !roof) for (let i = 0; i < 16; i++) low = Math.min(low === base ? Infinity : low, openLand(x + 12 * Math.sin((i * Math.PI) / 8), z + 12 * Math.cos((i * Math.PI) / 8)) - 1);

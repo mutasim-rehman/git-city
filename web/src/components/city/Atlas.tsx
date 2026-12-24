@@ -1,20 +1,25 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { INK, SHEET, roadPaint, roofOn } from "@/lib/city/cartography";
+import { LABEL, PALACE, palace, sketches } from "@/lib/city/genesis/chart";
+import { HILL, awayFrom, residenceAt } from "@/lib/city/genesis/homes";
 import { streets } from "@/lib/city/junctions";
 import { shores } from "@/lib/city/sound";
 import type { RoadGraph } from "@/game/world/RoadGraph";
 import type { Life } from "./Post";
 import type { Place } from "@/game/directions";
-import { address } from "@/game/directions";
+import { address, nameOf } from "@/game/directions";
 import type { PositionedBuilding } from "@/lib/types";
 import { snapToDrivingLane } from "@/game/world/RoadGraph";
 
 /** From this zoom on, streets and buildings are drawn again as sharp shapes over the picture. */
 const NEAR = 3.4,
   NAMES = 9,
+  /** Homes on the hill stand far apart, so their names fit sooner. */
+  TITLES = 5.5,
   MOST = 16;
 const NAMED = [
   ...shores.map((s) => ({ name: s.name, x: s.x, z: s.z + (s.name === "Meridian" ? 136 : 264), water: false })),
+  { name: HILL.name, ...LABEL, water: false },
   { name: "Lake Azure", x: -920, z: -2190, water: true },
   { name: "Calder range", x: -1200, z: -3130, water: false },
   { name: "Juniper Rise", x: 260, z: -1550, water: false },
@@ -22,6 +27,7 @@ const NAMED = [
   { name: "Saffron Marina", x: 1700, z: -840, water: true },
 ];
 
+const crowns = (list: [string, string][]) => list.map(([paint, d]) => <path key={paint} d={d} fill={paint} strokeWidth="2" paintOrder="stroke" />);
 /** The city in lines instead of dots, in the units of the world. Nothing here depends on where you look. */
 const Survey = memo(function Survey({ buildings }: { buildings: PositionedBuilding[] }) {
   const roads = useMemo(
@@ -70,6 +76,21 @@ const Survey = memo(function Survey({ buildings }: { buildings: PositionedBuildi
         ))}
         {roads.map((r) => r.lane && <path key={r.id} d={r.d} stroke="#fff6dc" strokeWidth="1.8" strokeDasharray="13 10" strokeLinecap="butt" />)}
       </g>
+      {sketches().map((h) => (
+        <g key={h.home.key} stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
+          <path d={h.plot} fill="#a7a44a" />
+          <path d={h.court} fill="#e9cf9b" stroke="none" />
+          <path d={h.shade} fill={INK} fillOpacity=".42" stroke="none" />
+          {crowns(h.behind)}
+          {h.blocks.map((b, i) => (
+            <g key={i}>
+              <path d={b.walls} fill={h.wall} />
+              <path d={b.roof} fill={h.paint} />
+            </g>
+          ))}
+          {crowns(h.before)}
+        </g>
+      ))}
       <g stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
         {homes.map(({ b, paint, wall, lift }) => {
           const w = b.width - 1.2,
@@ -94,6 +115,7 @@ export function Atlas({
   graph,
   l,
   buildings,
+  homes,
   places,
   pick,
   select,
@@ -104,6 +126,7 @@ export function Atlas({
   graph: RoadGraph;
   l: Life;
   buildings: PositionedBuilding[];
+  homes: PositionedBuilding[];
   places: Place[];
   pick: Place | null;
   select: (p: Place) => void;
@@ -134,7 +157,7 @@ export function Atlas({
   useEffect(() => {
     if (!pick) return;
     const start = performance.now(),
-      end = Math.max(zoom, 4);
+      end = Math.max(zoom, pick.building?.home ? 6 : 4);
     let id = 0;
     function animate(now: number) {
       const f = 1 - Math.pow(1 - Math.min(1, (now - start) / 290), 3);
@@ -156,14 +179,20 @@ export function Atlas({
     move([x + ((pan[0]! - x) * z) / zoom, y + ((pan[1]! - y) * z) / zoom]);
     set(z);
   };
+  // Routes end at a gate, but the sign of the palace stands on the palace.
+  const seat = (p: Place) => pos(p.palace && palace ? palace : p);
   const groups = new Map<string, Place[]>();
+  // The palace keeps its own sign at every zoom. A pin too close to it waits behind it until you zoom in.
+  const royal = places.find((p) => p.palace), crown = royal && seat(royal);
+  if (royal) groups.set("palace", [royal]);
   for (const p of places) {
+    if (p === royal) continue;
     const { left, top } = pos(p),
-      key = Math.floor(left / 38) + ":" + Math.floor(top / 38);
+      key = crown && Math.abs(crown.left - left) < 36 && Math.abs(crown.top - top) < 30 ? "palace" : Math.floor(left / 38) + ":" + Math.floor(top / 38);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(p);
   }
-  const pins = Array.from(groups.values(), (group) => pos(group[0]!));
+  const pins = Array.from(groups.values(), (group) => seat(group[0]!));
   const path = (air && target ? [l.p, target] : route.map((id) => graph.nodes.get(id)!))
     .map((p) => {
       const { left, top } = pos(p);
@@ -203,6 +232,7 @@ export function Atlas({
           let b: PositionedBuilding | undefined;
           for (const c of buildings)
             if (Math.abs(x - c.x) < c.width / 2 + 2 && z < c.z + c.depth / 2 + 2 && z > c.z - c.depth / 2 - 2 - roofOn(c.architecture, c.floors, c.x, c.z).lift && (!b || c.z > b.z)) b = c;
+          b ??= homes.find((h) => awayFrom(h, x, z) < 3);
           if (b) select(address(b));
           else select({ ...snapToDrivingLane(graph, x, z), name: "Road pin" });
         }}
@@ -232,6 +262,23 @@ export function Atlas({
                 </text>
               );
             })}
+          {zoom > TITLES &&
+            homes.map((b) => {
+              const { left, top: seat } = pos(b),
+                big = Math.min(17, 7.5 + zoom * 0.7),
+                // The palace has its sign in the middle, so its name goes below that.
+                top = b.home === palace?.key ? seat + 30 : seat;
+              return (
+                <g key={b.id} className="villa" textAnchor="middle">
+                  <text x={left} y={top + 3} fontSize={big}>
+                    {residenceAt(b)?.title}
+                  </text>
+                  <text className="home" x={left} y={top + big + 3} fontSize={big * 0.82}>
+                    {nameOf(b)}
+                  </text>
+                </g>
+              );
+            })}
           {[10, 5.5].map((w) => (
             <polyline key={w} points={path} fill="none" stroke={w === 10 ? INK : "#cf4b32"} strokeWidth={w} strokeLinejoin="round" strokeLinecap="round" />
           ))}
@@ -252,12 +299,24 @@ export function Atlas({
           return (
             <button
               key={p.name}
-              className={p.garage ? "dot garage" : p.pad ? "dot pad" : "dot"}
-              style={pos(p)}
+              className={p.garage ? "dot garage" : p.pad ? "dot pad" : p.palace ? "dot palace" : "dot"}
+              style={seat(p)}
               title={group.map((a) => a.name).join(" / ")}
               onClick={() => (group.length > 1 && zoom < MOST ? focus(p, Math.min(MOST, zoom * 3)) : select(p))}
             >
-              {group.length > 1 ? group.length : p.garage ? "G" : p.pad ? "H" : "◆"}
+              {p.palace ? (
+                <svg viewBox="-17 -27 34 28" aria-hidden="true">
+                  {PALACE.map(([paint, d]) => <path key={paint} d={d} fill={paint} />)}
+                </svg>
+              ) : group.length > 1 ? (
+                group.length
+              ) : p.garage ? (
+                "G"
+              ) : p.pad ? (
+                "H"
+              ) : (
+                "◆"
+              )}
             </button>
           );
         })}

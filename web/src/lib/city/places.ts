@@ -1,4 +1,6 @@
 import { WORLD_DESTINATIONS, type WorldDestination } from "./landUse";
+import { GROUNDS, RESIDENCES } from "./genesis/index";
+import { stops } from "./genesis/stops";
 import type { Place } from "./placeLayout";
 import { anarkali } from "./layouts/anarkali";
 import { chinar } from "./layouts/chinar";
@@ -35,12 +37,15 @@ export const PLACES: Record<WorldDestination["archetype"], Place> = {
   bazaar: anarkali,
 };
 
-/** One special place in the world, with a way to turn its own coordinates into the world's. */
-export type Placed = { dest: WorldDestination; place: Place; at: (x: number, z: number) => [number, number] };
+/** Where a place stands. Special places, the homes on Genesis Heights and the stopping places on its road all have this much. */
+export type Spot = Pick<WorldDestination, "id" | "x" | "y" | "z" | "yaw" | "sectorId">;
+/** One special place or home in the world, with a way to turn its own coordinates into the world's. */
+export type Placed = { dest: Spot; place: Place; at: (x: number, z: number) => [number, number] };
 let known: Placed[] | null = null;
 export function placed(): Placed[] {
-  return (known ??= WORLD_DESTINATIONS.map((dest) => {
-    const place = PLACES[dest.archetype], c = Math.cos(dest.yaw), s = Math.sin(dest.yaw);
+  const all: [Spot, Place][] = [...WORLD_DESTINATIONS.map((d): [Spot, Place] => [d, PLACES[d.archetype]]), ...RESIDENCES.map((r): [Spot, Place] => [{ id: "home-" + r.key, x: r.x, y: r.y, z: r.z, yaw: r.yaw, sectorId: -1 }, GROUNDS[r.key]!]), ...stops().map((s): [Spot, Place] => [{ ...s, sectorId: -1 }, s.place])];
+  return (known ??= all.map(([dest, place]) => {
+    const c = Math.cos(dest.yaw), s = Math.sin(dest.yaw);
     return { dest, place, at: (x: number, z: number): [number, number] => [dest.x + c * x + s * z, dest.z - s * x + c * z] };
   }));
 }
