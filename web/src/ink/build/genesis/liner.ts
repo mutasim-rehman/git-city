@@ -1,5 +1,5 @@
 import { C, M, PI, arc, box, bunting, canopy, circle, cos, disc2, festoon, follow, hole, hypot, max, min, paved, person, reveal, round, seen, sin, slabOf, spread, tube, wall, type Draw, type Pt, type V3 } from "../places/kit";
-import { FOAM, LIT_PANES, WATER, bush, dining, garage, gateway, glassWall, hedge, lounger, pottedPlant } from "./kit";
+import { FOAM, LIT_PANES, WATER, boxBall, bush, dining, garage, gateway, glassWall, hedge, lounger, pottedPlant } from "./kit";
 
 /**
  * The Liner: an ocean steamer that ran aground on the hill and stayed. The hull holds the
@@ -73,10 +73,10 @@ export const liner: Draw = (p, _high, d, out) => {
   function rails(path: Pt[], y: number, h = 1.2) {
     if (near) p.at(0, y, 0, 0, () => follow(p, path, (l, i) => {
       const n = max(1, round(l / (fine ? 2.6 : 4.6))), last = i === path.length - 2;
-      p.ink(TEAK, M.plank).box(-l / 2 - 0.03, l / 2 + 0.03, h - 0.06, h + 0.06, -0.1, 0.1, "lr");
+      p.ink(TEAK, M.plank).box(-l / 2 - 0.03, l / 2 + 0.03, h - 0.06, h + 0.06, -0.1, 0.1, fine ? "lr" : "lrd");
       p.ink(WHITE, M.iron, { line: 1 });
       for (const q of fine ? [0.32, 0.64] : [0.5]) { p.face(-l / 2, l / 2, q * h - 0.03, q * h + 0.03, 0.02); p.at(0, 0, 0, PI, () => p.face(-l / 2, l / 2, q * h - 0.03, q * h + 0.03, 0.02)); }
-      for (let k = 0; k < n + (last ? 1 : 0); k++) { const x = -l / 2 + (l * k) / n; p.box(x - 0.05, x + 0.05, 0, h, -0.05, 0.05, "ud"); }
+      for (let k = 0; k < n + (last ? 1 : 0); k++) { const x = -l / 2 + (l * k) / n; p.box(x - 0.05, x + 0.05, 0, h, -0.05, 0.05, fine ? "ud" : "udlr"); }
     }));
   }
   /** A porthole in a wall at z: a brass ring and lit glass. */
@@ -117,6 +117,7 @@ export const liner: Draw = (p, _high, d, out) => {
     p.ink(NAVY); strake(0, 1.2, -1, 0); strake(0, 1.2, 0, 1, 0, [-1]); strake(0, 1.2, 1, 2);
     p.ink(RED); strake(1.2, 1.42, -1, 0); strake(1.2, 1.42, 0, 1, 0, [-1]); strake(1.2, 1.42, 1, 2);
     for (const [a, b] of near ? [[-6, 0.2], [3.6, 4.2], [15.6 - 0.2, 15.5]] : [[-6, 15.5]]) if (b! - a! > 0.2) p.ink(NAVY).face(a!, b!, 0, 1.2, B + 0.02).ink(RED).face(a!, b!, 1.2, 1.42, B + 0.02);
+    if (!near) { p.ink(SHELL, M.plaster, { phase: 122 }); strake(DECK, sheer, -1, 0); strake(DECK, sheer, -1, 0, -0.2, [1, -1], true); }
     if (!near) return void p.ink(NAVY).face(4.5, 9.5, 0, 4.1, B + 0.05).face(10.3, 15.3, 0, 4.1, B + 0.05);
     // A teak fender runs round the ship under the deck.
     p.ink(TEAK, M.plank); strake(DECK - 0.42, DECK - 0.12, -1, 2, 0.16); plank(DECK - 0.12, -1, 2, 0, 0.16);
@@ -153,19 +154,18 @@ export const liner: Draw = (p, _high, d, out) => {
     follow(p, [...edge].reverse(), (l) => { p.ink(WHITE, M.block).box(-l / 2 - 0.12, l / 2 + 0.12, 0, 0.62, -0.42, 0.5, "d"); if (fine) { p.ink(NAVY).face(-l / 2, l / 2, 0.06, 0.26, 0.52); p.at(0, 0, 0, PI, () => p.ink(C.teal).face(-l / 2, l / 2, 0.36, 0.54, 0.44)); } });
     for (const s of [1, -1]) p.ink(WHITE, M.block).box(-6.62, -5.78, 0, 0.62, s > 0 ? B - 0.2 : -9, s > 0 ? 10.4 : 0.2 - B, "d");
     if (!near) return;
-    // The bow wave: a ridge of white stone that curls away from the stem.
-    const m = fine ? 9 : 4;
-    p.ink(FOAM, M.paint, { glow: 0.3 });
+    // The bow wave: foam that spreads out from the stem, with round lumps of spray where it breaks.
+    const m = fine ? 18 : 6;
+    p.ink(FOAM, M.paint, { glow: 0.3, line: 1 });
     for (const s of [1, -1]) for (let i = 0; i < m; i++) {
-      const at = (k: number): [Pt, Pt, Pt, number] => { const t = -0.99 + 0.72 * (k / m), v = k / m; return [skin(t, 0, 0), skin(t, 0, 0.12 + 1.5 * v), skin(t, 0, 0.5 + 2.6 * v), 0.4 + 1.25 * hump(v, 0.16, 0.12) + 0.6 * hump(v, 0.62, 0.14)]; };
-      const [a0, a1, a2, h] = at(i), [b0, b1, b2, k] = at(i + 1);
-      if (s > 0) p.quad(a2[0], 0.33, a2[1], b2[0], 0.33, b2[1], b1[0], k, b1[1], a1[0], h, a1[1]).quad(a1[0], h, a1[1], b1[0], k, b1[1], b0[0], 0.33, b0[1], a0[0], 0.33, a0[1]);
-      else p.quad(b2[0], 0.33, -b2[1], a2[0], 0.33, -a2[1], a1[0], h, -a1[1], b1[0], k, -b1[1]).quad(b1[0], k, -b1[1], a1[0], h, -a1[1], a0[0], 0.33, -a0[1], b0[0], 0.33, -b0[1]);
+      const at = (k: number): [Pt, Pt] => { const v = k / m, t = -0.995 + 0.8 * v; return [skin(t, 0, 0.02), skin(t, 0, (0.55 + 1.5 * v) * (k % 2 ? 1.25 : 0.62) * (v > 0.86 ? 0.4 : 1))]; }, [a0, a1] = at(i), [b0, b1] = at(i + 1);
+      if (s > 0) p.quad(a1[0], 0.37, a1[1], b1[0], 0.37, b1[1], b0[0], 0.37, b0[1], a0[0], 0.37, a0[1]); else p.quad(b1[0], 0.37, -b1[1], a1[0], 0.37, -a1[1], a0[0], 0.37, -a0[1], b0[0], 0.37, -b0[1]);
     }
+    for (const s of [1, -1]) for (const [i, [t, o, r]] of ([[-0.97, 0.2, 0.62], [-0.88, 0.5, 0.86], [-0.78, 0.8, 0.68], [-0.66, 1.1, 0.44]] as const).entries()) { if (!fine && i % 2) continue; const [x, z] = skin(t, 0, o); p.lathe([[r, 0], [r * 0.92, r * 0.5], [r * 0.5, r * 0.92], [0.02, r]], x, 0.34, s * z, fine ? 7 : 5, true); }
     // Rings of foam on the water, and a jet from each hawse.
     p.ink(FOAM, M.paint, { line: 0 });
     for (const s of [1, -1]) for (let i = 0; i < (fine ? 7 : 3); i++) { const t = -0.86 + i * 0.12, [x, z] = skin(t, 0, 2.9 + 0.5 * sin(i * 2.1)), [u, v] = skin(t + 0.07, 0, 3.0 + 0.5 * sin(i * 2.1)); p.rod(x, 0.36, s * z, u, 0.36, s * v, 0.05); }
-    if (fine) for (const s of [1, -1]) { const [x, z] = skin(-0.62, 4.1), [u, v] = skin(-0.62, 4.1, 2.6); p.ink(C.brass, M.iron).rod(x, 4.1, s * z, x + (u - x) * 0.14, 4.1, s * (z + (v - z) * 0.14), 0.16); p.ink(seen("#bfe3da"), M.paint, { glow: 0.5, line: 1 }); for (let i = 0; i < 6; i++) { const q = (k: number): V3 => [x + (u - x) * k, 4.1 + 0.5 * k - 4.2 * k * k, s * (z + (v - z) * k)]; p.rod(...q(0.12 + 0.88 * (i / 6)), ...q(0.12 + 0.88 * ((i + 1) / 6)), 0.07); } }
+    if (fine) for (const s of [1, -1]) { const [x, z] = skin(-0.62, 4.1), [u, v] = skin(-0.62, 4.1, 2.6); p.ink(C.brass, M.iron).rod(x, 4.1, s * z, x + (u - x) * 0.14, 4.1, s * (z + (v - z) * 0.14), 0.16); p.ink(FOAM, M.paint, { glow: 0.5, line: 1 }); for (let i = 0; i < 6; i++) { const q = (k: number): V3 => [x + (u - x) * k, 4.1 + 0.9 * k - 4.6 * k * k, s * (z + (v - z) * k)]; p.rod(...q(0.12 + 0.88 * (i / 6)), ...q(0.12 + 0.88 * ((i + 1) / 6)), 0.05); } }
   }
 
   /** The foredeck with the pool in the point of the bow. */
@@ -182,7 +182,7 @@ export const liner: Draw = (p, _high, d, out) => {
     p.ink(WHITE, M.iron).lathe([[0.12, 0], [0.07, 5.4], [0.12, 5.5], [0.02, 5.7]], -21.2, sheer(-1), 0, 5, true);
     if (!fine) return;
     for (const e of [-1, 1]) for (const x of [-8.2, -7.4]) { const z = e * (skin(-0.12, DECK, -0.7)[1]); p.ink(NAVY, M.iron).lathe([[0.2, 0], [0.16, 0.5], [0.24, 0.6], [0.02, 0.7]], x, DECK, z, 7, true); }
-    person(p, out, -14.6, DECK + 0.42, 3.3, -0.9, 431, 1, "braid"); person(p, out, -9.4, DECK, -5.0, -2.2, 437, 4, "youth");
+    person(p, out, -7.9, DECK - 0.12, 0.4, -PI / 2, 431, 1, "braid"); person(p, out, -9.4, DECK, -5.0, -2.2, 437, 4, "youth");
     person(p, out, -4.2, DECK, 5.6, -0.4, 443, 0, "dupatta");
   }
 
@@ -218,7 +218,7 @@ export const liner: Draw = (p, _high, d, out) => {
     });
     if (!near) return;
     // Thin columns carry the deck above. The gangway comes in between two of them.
-    p.ink(WHITE, M.iron); for (const s of [1, -1]) for (const x of [-1.4, 2.6, 6.6, 10.6, 14.4]) p.lathe([[0.2, 0], [0.09, 0.3], [0.09, H - 0.3], [0.2, H]], x, DECK, s * (B - 0.45), fine ? 7 : 4, true);
+    p.ink(WHITE, M.iron); for (const s of [1, -1]) for (const x of [-1.4, 2.6, 6.6, 10.6, 14.4]) p.lathe(fine ? [[0.2, 0], [0.09, 0.3], [0.09, H - 0.3], [0.2, H]] : [[0.1, 0], [0.1, H]], x, DECK, s * (B - 0.45), fine ? 7 : 4, true);
     const z = B - 0.22; rails([[-6, z], [-5.05, z]], DECK); rails([[-2.95, z], [15.5, z]], DECK); rails([[15.5, -z], [-6, -z]], DECK);
     if (fine) { pottedPlant(p, 12.6, DECK, 5.6, 2.1, d, NAVY, C.dark, 3); pottedPlant(p, -1.9, DECK, 5.7, 1.9, d, NAVY, C.dark, 5); }
   }
@@ -324,7 +324,7 @@ export const liner: Draw = (p, _high, d, out) => {
   /** Lamps from stem to stern over the masthead, and the way up from the garden. */
   function rigging() {
     const top: V3 = [1.5, BRIDGE + 10.6, 0], bow: V3 = [-21.2, sheer(-1) + 5.4, 0], end: V3 = [23.4, RAIL + 4.9, 0], stack: V3 = [11.6, 20.6, 0];
-    festoon(p, bow, top, 0.9, 13, d, [C.glow], 0.15); festoon(p, [11.6, 20.4, 0], end, 0.7, 8, d, [C.glow], 0.15);
+    festoon(p, bow, top, 0.9, 13, d, [C.glow], 0.15); if (fine) festoon(p, [11.6, 20.4, 0], end, 0.7, 8, d, [C.glow], 0.15);
     bunting(p, top, stack, 0.5, 10, d, [NAVY, WHITE, RED, C.mustard, C.teal]);
     // The gangway: a stair with canvas sides, from the garden up to the main deck.
     p.at(-4, 0, B, 0, () => {
@@ -345,6 +345,7 @@ export const liner: Draw = (p, _high, d, out) => {
     p.ink(GRASS, M.lawn, { phase: 1 }); spread(p, -24, 24, -20, 20, 0.04);
     paved(p.ink(QUAY, M.paving), [[3.2, 20], [23.6, 20], [23.6, 0], [20, -4], [8, -2], [2, 4], [0.4, 9], [0.8, 16], [2, 18.4]], 0.08);
     p.ink(WHITE, M.block).box(-23.6, 23.6, 0, 1.9, -20.2, -19.4, "db"); p.box(-23.8, 23.8, 1.9, 2.12, -20.4, -19.2, near ? "b" : "db");
+    for (const [x, z] of [[-13, 14.4], [-19.6, 14.4], [5, 16.4]] as const) p.shine(x, 0, z, 7, 0.75, 1);
     if (!near) { for (const [z, h] of [[17, 0.9], [14.6, 1.3]] as const) p.ink(AGAVE, M.leaf).box(-22, 0, 0, h, z - 0.7, z + 0.7, "d"); return; }
     // A compass rose in the paving.
     const star = (r0: number, r1: number, turn: number): Pt[] => Array.from({ length: 8 }, (_, i) => { const a = turn + (i * PI) / 4, r = i % 2 ? r0 : r1; return [8.4 + sin(a) * r, 11.6 + cos(a) * r]; });
@@ -354,6 +355,7 @@ export const liner: Draw = (p, _high, d, out) => {
     for (const [z0, h, paint, k] of [[17.3, 0.75, SAGE, 0], [15.3, 1.15, AGAVE, 1.7], [13.2, 1.6, C.dark, 3.2]] as const) {
       const x1 = k > 3 ? -5.4 : -1.2, n = fine ? 11 : 5, line: Pt[] = Array.from({ length: n + 1 }, (_, i) => { const x = -22.6 + ((x1 + 22.6) * i) / n; return [x, z0 + 0.62 * sin(x * 0.55 + k)]; });
       hedge(p, line, 1.05, h, d, { paint, crest: seen("#f1ecd9") });
+      boxBall(p, line[0]![0] - 0.1, 0.04, line[0]![1], h * 0.52 + 0.24, d, paint);
     }
     if (fine) for (const [x, z, s] of [[-22.4, 10.6, 1.5], [-20.4, 11.6, 1.1], [0.2, 14.8, 1.1], [1.2, 6.8, 1.0], [22.6, 5.4, 1.3], [22.4, 8, 1.0]] as const) bush(p, x, 0.04, z, s, x > 0 ? SAGE : AGAVE, d);
     // At the foot of the hill: a long bed on the wall, and a bench of teak.
@@ -363,5 +365,3 @@ export const liner: Draw = (p, _high, d, out) => {
     if (fine) { person(p, out, 4.6, 0.02, 14.6, 0.5, 467, 2, "kameez"); person(p, out, 5.6, 0.02, 15.5, -2.4, 479, 4, "sadri"); }
   }
 };
-/** A smooth hump of height 1 at `mid`. */
-const hump = (v: number, mid: number, w: number) => Math.exp(-(((v - mid) / w) ** 2));
