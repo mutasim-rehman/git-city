@@ -4,13 +4,15 @@
  * the origin and faces +z, so its left hand is on +x. Each point remembers which
  * bone moves it and what it is made of; the shader in `People.tsx` does the rest.
  */
-export const BONE = { body: 0, head: 1, leg: 2, arm: 3, skirt: 4, drape: 5, umbrella: 6, phone: 7, load: 8 } as const;
-export const DYE = { top: 0, bottom: 1, skin: 2, hair: 3, accent: 4, shoe: 5, white: 6, dark: 7, trim: 8 } as const;
+export const BONE = { body: 0, head: 1, leg: 2, arm: 3, skirt: 4, drape: 5, umbrella: 6, phone: 7, load: 8, bat: 9, ball: 10 } as const;
+export const DYE = { top: 0, bottom: 1, skin: 2, hair: 3, accent: 4, shoe: 5, white: 6, dark: 7, trim: 8, ball: 9 } as const;
 export const KIND = {
   cloth: 0, skirt: 1, sleeve: 2, baggy: 3, trouser: 4, skin: 5, face: 6, hair: 7, drape: 8, wrap: 9, felt: 10, vest: 11, leather: 12, plain: 13, canopy: 14, hivis: 15,
 } as const;
 export const LOOKS = ["kameez", "sadri", "elder", "dupatta", "braid", "youth", "office", "worker", "child", "courier", "courierCap"] as const;
 export type Look = (typeof LOOKS)[number];
+/** The cricket match in Crown Park. These never turn up on a street. */
+export type Player = "cricketer" | "batter" | "umpire";
 
 const { PI, sin, cos, abs, sign, max, min, round, hypot } = Math;
 type V3 = [number, number, number];
@@ -267,9 +269,9 @@ function trousers(t: Tailor, slim = 1, dye: number = DYE.bottom) {
   }
 }
 /** Shoes are lofted along their length: heel, instep, ball and toe. */
-function shoes(t: Tailor, kind: "sandal" | "shoe" | "trainer" | "slipper") {
+function shoes(t: Tailor, kind: "sandal" | "shoe" | "trainer" | "slipper" | "boot") {
   for (const s of [-1, 1]) {
-    const x = s * 0.1, dye = kind === "trainer" ? DYE.accent : kind === "slipper" ? DYE.trim : DYE.shoe;
+    const x = s * 0.1, dye = kind === "trainer" ? DYE.accent : kind === "slipper" ? DYE.trim : kind === "boot" ? DYE.white : DYE.shoe;
     if (kind === "sandal" || kind === "slipper") {
       t.cut(BONE.leg, DYE.skin, KIND.skin, s).tube([[-0.065, 0.005, 0.005, 0.05, x], [-0.055, 0.036, 0.034, 0.055, x], [0.02, 0.04, 0.04, 0.066, x], [0.1, 0.048, 0.024, 0.045, x], [0.165, 0.042, 0.016, 0.036, x], [0.185, 0.006, 0.004, 0.032, x]], 8, { lie: true });
       t.tube([[0.03, 0.036, 0.042, 0, x], [0.13, 0.038, 0.044, -0.004, x]], 7);
@@ -388,8 +390,50 @@ function load(t: Tailor) {
   for (const [x, z, y] of [[0, 0, 2.25], [0.13, 0.05, 2.2], [-0.12, 0.08, 2.2], [0.04, -0.14, 2.2], [-0.09, -0.1, 2.2], [0.06, 0.14, 2.2]] as const) t.ball(x, y, z - 0.01, 0.062, 0.058, 0.062, 7);
 }
 
+/* ---- the cricket match ---- */
+/** Where the bat is held in front of the body, before any swing. The shader knows the same point. */
+const GRIP: V3 = [0, 1.06, 0.34];
+/** Whites, with a sleeveless jumper in the trim colour. */
+function whites(t: Tailor) {
+  shoes(t, "boot");
+  trousers(t, 1.08);
+  t.cut(BONE.body, DYE.top, KIND.cloth).tube(trunk(false), 14, { square: 2.25 });
+  t.cut(BONE.body, DYE.trim, KIND.felt).tube(trunk(false, 0.016, 0.96).slice(0, 8).map(([y, x, z, m], i) => [y, y > 1.6 ? x * 0.9 : x, z, m, 0, [0.001, 0.001, 0.001, 0.001, 0.05, 0.22, 0.44, 0.78][i]!] as Ring), 18, { square: 2.25 });
+  // The welt at the hip.
+  t.cut(BONE.body, DYE.accent, KIND.plain).tube([[0.945, 0.2, 0.148, -0.002], [0.99, 0.207, 0.154, -0.002], [1.0, 0.196, 0.144, -0.002]], 14, { square: 2.25 });
+  sleeves(t, { loose: 1.1 });
+  t.cut(BONE.body, DYE.top, KIND.plain).tube([[1.685, 0.078, 0.076, -0.013], [1.728, 0.07, 0.07, -0.01], [1.72, 0.05, 0.05, -0.01]], 10);
+  head(t, false);
+}
+/** A soft club cap with a stiff peak. */
+function clubCap(t: Tailor) {
+  t.cut(BONE.head, DYE.accent, KIND.felt).tube([[1.985, 0.1, 0.106, -0.01], [1.984, 0.114, 0.12, -0.012], [2.02, 0.12, 0.128, -0.016], [2.055, 0.11, 0.118, -0.018], [2.082, 0.076, 0.084, -0.016], [2.094, 0.01, 0.01, -0.014]], 12);
+  t.tube([[1.982, 0.05, 0.06, 0.08], [1.977, 0.094, 0.115, 0.09], [1.99, 0.094, 0.115, 0.086], [2.0, 0.05, 0.05, 0.08]], 10, { arc: [-1.6, 1.6] });
+  t.ball(0, 2.096, -0.014, 0.014, 0.01, 0.014, 5);
+}
+function ballInHand(t: Tailor) {
+  t.cut(BONE.ball, DYE.ball, KIND.plain, -1).ball(-0.21, 0.9, 0.045, 0.05, 0.05, 0.05, 6);
+}
+/** Pads, gloves, a helmet with a grille, and the bat. */
+function armour(t: Tailor) {
+  for (const s of [-1, 1]) {
+    const x = s * 0.1;
+    t.cut(BONE.leg, DYE.top, KIND.wrap, s).tube([[0.09, 0.07, 0.09, 0.022, x], [0.1, 0.092, 0.112, 0.022, x], [0.3, 0.1, 0.118, 0.018, x], [0.47, 0.104, 0.122, 0.022, x], [0.58, 0.108, 0.13, 0.026, x], [0.72, 0.106, 0.13, 0.024, x], [0.76, 0.09, 0.11, 0.022, x]], 10, { square: 2.8 });
+    t.cut(BONE.arm, DYE.top, KIND.wrap, s).tube([[1.1, 0.045, 0.05, 0, s * 0.216], [1.06, 0.056, 0.062, 0, s * 0.218], [0.97, 0.052, 0.068, 0.008, s * 0.216], [0.89, 0.044, 0.064, 0.014, s * 0.212], [0.85, 0.02, 0.03, 0.02, s * 0.206]], 8);
+  }
+  t.cut(BONE.head, DYE.accent, KIND.leather).tube([[1.875, 0.1, 0.05, -0.075], [1.9, 0.116, 0.11, -0.022], [1.965, 0.122, 0.132, -0.008], [2.02, 0.118, 0.13, -0.01], [2.07, 0.092, 0.104, -0.012], [2.105, 0.045, 0.054, -0.012], [2.114, 0.01, 0.01, -0.012]].map((r, i) => [r[0]!, r[1]!, r[2]!, r[3]!, 0, i < 2 ? (i ? 1.15 : 1.5) : 0.001] as Ring), 14);
+  t.tube([[1.972, 0.05, 0.06, 0.08], [1.967, 0.1, 0.12, 0.082], [1.982, 0.1, 0.12, 0.078], [1.992, 0.05, 0.05, 0.07]], 10, { arc: [-1.6, 1.6] });
+  t.cut(BONE.head, DYE.dark, KIND.plain);
+  for (const y of t.fine ? [1.935, 1.888, 1.842, 1.8] : [1.86]) for (let i = 0; i < 4; i++) { const p = (k: number): V3 => { const a = -1.2 + (k / 4) * 2.4; return [sin(a) * 0.114, y, cos(a) * 0.136 - 0.004]; }; t.bar(p(i), p(i + 1), 0.0065); }
+  // The bat hangs from the grip. Its face looks at the bowler, who stands on the batter's left.
+  const [x, y, z] = GRIP;
+  t.cut(BONE.bat, DYE.dark, KIND.plain).tube([[y + 0.11, 0.006, 0.006, z, x], [y + 0.108, 0.021, 0.021, z, x], [y - 0.17, 0.018, 0.018, z, x]], 6);
+  t.cut(BONE.bat, DYE.white, KIND.plain).tube([[y - 0.15, 0.016, 0.018, z, x], [y - 0.21, 0.03, 0.084, z, x], [y - 0.24, 0.032, 0.092, z, x], [y - 0.55, 0.046, 0.095, z, x], [y - 0.8, 0.034, 0.092, z, x], [y - 0.83, 0.014, 0.06, z, x]], 8, { square: 3.6 });
+  t.cut(BONE.bat, DYE.accent, KIND.plain).tube([[y - 0.27, 0.0345, 0.0945, z, x], [y - 0.36, 0.039, 0.096, z, x]], 8, { square: 3.6 });
+}
+
 /** Cut one figure. `fine` figures are for close by; the others are for the back of the crowd. */
-export function figure(look: Look, fine = true) {
+export function figure(look: Look | Player, fine = true) {
   const t = new Tailor(fine);
   const kameez = (woman: boolean) => t.cut(BONE.body, DYE.top, KIND.cloth).tube(trunk(woman), 14, { square: 2.25 });
   const collar = (dye: number) => t.cut(BONE.body, dye, KIND.plain).tube([[1.688, 0.072, 0.07, -0.013], [1.722, 0.066, 0.066, -0.01], [1.72, 0.05, 0.05, -0.01]], 10);
@@ -510,8 +554,34 @@ export function figure(look: Look, fine = true) {
       if (look === "courierCap") { hairShort(t); pakol(t, DYE.trim); } else hairWild(t);
       break;
     }
+    case "cricketer":
+      whites(t);
+      hairShort(t);
+      clubCap(t);
+      ballInHand(t);
+      break;
+    case "batter":
+      whites(t);
+      armour(t);
+      break;
+    case "umpire":
+      // A long white coat over dark trousers, a tie and a wide hat.
+      shoes(t, "shoe");
+      trousers(t);
+      skirt(t, 0.62, 0.222, false, DYE.top, true);
+      kameez(false);
+      collar(DYE.white);
+      t.cut(BONE.body, DYE.accent, KIND.plain);
+      panel(t, [[1.36, -0.004, 0.004], [1.4, -0.019, 0.019], [1.56, -0.013, 0.013], [1.622, -0.01, 0.01], [1.662, -0.017, 0.017], [1.692, -0.013, 0.013]], 0.014);
+      sleeves(t, { loose: 1.1 });
+      head(t, false);
+      hairShort(t);
+      t.cut(BONE.head, DYE.top, KIND.felt).tube([[1.985, 0.1, 0.106, -0.008], [1.978, 0.2, 0.212, -0.008], [1.99, 0.2, 0.212, -0.008], [2.0, 0.112, 0.12, -0.01], [2.07, 0.104, 0.112, -0.012], [2.098, 0.08, 0.086, -0.012], [2.102, 0.01, 0.01, -0.012]], 14);
+      t.cut(BONE.head, DYE.accent, KIND.plain).tube([[2.002, 0.114, 0.122, -0.01], [2.034, 0.112, 0.12, -0.01]], 14);
+      break;
   }
   if (look === "elder" && fine) skullcap(t);
+  if (look === "cricketer" || look === "batter" || look === "umpire") return t.done();
   props(t);
   return t.done();
 }

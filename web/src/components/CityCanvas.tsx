@@ -11,6 +11,7 @@ import { InkStreet } from "./city/ink/Street";
 import { PostHUD, usePost } from "./city/Post";
 import { PostScene, WalkerRig } from "./city/PostScene";
 import { PlaceLife } from "./city/PlaceLife";
+import { Match } from "./city/Match";
 import { LivingCrowds } from "./city/LivingCrowds";
 import { StreetLife } from "./city/StreetLife";
 import { People } from "./city/People";
@@ -1262,6 +1263,7 @@ export function CityCanvas({
             {ship && !inspection && <Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light ?? night} space={space} active={airReady && !navigation && !mouse} pose={s => { playerPoseRef.current = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed } }} />}
             {!legacy && <PostScene space={space} l={life} />}
             {!legacy && <PlaceLife hour={climate.hour} rain={climate.rain} />}
+            {!legacy && <Match hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}
             {!legacy && <Dressing space={space} reach={quality === "low" ? 120 : quality === "medium" ? 190 : quality === "high" ? 260 : 330} />}
             {!legacy && <GarageHouses space={space} />}
             {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}

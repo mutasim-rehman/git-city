@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
-import { figure, LOOKS, type Look } from "@/ink/build/figures";
+import { figure, LOOKS, type Look, type Player } from "@/ink/build/figures";
 import { inked } from "@/ink/language";
 import { seen } from "@/ink/palette";
 import { inView, look, view } from "./view";
@@ -21,7 +21,7 @@ export const PERSON_SCALE = 1.32;
 export { LOOKS, type Look };
 
 export type Outfit = {
-  look: Look; top: string; bottom: string; skin: string; hair: string; accent: string;
+  look: Look | Player; top: string; bottom: string; skin: string; hair: string; accent: string;
   trim?: string;
   /** Which drawn face, 0 to 7. */
   face?: number;
@@ -32,9 +32,10 @@ export type Outfit = {
   /** 0 to 1. Settles which leg they stand on and how they glance about. */
   seed?: number;
 };
-/** 0 stand or walk, 1 sit, 2 talk, 3 on the phone, 4 arms folded, 5 hands behind the back, 6 basket on the head, 7 busy hands, 8 wave, 9 ride a motorbike, 10 sit and steer. */
-export type Pose = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
-export type Act = { phase: number; stride: number; pose?: Pose; umbrella?: boolean };
+/** 0 stand or walk, 1 sit, 2 talk, 3 on the phone, 4 arms folded, 5 hands behind the back, 6 basket on the head, 7 busy hands, 8 wave, 9 ride a motorbike, 10 sit and steer.
+ * The cricket match: 11 bat, 12 bowl, 13 crouch ready, 14 clap, 15 sit and clap, 16 throw, 17 pick up, 18 catch, 19 both arms up, 20 one finger up, 21 signal a four, 22 carry the bat. */
+export type Pose = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22;
+export type Act = { phase: number; stride: number; pose?: Pose; umbrella?: boolean; /** Poses from 11 on: how far through the movement, 0 to 1. A bat adds its shot: 0 drive, 1 across the line, 2 over the top, 3 block. */ part?: number };
 
 /** How far the legs swing and how fast they turn over, so a foot on the ground stays put. */
 export function gait(speed: number, size = 1) {
@@ -84,12 +85,77 @@ vec4 arms(float side,float g,float z,float seed,float umbrella){
   else a=z<9.5?vec4(.98,.16,.12,.34):vec4(.78,.08,.20,.72);
   return side>0.?mix(a,vec4(.36,.06,.42,1.95),umbrella):a;
 }
+// ---- cricket. Hands are led to a point, and the arm follows them.
+#define SWAY(J,R,A) {float a_=A;p=(J)+R(p-(J),a_);n=R(n,a_);}
+vec3 aim(vec3 v,vec3 u){vec3 c=vec3(-u.z,0.,u.x);float k=-u.y;return v*k+cross(c,v)+c*dot(c,v)/max(1.+k,.06);}
+// The swing of the bat, and of the hands that hold it.
+void stroke(inout vec3 p,inout vec3 n,float w){
+  float shot=floor(w),q=fract(w),up=smoothstep(.02,.34,q),hit=smoothstep(.38,.62,q),rest=smoothstep(.80,1.,q);
+  vec3 C=vec3(0.,1.52,.08);
+  if(shot>.5&&shot<1.5){
+    float on=up*(1.-rest);
+    SWAY(C,pZ,-.3*(1.-on))
+    SWAY(C,pX,1.02*on)
+    SWAY(C,pY,mix(-1.25*up,1.75,hit)*(1.-rest))
+  }else{
+    float back=shot>2.5?-.95:shot>1.5?-2.05:-1.8,through=shot>2.5?.08:shot>1.5?2.75:2.05;
+    SWAY(C,pZ,mix(mix(mix(-.3,back,up),through,hit),-.3,rest))
+  }
+}
+// How far the knees bend, how wide the feet stand, how far the front foot goes, how far the body leans.
+vec4 stoop(float z,float w){
+  float q=fract(w);
+  if(z<11.5){float shot=floor(w),k=shot>.5&&shot<1.5?0.:smoothstep(.2,.46,q)*(1.-smoothstep(.8,1.,q));return vec4(.40+.12*k,.15,.30*k,-.26-.10*k);}
+  if(z<12.5)return vec4(0.,0.,0.,w<.02?0.:mix(.16*smoothstep(.02,.3,w),-.78,smoothstep(.36,.72,w))*(1.-smoothstep(.8,1.,w)));
+  if(z<13.5)return vec4(.56*w,.05+.13*w,0.,-.60*w);
+  if(z>15.5&&z<16.5)return vec4(.12,.10,.12*w,mix(.16*smoothstep(0.,.4,w),-.42,smoothstep(.42,.75,w))*(1.-smoothstep(.8,1.,w)));
+  if(z>16.5&&z<17.5){float s=smoothstep(0.,.42,w)*(1.-smoothstep(.6,1.,w));return vec4(1.02*s,.12*s,0.,-.95*s);}
+  if(z>17.5&&z<18.5)return vec4(.22,.10,0.,mix(-.18,.08,w));
+  return vec4(0.);
+}
+// Where a hand is, in the frame of the chest.
+vec3 hand(float side,float z,float w,float t,float lean){
+  vec3 H=vec3(side*.25,.95,.05),J=vec3(0.,1.02,0.);
+  if(z<11.5){H=vec3(0.,side>0.?1.10:.98,.34);vec3 m=vec3(0.);stroke(H,m,w);}
+  else if(z<12.5){
+    float a=side<0.?mix(mix(-.4,-3.05,smoothstep(.04,.5,w)),-6.1,smoothstep(.5,.95,w)):mix(2.75*smoothstep(0.,.16,w),-.7,smoothstep(.28,.62,w))*(1.-smoothstep(.8,1.,w));
+    H=vec3(side*.182,1.625,0.)+.69*normalize(vec3(side*.12,-cos(a),sin(a)));
+  }else if(z<13.5)H=mix(vec3(side*.24,1.04,.20),J+pX(vec3(side*.17,-.37,.25),-lean),w);
+  else if(z<15.5)H=vec3(side*(.03+.10*abs(sin(t*4.6))),1.40,.36);
+  else if(z<16.5){
+    float a=smoothstep(0.,.36,w),b=smoothstep(.40,.58,w),c=smoothstep(.58,.95,w);
+    H=side<0.?mix(mix(mix(vec3(-.25,1.1,.1),vec3(-.42,1.86,-.34),a),vec3(-.24,2.16,.34),b),vec3(.04,1.12,.42),c):mix(mix(vec3(.25,1.05,.1),vec3(.16,1.72,.62),a),vec3(.30,1.15,-.06),b);
+  }else if(z<17.5){float s=smoothstep(0.,.42,w)*(1.-smoothstep(.6,1.,w));H=mix(H,J+pX(vec3(side<0.?-.08:.16,side<0.?-1.02:-.45,side<0.?.46:.30),-lean),s);}
+  else if(z<18.5)H=vec3(side*.055,mix(1.32,2.14,w),mix(.42,.30,w));
+  else if(z<19.5)H=vec3(side*.40,2.20+.05*sin(t*7.+side),.06);
+  else if(z<20.5){if(side<0.)H=vec3(-.17,2.31,.07);}
+  else if(side<0.){float a=.25+.75*sin(t*3.2);H=vec3(-.182,1.60,0.)+.68*vec3(sin(a),-.06,cos(a));}
+  return H;
+}
+void reachFor(inout vec3 p,inout vec3 n,float side,vec3 H){
+  const float U=.341,F=.36;
+  vec3 S=vec3(side*.182,1.625,-.006),to=H-S;
+  float d=clamp(length(to),.10,U+F-.004);
+  vec3 u=normalize(to),pole=vec3(side*.75,-.45,-.45);
+  pole=normalize(pole-u*dot(pole,u));
+  float c=clamp((U*U+d*d-F*F)/(2.*U*d),-1.,1.);
+  vec3 E=S+U*(u*c+pole*sqrt(1.-c*c)),up=normalize(E-S),lo=normalize(S+u*d-E),E0=vec3(side*.212,1.285,0.);
+  float fore=1.-smoothstep(1.225,1.345,p.y),root=smoothstep(1.70,1.60,p.y);
+  vec3 a=mix(p,S+aim(p-S,up),root),b=E+aim(p-E0,lo),na=mix(n,aim(n,up),root),nb=aim(n,lo);
+  p=mix(a,b,fore);n=normalize(mix(na,nb,fore)+1e-4);
+}
 void strike(inout vec3 p,inout vec3 n){
   float bone=tag.x,side=tag.z,g=act.y,z=act.z,seed=fract(dyeB.w),y=p.y;
-  float sit=max(step(.5,z)*step(z,1.5),step(8.5,z)),still=(1.-smoothstep(.02,.2,g))*(1.-sit),run=smoothstep(.95,1.3,g);
-  if((bone>7.5&&abs(z-6.)>.5)||(bone>6.5&&bone<7.5&&abs(z-3.)>.5)||(bone>5.5&&bone<6.5&&act.w<.5)){p=vec3(0.,1.2,0.);n=vec3(0.,1.,0.);return;}
+  float sit=max(step(.5,z)*step(z,1.5),max(step(8.5,z)*step(z,10.5),step(14.5,z)*step(z,15.5))),game=step(10.5,z),still=(1.-smoothstep(.02,.2,g))*(1.-sit)*(1.-game),run=smoothstep(.95,1.3,g);
+  bool swung=game>.5&&(z<11.5||(z<12.5&&act.w>.02)||(z>12.5&&z<21.5)),bat=bone>8.5&&bone<9.5,ball=bone>9.5;
+  if((bone>7.5&&bone<8.5&&abs(z-6.)>.5)||(bone>6.5&&bone<7.5&&abs(z-3.)>.5)||(bone>5.5&&bone<6.5&&(act.w<.5||game>.5))||(bat&&abs(z-11.)>.5&&abs(z-22.)>.5)||(ball&&!((abs(z-12.)<.5||abs(z-16.)<.5)&&act.w<.5))){p=vec3(0.,1.2,0.);n=vec3(0.,1.,0.);return;}
   vec3 L=legs(1.,act.x,g,sit,still,seed),R=legs(-1.,act.x,g,sit,still,seed);
-  float drop=min(stand(L),stand(R)),swing=g*sin(act.x);
+  vec4 low=game>.5?stoop(z,act.w):vec4(0.);
+  L.xy+=low.x*vec2(1.-low.z*2.2,2.-low.z*4.4);R.xy+=low.x*vec2(1.,2.);
+  vec2 wide=vec2(low.y+low.z,low.y);
+  float drop=min(stand(L)+.93*(1.-cos(wide.x)),stand(R)+.93*(1.-cos(wide.y))),swing=g*sin(act.x);
+  float turned=0.;
+  if(game>.5&&z<11.5){float q=fract(act.w);turned=(-.30*smoothstep(.02,.34,q)+.75*smoothstep(.38,.62,q))*(1.-smoothstep(.8,1.,q));}
   float upper=smoothstep(.98,1.5,y),bow=smoothstep(.98,1.32,y);
   if(bone>1.5&&bone<2.5){
     vec3 l=side>0.?L:R;
@@ -97,6 +163,7 @@ void strike(inout vec3 p,inout vec3 n){
     TURN(vec3(side*.1,.555,0.),pX,-l.y*(1.-smoothstep(.47,.64,y)))
     TURN(vec3(side*.095,1.02,0.),pX,l.x*(1.-smoothstep(.90,1.10,y)))
     TURN(vec3(side*.095,1.02,0.),pY,side*(.15*sit+.16*still))
+    if(game>.5){float a=side>0.?wide.x:wide.y;TURN(vec3(side*.095,1.02,0.),pZ,side*a*(1.-smoothstep(.90,1.10,y)))}
     TURN(vec3(0.),pY,-.09*swing)
   }else if(bone>3.5&&bone<4.5){
     // A kameez follows both legs, a beat behind them.
@@ -110,8 +177,14 @@ void strike(inout vec3 p,inout vec3 n){
     TURN(vec3(0.),pY,-.09*swing)
   }else{
     float lean=-(.03*g+.17*run+.10*step(6.5,z)*step(z,7.5)+.03*step(1.5,z)*step(z,2.5)*sin(act.x*.4));
-    if((bone>2.5&&bone<3.5)||(bone>6.5&&bone<7.5)){
-      vec4 a=arms(side,g,z,seed,act.w);
+    if(game>.5)lean=low.w-(.03*g+.17*run)*(1.-step(11.5,z)*step(z,12.5)*step(.02,act.w));
+    if(bat&&z<11.5){stroke(p,n,act.w);upper=1.;bow=1.;}
+    else if(ball&&swung){p+=hand(-1.,z,act.w,act.x,low.w)-vec3(-.218,.925,.02);upper=1.;bow=1.;}
+    else if(bone>2.5&&bone<3.5&&swung){reachFor(p,n,side,hand(side,z,act.w,act.x,low.w));upper=1.;bow=1.;}
+    else if((bone>2.5&&bone<3.5)||(bone>6.5&&bone<7.5)||bat||ball){
+      // A bat that is carried hangs from the right hand and points ahead.
+      if(bat){p+=vec3(-.218,.93,.02)-vec3(0.,1.06,.34);side=-1.;TURN(vec3(-.218,.93,.02),pX,.95)y=1.;}
+      vec4 a=arms(side,g,game>.5?0.:z,seed,game>.5?0.:act.w);
       float fore=1.-smoothstep(1.215,1.355,y),root=1.-.55*smoothstep(1.60,1.69,y);
       vec3 E=vec3(side*.212,1.285,0.),S=vec3(side*.182,1.625,-.006);
       TURN(E,pX,a.w*fore)
@@ -119,10 +192,11 @@ void strike(inout vec3 p,inout vec3 n){
       TURN(S,pZ,a.y*side*root)
       TURN(S,pX,a.x*root)
       upper=1.;bow=1.;
-    }else if((bone>.5&&bone<1.5)||bone>7.5){
+    }else if((bone>.5&&bone<1.5)||(bone>7.5&&bone<8.5)){
       float w=smoothstep(1.66,1.79,y),carry=step(5.5,z)*step(z,6.5);
       float nod=z>2.5&&z<3.5?-.40:z>6.5&&z<7.5?-.30:z>1.5&&z<2.5?.07*sin(act.x*1.3):.10*run;
       float yaw=(still+sit*.8)*(1.-carry)*.60*sin(act.x*.17+seed*40.)*step(.3,seed);
+      if(game>.5){nod=-low.w*.85;yaw=z<11.5?1.15-turned*.8:0.;}
       TURN(vec3(0.,1.73,-.008),pX,nod*w)
       TURN(vec3(0.,1.73,-.008),pY,yaw*w)
       upper=.37;bow=1.;          // the head stays level while the shoulders turn
@@ -135,6 +209,7 @@ void strike(inout vec3 p,inout vec3 n){
       upper=1.;bow=1.;
     }else if(bone>5.5){upper=1.;bow=1.;}
     TURN(vec3(0.),pY,mix(-.09,.15,upper)*swing)
+    TURN(vec3(0.),pY,turned*bow)
     TURN(vec3(0.,1.02,0.),pX,lean*bow)
   }
   p.y+=run*.06*max(0.,cos(2.*act.x+.6))-drop;
@@ -152,7 +227,7 @@ const PAINT_ON = /* glsl */ `
 #ifdef USE_INSTANCING
   transformed=posedAt;
   float dye_=tag.y;
-  dress=dye_<.5?dyed(dyeA.x):dye_<1.5?dyed(dyeA.y):dye_<2.5?dyed(dyeA.z):dye_<3.5?dyed(dyeA.w):dye_<4.5?dyed(dyeB.x):dye_<5.5?vec3(.105,.050,.030):dye_<6.5?vec3(.80,.70,.55):dye_<7.5?vec3(.020,.020,.026):dyed(dyeB.y);
+  dress=dye_<.5?dyed(dyeA.x):dye_<1.5?dyed(dyeA.y):dye_<2.5?dyed(dyeA.z):dye_<3.5?dyed(dyeA.w):dye_<4.5?dyed(dyeB.x):dye_<5.5?vec3(.105,.050,.030):dye_<6.5?vec3(.80,.70,.55):dye_<7.5?vec3(.020,.020,.026):dye_<8.5?dyed(dyeB.y):vec3(.42,.018,.026);
   dressTrim=dye_>7.5?dyed(dyeB.x):dyed(dyeB.y);
   dressIs=vec4(tag.w,fract(dyeB.w),floor(dyeB.w),dyeB.z);
   dressAt=uv;
@@ -434,7 +509,7 @@ export class Company {
   private readonly paints = new Map<string, number>();
   private readonly late = new Set<() => void>();
 
-  private set(look: Look, fine: boolean) {
+  private set(look: Look | Player, fine: boolean) {
     const key = look + (fine ? "+" : "");
     let s = this.sets.get(key);
     if (!s) {
@@ -481,7 +556,7 @@ export class Company {
     s.mesh.setMatrixAt(i, o.matrix);
     s.a.set([this.paint(f.top), this.paint(f.bottom), this.paint(f.skin), this.paint(f.hair)], i * 4);
     s.b.set([this.paint(f.accent), this.paint(f.trim ?? "#e8d3b4"), f.face ?? 0, (f.print ?? 0) + Math.min(0.999, Math.max(0.001, f.seed ?? 0.4))], i * 4);
-    s.act.set([act.phase % 6283.185, act.stride, act.pose ?? 0, act.umbrella ? 1 : 0], i * 4);
+    s.act.set([act.phase % 6283.185, act.stride, act.pose ?? 0, act.part ?? (act.umbrella ? 1 : 0)], i * 4);
   }
   /** Run after everything has moved, just before the people are drawn. */
   last(f: () => void) {
