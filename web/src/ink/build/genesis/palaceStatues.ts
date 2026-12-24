@@ -25,26 +25,49 @@ export function elephant(p: Press, d: Level) {
   p.at(0, 3.24, -0.1, 0, () => lotusLamp(p, 0, 0, 0, 0.72, d));
 }
 
-/** A gilded falcon that spreads its wings, three high, looking along +z. It stands on a plinth `base` high. */
+/** Feathers of one wing as [where it grows from: along and up, its angle from upright, length, half width], from the tip of the wing to the shoulder. */
+const FLIGHT: readonly (readonly [number, number, number, number, number])[] = [
+  [0.95, 1.95, 0.02, 1.7, 0.17], [0.96, 1.92, 0.27, 1.88, 0.18], [0.95, 1.88, 0.52, 1.86, 0.18], [0.92, 1.82, 0.78, 1.72, 0.18], [0.86, 1.74, 1.04, 1.54, 0.18],
+  [0.76, 1.64, 1.3, 1.38, 0.18], [0.62, 1.5, 1.54, 1.24, 0.18], [0.46, 1.34, 1.77, 1.12, 0.17], [0.3, 1.18, 2, 0.98, 0.16], [0.16, 1.02, 2.24, 0.84, 0.15],
+];
+/** A gilded falcon with enamelled wings held high, four and a half tall, looking along +z. It stands on a plinth `base` high. */
 export function falcon(p: Press, d: Level, base = 2.2) {
-  const fine = d > 1;
+  const fine = d > 1, n = fine ? 10 : 6, gold = () => p.ink(GOLD, M.paint, { glow: 0.5 }), blue = () => p.ink(INDIGO, M.paint, { glow: 0.3 });
   p.ink(MARBLE, M.block, { glow: 0.4 }).box(-0.8, 0.8, 0, base - 0.3, -0.8, 0.8, "ud").box(-1, 1, base - 0.3, base, -1, 1, d ? "" : "d");
-  if (d) { p.box(-0.98, 0.98, 0, 0.36, -0.98, 0.98, "d"); p.ink(INDIGO, M.paint, { glow: 0.2 }); for (const yaw of [0, PI / 2, PI, -PI / 2]) p.at(0, 0, 0, yaw, () => p.face(-0.5, 0.5, 0.62, base - 0.56, 0.82)); }
-  p.at(0, base, 0, 0, () => {
-    p.ink(GOLD, M.paint, { glow: 0.5 });
-    // Six feathers a side, from the long one at the tip down to the short ones at the shoulder.
-    const fan: [number, number, number][] = [[0.42, 2.5, 0.2], [0.72, 2.5, 0.21], [1, 2.25, 0.22], [1.28, 1.9, 0.22], [1.56, 1.5, 0.22], [1.86, 1.1, 0.22]];
-    for (const e of [-1, 1]) p.at(e * 0.26, 0.95, -0.1, e * 0.42, () => (fine ? fan : fan.filter((_, i) => i % 2 === 0)).forEach(([a, l, w], i) => {
-      const k = fine ? w : w * 1.7, u = [e * sin(a), cos(a)], v = [e * cos(a), -sin(a)], at = (along: number, across: number): Pt => [u[0]! * along + v[0]! * across, u[1]! * along + v[1]! * across];
-      cut(p, [at(0, -k * 0.6), at(l * 0.7, -k), at(l, -k * 0.2), at(l * 0.9, k), at(0, k * 0.6)], -0.05 - i * 0.05, 0.05 - i * 0.05);
-    }));
-    if (!d) return void p.lathe([[0.3, 0], [0.5, 0.9], [0.3, 1.7], [0.04, 2.1]], 0, 0, 0, 4, false);
-    chain(p, [[0, 0.24, -0.4, 0.14], [0, 0.7, -0.08, 0.42], [0, 1.2, 0.12, 0.46], [0, 1.6, 0.16, 0.3], [0, 1.92, 0.24, 0.27], [0, 2.14, 0.22, 0.12]], fine ? 7 : 5);
-    p.at(0, 0, -0.34, 0, () => cut(p, [[-0.2, 0.7], [-0.36, -0.4], [0.36, -0.4], [0.2, 0.7]], -0.1, 0));
-    for (const e of [-1, 1]) p.rod(e * 0.2, 0.62, 0.08, e * 0.24, 0, 0.18, 0.13).box(e * 0.24 - 0.17, e * 0.24 + 0.17, 0, 0.12, 0.02, 0.56, "d");
-    // The hooked beak and the eyes.
-    p.ink(DARK, M.paint).rod(0, 1.96, 0.46, 0, 1.9, 0.66, 0.08).rod(0, 1.9, 0.66, 0, 1.76, 0.7, 0.045); if (fine) for (const e of [-1, 1]) p.box(e * 0.2 - 0.05, e * 0.2 + 0.05, 1.96, 2.05, 0.38, 0.46, "");
+  if (d) { p.box(-0.98, 0.98, 0, 0.36, -0.98, 0.98, "d"); blue(); for (const yaw of [0, PI / 2, PI, -PI / 2]) p.at(0, 0, 0, yaw, () => p.face(-0.5, 0.5, 0.62, base - 0.56, 0.82)); }
+  if (d) p.ink(ROSE, M.paint, { glow: 0.3 }).lathe([[0.72, 0], [0.7, 0.12], [0.5, 0.24], [0.02, 0.26]], 0, base, 0, n, true);
+  p.at(0, base + (d ? 0.24 : 0), 0, 0, () => {
+    gold();
+    if (!d) p.lathe([[0.2, 0.1], [0.5, 1.1], [0.3, 1.8], [0.3, 2.1], [0.04, 2.5]], 0, 0, 0, 4, false);
+    else {
+      p.lathe([[0.08, 0.36], [0.31, 0.56], [0.46, 0.88], [0.52, 1.22], [0.46, 1.56], [0.31, 1.82], [0.24, 1.98]], 0, 0, 0, n, true);
+      p.lathe([[0.22, 1.8], [0.3, 1.96], [0.33, 2.14], [0.28, 2.34], [0.15, 2.47], [0.01, 2.5]], 0, 0, 0.07, n, true);
+      // Thighs, feet and tail.
+      for (const e of [-1, 1]) {
+        p.lathe([[0.09, 0.24], [0.2, 0.46], [0.23, 0.72], [0.1, 0.98]], e * 0.22, 0, 0.08, fine ? 7 : 5, true); if (!fine) continue;
+        p.rod(e * 0.22, 0.3, 0.08, e * 0.24, 0.06, 0.14, 0.07); for (const k of [-0.15, 0, 0.15]) p.rod(e * 0.24, 0.08, 0.12, e * 0.24 + k, 0.02, 0.46 - Math.abs(k) * 0.4, 0.05);
+      }
+      p.at(0, 0, -0.4, 0, () => { for (const k of fine ? [-1, 1, 0] : [0]) cut(p, plume(1, 0, 0.8, PI + k * 0.24, 0.96, fine ? 0.17 : 0.36), k ? -0.08 : -0.03, k ? -0.03 : 0.03); });
+    }
+    for (const e of [-1, 1]) p.at(e * 0.22, 0, -0.12, e * 0.5, () => {
+      gold(); FLIGHT.forEach(([u, v, a, l, w], i) => { if (!d ? i % 4 !== 1 : !fine && i % 2) return; cut(p, plume(e, u, v, a, l, d ? (fine ? w : w * 1.8) : w * 3), -0.09 - i * 0.02, -0.04 - i * 0.02); });
+      if (!d) return;
+      // Enamel over the roots of the feathers, and the arm that carries them.
+      if (fine) { blue(); FLIGHT.forEach(([u, v, a, l, w], i) => { p.flat(plume(e, u, v, a + 0.12, l * 0.56, w * 0.92), 0.02 + i * 0.02); }); p.ink(ROSE, M.paint, { glow: 0.3 }); FLIGHT.forEach(([u, v, a, l, w], i) => { p.flat(plume(e, u, v, a + 0.12, l * 0.36, w * 0.7), 0.23 + i * 0.004); }); }
+      (fine ? gold() : blue()); cut(p, ([[-0.16, 0.8], [-0.02, 1.32], [0.36, 1.74], [0.74, 2.12], [0.98, 2.2], [1.13, 2.04], [1.02, 1.8], [0.74, 1.52], [0.4, 1.14], [0.2, 0.78]] as Pt[]).map(([x, y]): Pt => [e * x, y]), -0.12, 0.29);
+    });
+    if (!fine) { if (d) p.ink(DARK, M.paint).rod(0, 2.12, 0.36, 0, 1.96, 0.62, 0.08); return; }
+    // The hood of a falcon with the dark stripe under the eye, a jewelled collar, the eyes and the hooked beak.
+    blue(); p.lathe([[0.27, 1.78], [0.32, 1.96], [0.345, 2.14], [0.295, 2.35], [0.16, 2.485], [0.01, 2.515]], 0, 0, 0.07, 8, true, 1.5, 2 * PI - 3);
+    for (const e of [-1, 1]) p.lathe([[0.3, 1.9], [0.34, 2.02], [0.345, 2.14]], 0, 0, 0.07, 2, true, e > 0 ? 0.72 : -1.08, 0.36);
+    p.ink(ROSE, M.paint, { glow: 0.4 }).lathe([[0.505, 1.4], [0.47, 1.58], [0.375, 1.74]], 0, 0, 0.012, 8, true, -1.3, 2.6); p.ink(HONEY, M.paint, { glow: 0.6 }).lathe([[0.535, 1.32], [0.515, 1.41]], 0, 0, 0.012, 8, true, -1.3, 2.6).lathe([[0.385, 1.73], [0.335, 1.8]], 0, 0, 0.012, 8, true, -1.3, 2.6);
+    for (const e of [-1, 1]) p.at(0, 0, 0.07, e * 0.8, () => { p.ink(DARK, M.paint).box(-0.05, 0.04, 2.15, 2.23, 0.3, 0.345, "db"); gold(); p.box(-0.13, 0.12, 2.24, 2.3, 0.24, 0.39, "b"); });
+    p.ink(DARK, M.paint); tube(p, [0, 2.14, 0.32], [0, 2.1, 0.52], 0.13, 0.09, 6); tube(p, [0, 2.1, 0.52], [0, 1.94, 0.6], 0.09, 0.02, 6);
   });
+}
+/** The outline of one feather on the wing at side e. */
+function plume(e: number, u: number, v: number, a: number, l: number, w: number): Pt[] {
+  const s = sin(a), c = cos(a); return ([[0, -0.45], [0.6, -1], [0.88, -0.7], [1, 0.1], [0.86, 0.9], [0.55, 1], [0, 0.45]] as const).map(([k, q]): Pt => [e * (u + s * l * k + c * w * q), v + c * l * k - s * w * q]);
 }
 /** A brass telescope on a stone post, for looking at the city. It points along -z. */
 export function telescope(p: Press, x: number, y: number, z: number, d: Level) {
