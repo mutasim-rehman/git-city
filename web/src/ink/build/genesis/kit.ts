@@ -129,32 +129,33 @@ export type SkirtLook = {
 };
 /** Retaining wall round the downhill edges of a home: buttresses, sunk arches, drains with their stains, and green that hangs from pockets. */
 export function skirt(p: Press, d: Level, o: SkirtLook) {
-  const { w, dep, sides = ["back", "left", "right"], top = 0, down = 9, stone = C.stone, trim = C.sand, stuff = M.block, green = C.leaf, every = 9, arches = true, lit = true, seed = 1 } = o, r = rnd(seed + 17);
+  const { w, dep, sides = ["back", "left", "right"], top = 0, down = 9, stone = C.stone, trim = C.sand, stuff = M.block, green = C.leaf, every = 10.5, arches = true, lit = true, seed = 1 } = o, r = rnd(seed + 17);
   for (const side of sides) {
     const i = EDGES.indexOf(side), W = i % 2 ? dep : w, D = i % 2 ? w : dep, n = max(1, round((2 * W) / every)), step = (2 * W) / n, b = 0.75;
     p.at(0, top, 0, [0, PI / 2, PI, -PI / 2][i]!, () => {
       p.ink(trim, M.block).box(-W - 0.3, W + 0.3, -0.36, 0.12, D - 0.7, D + 0.34, d ? "b" : "bd");
-      if (!d) { p.ink(stone, stuff).face(-W, W, -down, 0, D); for (let k = 0; k <= n; k += 2) { const x = min(W - b, max(-W + b, -W + k * step)); p.box(x - b, x + b, -down, -0.6, D, D + 0.9, "udb"); } return; }
+      if (!d) { p.ink(stone, stuff).face(-W, W, -down, 0, D); for (let k = 0; k <= n; k += 2) { const x = min(W - b, max(-W + b, -W + k * step)); p.box(x - b, x + b, -down, -0.6, D, D + 0.9, k ? "udbl" : "udbr"); } return; }
       for (let k = 0; k <= n; k++) {
         // A buttress in two steps, with sloping shoulders that throw off the rain.
         const x = min(W - b, max(-W + b, -W + k * step)), foot = 1.15, neck = 0.55;
+        if (d < 2) { p.ink(stone, stuff).box(x - b, x + b, -down, -1, D, D + 0.9, "udb").quad(x - b, -1, D + 0.9, x + b, -1, D + 0.9, x + b, -0.36, D, x - b, -0.36, D); continue; }
         p.ink(stone, stuff).face(x - b, x + b, -3.7, -1, D + neck).face(x - b, x + b, -down, -4.6, D + foot);
         for (const e of [-1, 1]) p.at(x + e * b, 0, D, (e * PI) / 2, () => p.flat([[0, -down], [-e * foot, -down], [-e * foot, -4.6], [-e * neck, -3.7], [-e * neck, -1], [0, -0.36]], 0));
         p.ink(trim, M.block).quad(x - b, -1, D + neck, x + b, -1, D + neck, x + b, -0.36, D, x - b, -0.36, D).quad(x - b, -4.6, D + foot, x + b, -4.6, D + foot, x + b, -3.7, D + neck, x - b, -3.7, D + neck);
       }
       for (let k = 0; k < n; k++) {
-        const a = -W + k * step, m = a + step / 2, open = arches && (k + i) % 3 !== 1, g = hole("segment", m, step - 3.2, -down + 1.3, -3.5, 1.35, d > 1 ? 6 : 2);
+        const a = -W + k * step, m = a + step / 2, open = arches && (k + i) % 3 !== 1, g = hole("segment", m, step - 3.2, -down + 1.3, -3, 1.4, d > 1 ? 4 : 1);
         p.ink(stone, stuff);
         if (open && d > 1) {
           wall(p, a, a + step, -down, 0, [g], D);
           reveal(p.ink(stone, stuff, { hollow: 0.25 }), g, D - 0.9, D, true);
-          p.ink(stone, stuff, { hollow: 0.3 }).face(m - g.w / 2, m + g.w / 2, -down + 1.3, -2, D - 0.9, undefined, [0.18, 0.6]);
-          hood(p.ink(trim, M.block), g, 0.32, D, D + 0.14, 0.8, true);
-          if (k % 2 === 0) { p.ink(trim, M.block).box(m - 1.5, m + 1.5, -5.6, -5, D - 0.9, D - 0.1, "b"); bush(p, m, -5, D - 0.5, 1.25, green, d); drape(p, m, -5.1, D - 0.06, 2.5, 1.7, green, seed + k); }
-          if (lit) { p.ink(C.ink, M.iron).box(m - 0.24, m + 0.24, -3.1, -3, D - 0.9, D - 0.5, ""); p.ink(C.glow, M.lamp, { phase: 9 }).box(m - 0.17, m + 0.17, -3.5, -3.1, D - 0.86, D - 0.54, "u"); }
+          p.ink(stone, stuff, { hollow: 0.3 }).face(m - g.w / 2, m + g.w / 2, -down + 1.3, -1.5, D - 0.9, undefined, [0.18, 0.6]);
+          hood(p.ink(trim, M.block), g, 0.34, D, D + 0.12, 0.8, false);
+          if (k % 2 === 0) { p.ink(trim, M.block).box(m - 1.5, m + 1.5, -4.9, -4.4, D - 0.9, D - 0.1, "bd"); bush(p, m, -4.4, D - 0.5, 1.1, green, d); drape(p, m, -4.5, D - 0.06, 2.5, 1.9, green, seed + k); }
+          if (lit) { p.ink(C.ink, M.iron).box(m - 0.24, m + 0.24, -2.6, -2.5, D - 0.9, D - 0.5, "b"); p.ink(C.glow, M.lamp, { phase: 9 }).box(m - 0.17, m + 0.17, -3, -2.6, D - 0.86, D - 0.54, "ub"); }
         } else {
           p.face(a, a + step, -down, 0, D);
-          if (open) { p.ink(stone, stuff, { hollow: 0.5 }).flat([[m - g.w / 2, g.foot], ...g.head, [m + g.w / 2, g.foot]], D + 0.03); if (lit) p.ink(C.glow, M.lamp, { phase: 9 }).face(m - 0.2, m + 0.2, -3.6, -3.1, D + 0.06); }
+          if (open) { p.ink(stone, stuff, { hollow: 0.5 }).flat([[m - g.w / 2, g.foot], ...g.head, [m + g.w / 2, g.foot]], D + 0.03); if (lit) p.ink(C.glow, M.lamp, { phase: 9 }).face(m - 0.2, m + 0.2, -3, -2.6, D + 0.06); }
           else if (d > 1) {
             // A drain, the stain under it, and a stone basket of green beside it.
             const q = m + (r() - 0.5) * 2, h = q > m ? m - 1.7 : m + 1.7, y = -3.2 - r() * 1.6;
@@ -166,7 +167,6 @@ export function skirt(p: Press, d: Level, o: SkirtLook) {
         // Something trails over the edge here and there.
         if (r() < 0.55) drape(p, a + step * (0.2 + 0.6 * r()), 0.14, D + 0.4, 1.8 + 2.2 * r(), 1.2 + 1.7 * r(), green, seed * 3 + k + i * 11);
       }
-      p.ink(trim, M.block).box(-W, W, -1.5, -1.2, D, D + 0.2, "bd");
     });
   }
 }
@@ -180,7 +180,7 @@ export function drape(p: Press, x: number, y: number, z: number, w: number, l: n
 /** A round bush in two tufts, half as high as it is wide. */
 export function bush(p: Press, x: number, y: number, z: number, size: number, green: string, d: Level) {
   p.ink(green, M.leaf);
-  for (const [a, c, k] of d > 1 ? ([[-0.45, 0.1, 0.78], [0.5, -0.06, 0.9], [0.05, 0.16, 1]] as const) : ([[0, 0, 1.2]] as const)) p.lathe([[size * 0.5 * k, 0], [size * 0.62 * k, size * 0.3 * k], [size * 0.44 * k, size * 0.66 * k], [0.03, size * 0.82 * k]], x + a * size, y, z + c * size, 6, false, a * 9);
+  for (const [a, c, k] of d > 1 ? ([[-0.45, 0.1, 0.78], [0.5, -0.06, 0.9], [0.05, 0.16, 1]] as const) : ([[0, 0, 1.2]] as const)) p.lathe([[size * 0.56 * k, 0], [size * 0.5 * k, size * 0.5 * k], [0.03, size * 0.84 * k]], x + a * size, y, z + c * size, d > 1 ? 6 : 5, false, a * 9);
 }
 
 /* ---- the way in ---- */
@@ -205,7 +205,7 @@ export function gateway(p: Press, out: Extras, d: Level, o: GateLook) {
   for (const e of [-1, 1]) p.at(x + e * half, 0, z, 0, () => {
     p.shine(-e * 0.4, 0, 2, 9, 1, hue);
     p.ink(paint, stuff).box(-0.95, 0.95, 0, h, -0.95, 0.95, "ud");
-    if (!d) { p.ink(cap === "tiles" || cap === "dome" ? roof : trim).box(-1.25, 1.25, h, h + (cap === "slab" ? 0.5 : 1), -1.25, 1.25, "d"); return; }
+    if (!d) { p.ink(cap === "tiles" || cap === "dome" ? roof : trim).lathe([[1.7, h], [cap === "slab" ? 1.7 : 0.1, h + (cap === "slab" ? 0.5 : 1.6)]], 0, 0, 0, 4, false, PI / 4); return; }
     p.ink(trim, M.block).box(-1.12, 1.12, 0, 0.55, -1.12, 1.12, "d");
     // A sunk panel on the road side, with a lamp hanging in it.
     if (d > 1) for (const [a, b, c, f] of [[-0.66, -0.5, 1, h - 0.7], [0.5, 0.66, 1, h - 0.7], [-0.5, 0.5, 1, 1.16], [-0.5, 0.5, h - 0.86, h - 0.7]] as const) p.box(a, b, c, f, 0.95, 1.05, "b");
@@ -240,20 +240,21 @@ export function gateway(p: Press, out: Extras, d: Level, o: GateLook) {
   // The nameplate on a wall of its own, with a bed of flowers at its foot.
   const from = x + side * (half + 0.95), mid = from + (side * plate) / 2, reach = side > 0 ? right : left, has = abs(reach - from) > plate;
   if (has) {
-    p.ink(paint, stuff).box(mid - plate / 2, mid + plate / 2, 0, 2.7, z - 0.35, z + 0.35, "d"); p.ink(trim, M.block).box(mid - plate / 2 - 0.1, mid + plate / 2 + 0.1, 2.7, 2.94, z - 0.5, z + 0.5, "");
+    p.ink(paint, stuff).box(mid - plate / 2, mid + plate / 2, 0, 2.7, z - 0.35, z + 0.35, d ? "d" : "dlr"); if (d) p.ink(trim, M.block).box(mid - plate / 2 - 0.1, mid + plate / 2 + 0.1, 2.7, 2.94, z - 0.5, z + 0.5, "");
     p.shine(mid, 0, z + 1.8, 7, 1, hue);
     if (d) { board(p, out, name, mid, 1.78, z + 0.35, 6.4, trim, 0.12); if (d > 1) for (const e of [-1, 1]) swan(p, mid + e * 1.9, 2.5, z + 0.4, metal, d, 0.8); bed(p, mid - plate / 2 + 0.2, mid + plate / 2 - 0.2, z + 0.6, z + 1.7, 0, 0.35, hedge ?? C.leaf, d, trim); }
   }
   for (const e of [-1, 1]) {
     const a = has && e === side ? mid + (side * plate) / 2 : x + e * (half + 0.95), b = e > 0 ? right : left, [x0, x1] = a < b ? [a, b] : [b, a];
     if ((b - a) * e < 0.4) continue;
-    p.ink(paint, stuff).box(x0, x1, 0, low, z - 0.28, z + 0.28, "d"); p.ink(trim, M.block).box(x0, x1, low, low + 0.18, z - 0.4, z + 0.4, "");
-    if (d) { const n = max(1, round((x1 - x0) / 8)); p.ink(paint, stuff); for (let i = 1; i < n; i++) box(p, x0 + ((x1 - x0) * i) / n, 0, z, 0.9, low + 0.5, 0.9); }
+    p.ink(d ? paint : trim, stuff).box(x0, x1, 0, low, z - 0.28, z + 0.28, d ? "du" : "dlrb"); if (!d) { if (hedge) p.ink(hedge, M.leaf).face(x0, x1, low, low + 1, z - 0.6); continue; }
+    p.ink(trim, M.block).box(x0, x1, low, low + 0.18, z - 0.4, z + 0.4, "dlr");
+    { const n = max(1, round((x1 - x0) / 8)); p.ink(paint, stuff); for (let i = 1; i < n; i++) box(p, x0 + ((x1 - x0) * i) / n, 0, z, 0.9, low + 0.5, 0.9); }
     if (!hedge) continue;
     if (d < 2) { p.ink(hedge, M.leaf).box(x0 + 0.1, x1 - 0.1, 0, low + 1, z - 1.7, z - 0.5, "d"); continue; }
-    const r = rnd(round(x0 * 7) + 99), m = max(1, round((x1 - x0) / 2.6));
+    const r = rnd(round(x0 * 7) + 99), m = max(1, round((x1 - x0) / 4.2));
     p.ink(hedge, M.leaf);
-    for (let i = 0; i < m; i++) p.box(x0 + 0.1 + ((x1 - x0 - 0.2) * i) / m, x0 + 0.1 + ((x1 - x0 - 0.2) * (i + 1)) / m, 0, low + 0.86 + 0.3 * r(), z - 1.62 - 0.16 * r(), z - 0.5, i && i < m - 1 ? "d" : "d");
+    for (let i = 0; i < m; i++) p.box(x0 + 0.1 + ((x1 - x0 - 0.2) * i) / m, x0 + 0.1 + ((x1 - x0 - 0.2) * (i + 1)) / m, 0, low + 0.86 + 0.3 * r(), z - 1.62 - 0.16 * r(), z - 0.5, "d");
   }
 }
 
@@ -293,7 +294,7 @@ export function garage(p: Press, d: Level, x: number, y: number, z: number, row:
     p.ink(C.cream, M.plaster, { phase: 124, hollow: 0.12, glow: 0.3 }).quad(l - 0.2, y, back, l - 0.2, y, z - deep, l - 0.2, H, z - deep, l - 0.2, H, back).quad(r + 0.2, y, z - deep, r + 0.2, y, back, r + 0.2, H, back, r + 0.2, H, z - deep);
     p.ink(C.stone, M.paving).slab(l - 0.2, r + 0.2, z - deep, z, y + 0.03).ink(C.white, M.paint, { glow: 0.2 }).slab(l - 0.2, r + 0.2, z - deep, back, H, true);
     p.ink(C.glow, M.lamp, { phase: 9 }).box(g.x - 0.12, g.x + 0.12, H - 0.16, H - 0.04, z - deep + 1.4, z - 2, "u");
-    if (style === "carriage") for (const e of [-1, 1]) p.at(e < 0 ? l : r, y, back + 0.1, e * 1.72, () => leaf(e < 0 ? 0 : -g.w / 2, e < 0 ? g.w / 2 : 0, h - rise - 0.06, -e));
+    if (style === "carriage") for (const e of [-1, 1]) p.at(e < 0 ? l : r, y, back + 0.1, e * 1.72, () => leaf(e < 0 ? 0 : -g.w / 2, e < 0 ? g.w / 2 : 0, h - rise - 0.06, -1));
     else { p.ink(style === "glass" ? C.steel : paint, style === "slat" ? M.slat : M.paint).box(l, r, top - 0.62, H, back - 0.2, back - 0.04, "ulr"); if (fine) { p.ink(C.steel, M.iron, { line: 1 }); for (const e of [l + 0.06, r - 0.06]) p.rod(e, H - 0.2, back - 0.2, e, H - 0.2, z - deep + 3, 0.05); } }
     if (!fine) return;
     // Tyres in a pile, and three on the wall above.
