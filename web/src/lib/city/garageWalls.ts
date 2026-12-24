@@ -38,11 +38,13 @@ export const WALLS = {
   docknine: { ...shell(7), left: [-6.4, -2.4, 3.2, 5.6, 5.75] as Wall, party: [-3.05, -2.4, 0.18, 5.6, 7] as Wall, bridge: [-6.9, -2.9, 2.5, 2.4, 10.5] as Wall, anchor: [-7.9, 3.8, 1.2, 0.4, 2.7] as Wall, crates: [-5.72, 4.0, 0.47, 0.42, 1.4] as Wall, seat: [-3.9, 4.0, 0.42, 0.42, 0.72] as Wall, drum: [9.95, 3.95, 0.54, 0.54, 2] as Wall },
   /** Firewood under the eave, clear of the kitchen door. */
   azure: { ...shell(6.9), logs: [-7.8, 3.72, 1.7, 0.42, 1.6] as Wall },
+  /** The tower stands in the left part, a boat on its rack in front of it. */
+  corniche: { ...shell(6.7), left: [-6.3, -2.4, 3.3, 5.6, 11] as Wall, rack: [-7.6, 3.88, 1.75, 0.5, 1.3] as Wall },
 } satisfies Record<string, Record<string, Wall>>;
 /** The garages that are drawn in ink. The others keep their old building until they stand in this list. */
 export type GarageId = keyof typeof WALLS;
 export const isDrawn = (id: string): id is GarageId => id in WALLS;
 /** How high the roofs reach above the floor. The helicopter keeps clear of this. */
-const TOP: Record<GarageId, number> = { northstar: 13, fountain: 15.5, midtown: 16.5, lantern: 21, prism: 16, docknine: 17, azure: 18 };
+const TOP: Record<GarageId, number> = { northstar: 13, fountain: 15.5, midtown: 16.5, lantern: 21, prism: 16, docknine: 17, azure: 18, corniche: 19 };
 export const topOf = (id: string) => (isDrawn(id) ? TOP[id] : 8.6);
 export const wallsOf = (id: string): [name: string, wall: Wall][] => (isDrawn(id) ? Object.entries(WALLS[id]) : []);
