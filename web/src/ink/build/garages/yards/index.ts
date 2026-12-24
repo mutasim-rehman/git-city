@@ -3,9 +3,11 @@ import { isYard, type YardId } from "@/lib/city/yards";
 import type { Landmark } from "../../landmarks";
 import type { Street } from "../street/common";
 import { docknine } from "./docknine";
+import { midtown } from "./midtown";
+import { prism } from "./prism";
 
 /** The open squares beside the garages in town, in the garage's own coordinates. What is solid there is in lib/city/yards. */
-export const YARD: Record<YardId, Street> = { docknine };
+export const YARD: Record<YardId, Street> = { midtown, prism, docknine };
 
 export function squares(): Landmark[] {
   return GARAGES.flatMap((g) => {
