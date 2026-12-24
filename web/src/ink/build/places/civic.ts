@@ -33,7 +33,7 @@ export const civic: Draw = (p, _high, d, out) => {
   /** One arched bay: a tall window in a panel of blue tile. */
   function bay(x: number, z: number, w: number, k: number) {
     const g = hole("point", x, w, 1, 6.6, 2.3, fine ? 6 : 3), W = w / 2 + 0.7;
-    if (!near) return void p.ink(C.deep, M.glass, { phase: 31 + k * 35 }).face(x - w / 2, x + w / 2, 1, 8, z + 0.02);
+    if (!near) return void p.ink(TILE).face(x - W, x + W, 0.8, 10, z + 0.02).ink(C.deep, M.glass, { phase: 31 + k * 35 }).face(x - w / 2, x + w / 2, 1, 8, z + 0.06);
     p.ink(TILE); wall(p, x - W, x + W, 0.8, 10, [{ ...g }], z + 0.16);
     p.ink(PALE, M.block).box(x - W - 0.2, x - W, 0.6, 10.2, z, z + 0.3, "bd").box(x + W, x + W + 0.2, 0.6, 10.2, z, z + 0.3, "bd").box(x - W - 0.2, x + W + 0.2, 10, 10.3, z, z + 0.3, "b").box(x - W - 0.2, x + W + 0.2, 0.6, 1, z, z + 0.36, "b");
     hood(p.ink(PALE, M.block), g, 0.2, z + 0.16, z + 0.3, 5.6, fine); reveal(p.ink(STONE, M.block, { hollow: 0.2 }), g, z - 0.5, z + 0.16, true);
@@ -57,7 +57,7 @@ export const civic: Draw = (p, _high, d, out) => {
         if (near) wall(p, -w, w, 0, H, bays.map((x) => hole("point", x, 3.2, 1, 6.6, 2.3, fine ? 6 : 3)), z); else p.face(-w, w, 0, H, z);
         bays.forEach((x, k) => bay(x, z, 3.2, k + i * 2));
         if (!near) return;
-        p.ink(PALE, M.block).box(-w - 0.5, w + 0.5, H - 0.9, H - 0.5, z, z + 0.5, "b").box(-w - 0.3, w + 0.3, 0, 0.5, z, z + 0.34, "bd");
+        for (const [a, b] of (i ? [[-w - 0.4, w + 0.4]] : [[-w - 0.4, -6], [6, w + 0.4]]) as Pt[]) p.ink(PALE, M.block).box(a, b, H - 0.9, H - 0.5, z, z + 0.5, "b").box(a, b, 0, 0.5, z, z + 0.34, "bd");
         // Merlons along the top, cut like leaves.
         const n = round(w / 0.8); p.ink(STONE, M.block).box(-w, w, H - 0.5, H + 0.5, z - 0.4, z + 0.06, "d");
         if (fine) { p.ink(PALE); for (let k = 0; k < n; k++) { const x = -w + ((k + 0.5) * 2 * w) / n; p.flat([[x - 0.56, H + 0.5], [x + 0.56, H + 0.5], [x + 0.5, H + 1], [x, H + 1.55], [x - 0.5, H + 1]], z + 0.02); } } else p.ink(PALE, M.jali, { phase: 40 }).box(-w, w, H + 0.5, H + 1.3, z - 0.1, z + 0.04, "bd");
@@ -78,13 +78,11 @@ export const civic: Draw = (p, _high, d, out) => {
   function gatehouse(D: number) {
     const w = 6.6, z = D + 2.4, h = 17.4, g = hole("ogee", 0, 7.6, 0, 7.4, 4.6, fine ? 8 : 4);
     p.ink(STONE, M.block); wall(p, -w, w, 0, h, [g], z); for (const e of [-1, 1]) p.at(e * w, 0, z - 2.2, e * (PI / 2), () => p.face(-2.2, 2.2, 0, h, 0)); p.at(0, 0, z - 4.4, PI, () => p.face(-w, w, H, h, 0)); p.ink(C.roofing, M.roof).slab(-w, w, z - 4.4, z, h - 0.1);
-    reveal(p.ink(PALE, M.block, { hollow: 0.12 }), g, z - 3, z, false);
-    p.ink(STONE, M.block, { hollow: 0.1 }).face(-4, 4, 0, 12.4, z - 3);
-    p.ink(C.glow, M.glass, { phase: 31 }).flat([[-2.6, 5.8], [2.6, 5.8], [2.6, 8], [1.5, 9.8], [0, 11.2], [-1.5, 9.8], [-2.6, 8]], z - 2.94);
-    doors(p, 0, 0, 4, 5.4, z - 3, C.wood, PALE, d);
+    reveal(p.ink(PALE, M.block, { hollow: 0.12 }), g, D, z, false);
+    portal(D + 0.02);
     p.shine(0, 0, z - 0.6, 12, 1.2, 1);
-    if (!near) return;
-    // Bands of tile round the opening, with a run of stars.
+    // Bands of tile round the opening, with a run of stars. From across the city only the blue is left.
+    if (!near) { p.ink(TILE).face(-w + 1.9, w - 1.9, h - 3.3, h - 0.7, z + 0.05).ink(DARK); for (const e of [-1, 1]) p.face(e * (w - 1.1) - 0.8, e * (w - 1.1) + 0.8, 0.6, h - 0.7, z + 0.05); return; }
     p.ink(DARK).box(-w + 0.3, -w + 1.9, 0.6, h - 0.7, z, z + 0.08, "bd").box(w - 1.9, w - 0.3, 0.6, h - 0.7, z, z + 0.08, "bd"); p.ink(TILE).box(-w + 1.9, w - 1.9, h - 3.3, h - 0.7, z, z + 0.07, "blr");
     for (const e of [-1, 1]) { p.ink(TILE).flat(([[4.6, 8.6], [4.6, 13.9], [0.2, 13.9], [0.2, 13], [1.4, 11.6], [2.9, 10.3]] as Pt[]).map(([x, y]): Pt => [e * x, y]), z + 0.05); if (fine) p.ink(C.mustard, M.paint, { line: 1 }).flat(rosette(e * 3.5, 12.4, 0.7), z + 0.09); }
     if (fine) for (const e of [-1, 1]) for (let i = 0; i < 10; i++) { const x = e * (w - 1.1), y = 1.6 + i * 1.62; p.ink(i % 2 ? C.mustard : PALE, M.paint, { line: 1 }).flat(rosette(x, y, 0.56), z + 0.1); p.ink(i % 2 ? PALE : TILE, M.paint, { line: 1 }).flat(circle(x, y, 0.2, 6), z + 0.12); }
@@ -93,6 +91,32 @@ export const civic: Draw = (p, _high, d, out) => {
     board(p, out, "library", 0, h - 2, z + 0.08, 8.8, C.brass, 0.1);
     for (const e of [-1, 1]) { p.ink(STONE, M.block).lathe([[1.1, 0], [1.1, h + 0.6], [1.35, h + 0.8], [1.35, h + 1.1]], e * (w + 0.5), 0, z - 0.5, fine ? 8 : 5, false); chhatri(p, e * (w + 0.5), h + 1.1, z - 0.5, 1.15, { wall: PALE, trim: PALE }, C.copper, d, 6); }
     if (fine) for (let k = 0; k < 9; k++) { const x = -w + 0.7 + (k * (2 * w - 1.4)) / 8; p.ink(PALE).flat([[x - 0.6, h + 0.5], [x + 0.6, h + 0.5], [x + 0.5, h + 1.1], [x, h + 1.7], [x - 0.5, h + 1.1]], z + 0.1); }
+  }
+
+  /** The back of the recess: a carved door between two cypresses in tile, and a lattice that lets the reading room glow. */
+  function portal(z: number) {
+    const w = hole("point", 0, 4.2, 6.7, 8.7, 2.1, fine ? 6 : 3), leaf: Pt[] = [[-2.1, 6.7], [2.1, 6.7], ...[...w.head].reverse()];
+    p.ink(PALE, M.block).face(-4, 4, 0, 13.3, z);
+    p.ink(seen("#f0b45c"), M.jali, { phase: 120 }).flat(leaf, z + 0.06);
+    doors(p, 0, 0, 3.6, 5.5, z + 0.04, C.wood, PALE, d);
+    if (!near) return;
+    p.ink(seen("#f0b45c"), M.jali, { phase: 100 }).face(-1.8, 1.8, 4.4, 5.46, z + 0.13);
+    // Blue tile round the lattice, cut to the great arch by the wall in front.
+    p.ink(TILE); wall(p, -3.7, 3.7, 6.3, 13.2, [{ ...w }], z + 0.08); hood(p.ink(PALE, M.block), w, 0.24, z + 0.08, z + 0.24, 2, fine);
+    p.ink(DARK).box(-3.7, 3.7, 5.86, 6.62, z, z + 0.16, "b"); p.ink(PALE, M.block).box(-3.8, 3.8, 5.72, 5.88, z, z + 0.24, "b").box(-3.8, 3.8, 6.6, 6.76, z, z + 0.24, "b");
+    for (const e of [-1, 1]) {
+      // A cypress on yellow, as on the walls of Wazir Khan's mosque.
+      const x = e * 2.9;
+      p.ink(DARK).face(x - 0.72, x + 0.72, 0.5, 5.6, z + 0.04); p.ink(seen("#e2ab4a")).face(x - 0.58, x + 0.58, 0.66, 5.44, z + 0.06);
+      p.ink(C.deep).flat([[x, 0.9], [x + 0.2, 1.3], [x + 0.42, 2], [x + 0.38, 3], [x + 0.2, 4.2], [x, 5.1], [x - 0.2, 4.2], [x - 0.38, 3], [x - 0.42, 2], [x - 0.2, 1.3]], z + 0.08);
+      if (!fine) continue;
+      p.ink(C.red, M.paint, { line: 1 }); for (const y of [1.9, 2.8, 3.7]) p.flat(rosette(x, y, 0.2), z + 0.1);
+      p.ink(C.mustard, M.paint, { line: 1 }).flat(rosette(e * 2.75, 10.2, 0.42), z + 0.12);
+    }
+    if (!fine) return;
+    for (let i = 0; i < 7; i++) p.ink(i % 2 ? PALE : C.mustard, M.paint, { line: 1 }).flat(rosette(-3.18 + i * 1.06, 6.24, 0.26), z + 0.18);
+    // Brass studs across both leaves, and a ring on each.
+    p.ink(C.brass, M.iron, { line: 1 }); for (const e of [-1, 1]) for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) p.plate(circle(e * (0.36 + i * 0.56), 0.24 + j * 1.28, 0.07, 6), z + 0.06, z + 0.16);
   }
 
   /** A brick bungalow with a deep verandah, a blue lamp and a mast that listens. */

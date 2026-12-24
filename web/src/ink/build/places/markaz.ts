@@ -7,7 +7,7 @@ import { C, CLOTH, M, PI, bed, board, box, bunting, cafeTable, canopy, circle, c
  * tree that was here first.
  */
 const SHELL = seen("#f3e6cc"), G = 5.4, TOP = 9.5, B = 6.75, WALK = 3.6, RISE = 1.6;
-const ACCENT = C.teal, MOONS = [C.teal, C.mustard, C.rust, C.indigo], GLOWS = [seen("#d9973f"), seen("#b7b98c"), seen("#d07a52"), seen("#6f9f9a"), seen("#e0b45a"), seen("#c98a42"), seen("#b0606a")], ROOMS = [seen("#e9c48f"), seen("#9fc0ae"), seen("#e3a07c"), seen("#ead9ae")];
+const CEILING = seen("#fff0d2"), ACCENT = C.teal, MOONS = [C.teal, C.mustard, C.rust, C.indigo], GLOWS = [seen("#d9973f"), seen("#b7b98c"), seen("#d07a52"), seen("#6f9f9a"), seen("#e0b45a"), seen("#c98a42"), seen("#b0606a")], ROOMS = [seen("#e9c48f"), seen("#9fc0ae"), seen("#e3a07c"), seen("#ead9ae")];
 /** The court: its left and right edge, its back and its front. */
 const L = -22, R = 18.5, BACK = -36, FRONT = 18, MID = (L + R) / 2;
 
@@ -36,7 +36,7 @@ export const markaz: Draw = (p, _high, d, out) => {
       shop(x, B - 0.6, i * 7 + side * 19);
       p.ink(ROOMS[(i + side) % 4]!, M.plaster, { phase: 118 }).face(a, b, 3.8, G, -WALK).face(a, b, G, TOP, -WALK);
       if (!near) { p.ink(C.deep, M.glass, { phase: 31 + i * 35 }).face(a + 1.2, b - 1.2, G + 0.9, TOP - 1, -WALK + 0.03); continue; }
-      p.ink(SHELL).box(b - 0.28, b + 0.28, 0, G - 0.4, -WALK, -WALK + 0.2, "bud");
+      p.ink(SHELL).box(b - 0.34, b + 0.34, 0, G - 0.4, -WALK - (fine ? 0.4 : 0), -WALK + 0.24, "bud"); if (fine) p.box(a + 0.34, b - 0.34, 3.56, 3.84, -WALK - 0.4, -WALK + 0.06, "ulrb").ink(ACCENT).box(b - 0.42, b + 0.42, 0.1, 0.62, -WALK - 0.4, -WALK + 0.3, "bd").box(b - 0.42, b + 0.42, 3.4, 3.62, -WALK - 0.4, -WALK + 0.32, "b");
       if (k === 3) board(p, out, side ? "books" : "radio", x, 4.36, -WALK, 4.8, C.bark, 0.14);
       else if (k === 6) board(p, out, side > 1 ? "pharmacy" : "bakery", x, 4.36, -WALK, 4.8, C.bark, 0.14);
       else poster(p, out, (i * 9 + side * 23 + 2) % 64, x, 4.36, -WALK, 4.9, 0.9, [C.teal, C.wine, C.navy, C.wood][(i + side) % 4]);
@@ -50,17 +50,17 @@ export const markaz: Draw = (p, _high, d, out) => {
     }
     // Ribs under the gallery, with a lamp in every bay.
     if (near) { p.ink(SHELL); for (let i = 0; i <= n; i++) p.box(-H + i * B - 0.16, -H + i * B + 0.16, G - 0.86, G - 0.4, -WALK, 0, "ufb"); }
-    if (fine) for (let i = 0; i < n; i++) lantern(p, bay(i), G - 1.42, -1.5, 0.9, C.glow, 0.46);
+    if (fine) for (let i = 0; i < n; i++) { lantern(p, bay(i), G - 1.42, -1.5, 0.9, C.glow, 0.46); sky(bay(i), G - 0.42, -WALK / 2 - 0.1, MOONS[(i + side) % 4]!); }
     // Floors of the walk below and the gallery above.
     p.ink(seen("#d8ab8a"), M.paving).slab(-H, H, -WALK, 0.3, 0.12).ink(SHELL).box(-H, H, 0, 0.12, 0.2, 0.32, "db");
-    p.ink(SHELL, M.paint, { hollow: 0.24 }).slab(-H, H, -WALK, 0, G - 0.4, true);
+    p.ink(CEILING, M.paint, { glow: 0.16 }).slab(-H, H, -WALK, 0, G - 0.4, true);
     p.ink(C.stone, M.paving).slab(-H, H, -WALK, 0, G + 0.08);
     for (let i = 0; i < n; i += near ? 2 : 4) p.shine(bay(i) + (near ? B / 2 : 0), 0, -1.4, 8.4, 0.9, i % 4 ? 0 : 1);
     // The arcade: white concrete, bent over each shop like a bow.
     const holes = Array.from({ length: n }, (_, i) => hole("round", bay(i), B - 1.2, 0, 1.5, 3, fine ? 7 : 3));
     p.ink(SHELL, M.plaster, { phase: 124 }); wall(p, -H, H, 0, G, holes, 0);
     for (const h of holes) { if (near) reveal(p.ink(SHELL, M.paint, { hollow: 0.12 }), h, -0.44, 0, false); if (near) hood(p.ink(ACCENT), h, 0.16, 0, 0.07, 1.5, fine); }
-    if (fine) p.at(0, 0, -0.44, PI, () => { p.ink(SHELL); wall(p, -H, H, 0, G - 0.4, holes.map((_, i) => hole("round", bay(i), B - 1.2, 0, 1.5, 3, 4)), 0); });
+    if (fine) p.at(0, 0, -0.44, PI, () => { p.ink(SHELL); wall(p, -H, H, 0, G - 0.4, holes.map((_, i) => hole("round", bay(i), B - 1.2, 0, 1.5, 3, 7)), 0); });
     p.ink(ACCENT).box(-H, H, G - 0.06, G + 0.26, -0.2, 0.2, "b");
     // The gallery rail is brick laid with gaps, so light falls through in stars.
     p.ink(C.brick, M.jali, { phase: 24 }).box(-H, H, G + 0.26, G + 1.36, -0.18, 0, near ? "d" : "db"); p.ink(SHELL).box(-H, H, G + 1.36, G + 1.5, -0.26, 0.1, "");
@@ -77,6 +77,14 @@ export const markaz: Draw = (p, _high, d, out) => {
       p.ink(MOONS[(i + side) % 4]!, M.jali, { phase: 96 }).flat([...low].reverse(), -WALK + 0.03);
       p.at(0, 0, back, PI, () => p.ink(SHELL).ribbon(low.map(([x, y]): Pt => [-x, y]).reverse(), high.map(([x, y]): Pt => [-x, y]).reverse(), 0));
     }
+  }
+
+  /** A star painted on the ceiling, inside a border of its own colour. */
+  function sky(x: number, y: number, z: number, paint: string) {
+    const star = (r: number, h: number) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, b = a + PI / 8, c = a - PI / 8, q = r * 0.6; p.quad(x, h, z, x + sin(b) * q, h, z + cos(b) * q, x + sin(a) * r, h, z + cos(a) * r, x + sin(c) * q, h, z + cos(c) * q); } };
+    p.ink(paint, M.paint, { glow: 0.16, line: 1 }); star(1.3, y); p.ink(CEILING, M.paint, { glow: 0.2, line: 1 }); star(0.72, y - 0.02);
+    const w = B / 2 - 0.42, e = WALK / 2 - 0.34;
+    p.ink(paint, M.paint, { glow: 0.12, line: 1 }).slab(x - w, x + w, z - e, z - e + 0.16, y, true).slab(x - w, x + w, z + e - 0.16, z + e, y, true).slab(x - w, x - w + 0.16, z - e + 0.16, z + e - 0.16, y, true).slab(x + w - 0.16, x + w, z - e + 0.16, z + e - 0.16, y, true);
   }
 
   /** A shop you can look into: shelves at the back, a counter, somebody behind it and goods on top. */
