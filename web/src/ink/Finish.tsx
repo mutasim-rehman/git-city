@@ -197,7 +197,7 @@ type Live = Window & { __view?: number[]; __scene?: T.Scene; __camera?: T.Camera
  */
 export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?: () => void; ready?: boolean }) {
   const gl = useThree((s) => s.gl);
-  const warm = useRef<{ step: "cold" | "busy" | "done"; since: number }>({ step: "cold", since: 0 });
+  const warm = useRef<{ step: "cold" | "busy" | "done"; since: number; left: Set<T.Material> }>({ step: "cold", since: 0, left: new Set() });
   const budget = useRef({ age: 0, average: 16, scale: 1, before: 0, rest: 0 });
   const fall = useRef({ eye: new T.Vector3(), drift: new T.Vector3(), way: new T.Vector3(), side: new T.Vector3(), run: 0 });
   const pass = useMemo(() => {
@@ -269,13 +269,20 @@ export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?:
       if (start.step === "cold" && ready) {
         start.step = "busy";
         start.since = performance.now();
-        const go = () => { start.step = "done"; };
         // A shader depends on where it draws, so the picture buffer is chosen first.
         gl.setRenderTarget(buffer);
-        gl.compileAsync(scene, camera).then(go, go);
+        start.left = gl.compile(scene, camera);
         gl.setRenderTarget(null);
       }
-      if (start.step !== "busy" || performance.now() - start.since < 40000) return;
+      if (start.step !== "busy") return;
+      // Asked once a frame. three's own compileAsync never comes back when a material is thrown away while it waits,
+      // because it still asks for the shader of that material.
+      start.left.forEach((m) => {
+        const shader = (gl.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+        if (!shader || shader.isReady()) start.left.delete(m);
+      });
+      if (start.left.size && performance.now() - start.since < 40000) return;
+      start.left.clear();
       start.step = "done";
     }
     buffer.setSize(w, h);
