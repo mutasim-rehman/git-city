@@ -1,15 +1,95 @@
-import { useEffect, useRef, useState } from "react";
-import { land, surface } from "@/lib/city/relief";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { INK, SHEET, roadPaint, roofOn } from "@/lib/city/cartography";
+import { streets } from "@/lib/city/junctions";
 import { shores } from "@/lib/city/sound";
-
 import type { RoadGraph } from "@/game/world/RoadGraph";
 import type { Life } from "./Post";
-
 import type { Place } from "@/game/directions";
 import { address } from "@/game/directions";
 import type { PositionedBuilding } from "@/lib/types";
 import { snapToDrivingLane } from "@/game/world/RoadGraph";
-const cache = new WeakMap<RoadGraph, HTMLCanvasElement>();
+
+/** From this zoom on, streets and buildings are drawn again as sharp shapes over the picture. */
+const NEAR = 3.4,
+  NAMES = 9,
+  MOST = 16;
+const NAMED = [
+  ...shores.map((s) => ({ name: s.name, x: s.x, z: s.z + (s.name === "Meridian" ? 136 : 264), water: false })),
+  { name: "Lake Azure", x: -920, z: -2190, water: true },
+  { name: "Calder range", x: -1200, z: -3130, water: false },
+  { name: "Juniper Rise", x: 260, z: -1550, water: false },
+  { name: "Northstar Sound", x: 330, z: 1690, water: true },
+  { name: "Saffron Marina", x: 1700, z: -840, water: true },
+];
+
+/** The city in lines instead of dots, in the units of the world. Nothing here depends on where you look. */
+const Survey = memo(function Survey({ buildings }: { buildings: PositionedBuilding[] }) {
+  const roads = useMemo(
+    () =>
+      streets().streets.map((r) => ({
+        id: r.id,
+        d: "M" + r.pts.map((p) => p[0].toFixed(1) + " " + p[2].toFixed(1)).join("L"),
+        paint: roadPaint(r.id, r.hw * 2, r.surface),
+        lane: r.hw >= 9 && r.surface !== "dirt" && !r.id.startsWith("pier"),
+      })),
+    [],
+  );
+  const homes = useMemo(
+    () => buildings.map((b) => ({ b, ...roofOn(b.architecture, b.floors, b.x, b.z) })).sort((a, c) => a.b.z + a.b.depth / 2 - c.b.z - c.b.depth / 2),
+    [buildings],
+  );
+  // Paving under every plot, and the shadow each building throws to the south-east.
+  const ground = useMemo(() => {
+    let paving = "",
+      shade = "";
+    for (const { b, lift } of homes) {
+      const w = b.width / 2 - 0.6,
+        d = b.depth / 2 - 0.6,
+        sx = lift * 0.62,
+        sz = lift * 0.36;
+      paving += `M${b.x - w - 9} ${b.z - d - 11}h${w * 2 + 18}v${d * 2 + 22}h${-w * 2 - 18}Z`;
+      shade += `M${b.x - w} ${b.z + d}l${sx} ${sz}h${w * 2}v${-d * 2}l${-sx} ${-sz}Z`;
+    }
+    return { paving, shade };
+  }, [homes]);
+  return (
+    <>
+      <path d={ground.paving} fill="#d9b27e" />
+      <path d={ground.shade} fill={INK} fillOpacity=".42" />
+      <defs>
+        <pattern id="map-panes" width="5.4" height="6.5" patternUnits="userSpaceOnUse">
+          <path d="M0 0V6.5M0 0H5.4" stroke={INK} strokeWidth="1.5" strokeOpacity=".62" />
+        </pattern>
+      </defs>
+      <g fill="none" strokeLinejoin="round" strokeLinecap="square">
+        {roads.map((r) => (
+          <path key={r.id} d={r.d} stroke={INK} strokeWidth={r.paint[0]} />
+        ))}
+        {roads.map((r) => (
+          <path key={r.id} d={r.d} stroke={r.paint[2]} strokeWidth={r.paint[1]} />
+        ))}
+        {roads.map((r) => r.lane && <path key={r.id} d={r.d} stroke="#fff6dc" strokeWidth="1.8" strokeDasharray="13 10" strokeLinecap="butt" />)}
+      </g>
+      <g stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
+        {homes.map(({ b, paint, wall, lift }) => {
+          const w = b.width - 1.2,
+            d = b.depth - 1.2,
+            x = b.x - w / 2,
+            foot = b.z + d / 2;
+          return (
+            <g key={b.id}>
+              <path d={`M${x} ${foot}h${w}v${-lift}h${-w}Z`} fill={wall} />
+              <path d={`M${x} ${foot}h${w}v${-lift}h${-w}Z`} fill="url(#map-panes)" />
+              <path d={`M${x} ${foot - lift}h${w}v${-d}h${-w}Z`} fill={paint} />
+              <path d={`M${x + 2.4} ${foot - lift - 2.4}h${w - 4.8}v${4.8 - d}h${4.8 - w}Z`} fill="none" strokeWidth=".7" strokeOpacity=".6" />
+            </g>
+          );
+        })}
+      </g>
+    </>
+  );
+});
+
 export function Atlas({
   graph,
   l,
@@ -31,11 +111,8 @@ export function Atlas({
   route: string[];
   air: boolean;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null),
-    drag = useRef<number[]>([]);
-  const [size, resize] = useState(() =>
-      Math.max(innerHeight, innerWidth),
-    ),
+  const drag = useRef<number[]>([]);
+  const [size, resize] = useState(() => Math.max(innerHeight, innerWidth)),
     [zoom, set] = useState(1),
     [pan, move] = useState([0, 0]);
   useEffect(() => {
@@ -44,14 +121,15 @@ export function Atlas({
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
-  const scale = size / 6400;
+  const scale = size / SHEET.side,
+    middle = SHEET.z + SHEET.side / 2;
   const pos = (p: { x: number; z: number }) => ({
-    left: size / 2 + p.x * scale * zoom + pan[0],
-    top: size / 2 + (p.z + 560) * scale * zoom + pan[1],
+    left: size / 2 + p.x * scale * zoom + pan[0]!,
+    top: size / 2 + (p.z - middle) * scale * zoom + pan[1]!,
   });
   function focus(p: Place | Life["p"], z: number) {
     set(z);
-    move([-p.x * scale * z, -(p.z + 560) * scale * z]);
+    move([-p.x * scale * z, -(p.z - middle) * scale * z]);
   }
   useEffect(() => {
     if (!pick) return;
@@ -63,8 +141,8 @@ export function Atlas({
       if (!pick || drag.current.length) return;
       set(zoom + (end - zoom) * f);
       move([
-        pan[0] * (1 - f) - pick.x * scale * end * f,
-        pan[1] * (1 - f) - (pick.z + 560) * scale * end * f,
+        pan[0]! * (1 - f) - pick.x * scale * end * f,
+        pan[1]! * (1 - f) - (pick.z - middle) * scale * end * f,
       ]);
       if (f < 1) id = requestAnimationFrame(animate);
     }
@@ -73,119 +151,9 @@ export function Atlas({
     // Capture the starting view once per selection, never restart on animation frames.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pick, scale]);
-  useEffect(() => {
-    const c = canvas.current!,
-      g = c.getContext("2d")!;
-    const cached = cache.get(graph);
-    if (cached) {
-      g.drawImage(cached, 0, 0);
-      return;
-    }
-
-    const n = c.width / 4;
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const x = (i / n - 0.5) * 6400,
-          z = (j / n - 0.5) * 6400 - 560,
-          h = land(x, z),
-          d = h - surface(x, z);
-        g.fillStyle =
-          d < 0
-            ? d < -25
-              ? "#397787"
-              : d < -10
-                ? "#50969b"
-                : "#79b7ac"
-            : d < 4
-              ? "#f2d79b"
-              : h > 380
-                ? "#e8e2cb"
-                : h > 200
-                  ? "#9cac8e"
-                  : h > 80
-                    ? "#71937b"
-                    : "#a4ba87";
-        g.fillRect(i * 4, j * 4, 4, 4);
-        if (h > 40 && h % 42 < 5) {
-          g.fillStyle = "#335b4738";
-          g.fillRect(i * 4, j * 4, 4, 4);
-        }
-      }
-    g.scale(c.width / 6400, c.width / 6400);
-    g.translate(3200, 3760);
-    for (const s of shores) {
-      g.fillStyle = s.color + "92";
-      g.fillRect(s.x - s.n * s.w, s.z - 420, s.n * s.w * 2, 840);
-      g.setLineDash([22, 12]);
-      g.strokeStyle = "#68563b";
-      g.lineWidth = 5;
-      g.strokeRect(s.x - s.n * s.w, s.z - 420, s.n * s.w * 2, 840);
-      g.setLineDash([]);
-    }
-    g.fillStyle = "#578363";
-    g.fillRect(-144, -315, 288, 630);
-    g.fillStyle = "#273a4080";
-    for (const b of buildings)
-      g.fillRect(b.x - b.width / 2, b.z - b.depth / 2, b.width, b.depth);
-    for (const road of graph.segments) {
-      g.beginPath();
-      g.moveTo(road.x1, road.z1);
-      g.lineTo(road.x2, road.z2);
-      const cls = road.roadClass;
-      const isHighway =
-        cls === "highway" || cls === "mountain" || cls === "bridge" || /^(calder|span|ringway)/.test(road.id);
-      const isArterial = cls === "arterial" || cls === "avenue";
-      const isRural = cls === "rural";
-      const isDirt = cls === "dirt";
-      if (isDirt) {
-        g.setLineDash([14, 10]);
-        g.lineWidth = 8;
-        g.strokeStyle = "#8a6845";
-        g.stroke();
-        g.setLineDash([]);
-      } else if (isRural) {
-        g.lineWidth = 14;
-        g.strokeStyle = "#6c5d4c";
-        g.stroke();
-        g.lineWidth = 9;
-        g.strokeStyle = "#e8d2a6";
-        g.stroke();
-      } else if (isHighway) {
-        g.lineWidth = 24;
-        g.strokeStyle = "#786450";
-        g.stroke();
-        g.lineWidth = 15;
-        g.strokeStyle = "#ffdc89";
-        g.stroke();
-      } else if (isArterial) {
-        g.lineWidth = 15;
-        g.strokeStyle = "#7b6d5a";
-        g.stroke();
-        g.lineWidth = 10;
-        g.strokeStyle = "#fff1c7";
-        g.stroke();
-      } else {
-        g.lineWidth = 9;
-        g.strokeStyle = "#fff6de";
-        g.stroke();
-      }
-    }
-
-    g.strokeStyle = "#007e77";
-    g.lineWidth = 25;
-    g.beginPath();
-    g.moveTo(11, -200);
-    g.lineTo(11, -895);
-    g.stroke();
-    const copy = document.createElement("canvas");
-    copy.width = c.width;
-    copy.height = c.height;
-    copy.getContext("2d")!.drawImage(c, 0, 0);
-    cache.set(graph, copy);
-  }, [graph, buildings]);
   const change = (v: number, x = 0, y = 0) => {
-    const z = Math.min(24, Math.max(0.55, v));
-    move([x + ((pan[0] - x) * z) / zoom, y + ((pan[1] - y) * z) / zoom]);
+    const z = Math.min(MOST, Math.max(0.72, v));
+    move([x + ((pan[0]! - x) * z) / zoom, y + ((pan[1]! - y) * z) / zoom]);
     set(z);
   };
   const groups = new Map<string, Place[]>();
@@ -195,14 +163,14 @@ export function Atlas({
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(p);
   }
-  const path = (
-    air && target ? [l.p, target] : route.map((id) => graph.nodes.get(id)!)
-  )
+  const pins = Array.from(groups.values(), (group) => pos(group[0]!));
+  const path = (air && target ? [l.p, target] : route.map((id) => graph.nodes.get(id)!))
     .map((p) => {
       const { left, top } = pos(p);
       return left + "," + top;
     })
     .join(" ");
+  const place = `translate(${size / 2 + pan[0]!} ${size / 2 + pan[1]!}) scale(${scale * zoom}) translate(0 ${-middle})`;
   return (
     <main>
       <div
@@ -211,11 +179,7 @@ export function Atlas({
         onPointerCancel={() => (drag.current = [])}
         onWheel={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          change(
-            zoom * Math.exp(-e.deltaY * 0.0016),
-            e.clientX - r.left - size / 2,
-            e.clientY - r.top - size / 2,
-          );
+          change(zoom * Math.exp(-e.deltaY * 0.0016), e.clientX - r.left - size / 2, e.clientY - r.top - size / 2);
         }}
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest("button")) return;
@@ -224,137 +188,94 @@ export function Atlas({
         }}
         onPointerMove={(e) => {
           if (e.buttons && drag.current.length) {
-            const [x, y, a, b] = drag.current;
+            const [x, y, a, b] = drag.current as [number, number, number, number];
             move([a + e.clientX - x, b + e.clientY - y]);
           }
         }}
         onPointerUp={(e) => {
           const [cx, cy] = drag.current;
           drag.current = [];
-          if (
-            cx === undefined ||
-            Math.hypot(cx - e.clientX, cy - e.clientY) > 5
-          )
-            return;
+          if (cx === undefined || cy === undefined || Math.hypot(cx - e.clientX, cy - e.clientY) > 5) return;
           const r = e.currentTarget.getBoundingClientRect(),
-            x = (e.clientX - r.left - size / 2 - pan[0]) / scale / zoom,
-            z = (e.clientY - r.top - size / 2 - pan[1]) / scale / zoom - 560;
-          const b = buildings.find(
-            (b) =>
-              Math.abs(x - b.x) < b.width / 2 + 2 &&
-              Math.abs(z - b.z) < b.depth / 2 + 2,
-          );
+            x = (e.clientX - r.left - size / 2 - pan[0]!) / scale / zoom,
+            z = (e.clientY - r.top - size / 2 - pan[1]!) / scale / zoom + middle;
+          // Roofs are drawn higher up than the plot they stand on. The nearest one in front wins.
+          let b: PositionedBuilding | undefined;
+          for (const c of buildings)
+            if (Math.abs(x - c.x) < c.width / 2 + 2 && z < c.z + c.depth / 2 + 2 && z > c.z - c.depth / 2 - 2 - roofOn(c.architecture, c.floors, c.x, c.z).lift && (!b || c.z > b.z)) b = c;
           if (b) select(address(b));
           else select({ ...snapToDrivingLane(graph, x, z), name: "Road pin" });
         }}
       >
-        <canvas
-          width={2400}
-          height={2400}
-          ref={canvas}
-          style={{
-            width: size,
-            height: size,
-            transform:
-              "translate(" +
-              pan[0] +
-              "px," +
-              pan[1] +
-              "px) scale(" +
-              zoom +
-              ")",
-          }}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={SHEET.large}
+          alt=""
+          draggable={false}
+          style={{ width: size, height: size, transform: `translate(${pan[0]}px,${pan[1]}px) scale(${zoom})` }}
         />
-        <svg
-          width={size}
-          height={size}
-          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-        >
-          {zoom > 3 &&
+        <svg width={size} height={size} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          {zoom > NEAR && (
+            <g transform={place}>
+              <Survey buildings={buildings} />
+            </g>
+          )}
+          {zoom > NAMES &&
             buildings.map((b) => {
-              const { left, top } = pos(b),
-                w = b.width * scale * zoom,
-                h = b.depth * scale * zoom;
-              return left > -w &&
-                left < size + w &&
-                top > -h &&
-                top < size + h ? (
-                <rect
-                  key={b.id}
-                  x={left - w / 2}
-                  y={top - h / 2}
-                  width={w}
-                  height={h}
-                  fill="#293a42aa"
-                  stroke="#d0d9cc"
-                  strokeWidth=".6"
-                />
-              ) : null;
-            })}
-          {zoom < 8 &&
-            [
-              ...shores.map((s) => ({
-                name: s.name,
-                x: s.x,
-                z: s.z + (s.name === "Meridian" ? 136 : 264),
-              })),
-              { name: "Lake Azure", x: -900, z: -2190 },
-              { name: "C A L D E R", x: -1200, z: -3130 },
-              { name: "Juniper Rise", x: 260, z: -1550 },
-              { name: "Northstar Sound", x: 300, z: 1610 },
-            ].map((s) => {
-              const { left, top } = pos(s);
+              const { left, top } = pos({ x: b.x, z: b.z - roofOn(b.architecture, b.floors, b.x, b.z).lift });
+              if (left < -60 || left > size + 60 || top < -30 || top > size + 30) return null;
+              const { name } = address(b),
+                fit = ((b.width - 3) * scale * zoom) / (name.length * 0.5);
               return (
-                <text
-                  key={s.name}
-                  x={left}
-                  y={top}
-                  textAnchor="middle"
-                  fontWeight="bold"
-                  fontFamily="Georgia"
-                  fontSize={Math.min(18, 11 + zoom * 2)}
-                  fill="#18333b"
-                  stroke="#eee6cf"
-                  strokeWidth="3"
-                  paintOrder="stroke"
-                >
+                <text key={b.id} className="home" x={left} y={top + 4} textAnchor="middle" fontSize={Math.max(8.5, Math.min(15, fit))}>
+                  {name}
+                </text>
+              );
+            })}
+          {[10, 5.5].map((w) => (
+            <polyline key={w} points={path} fill="none" stroke={w === 10 ? INK : "#cf4b32"} strokeWidth={w} strokeLinejoin="round" strokeLinecap="round" />
+          ))}
+          {zoom < 8 &&
+            NAMED.map((s) => {
+              const { left, top } = pos(s);
+              // Slide the name up or down until no pin sits on it.
+              const clear = [0, 24, -24, 44, -44].find((o) => !pins.some((p) => Math.abs(p.left - left) < 26 + s.name.length * 4.6 && Math.abs(p.top - (top + o - 5)) < 22)) ?? 0;
+              return (
+                <text key={s.name} className={s.water ? "water" : undefined} x={left} y={top + clear} textAnchor="middle" fontSize={Math.min(26, 16 + zoom * 2.4)}>
                   {s.name}
                 </text>
               );
             })}
-          {[9, 5].map((w) => (
-            <polyline
-              key={w}
-              points={path}
-              fill="none"
-              stroke={w === 9 ? "#202847" : "#ffcb65"}
-              strokeWidth={w}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          ))}
         </svg>
         {Array.from(groups.values()).map((group) => {
-          const p = group[0];
+          const p = group[0]!;
           return (
             <button
               key={p.name}
-              className="dot"
+              className={p.garage ? "dot garage" : p.pad ? "dot pad" : "dot"}
               style={pos(p)}
               title={group.map((a) => a.name).join(" / ")}
-              onClick={() =>
-                group.length > 1 && zoom < 24
-                  ? focus(p, Math.min(24, zoom * 3))
-                  : select(p)
-              }
+              onClick={() => (group.length > 1 && zoom < MOST ? focus(p, Math.min(MOST, zoom * 3)) : select(p))}
             >
-              {group.length > 1 ? group.length : p.pad ? "H" : "◆"}
+              {group.length > 1 ? group.length : p.garage ? "G" : p.pad ? "H" : "◆"}
             </button>
           );
         })}
-        {!target&&l.cue&&<strong className="dot" style={{...pos(l.cue.point),background:"#ffbb53",color:"#122938",pointerEvents:"none"}}>♫</strong>}
-        {target && <strong className="dot" style={{...pos(target),background:'#ffcb65',color:'#172433',pointerEvents:'none'}}>◎</strong>}
-        {!target && !l.cue && l.target>=0 && places[l.target] && <strong className="dot" style={{...pos(places[l.target]),background:"#ffcb65",color:"#172433",pointerEvents:"none"}}>★</strong>}
+        {!target && l.cue && (
+          <strong className="dot" style={pos(l.cue.point)}>
+            ♫
+          </strong>
+        )}
+        {target && (
+          <strong className="dot" style={pos(target)}>
+            ◎
+          </strong>
+        )}
+        {!target && !l.cue && l.target >= 0 && places[l.target] && (
+          <strong className="dot" style={pos(places[l.target]!)}>
+            ★
+          </strong>
+        )}
         {pick && (
           <strong className="dot" style={pos(pick)}>
             ◎
@@ -370,18 +291,22 @@ export function Atlas({
         )}
       </div>
       <footer>
-        <button onClick={() => change(zoom / 1.5)}>−</button>
+        <button aria-label="Zoom out" onClick={() => change(zoom / 1.5)}>
+          −
+        </button>
         <button
           onClick={() => {
             set(1);
             move([0, 0]);
           }}
         >
-          N ↑
+          Whole map
         </button>
-        <button onClick={() => change(zoom * 1.5)}>+</button>
-        <button onClick={() => focus(l.p, 6)}>Locate me</button>　Click a
-        building or pin a road
+        <button aria-label="Zoom in" onClick={() => change(zoom * 1.5)}>
+          +
+        </button>
+        <button onClick={() => focus(l.p, 6)}>Find me</button>
+        <span>Click a building, or drop a pin on a road</span>
       </footer>
     </main>
   );
