@@ -230,7 +230,7 @@ export const gulmohar: Draw = (p, _high, d, out) => {
   /** Three steps of tea that go down towards the city, and a dark pool on a rough stone wall between them. */
   function edge() {
     pool(p, -14, 4, -37.4, -27.4, 0, d, { rim: STONE, tile: C.deep, over: "b", steps: "f", hue: 3 });
-    for (const e of [-1, 1]) p.at(-5 + e * 9.7, 0, -34, (e * PI) / 2, () => rubble(p, -4.4, 4.4, -9, 0.1, [], 0, 2.4), p.ink(ROCK, M.crag));
+    for (const e of [-1, 1]) p.ink(ROCK, M.crag).at(-5 + e * 9.7, 0, -34, (e * PI) / 2, () => rubble(p, -4.4, 4.4, -9, 0.1, [], 0, 2.4));
     p.at(-5, 0, -37.5, PI, () => {
       p.ink(ROCK, M.crag); rubble(p, -9.7, 9.7, -9, 0.18, [], 0, 2.4); p.ink(STONE, M.block).box(-9.8, 9.8, -0.02, 0.17, 0, 0.24, "b");
       for (const x of [-5.8, 0, 5.8]) { if (near) p.ink(STONE, M.block).box(x - 1.3, x + 1.3, -0.4, 0.1, 0, 0.7, "bu"); fall(p, x - 0.9, x + 0.9, -3.7, 0.14, 0.66, d, 0.1); } p.shine(-5, -4, -39.6, 9, 0.55, 3);
