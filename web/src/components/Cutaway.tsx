@@ -168,7 +168,7 @@ export function Cutaway({ plan, city, name, seed, commits, captions, chosen, cho
       <primitive object={set.group} />
       <primitive object={company.group} />
       <Distance city={city} eye={eye} seed={seed} />
-      <RoofSign name={"@" + name} plan={plan} />
+      <RoofSign name={name} plan={plan} />
       {scene.notes.map((n, i) => (
         <CaptionBox key={n.title} sheet={words} index={captions.length + i} x={n.x} y={n.y} z={n.z} size={0.92} big={false} lit={false} room={99} />
       ))}
