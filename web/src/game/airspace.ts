@@ -6,8 +6,9 @@ import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
 import type { InkSpaceOverride, InkVolumeDescriptor } from "../components/city/ink/Volumes";
 import { GARAGES, garageFloor, garagePoint } from "../lib/city/garages";
+import { landing } from "../lib/city/genesis/homes";
 export type Point = { x: number; z: number };
-export type Pad = Point & { name: string; y: number; base: number };
+export type Pad = Point & { name: string; y: number; base: number; /** Lies in a garden, level with the grass. */ garden?: boolean };
 const { hypot, abs, sin, cos, min, max, floor } = Math;
 export const distance = (a: Point, b: Point) => hypot(a.x - b.x, a.z - b.z);
 export const ridgeSites = [
@@ -90,6 +91,9 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
     if (b && !pads.some((p) => distance(p, b) < 1))
       site(name, b.x, b.z, b.height + 15, b.height - 2);
   }
+  // Last in the list, so the other pads keep their numbers.
+  const lawn = landing();
+  if (lawn) pads.push({ ...lawn, y: max(lawn.y, ground(lawn.x, lawn.z)) + 0.14, base: lawn.y - 2, garden: true });
   type Solid = { x: number; z: number; w: number; d: number; y0: number; y: number; ownerId?: string };
   const physical=new GroundIndex();
   const bins = new Map<number, Solid[]>();

@@ -62,7 +62,8 @@ import { aStar } from "@/game/routing/aStar";
 import { Air, Almanac, useClimate } from "./city/Climate";
 import { RoadMap } from "./city/OpenRoad";
 import { address, turnInfo, type Place } from "@/game/directions";
-import { aboutHome, awayFrom, residenceAt } from "@/lib/city/genesis/homes";
+import { HILL, aboutHome, awayFrom, residenceAt } from "@/lib/city/genesis/homes";
+import { DistrictName } from "./city/DistrictName";
 import { Radio } from "./city/Radio";
 import { Minimap } from "@/game/ui/Minimap";
 import { NpcTraffic } from "@/game/ai/NpcTraffic";
@@ -1432,6 +1433,7 @@ export function CityCanvas({
       {cityActive && !legacy && <Radio l={life} air={!!ship} hour={climate.hour} hidden={clean} />}
       {life.page === "map" && <RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} homes={homes} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal ? navRoute : relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch} />}
       {live && !clean && !paused && goal && !ship && uiPose && navHint && <div className="roadtip"><strong>{navHint.turn} in {Math.round(navHint.dist)} m</strong><span>{goal.name}, {Math.round(navMetrics?.remaining ?? distance(goal, uiPose))} m to go</span></div>}
+      {!legacy && <DistrictName pose={streetMode ? uiPose : null} hidden={!live || clean || paused || !!inspection || exploring || !!life.page} />}
       {ship && !clean && !inspection && <Panel s={instruments ?? ship} view={view} muted={muted} goal={airGoal} light={light ?? night} space={space} select={choosePad} handle={airControl} />}
       {cityActive && !clean && !life.sandbox && !foot && !ship && !legacy && streetMode && !flight && !inspection && !exploring && <RelayHUD r={relay} city={city} pose={uiPose} fly={() => launch()} />}
       {(flight ? (!clean && <FlightHUD eligible={relay.frontier.includes(flight.course.target.sectorId) || relay.lit(flight.course.target.sectorId)} flight={flight} retry={retryFlight} exit={land} open={() => { land(); inspect(flight.course.target) }} />) : <>
@@ -1464,6 +1466,7 @@ export function CityCanvas({
         {!clean && !legacy && !paused && !inspection && !!nearby?.workspaces?.length && !photo && <button className="pp-btn look-in" onClick={() => inspect(nearby)}>Who lives here? {streetMode && !ship && <kbd>Z</kbd>}</button>}
         {inspection && <section aria-label="Building directory" className="pp lobby">
           <button className="pp-btn small" onClick={() => setInspection(null)}>← Back to {ship ? "flying" : streetMode ? "the road" : "the city"}</button>
+          {residence && <span className="pp-tag">{HILL.name}</span>}
           <h2>{residence?.title ?? inspection.communityName}</h2>
           <p>{residence ? aboutHome(residence) : !inspection.workspaces?.length ? "Nobody lives here now." : <>{inspection.workspaces.length} people live here. They share {inspection.workspaces.reduce((sum, w) => sum + w.person.publicRepos, 0).toLocaleString()} public projects.</>}</p>
           {workspace && <div className="who">

@@ -1,6 +1,7 @@
 import type { Building, CityId, PositionedBuilding } from "../../types";
 import { nearestNetworkRoad } from "../roadNetwork";
 import { GROUNDS, PAD, RESIDENCES, type Residence, type Tier } from "./index";
+import * as palaceGrounds from "./palace";
 
 /**
  * The homes on Genesis Heights as places people live: who is at home, what the panels say,
@@ -28,6 +29,13 @@ export function outside(r: Residence, x: number, z: number): [number, number] {
 export function gateOf(r: Residence) {
   const [x, z] = outside(r, r.gate, PAD[r.tier][1] + 7);
   return { x, z, yaw: r.yaw };
+}
+/** Where a helicopter lands at the palace. The palace's own layout says where, as `helipad`: x and z in its own coordinates. */
+export function landing() {
+  const r = RESIDENCES.find((r) => r.tier === "palace");
+  if (!r) return null;
+  const [x, z] = outside(r, ...((palaceGrounds as { helipad?: readonly [number, number] }).helipad ?? ([60, 44] as const)));
+  return { name: "Palace Helipad", x, z, y: r.y };
 }
 const USUAL: Record<Tier, number> = { palace: 34, mansion: 15, villa: 11 };
 /** Height of the house above its own ground. */
@@ -70,8 +78,11 @@ export function awayFrom(b: Pick<PositionedBuilding, "x" | "z" | "width" | "dept
   const c = cos(b.rotationY ?? 0), s = sin(b.rotationY ?? 0), dx = x - b.x, dz = z - b.z;
   return hypot(max(0, abs(dx * c - dz * s) - b.width / 2), max(0, abs(dx * s + dz * c) - b.depth / 2));
 }
+const reach = RESIDENCES.map((r) => hypot(...PAD[r.tier]) + 120), side = (of: (r: Residence) => number) => [max(...RESIDENCES.map((r, i) => of(r) + reach[i]!)), -max(...RESIDENCES.map((r, i) => reach[i]! - of(r)))] as const;
+const [east, west] = side((r) => r.x), [south, north] = side((r) => r.z);
 /** Is this point in the district: on a home's plot, beside it, or on Founder's Drive? */
 export function onHill(x: number, z: number) {
+  if (x > east || x < west || z > south || z < north) return false;
   if (RESIDENCES.some((r) => awayFrom({ x: r.x, z: r.z, width: PAD[r.tier][0] * 2, depth: PAD[r.tier][1] * 2, rotationY: r.yaw }, x, z) < 45)) return true;
   const road = nearestNetworkRoad(x, z);
   return road.corridorId.startsWith("founders") && road.distance < road.width;

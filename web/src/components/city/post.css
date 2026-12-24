@@ -511,6 +511,11 @@
   margin: 13px 0 3px;
   font-size: 28px;
 }
+.lobby .pp-tag {
+  display: block;
+  width: max-content;
+  margin: 15px 0 -4px;
+}
 .lobby p {
   font: 500 16px/1.32 var(--text);
   color: var(--soft);
@@ -622,6 +627,44 @@
   display: block;
   font: 900 20px/1.15 var(--serif);
   margin-bottom: 3px;
+}
+/* The name of a district as you come into it. */
+.district-name {
+  position: absolute;
+  left: 50%;
+  top: 98px;
+  z-index: 31;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 30px 13px;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: district 4s steps(48) both;
+}
+.district-name strong {
+  font: 900 34px/1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.district-name small {
+  font: 500 17px/1.25 var(--text);
+  color: var(--soft);
+}
+@keyframes district {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px);
+  }
+  6%,
+  88% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
 }
 .place-card {
   position: absolute;
