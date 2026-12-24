@@ -1,206 +1,103 @@
 # Visual bible
 
-## North star
+Updated 2026-12-25. This page describes the look called **Project Ink**. It replaces the soft storybook look of 24 December.
 
-**A playable comic book about a living Pakistani city.** Every frame should work as a printed panel.
+## The idea
 
-Test any frame with three questions:
+**A graphic novel for grown-ups that you can drive, walk and fly through.**
 
-1. Do you see what matters within one second?
-2. Is something alive in it?
-3. Could it only be this game?
+The mix is 70% comic book, 25% anime and 5% realism. The setting is South Asian, mostly Pakistani.
 
-## The base look: soft storybook
+The benchmark is one image: [approved.png](../project-ink/approved.png). Look at it before you draw anything.
 
-The owner asked for a comic style that does not look cheap or high in contrast. This replaces bold ink.
+## Seven questions for every picture
 
-- Lines take the colour they sit on. They are never black.
-- Shadows stay open and readable. Highlights lean to cream.
-- Colours shift smoothly. No hard bands, dots or stripes.
-- Grass is green, stone is grey, water is blue. Check these first in every screenshot.
+A picture passes only if every answer is the good one.
 
-![The avenue in the storybook look](../../qa/production/gallery/refined-look/n4-avenue.jpg)
+| Ask | Good answer |
+|---|---|
+| Could it be a children's game? | No |
+| Could it be any low-poly game? | No |
+| Is it a filter on ordinary models? | No, the shapes themselves are drawn |
+| Does it repeat? | No two neighbours share an outline |
+| Does it feel empty? | Somebody is doing something in it |
+| Would you know the game from this picture alone? | Yes |
+| Would you send it to a friend? | Yes |
 
-## Halfway to anime
+**Never:** pastel, sugary, toy-like, blocky, harsh black-and-white contrast, lines or dots that crawl over the screen, fog that hides missing work.
 
-The owner asked for a middle ground between anime and comic books. Anime leads outdoors. Comic leads on people, signs and screens.
+## How things are drawn
 
-| Part | Take from anime | Keep from comics |
+| Element | Rule |
+|---|---|
+| Line | Dark ink. Thick on outlines, thin on folds, thinner with distance. Sky, clouds and glass get none |
+| Tone | Three printed tones: paint in sun, paint in cool shade, solid ink in hollows |
+| Strokes | Pen strokes show where light turns to shade. They stick to the surface, so they never swim |
+| Colour | Terracotta, ochre, deep teal, indigo, olive, sandstone, crimson, amber. Shadows are ink blue, never grey |
+| Material | Each one has its own marks: brick courses, tile joints, plank ends, cloth folds, leaf clumps |
+| Distance | Things turn into cut paper: one warm tone in the sun, one cool tone in the shade. They keep their outline |
+| Focal point | The palace on the hill stays clearer in the haze than the hill, so you can steer by it from town |
+| Night | Ink-blue air and amber windows. Lamps throw pools of light on the ground |
+| Wet ground | The street is mirrored in broken upright strokes |
+| Lettering | Hand-painted boards in Urdu and English |
+
+## The colour script
+
+Each hour is a page of the same book. The values live in `web/src/ink/chapters.ts`.
+
+| Hour | Sky, top to bottom | Mood |
 |---|---|---|
-| Sky | Tall piled clouds, pastel bands, sun rays, stars at night | No lines on clouds |
-| Trees | Leaves in layers: dark below, bright on top. Bent trunks, cherry blossom | Soft coloured outline |
-| Water | Turquoise pools, silky falls, mist | Drawn white ripples |
-| Hills | Layers that fade to violet with distance | Flat shapes |
-| Streets | Violet shade, power poles and wires, stone walls, patched road | Hand-lettered signs |
-| Rooms | Warm light, small lived-in details | Open-front dollhouse view |
+| 06:00 first light | `#7693bd` to `#f9b08c` | Dove blue over rose |
+| 08:00 morning | `#78b2cf` to `#fcdfbc` | Cool paper, long clean shadows |
+| 12:00 noon | `#4f9fa3` to `#f1e6c4` | Turquoise and bone |
+| **16:24 signature** | `#f3b596` to `#fdd3b0` | Flat peach sky, terracotta walls, teal shade |
+| 17:30 golden hour | `#ee9f78` to `#fcd092` | Honey light, plum shade |
+| 18:24 sundown | `#6a5270` to `#f39a50` | Crimson band over an indigo street |
+| 19:24 blue hour | `#22365f` to `#b0767c` | Windows switch on |
+| 24:00 midnight | `#121c33` to `#2c4562` | Ink-blue air, amber windows |
 
-Roads never look ruler-straight. The drawn world curves and rises, while the game underneath stays on a simple grid.
+| Weather | What changes |
+|---|---|
+| Rain | Steel-blue air, drawn white strokes, wet mirror streets, lamps on |
+| Fog | Pale stone air. Near things keep their full ink |
+| Snow | Lilac-grey air, drawn dots, white on the ground |
+| Overcast | Sandy paper sky, soft shade |
 
-## Three looks tested earlier
+## Places and what makes each one itself
 
-Same street, same camera. Top left is today.
-
-![Today, bold ink, clean line and print pop](../../qa/production/gallery/2026-12-24-baseline/sheet-look-avenue.jpg)
-
-| Look | What it is | Decision |
+| Place | The shape you remember | Lead colour |
 |---|---|---|
-| **Bold ink** | Thick lines, flat tones, warm light and cool shadow | Rejected by the owner: too much contrast |
-| **Clean line** | Thin lines, soft flat colour | Use for far distance |
-| **Print pop** | Heavy dots, offset colour, high saturation | Moments only: discoveries, boosts, festival |
+| Crown Park | Stepped tank, channel garden, minar, cricket ground | Green and sandstone |
+| Main avenue | Tall brick towers with pavilions on their roofs | Terracotta |
+| Anarkali gate | One great tiled arch over the road, with the hill behind it | Pomegranate brick, blue tile |
+| Old quarter | 320 family houses, carved doors, washing lines, goats | Lime and faded green |
+| Food street | Lanterns over a narrow lane of kitchens | Amber |
+| Station | Clock tower, iron roof, a real train on a viaduct | Red brick |
+| Cinema | Curved corner with painted film faces | Crimson |
+| Saffron harbour | Wooden boats, lighthouse, houses up a slope | Teal and ochre |
+| Lake Azure | White pavilion in the water, lodge, cedars | Ink blue |
+| Cedar forest | Trunks like columns, one shaft of light | Olive and honey |
+| Mountain pass | Banded rock, switchbacks, waterfall | Rust and rose |
+| Village and farm | Terraces, mill, orchard, barley | Ochre |
+| Genesis Heights | A stone lotus on a hill, homes along a winding road | Ivory, gold and garden green |
 
-These were prototypes and are no longer in the code.
+## People and cars
 
-## What we borrow
-
-Principles only. Copy no characters, art or layouts.
-
-| Reference | Borrow |
-|---|---|
-| Spider-Verse films | Print texture used for emphasis |
-| Sable | Calm flat skies, line weight that shows distance |
-| Hi-Fi Rush | Crisp toon shading, a world that reacts |
-| The Artful Escape | Staged, saturated light at big moments |
-| Sunset Overdrive | Loud, readable effects for speed |
-| Breath of the Wild | Landmarks you can steer by, haze that separates distance |
-| Editorial illustration | One focal point and a small palette per scene |
-
-## Rules
-
-### Line
-
-- Lines are a darker, cooler version of the colour beneath. Use dark violet `#1B1533` only in menus and signs.
-- Lines are thickest on outer shapes and thinner inside.
-- Lines fade out by about 210 m on the street and 1.7 km from the air.
-- Cars and people get their own outline so it stays steady.
-- Sky, clouds, water and particles get no lines.
-
-### Colour
-
-| Name | Hex | Name | Hex |
-|---|---|---|---|
-| Ink | `#1B1533` | Marigold | `#E9A52C` |
-| Paper cream | `#F3E2C0` | Teal | `#1F7A78` |
-| Brick | `#B5553B` | Leaf | `#3F7D4A` |
-| Terracotta | `#D98A5C` | Plum | `#7A3B7D` |
-| Vermilion | `#C8402F` | Lamp amber | `#FFC45C` |
-
-- Ground is never near white.
-- One accent colour leads each scene.
-- Shadows are cool violet, never grey.
-
-### Light
-
-- Three tones: light, middle, shadow.
-- Warm light, cool shadow.
-- Contact shadows under cars, people and props.
-- Glow only on lamps, signs and windows.
-
-### Depth
-
-| Layer | Treatment |
-|---|---|
-| Near | Full contrast, full lines |
-| Middle | Flat fills, fewer lines |
-| Far | Flat shape tinted by the sky |
-
-The Margalla-style hills stay visible as the player's compass.
-
-### Materials
-
-| Material | Treatment |
-|---|---|
-| Brick and plaster | Flat colour with a few drawn strokes |
-| Glass | Two tones with diagonal reflection bands |
-| Car paint | One hard highlight and a crisp reflection |
-| Water | Flat colour, drawn white ripples, simple reflections |
-| Leaves | Clumped shapes, no fuzzy detail |
-| Road | Violet grey with drawn cracks and puddles |
-| Cloth | Two flat tones |
-
-### Texture and craft
-
-- Print dots go in shadows and sky only. Never on faces, text or far objects.
-- Add imperfection by design: hand-painted signs, crooked kerbs, awnings, wires, patched walls.
-- No identical neighbours in the same view.
-
-### Effects and camera
-
-- Speed lines on boost, drawn smoke on drift, stars on impact, drawn rain strokes, sound words used rarely.
-- The camera sits low and frames the road with a landmark. It widens slightly at speed.
-
-## Colour by time and weather
-
-| Moment | Sky, top to bottom | Light and shadow | Accent |
-|---|---|---|---|
-| Morning | `#A9DBE8` to `#F3E2C0` | Soft cream, blue shadow | Teal |
-| Noon | `#8FD0E6` to `#FFE0B0` | Hard, short shadows | Vermilion |
-| Golden hour | `#F27A6A` to `#FFD27A` | Long plum shadows | Marigold |
-| Dusk | `#5B4A8A` to `#F7A66A` | Windows switch on | Amber |
-| Night | `#161A42` to `#3A3A72` | Pools of lamp light, lit edges | Amber and red |
-| Rain | A darker version of the hour | Banded reflections | Bright signs |
-
-## The 11 target scenes
-
-![Colour keys for the 11 scenes](../../qa/production/targets/colour-scripts.png)
-
-The colour keys set mood and composition only. They are not finish quality. No image generator was connected. The `approved-` images are panels from the art sheet the owner already approved. All files sit in `qa/production/targets/` unless noted.
-
-| Scene | Reference | The frame must contain |
-|---|---|---|
-| Downtown street | `approved-p1` | Shops, people, traffic, clock landmark |
-| City skyline | `approved-p5` | Layered city, hills, kites |
-| Residential lane | Key 03, `approved-p2` | Neighbours, garden walls, bougainvillea, washing lines |
-| Countryside road | Key 04 | Fields, trees, far hills, roadside stall |
-| Mountain outskirts | `approved-p3` | Switchbacks, a drop, water, a village |
-| Rainy night | `approved-p6`, `approved-p7` | Wet reflections, lit signs, umbrellas |
-| Golden-hour drive | Key 07 | Long shadows, sun at the end of the road |
-| Vehicle showroom | `ui-03-showroom` in the gallery | One hero car, stage light, city behind |
-| Festival district | Key 09 | Crowds, bunting, lamps, kites |
-| Rooftop view | Key 10 | A kite flyer, rooftops, a landmark |
-| Whole world from above | `approved-p8` | Districts you can tell apart by shape and colour |
-
-## Good and bad, from the real game
-
-| Good | Why |
-|---|---|
-| ![Bold ink](../../qa/production/gallery/2026-12-24-baseline/look-avenue-1-bold-ink.jpg) | Strong shapes, warm light against cool shadow |
-| ![Showroom](../../qa/production/gallery/2026-12-24-baseline/ui-03-showroom.png) | One focal point, staged light |
-
-| Bad | Why |
-|---|---|
-| ![High pass](../../qa/production/gallery/2026-12-24-baseline/now-08-high-pass.jpg) | Bare ground, blank shapes, nothing alive |
-| ![Bazaar](../../qa/production/gallery/2026-12-24-baseline/now-05-bazaar-street.jpg) | A bazaar with no market, one facade repeated |
-| ![Noon](../../qa/production/gallery/2026-12-24-baseline/now-12-avenue-noon.jpg) | Washed out, ground reads as snow |
-
-## Islamabad districts
-
-| District | Inspired by | Shape you remember | Lead colour |
-|---|---|---|---|
-| Blue Avenue | Blue Area | Straight boulevard of mid-rise blocks, clock | Vermilion |
-| Markaz bazaar | Sector markets | Arcades, signs, crowds | Marigold |
-| Sector lanes | Residential sectors | Two-storey homes, walls, trees | Cream and pink |
-| Developer campus | University campuses | Courtyards, lawns, labs | Teal |
-| Foothill village | Saidpur | Houses stacked on a slope | Terracotta |
-| Lake front | Rawal Lake | Quay, boats, water | Blue |
-| Festival ground | Shakarparian | Open lawn, bunting, kites | Plum |
-| Hill trails | Margalla, Daman-e-Koh | Switchbacks and lookouts | Green |
-
-Model no religious sites without local review. Have a native speaker check all Urdu.
+- People are about eight heads tall, with long legs and few facial lines. Clothes are local: shalwar kameez, dupatta, waistcoat, school uniform, work clothes.
+- Bystanders sit, talk, lean, cook, carry and play. Nobody just stands in a row.
+- Our cars are our own designs, built in code. No downloaded car models.
+- Car paint gets one crisp highlight and a reflection cut into bands.
+- Ambulances and the hospital carry a white H on blue. Never use a red cross or a red crescent: they are protected signs.
 
 ## Screens
 
-Every screen is a piece of paper: cream page, thin brown line, round corners, a soft drop shadow and one coral button for the main action. No dark glass cards. Colours and pieces live in `web/src/app/paper.css`; use them instead of inventing new ones.
+Every menu, map and panel is a page from the book: uncoated paper, hand-ruled ink frames whose corners cross, serif captions and a few strong printed colours. Build with the pieces in `web/src/app/paper.css`.
 
-Type: Nunito for all text. Noto Nastaliq Urdu is the candidate for Urdu.
+- Body text: Alegreya Sans. The open licence is in `web/public/fonts/OFL.txt`.
+- Words: plain English, short, no marketing language.
 
-## Sound
+## Rules for people and faith
 
-| Layer | Direction |
-|---|---|
-| Car | One engine voice per car, tyres that change with the surface, drift squeal |
-| Nature | Birds by day, crickets by night, rain, wind, water |
-| City | Traffic, horns, vendors and chatter that fade with distance |
-| Music | Original or licensed radio stations that dip for voice |
-| Feedback | Short sounds for menus and discoveries |
-
-Every audio file needs a recorded source and licence before it ships.
+- Draw no real person.
+- Model no religious site without local review.
+- Have a native speaker check all Urdu before release.

@@ -1,128 +1,105 @@
 # Architecture
 
+Updated 2026-12-25.
+
 ## Decision
 
-Keep the web stack: Next.js 16, React 19, React Three Fiber, three 0.183, WebGL2. Rebuild the look and the structure, not the engine.
+Keep the web stack: Next.js 16, React 19, React Three Fiber, three 0.183, WebGL2. The way the world is drawn is new. The way it plays is the same.
 
-## Today
+Everything is built in code. The game loads no 3D model files and no image textures from outside.
+
+## From plan to picture
 
 ```
-roster files + live database
-  -> lib/district/world.ts packs developers into fixed plots
-  -> CityCanvas.tsx runs world, play and screens
-  -> components/city/* draws each feature with its own materials
-  -> Print.tsx filters the screen (street view only)
+1 Plan      lib/city/*          where roads, plots, places and homes are. Plain numbers
+2 Drawing   ink/build/*         functions that write solid shapes with a "press"
+3 Workers   city.worker.ts      build squares of the city in the background, at three levels of detail
+4 Paint     ink/language.ts     every surface gets printed tones, pen strokes and distance colour
+5 Ink       ink/Finish.tsx      one pass over the screen draws outlines, wet mirrors, rain and snow
+6 Screens   components/*.tsx    menus, map and panels on top
 ```
 
-| Job | Where (under `web/src/`) |
+| Job | Where, under `web/src/` |
 |---|---|
 | Start-up and loading | `app/page.tsx` |
-| Developer data | `lib/data/csvClient.ts`, `app/api/city/[city]/route.ts`, `web/public/world/` |
-| Plots and layout | `lib/city/sound.ts` (plots, despite the name), `lib/district/world.ts` |
 | Scene and game loop | `components/CityCanvas.tsx` |
-| Driving and input | `game/physics/`, `game/input/` |
-| Traffic | `game/ai/NpcTraffic.ts` |
-| Cars | `game/content/` (numbers for each car are in `cars.ts`) |
-| Garages | `lib/city/garages.ts` (where, what, which cars), `components/GarageScreen.tsx`, `components/city/garageModels.ts` |
-| Developers' flats | `components/FlatScreen.tsx`, `components/city/flatModels.ts`, `web/public/world/<city>/homes.json` |
-| Other players | `game/net/` (messages and smooth playback), `components/city/Peers.tsx` (what you see) |
-| Curving streets | `components/city/bend.ts` |
-| Menu look | `app/paper.css` |
-| Screen filter | `components/city/Print.tsx` |
-| Project windows on buildings | `components/city/WorldWorkspace.tsx` |
+| Developer data | `lib/data/csvClient.ts`, `lib/district/world.ts`, `web/public/world/` |
+| Plots, the old quarter, the park, the harbour | `lib/city/sound.ts`, `mohalla.ts`, `park.ts`, `harbour.ts` |
+| Special places | `lib/city/layouts/` (what is solid) and `ink/build/places/` (the drawing) |
+| Genesis Heights | `lib/city/genesis/` and `ink/build/genesis/`. See [08-GENESIS-HEIGHTS.md](08-GENESIS-HEIGHTS.md) |
+| Garages | `lib/city/garages.ts`, `garageWalls.ts`, `ink/build/garages/` (inside) and `ink/build/garages/street/` (outside) |
+| Mountains, forest, water | `ink/land/`, `ink/nature/`, `components/city/Mountains.tsx` |
+| Hours and weather | `ink/chapters.ts`, `ink/Daylight.tsx`, `components/city/Climate.tsx` |
+| Cars, and the driver's seat | `game/content/` |
+| Driving, crashes, input | `game/physics/`, `game/input/`, `game/placeSolids.ts` |
+| Traffic and routes | `game/ai/NpcTraffic.ts`, `game/world/RoadGraph.ts`, `game/routing/aStar.ts` |
+| Other players | `game/net/`, `components/city/Peers.tsx` |
+| Map picture | `web/scripts/map/`, `web/public/world/island.webp` |
 
-Cars, people and buildings are all built in code. The game loads no 3D model files.
+## Six ideas worth knowing
 
-## Three ideas worth knowing
+**The press.** A drawing never touches three.js. It calls `box`, `quad`, `plate`, `rod` and `lathe` on a press, which writes one compact mesh. So a drawing can run in a worker, and in plain node for a test.
 
-**Curving streets.** The city is still planned on a straight grid, because traffic, crashes and the map rely on it. Only the picture bends, and it bends around the camera. Whatever is close is drawn exactly where the game thinks it is, so crashes stay true while the street ahead curves away.
+**Three levels of detail.** Every drawing runs three times: near, across the street and skyline. The city is cut into squares of 144 units, and each square shows the level that fits its distance.
 
-**Other players.** Each car sends its position 3 to 10 times a second and goes quiet when alone. Your screen plays those messages back about a quarter of a second late and draws a curve between them, like a video buffer. Late or lost messages no longer show as jumps. Nothing is written to the database.
+**Line data travels in the transparency channel.** Solid things have no use for transparency. So each pixel stores how strong its outline should be, and the inking pass reads it. Never make solid lettering transparent: its lines would vanish.
 
-**Flats.** One room per project. The project's name, words and language choose the kind of room, so a game project gets an arcade and a data project gets a map room. Rebuild the list of featured flats with `node web/scripts/build-homes.mjs`.
+**One map for all lamps.** Every lamp stamps its pool of light on one picture of the ground, seen from above. Each surface looks up how much light reaches it. A thousand lamps cost the same as one. Never add a point light or a spot light to the scene: all shaders would compile again.
 
-## Target: five layers
+**The bend.** The city is planned on a straight grid, because traffic, crashes and the map rely on it. Only the picture bends, and it bends around the camera. What is close is drawn exactly where the game thinks it is. Long flat pieces cut the corner of the bend, so the press cuts them every 6, 11 or 17 units.
 
-| Layer | Job | Rule |
-|---|---|---|
-| City data | Turn developers into district files before the game runs | No layout work during play |
-| World | Load, show and free the districts near the player | Build in background workers |
-| Look | One set of materials and one screen pass | No feature makes its own material |
-| Play | Driving, traffic, people, goals | Update every frame without re-rendering the React tree |
-| Screens | HUD, map, menus | Read game state, never own it |
+**Solid means listed.** The drawing never decides what stops a car. Each place lists its walls as boxes, and driving, walking and flying all read that list. A box that begins higher than a person is a roof or an arch, and everyone passes under it.
 
-## Drawing order
-
-| Step | What | Status |
-|---|---|---|
-| 1 | Shadows | Exists |
-| 2 | World drawn with shared toon materials | New |
-| 3 | Extra outlines for cars and characters | New |
-| 4 | Screen pass: lines, tones, haze, colour, dots | Prototype |
-| 5 | Screens on top | Exists |
-
-Rules for the screen pass:
-
-- Leave the sky alone.
-- Use separate settings for the view from the air.
-- Scale line width with screen size and smooth the edges.
-- Apply haze once. Today it is applied twice.
-- Low quality keeps lines and flat tones.
-- Add a surface-direction buffer only if depth-based lines miss corners.
-
-## Migration
-
-1. Keep the game playable after every step. No full rewrite.
-2. Split `CityCanvas.tsx` first.
-3. Move materials to the shared set one district at a time.
-4. Delete old code only after its replacement passes the gallery.
-
-## From GitHub work to city
+## Developers and houses
 
 | Developer data | What the player sees |
 |---|---|
-| Lifetime commits | Height and size of their space, on a log scale |
-| Field | Building style (exists today) |
-| Top project | Shop sign and door plaque |
-| Language | Trim colour |
-| Last project update | Lit windows |
-| Stars | Rooftop feature |
-| Known links between developers | Shared courtyards, wires, bridges |
+| Username | Search result, profile, plate on the door |
+| Projects | One furnished room per project in their cutaway house. The name, the words and the language choose the room |
+| Followers, commits, stars | Numbers in the profile, ranking on the title page |
+| A home on Genesis Heights | Taken from one list, `RESIDENCES`. The owner then has no second home in town |
 
-A developer without project data still gets a complete home. Height is set by the plot today, so changing it also changes collisions and the skyline.
+## Speed
 
-## Budgets
+Measured on AMD integrated graphics, 1280 x 800, High, before the new places were added.
 
-Proposed limits. Confirm them on real hardware in the first milestone.
+| Place | Before | After |
+|---|---|---|
+| Main avenue | 21 frames a second | 61 |
+| Bazaar | 21 | 69 |
+| Mountain pass | 18 | 97 |
+| Harbour | 18 | 79 |
+| Bazaar at night | 21 | 63 |
 
-| Limit | High | Medium | Low |
-|---|---|---|---|
-| Target | 60 fps at 1080p, RTX 4050 laptop | 60 fps, mid-range graphics | 30 fps, integrated graphics |
-| Triangles per frame, all passes | 1.5M | 1.2M | 0.8M |
-| Draw calls | 400 | 320 | 250 |
-| Texture memory | 512 MB | 384 MB | 256 MB |
-| JavaScript memory | 600 MB | 500 MB | 400 MB |
-| Screen pass cost | 2 ms | 2 ms | 1 ms |
+First start took 60 to 80 seconds. It now takes about 8, or 17 if the page loads in a hidden tab.
 
-First playable within 10 seconds on a 20 Mbps connection. Today the street view draws 1.7M to 3.9M triangles in 142 to 556 calls.
+What made it fast:
 
-Ways to get there:
+- One material for everything the press builds.
+- The flat colour of a triangle comes from its first corner. Asking for the last corner makes Windows add a step for every triangle.
+- Lamps cost nothing extra, see above.
+- Far things are dropped by square, not one by one.
 
-- Draw repeated props in one batch.
-- Use simpler versions of buildings, trees and people at distance.
-- Split terrain and scenery so off-screen parts are skipped.
-- Share and compress textures.
-- Lower resolution automatically when frames drop.
+The limit is the number of shapes, not the number of pixels. Keep to the triangle budgets in [07-HOW-TO-DRAW.md](07-HOW-TO-DRAW.md).
 
-## How to test
+## Checks
 
-| Need | How |
-|---|---|
-| Jump to a place, time and weather | Build with `NEXT_PUBLIC_RENDER_TEST=1`, then `window.northstarSet(x, z, hour, weather, tier, heading)`. Weather: 0 clear, 1 cloud, 2 fog, 3 rain, 4 snow |
-| Read the current state | `window.northstarProbe()` |
-| Turn the storybook look off | Add `?look=plain` |
-| Test multiplayer without the live service | Open two tabs with `?room=tab`, or use `qa/production/gallery/tools/bot.js` for a scripted driver |
-| Check physics, collisions, road edges, multiplayer | `node scripts/physics-lab.mjs`, `check-collisions.mjs`, `check-road-edges.mjs`, `check-multiplayer.mjs` in `web/` |
-| Make a release build | `sh qa/production/gallery/tools/build.sh`, then the same with `start` |
-| Repeat the screenshots | `qa/production/gallery/README.md` |
-| Type check | `npx tsc --noEmit -p tsconfig.json` in `web/` |
+Run them in `web/`. All of them work without the live database.
+
+| Check | Command | Takes |
+|---|---|---|
+| Types | `npx tsc --noEmit -p tsconfig.json` | 40 s |
+| Every drawing, at three distances | `node --import ./scripts/map/hook.mjs scripts/check-drawings.mjs` | 3 s |
+| No wall in a road, no place inside another | `node scripts/check-collisions.mjs` | 8 s |
+| Road surfaces meet | `node scripts/check-road-edges.mjs` | 3 s |
+| Genesis Heights: owners, plots, routes, search | `node --import ./scripts/map/hook.mjs scripts/check-genesis.mjs` | 8 s |
+| Driving physics | `node scripts/physics-lab.mjs` | 1 s |
+| Multiplayer smoothing | `node --experimental-strip-types scripts/check-multiplayer.mjs` | 1 s |
+| Pictures | [qa/production/gallery/README.md](../../qa/production/gallery/README.md) | |
+| Release build | `sh ../qa/production/gallery/tools/build.sh` | minutes. Needs free space on C: |
+
+Test hooks in the page, with the test server or a build made with `NEXT_PUBLIC_RENDER_TEST=1`:
+
+- `northstarSet(x, z, hour, weather, "high", heading)` jumps to a place. Weather: 0 clear, 1 cloud, 2 fog, 3 rain, 4 snow.
+- `northstarProbe()` tells you where you are.
+- `?room=tab` lets two tabs play together without the live service.
