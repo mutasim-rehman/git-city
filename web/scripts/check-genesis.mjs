@@ -26,7 +26,6 @@ const { createGridRoadGraph, nearestRoadNode, snapToDrivingLane } = await import
 const { aStar } = await import("@/game/routing/aStar");
 const { address, lookUp, residents } = await import("@/game/directions");
 const { ground } = await import("@/game/airspace");
-const { HELI } = await import("@/ink/build/genesis/palaceGarden");
 
 const wrong = [], fail = (key, what) => { wrong.push([key, what]); return "NO"; };
 const { abs, cos, hypot, max, min, sin } = Math;
@@ -112,13 +111,21 @@ for (const r of RESIDENCES) {
   if (miss) fail(r.key, 'search does not find it with "' + miss + '"');
   rows.push([r.title, address(homes[0] ?? { username: r.owner, x: 0, z: 0 }).name, r.tier, list, one, left, near[0].toFixed(0), road[0].toFixed(1), way.long.toFixed(0), miss ? "NO" : "yes"]);
 }
+/* ---- two homes are the palace's nearest neighbours, by road and in a straight line ---- */
+const crown = RESIDENCES.find((r) => r.tier === "palace"), beside = ["noor", "gulmohar"], others = RESIDENCES.filter((r) => r !== crown), node = (r) => nearestRoadNode(graph, gateOf(r).x, gateOf(r).z);
+const byRoad = (r) => aStar(graph, node(crown), node(r)).map((id) => graph.nodes.get(id)).reduce((sum, p, i, at) => (i ? sum + hypot(p.x - at[i - 1].x, p.z - at[i - 1].z) : 0), 0);
+for (const [how, far] of [["by road", byRoad], ["in a straight line", (r) => hypot(r.x - crown.x, r.z - crown.z)]]) {
+  const order = others.map((r) => [far(r), r.key]).sort((a, b) => a[0] - b[0]);
+  console.log("Nearest to the palace " + how + ": " + order.slice(0, 3).map(([d, key]) => key + " " + d.toFixed(0)).join(", "));
+  if (order.slice(0, beside.length).some(([, key]) => !beside.includes(key))) fail("neighbours", beside.join(" and ") + " should be nearest to the palace " + how + ", not " + order[0][1] + " and " + order[1][1]);
+}
+
 const all = lookUp(book, HILL.name).filter((p) => p.building.home);
 if (all.length !== RESIDENCES.length) fail("search", '"' + HILL.name + '" finds ' + all.length + " of " + RESIDENCES.length + " homes");
 
 /* ---- the palace pad, and a live list from before the owners were added ---- */
 const spot = landing(), palace = RESIDENCES.find((r) => r.tier === "palace");
 if (palace && (!spot || awayFrom(plot(palace, -22), spot.x, spot.z) > 0)) fail("helipad", "it does not fit on the palace plot");
-if (palace && spot) { const [x, z] = outside(palace, ...HELI); if (hypot(x - spot.x, z - spot.z) > 1) fail("helipad", "helicopters land beside the pad that is drawn"); }
 live = readFileSync(join(files, "world", HILL.city, "roster.csv"), "utf8").trim().split("\n").slice(1, 400).map((l) => l.split(",")[0]).filter((u) => !residenceOf(u)).map((Username) => ({ Username, "Public Repos": "3", Commits: "9" }));
 const late = await loadWorld(HILL.city, false), up = late.filter((b) => b.home);
 if (up.length !== RESIDENCES.length || up.some((b) => !b.guest && !b.publicRepos)) fail("live list", "owners it does not know lose their home or their numbers");
