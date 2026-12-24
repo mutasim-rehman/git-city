@@ -134,7 +134,8 @@ export function RoadMap({
             "/api/road-search?city=" + city + "&q=" + encodeURIComponent(q),
             { signal: ac.signal },
           )
-            .then((r) => r.json())
+            // A server in trouble answers with a message, not with a list.
+            .then((r) => (r.ok ? r.json() : Promise.reject(Error("search"))))
             .then(results)
             .catch(() => {
               if (!ac.signal.aborted) fail(true);
