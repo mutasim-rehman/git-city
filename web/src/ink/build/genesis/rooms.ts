@@ -1,4 +1,4 @@
-import { C, M, PI, ball, box, ceil, circle, disc2, floor, follow, max, min, person, rnd, round, seen, sin, type Extras, type Level, type Press, type Pt } from "../places/kit";
+import { C, M, PI, ball, box, ceil, circle, disc2, floor, follow, max, min, person, rnd, round, seen, sin, type Extras, type Level, type Press, type Pt, type V3 } from "../places/kit";
 
 /** Tall panes with a furnished room behind them, plants in pots, and everything that is clipped: hedges, box balls, topiary. */
 /* ---- rooms behind glass (villas) ---- */
@@ -146,6 +146,27 @@ export function glassWall(p: Press, out: Extras, x0: number, x1: number, y0: num
   if (d < 2 || !shine) return;
   p.ink(seen("#cfe0dc"), M.paint, { line: 0 });
   for (let i = 0; i < cols; i++) if ((i * 5 + seed) % 3 === 0) { const l = X(i) + 0.12, q = w / cols - 0.24, H = top - y0 - 0.4, a = min(q * 0.55, H * 0.5), Y = y0 + 0.3 + H * 0.3; for (const [s, t] of [[0, 0.16], [0.3, 0.06]] as const) p.quad(l + s, Y, z - 0.03, l + s + t, Y, z - 0.03, l + s + t + a, Y + H * 0.62, z - 0.03, l + s + a, Y + H * 0.62, z - 0.03); }
+}
+
+/* ---- beams and boulders (villas) ---- */
+/**
+ * A square timber from a to b. `u` and `v` point from its middle line to two of its sides, so it may lean and turn any way
+ * you like. It takes the paint and the material you chose before. Long ones are cut in two for the bent city.
+ */
+export function timber(p: Press, a: V3, b: V3, u: V3, v: V3, ends = true) {
+  const D: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], turn = (D[1] * u[2] - D[2] * u[1]) * v[0] + (D[2] * u[0] - D[0] * u[2]) * v[1] + (D[0] * u[1] - D[1] * u[0]) * v[2], V: V3 = turn < 0 ? [-v[0], -v[1], -v[2]] : v;
+  const n = max(1, ceil(Math.hypot(...D) / 17)), at = (k: number, i: number, j: number): V3 => [a[0] + (D[0] * k) / n + u[0] * i + V[0] * j, a[1] + (D[1] * k) / n + u[1] * i + V[1] * j, a[2] + (D[2] * k) / n + u[2] * i + V[2] * j];
+  for (let k = 0; k < n; k++) p.quad(...at(k, 1, 1), ...at(k + 1, 1, 1), ...at(k + 1, 1, -1), ...at(k, 1, -1)).quad(...at(k, -1, -1), ...at(k + 1, -1, -1), ...at(k + 1, -1, 1), ...at(k, -1, 1)).quad(...at(k, -1, 1), ...at(k + 1, -1, 1), ...at(k + 1, 1, 1), ...at(k, 1, 1)).quad(...at(k + 1, -1, -1), ...at(k, -1, -1), ...at(k, 1, -1), ...at(k + 1, 1, -1));
+  if (ends) p.quad(...at(n, -1, 1), ...at(n, -1, -1), ...at(n, 1, -1), ...at(n, 1, 1)).quad(...at(0, -1, -1), ...at(0, -1, 1), ...at(0, 1, 1), ...at(0, 1, -1));
+  return p;
+}
+/** A boulder half sunk in the ground, no two alike. `moss` is how much of its top is green, from 0 to 1. */
+export function boulder(p: Press, x: number, y: number, z: number, r: number, h: number, d: Level, seed = 1, moss = 0.4, green = C.leaf, stone = C.stone) {
+  const q = rnd(seed * 13 + 7), n = d > 1 ? 7 : 5, wide = Array.from({ length: n }, () => 0.78 + 0.4 * q()), turn = q() * 6, lean = (q() - 0.5) * r * 0.4;
+  const ring = (k: number, Y: number, s: number): V3[] => wide.map((w, i) => { const a = turn + (i / n) * 2 * PI; return [x + sin(a) * r * k * w + s, y + Y * (0.86 + 0.28 * (w - 0.78)), z + Math.cos(a) * r * k * (1.7 - w * 0.75)]; });
+  const a = ring(1, 0, 0).map(([u, , w]): V3 => [u, y - 0.2, w]), b = ring(1.02, h * 0.5, lean * 0.3), c = ring(0.62, h, lean), top: V3 = [x + lean, y + h * 1.06, z];
+  const bare = () => p.ink(stone, M.crag, { phase: (seed * 37) % 256 });
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; bare().quad(...a[i]!, ...a[j]!, ...b[j]!, ...b[i]!).quad(...b[i]!, ...b[j]!, ...c[j]!, ...c[i]!); (q() < moss ? p.ink(green, M.lawn, { line: 1 }) : p).quad(...c[i]!, ...c[j]!, ...top, ...top); }
 }
 
 /* ---- clipped green (villas) ---- */

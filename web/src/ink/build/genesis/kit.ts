@@ -416,7 +416,7 @@ export function dining(p: Press, d: Level, out: Extras, x: number, y: number, z:
 }
 
 /** Glass walls with rooms behind them, hedges, topiary and pots: see rooms.ts. `inside` draws only the room, for openings you cut yourself. */
-export { LIT_PANES, boxBall, glassWall, hedge, inside, picture, pottedPlant, sofa, topiary, type GlassLook, type HedgeLook, type RoomKind, type RoomLook } from "./rooms";
+export { LIT_PANES, boulder, boxBall, glassWall, hedge, inside, picture, pottedPlant, sofa, timber, topiary, type GlassLook, type HedgeLook, type RoomKind, type RoomLook } from "./rooms";
 /** Roofs of barrel tiles in terracotta or green glaze, chimneys with a tiled hat, and painted wall tiles: see tiles.ts. */
 export { GREEN_GLAZE, TERRACOTTA, barrelRoof, hatChimney, pantiles, tilework, type BarrelLook, type TilePaint } from "./tiles";
 
