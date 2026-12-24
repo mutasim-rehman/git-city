@@ -6,7 +6,7 @@
 export type BoardStyle = "title" | "arch" | "stone" | "rail" | "shop" | "blade" | "totem" | "times" | "film" | "menu" | "notice" | "verse";
 export type Board = { at: [number, number, number, number]; style: BoardStyle; en: string; ur: string; ink: [string, string, string]; more?: string[] };
 /** The shared sheet: shop boards and posters above this line, the boards of the special places below it. */
-export const SHEET = { w: 2048, h: 4096, from: 2048 };
+export const SHEET = { w: 2048, h: 6400, from: 2048 };
 
 const title = (i: number, en: string, ur: string, ink: Board["ink"], style: BoardStyle = "title"): Board => ({ at: [(i % 2) * 1024, SHEET.from + Math.floor(i / 2) * 128, 1024, 128], style, en, ur, ink });
 const shop = (i: number, en: string, ur: string, ink: Board["ink"], style: BoardStyle = "shop"): Board => ({ at: [(i % 4) * 512, SHEET.from + 1024 + Math.floor(i / 4) * 96, 512, 96], style, en, ur, ink });
@@ -30,6 +30,12 @@ export const BOARD = {
   cedar: title(13, "BIG CEDAR DINER", "دیودار ڈھابہ", ["#1c3f45", "#fbd98a", "#dc6a36"], "arch"),
   farm: title(14, "PINE CREST FARM", "پائن کریسٹ فارم", ["#8a4a2e", "#fbe8c0", "#e6b04a"]),
   heights: title(15, "MARGALLA HEIGHTS", "مارگلہ ہائٹس", ["#e8b13c", "#241d1c", "#b8342f"]),
+
+  // The four lanes of the old quarter.
+  poets: { at: [0, 6144, 1024, 128], style: "arch", en: "KUCHA SHAIRAN", ur: "کوچہ شاعراں", ink: ["#24365a", "#fbe3a8", "#e6a83c"] } as Board,
+  pigeon: { at: [1024, 6144, 1024, 128], style: "arch", en: "KABOOTAR GALI", ur: "کبوتر گلی", ink: ["#1f5f62", "#fbe9c0", "#eab044"] } as Board,
+  jasmine: { at: [0, 6272, 1024, 128], style: "arch", en: "CHAMBELI GALI", ur: "چنبیلی گلی", ink: ["#7a1f2b", "#fbe9c0", "#e9ae3c"] } as Board,
+  kites: { at: [1024, 6272, 1024, 128], style: "arch", en: "PATANG GALI", ur: "پتنگ گلی", ink: ["#2f6b4a", "#fbe3a8", "#ee9a35"] } as Board,
 
   bakery: shop(0, "Shalimar Bakery", "شالیمار بیکری", ["#a64034", "#ffe2a0", "#f3c04e"]),
   pharmacy: shop(1, "Crescent Pharmacy", "کریسنٹ فارمیسی", ["#1d6e5c", "#fbf0d8", "#a9dcc0"]),
