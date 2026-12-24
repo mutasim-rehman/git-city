@@ -340,7 +340,7 @@ uniform float rows,reach,spin,inside;
 float chance(float n){return fract(sin(n*127.1)*43758.5453);}
 void main(){
   if(spin<.05)discard;
-  float r=length(at)/reach,a=atan(at.y,at.x)*.159155+.5,big=step(6.,rows);
+  float r=length(at)/reach,a=atan(at.y,at.x)*.159155+.5,big=step(6.,rows),thin=fwidth(r)*rows;
   if(r>1.||r<.10)discard;
   float y=r*rows,row=floor(y),h=chance(row+3.),e=chance(row+17.),tip=step(rows-1.,row);
   // Two or three strokes in a ring, none at all in some.
@@ -351,8 +351,9 @@ void main(){
   float dry=texture2D(inkNoise,vec2(a*2.1+row*.37,r*rows*.93)).a,body=smoothstep(0.,.05,1.-back)*(.25+.75*back);
   float wide=(tip>.5?.30:.16+.13*h)*body*mix(1.,.72,inside)-(dry-.42)*.30*(1.15-back);
   float off=abs(fract(y)-.5+(tip>.5?.0:(h-.5)*.5));
-  if(off>wide)discard;
-  if(dry<.40+.16*(1.-back))discard;
+  // Seen from the edge a stroke gets thinner than a pixel. Keep it whole there, or it breaks into dashes.
+  if(off>max(wide,thin*.75))discard;
+  if(dry<(.40+.16*(1.-back))*(1.-smoothstep(.12,.5,thin)))discard;
 ${shadow ? "  gl_FragColor=packDepthToRGBA(.5*deep.x/deep.y+.5);" : /* glsl */ `
   vec3 col=inkInk*1.05+inkShade*.04;
   if(tip>.5&&big>.5){
