@@ -69,7 +69,7 @@ export function court(p: Press, d: Level, out: Extras) {
     // The name of the house, lit from below, between two lotus lamps.
     const w = 11.4; p.ink(MARBLE, M.paint, { glow: 0.5 }).box(-w / 2 - 1, w / 2 + 1, y - 0.5, y + 1.5, z1 - 0.3, z1 + 0.14, ""); board(p, out, "home_palace", 0, y + 0.5, z1 + 0.14, w, GOLD, 0.1);
     for (const e of [-1, 1]) lotusLamp(p, e * (X - 0.4), y + 0.2, z1 - 0.4, 0.9, d); spire(p, 0, lift(0), z1 - 0.3, 0.8, d);
-    if (fine) for (const x of [-4.2, 0, 4.2]) { p.ink(C.ink, M.iron).rod(x, lift(x) - 0.5, 27, x, y - 1.6, 27, 0.04); p.ink(HONEY, M.lamp, { phase: 8 }).lathe([[0.1, -1.9], [0.55, -1.4], [0.7, -0.7], [0.4, -0.2], [0.1, 0]], x, y - 1.6, 27, 8, true); p.ink(GOLD, M.iron).lathe([[0.74, -0.86], [0.74, -0.7]], x, y - 1.6, 27, 8, false); }
+    if (fine) for (const x of [-4.2, 0, 4.2]) { p.ink(C.ink, M.iron).rod(x, lift(x) - 0.5, 27, x, y - 1.6, 27, 0.04); p.ink(HONEY, M.lamp, { phase: 8 }).lathe([[0.1, -1.9], [0.55, -1.4], [0.7, -0.7], [0.4, -0.2], [0.1, 0]], x, y - 1.6, 27, 8, true); p.ink(GOLD, M.iron).lathe([[0.56, -1.44], [0.62, -1.38], [0.58, -1.3]], x, y - 1.6, 27, 8, false).lathe([[0.05, -2.3], [0.14, -2.05], [0.05, -1.86]], x, y - 1.6, 27, 5, true); p.ink(GOLD, M.iron).lathe([[0.74, -0.86], [0.74, -0.7]], x, y - 1.6, 27, 8, false); }
     p.shine(0, 0, 32, 14, 1.3, 1); p.shine(0, 0, 25, 10, 1, 1);
   }
 

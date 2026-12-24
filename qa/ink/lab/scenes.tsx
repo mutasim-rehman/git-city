@@ -2,7 +2,7 @@ import { foliage } from "@/ink/nature/foliage";
 import { leafOf } from "@/ink/nature/garden";
 import { Calder } from "@/components/city/Calder";
 import { prepareTerrain } from "@/components/city/terrainCache";
-import { ground as landAt, type Space } from "@/game/airspace";
+import { ground as landAt, openLand, type Space } from "@/game/airspace";
 import { nearestNetworkRoad } from "@/lib/city/roadNetwork";
 import { GIANTS, LOW, plantShape, sizes, SPECIES, SPREAD, type Species } from "@/ink/nature/trees";
 import { seconds } from "@/components/city/Surfaces";
@@ -313,7 +313,7 @@ function One() {
     } else if (wild && !q.has("flat")) {
       // The ground as it is in the game, with its roads, in the place's own coordinates.
       const c = Math.cos(dest.yaw), s = Math.sin(dest.yaw), R = 150, step = 5, n = (R * 2) / step + 1, h: number[] = [], road: boolean[] = [];
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * step - R, z = j * step - R, X = dest.x + c * x + s * z, Z = dest.z - s * x + c * z; h.push(landAt(X, Z) - dest.y - 0.03); const near = nearestNetworkRoad(X, Z); road.push(near.distance < near.width / 2); }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * step - R, z = j * step - R, X = dest.x + c * x + s * z, Z = dest.z - s * x + c * z; h.push((home ? openLand : landAt)(X, Z) - dest.y - 0.03); const near = nearestNetworkRoad(X, Z); road.push(near.distance < near.width / 2); }
       for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) {
         const a = j * n + i, b = a + 1, k = a + n, l = k + 1, x = i * step - R, z = j * step - R, on = road[a]! && road[l]!, steep = Math.max(h[a]!, h[b]!, h[k]!, h[l]!) - Math.min(h[a]!, h[b]!, h[k]!, h[l]!) > 6;
         floor.ink(on ? seen("#837679") : steep ? seen("#b08a63") : seen("#8b8f42"), on ? M.road : steep ? M.earth : M.lawn, { line: 0 }).quad(x, h[k]!, z + step, x + step, h[l]!, z + step, x + step, h[b]!, z, x, h[a]!, z);

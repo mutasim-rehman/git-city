@@ -80,6 +80,15 @@ function hall(p: Press, d: Level, out: Extras) {
         p.ink(MARBLE, M.paint, { glow: 0.6 }); for (const x of [-14.3, -5.75, 5.75, 14.3]) p.face(x - 0.72, x + 0.72, UP, top, D);
       }
       if (near) for (const x of [-14.35, -5.75, 5.75, 14.35]) for (const [a, b] of x === -14.35 || x === 14.35 ? [[0, 0.2]] as const : [[-0.42, 0.3], [0.42, 0.3]] as const) column(p, x + a, UP, D - 0.6 + b * 0.4, foot - UP + 0.1, d > 1 ? 0.62 : 0.6, d, MARBLE, 0.6);
+      // The same arches seen from inside: a wall up to the vault, with a painted band and gold lines under it.
+      if (near) p.at(0, 0, 0, PI, () => {
+        const z = 1.2 - D, lid = 21.4, xs = Array.from({ length: n + 1 }, (_, i) => -W + (2 * W * i) / n); let at = -W;
+        p.ink(IVORY, M.block, { glow: 0.55, hollow: 0.06 });
+        for (const g of holes) { p.face(at, g.x - g.w / 2, foot, lid, z); p.ribbon(g.head, g.head.map(([x]): Pt => [x, lid]), z); at = g.x + g.w / 2; }
+        p.face(at, W, foot, lid, z).ribbon(xs.map((x): Pt => [x, lid]), xs.map((x): Pt => [x, bend(x) - 1.5]), z);
+        p.ink(INDIGO, M.paint, { glow: 0.5 }).face(-W, W, 20.1, 21.1, z + 0.03); p.ink(GOLD, M.paint, { glow: 0.8, line: 1 }).face(-W, W, 19.9, 20.1, z + 0.05).face(-W, W, 21.1, 21.3, z + 0.05);
+        if (d > 1) for (let i = 0; i < 12; i++) { const x = -W + ((i + 0.5) * 2 * W) / 12; p.flat([[x - 0.42, 20.6], [x, 20.22], [x + 0.42, 20.6], [x, 20.98]], z + 0.06); }
+      });
       // The gable: a rising sun of gold and indigo in the bow of the roof.
       const xs = Array.from({ length: n + 1 }, (_, i) => -W + (2 * W * i) / n);
       p.ink(IVORY, M.block, { glow: 0.2 }).ribbon(xs.map((x): Pt => [x, eave]), xs.map((x): Pt => [x, bend(x) - 0.2]), D);

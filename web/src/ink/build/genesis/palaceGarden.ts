@@ -1,6 +1,6 @@
 import { C, M, PI, cos, follow, hole, hood, hypot, paved, person, rnd, seen, sin, steps, type Extras, type Level, type Press, type Pt, type V3 } from "../places/kit";
 import { FOAM, LIT, VEIL, WATER, balustrade, bush, fountain, lounger, pool } from "./kit";
-import { BLUSH, BRICK, GOLD, HONEY, INDIGO, IVORY, MARBLE, RED, ROSE, UP, ROOF, column, kiosk, palaceLamp, parapet, petal, star } from "./palaceKit";
+import { BLUSH, BRICK, GOLD, HONEY, INDIGO, IVORY, MARBLE, RED, ROSE, SHELL, UP, ROOF, column, kiosk, palaceLamp, parapet, petal, star } from "./palaceKit";
 import { falcon, telescope } from "./palaceStatues";
 import { helipad as HELI } from "@/lib/city/genesis/palace";
 
@@ -188,5 +188,13 @@ export function bell(p: Press, r: number, h: number, d: Level, base = 0.12) {
   p.ink(MARBLE, M.paint, { glow: 0.6 }).lathe([[r * 0.8, h - 0.05], [r * 1.04, h], [r * 1.04, h + 0.5]], 0, 0, 0, m, false);
   p.ink(ROOF, M.ring, { phase: 1, glow: 0.08 }).lathe(d ? [[r * 1.34, h + 0.3], [r * 0.98, h + 0.9], [r * 0.7, h + 2.1], [r * 0.34, h + 3.1], [0.12, h + 4.2]] : [[r * 1.34, h + 0.3], [r * 0.72, h + 2], [0.12, h + 4.2]], 0, 0, 0, m, false);
   if (d) { p.ink(HONEY, M.lamp, { phase: 8 }).lathe([[0.1, h - 1.9], [0.55, h - 1.3], [0.4, h - 0.6], [0.05, h]], 0, 0, 0, d > 1 ? 7 : 4, true); p.ink(MARBLE, M.paint, { glow: 0.5 }).lathe([[r * 1.3, h + 0.12], [r * 1.36, h + 0.32]], 0, 0, 0, m, false); }
+  if (d) {
+    // Under the bell: a pale eave, a gold ring, an indigo sky and the chain of the lamp.
+    p.ink(SHELL, M.paint, { glow: 1 }).lathe([[r * 0.78, h - 0.07], [r * 1.05, h - 0.03], [r * 1.3, h + 0.1]], 0, 0, 0, m, false);
+    p.ink(GOLD, M.paint, { glow: 0.8 }).lathe([[r * 0.76, h + 0.7], [r * 0.77, h + 0.36]], 0, 0, 0, m, false);
+    p.ink(INDIGO, M.paint, { glow: 0.7 }).lathe([[0.05, h + 3.7], [r * 0.34, h + 2.8], [r * 0.64, h + 1.7], [r * 0.79, h + 0.5], [r * 0.79, h - 0.06]], 0, 0, 0, m, false);
+    p.ink(GOLD, M.iron, { line: 1 }).rod(0, h - 0.2, 0, 0, h + 3.6, 0, 0.035);
+    if (d > 1) { p.ink(GOLD, M.paint, { glow: 0.8, line: 1 }); for (let i = 0; i < 8; i++) p.at(0, 0, 0, ((i + 0.5) / 8) * 2 * PI, () => p.quad(-0.24, h + 1.12, -r * 0.7, 0, h + 0.72, -r * 0.742, 0.24, h + 1.12, -r * 0.7, 0, h + 1.52, -r * 0.655)); }
+  }
   p.ink(GOLD, M.paint, { glow: 0.3 }).lathe([[0.2, h + 4.1], [0.34, h + 4.6], [0.08, h + 5], [0.01, h + 6.4]], 0, 0, 0, d > 1 ? 6 : 3, true);
 }
