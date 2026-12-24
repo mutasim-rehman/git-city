@@ -2,10 +2,11 @@ import { seen } from "../palette";
 import { towerTiers, type Side } from "@/lib/city/massing";
 import { M, Press, archLine, hole, hood, reveal, wall, type Matter, type Pt } from "./press";
 import { MURALS, mural } from "./murals";
-import { GROUND, PAINTS, STOREY, facade, garden, iron, jharoka, lime, look, panesOn, rnd, type Extras, type Look, type Named } from "./facade";
+import { flatRoof, rooftop } from "./rooftop";
+import { GROUND, STOREY, facade, garden, jharoka, lime, look, panesOn, rnd, type Extras, type Look, type Named } from "./facade";
 
 const s = seen;
-const slate = s("#3f6f74"), rose = s("#c05a48"), roofing = s("#c79a80"), tank = s("#3d6f8c"), copper = s("#4f9a8a");
+const slate = s("#3f6f74"), rose = s("#c05a48"), copper = s("#4f9a8a");
 
 /** 2 close by, 1 across the street, 0 on the skyline. */
 export type Level = 0 | 1 | 2;
@@ -64,43 +65,6 @@ export function turret(p: Press, x: number, z: number, r: number, from: number, 
   chhatri(p, x, to + 0.25, z, r * 0.92, k, paint, 2, 8);
 }
 
-/** What people keep on a flat roof. */
-function rooftop(p: Press, w: number, d: number, y: number, k: Look, seed: number, fine: boolean) {
-  const r = rnd(seed + 40), X = () => (r() - 0.5) * (w - 4.5), Z = () => (r() - 0.5) * (d - 5);
-  // Stair hut.
-  const hx = X() * 0.7, hz = -Math.abs(Z()) * 0.6;
-  p.ink(k.wall, k.stuff).box(hx - 1.6, hx + 1.6, y, y + 2.9, hz - 1.4, hz + 1.4, "d");
-  p.ink(k.trim).box(hx - 1.85, hx + 1.85, y + 2.9, y + 3.12, hz - 1.65, hz + 1.65, "");
-  if (!fine) return;
-  p.ink(k.wood, M.plank).box(hx - 0.5, hx + 0.5, y, y + 2.1, hz + 1.36, hz + 1.44, "b");
-  // Water tanks on a stand.
-  for (let i = 0; i < 1 + Math.floor(r() * 2); i++) {
-    const x = X(), z = Z(), c = r() < 0.5 ? tank : s("#2f3438");
-    p.ink(iron, M.iron);
-    for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) p.box(x + a - 0.05, x + a + 0.05, y, y + 1.1, z + b - 0.05, z + b + 0.05, "du");
-    p.box(x - 0.8, x + 0.8, y + 1.1, y + 1.2, z - 0.8, z + 0.8, "");
-    p.ink(c).lathe([[0.72, 1.2], [0.76, 1.4], [0.72, 1.6], [0.76, 1.8], [0.72, 2.2], [0.4, 2.5], [0.2, 2.6]], x, y, z, 10);
-  }
-  // A washing line.
-  if (r() < 0.7) {
-    const z = Z(), l = -w * 0.32, q = w * 0.32, n = 6;
-    p.ink(iron, M.iron).rod(l, y, z, l, y + 2.2, z, 0.05).rod(q, y, z, q, y + 2.2, z, 0.05).rod(l, y + 2.1, z, q, y + 2.1, z, 0.015);
-    for (let i = 0; i < n; i++) if (r() < 0.8) {
-      const a = l + ((q - l) * (i + 0.15)) / n, b = a + 0.9 + r() * 0.5, h = 0.8 + r() * 0.7, c = [PAINTS.cloth[Math.floor(r() * 8)]!, s("#f5e3bf")][i % 2]!;
-      p.ink(c, M.cloth).quad(a, y + 2.1 - h, z + 0.12, b, y + 2.1 - h, z - 0.05, b, y + 2.1, z, a, y + 2.1, z, [0, 0, 2, 0, 2, 1, 0, 1]);
-      p.quad(b, y + 2.1 - h, z - 0.05, a, y + 2.1 - h, z + 0.12, a, y + 2.1, z, b, y + 2.1, z, [0, 0, 2, 0, 2, 1, 0, 1]);
-    }
-  }
-  // Dish, rope bed, plants.
-  const x = X(), z = Z();
-  p.at(x, y, z, r() * 6, () => p.ink(s("#e6dcc4")).lathe([[0.05, 0], [0.45, 0.12], [0.72, 0.36]], 0, 1.0, 0, 9).ink(iron, M.iron).rod(0, 0, 0, 0, 1, 0, 0.05));
-  if (r() < 0.6) { const a = X(), b = Z(); p.ink(s("#c79a5a"), M.jali, { phase: 10 }).box(a - 1.3, a + 1.3, y + 0.5, y + 0.6, b - 0.6, b + 0.6, ""); }
-  for (let i = 0; i < 3; i++) { const a = X(), b = Z(), h = 0.5 + r() * 0.5; p.ink(s("#b8593f")).lathe([[0.18, 0], [0.26, 0.4]], a, y, b, 7);
-    // Three soft cushions of leaves, never one hard ball.
-    for (let j = 0; j < 3; j++) { const q = h * (0.74 - j * 0.12), t = r() * 6.28, o = j ? h * 0.42 : 0; p.ink([s("#6f8a3a"), s("#4c6e35"), s("#93994a")][(i + j) % 3]!, M.leaf, { hollow: 0.08 }).lathe([[0.02, -0.5 * q], [0.76 * q, -0.24 * q], [q, 0.2 * q], [0.72 * q, 0.66 * q], [0.02, 0.86 * q]], a + Math.sin(t) * o, y + 0.44 + h * (0.42 + j * 0.34), b + Math.cos(t) * o, 6, true, t); }
-  }
-}
-
 export type Plot = { w: number; d: number; storeys: number; look: Look; seed: number; sides: { front: Side; back: Side; left: Side; right: Side }; detail: 0 | 1 | 2; corner?: -1 | 0 | 1 | 2; bare?: boolean; /** Storeys of the lower neighbour that hides the foot of a side wall. */ over?: { left: number; right: number } };
 /** A whole house on its plot. The front faces +z. */
 export function house(p: Press, o: Plot, out: Extras) {
@@ -122,8 +86,8 @@ export function house(p: Press, o: Plot, out: Extras) {
   side(sides.back, w, 0, -d / 2, Math.PI, 1);
   side(sides.right, d, w / 2, 0, Math.PI / 2, 2);
   side(sides.left, d, -w / 2, 0, -Math.PI / 2, 3);
-  p.ink(roofing, M.roof).slab(-w / 2, w / 2, -d / 2, d / 2, H + 0.05);
-  if (!o.bare) rooftop(p, w, d, H + 0.05, k, seed, fine);
+  p.ink(...flatRoof(k, seed)).slab(-w / 2, w / 2, -d / 2, d / 2, H + 0.05);
+  if (!o.bare) rooftop(p, w, d, H + 0.05, k, seed, detail, out);
   const paint = [copper, rose, lime, slate][seed % 4]!;
   if (corner) for (const e of corner === 2 ? [-1, 1] : [corner]) turret(p, (e * w) / 2, d / 2, 1.75, 0, H + 1.6, k, paint, detail);
   else if (k.crown === "rail" && seed % 3 !== 1) {
@@ -212,7 +176,7 @@ export function tower(p: Press, kind: string, w: number, d: number, y0: number, 
         for (const e of [-1, 1]) p.box(e < 0 ? -W : W - 1.5, e < 0 ? -W + 1.5 : W, y, top, D, D + 1.5, "bd");
         if (fine) for (let f = 1; f < t.storeys; f++) if ((f + seed) % 3 === 0) p.at(0, 0, D + 1.1, 0, () => garden(p, 2 * W * 0.7, y + f * STOREY + 0.5, seed + f));
       });
-    p.ink(roofing, M.roof).slab(-hw, hw, -hd, hd, top + 0.02);
+    p.ink(...flatRoof(k, seed + i)).slab(-hw, hw, -hd, hd, top + 0.02);
     p.ink(k.trim).course(hw, hd, top - 0.35, top + 0.15, 0.95);
     p.ink(k.wall, k.stuff === M.brick ? M.brick : M.paint).course(hw - 0.3, hd - 0.3, top + 0.15, top + 1.25, 0.3, false);
     // Pavilions stand on every step.
