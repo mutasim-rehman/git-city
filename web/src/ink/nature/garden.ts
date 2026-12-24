@@ -25,7 +25,7 @@ export const LEAF: Record<Species, string[]> = {
   bush: ["#7c7c32", "#6c7030", "#8d8438"],
   flower: ["#e6ae34", "#d9562f", "#eadcc0", "#c22d72"],
   grass: ["#a39a3e", "#8f9038", "#b5a548"],
-  reed: ["#a8a04a", "#97953f"],
+  reed: ["#a8a04a", "#97953f", "#7d963b"],
   crop: ["#cfa945", "#b9a640", "#8c9a3a"],
 };
 const paints = new Map<string, number>();

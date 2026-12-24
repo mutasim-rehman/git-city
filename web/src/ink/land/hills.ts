@@ -8,7 +8,7 @@ import { nearestNetworkRoad, settlementPadAt } from "@/lib/city/roadNetwork";
 import { sow, type Garden } from "../nature/garden";
 import type { Species } from "../nature/trees";
 import { forestFloor } from "./forest";
-import { cedars, estate, farm, FARM, wood } from "./zones";
+import { BANK, cedars, estate, farm, FARM, LANE, packRoom, plotAt, room, ROW, wood } from "./zones";
 
 /**
  * The open land, cut into patches. Each patch is a grid of true heights with
@@ -38,7 +38,9 @@ export function patch(X: number, Z: number, wild: Wild, heights: Uint8Array) {
       // On the border both neighbours work out the same slope, so no seam shows.
       const rim = !i || !j || i === W - 1 || j === H - 1, x = x0 + i * dx, z = z0 + j * dz;
       const sx = rim ? (land(x + 12, z) - land(x - 12, z)) / 24 : (at(i + 1, j) - at(i - 1, j)) / (2 * dx), sz = rim ? (land(x, z + 12) - land(x, z - 12)) / 24 : (at(i, j + 1) - at(i, j - 1)) / (2 * dz), l = hypot(sx, 1, sz);
-      normal[k * 3] = -sx / l; normal[k * 3 + 1] = 1 / l; normal[k * 3 + 2] = -sz / l;
+      // The length of the normal tells the painter where there is room for a field. Between points far apart a road could hide.
+      const steep = 1 - 1 / l, y = position[k * 3 + 1]!, q = l / packRoom(steep < 0.06 && city[k]! > 4 ? room(x, z, y, steep) - 0.35 * max(0, max(dx, dz) - 12) : -99);
+      normal[k * 3] = -sx / q; normal[k * 3 + 1] = 1 / q; normal[k * 3 + 2] = -sz / q;
     }
   const dry: number[] = [], wet: number[] = [];
   const tri = (a: number, b: number, c: number) => {
@@ -96,6 +98,26 @@ function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz:
           if (slope < 0.5 && r > 0.55 && (near || s > 0.5)) ring(5, 3.6, (u, v, m) => put("reed", u, v, 2 + 1.5 * hash(m, a)));
           else if (r < 0.10) stones.push([x, y - 0.8, z, 4 + 5 * s, 3 + 3 * s, 4 + 4 * r * 10, r * 50, floor(s * 3)]);
           else if (r < 0.16 && slope < 0.4) put("palm", x, z, 13 + 6 * s);
+          continue;
+        }
+        // Ploughed land: poplars stand in rows along the lanes, a tree here and there on a bank, and tall crops in their plot beside a road.
+        const space = slope < 0.3 && old < 0.05 && tended < 0.05 ? room(x, z, y, 1 - 1 / hypot(slope, 1)) : -1, plot = space > 2 ? plotAt(x, z) : null;
+        if (plot?.tilled) {
+          if (plot.lane < 8 && space > 9) {
+            const u = plotAt(x + 1, z).lane - plot.lane, v = plotAt(x, z + 1).lane - plot.lane, l = hypot(u, v) || 1, go = LANE + 1.1 - plot.lane, side = hash(floor(x / 170) + 9, floor(z / 170) + 71);
+            if (side < 0.42) put(side < 0.06 ? "cypress" : "poplar", x + (u / l) * go, z + (v / l) * go, 14 + 6 * s);
+            else if (r < 0.10) put(s < 0.6 ? "shade" : s < 0.8 ? "gold" : "banyan", x + (u / l) * go, z + (v / l) * go, 11 + 5 * s);
+            else if (r < 0.3) put("bush", x + (u / l) * (go + 0.4), z + (v / l) * (go + 0.4), 1.4 + 1.2 * s);
+          } else if (plot.bank < BANK + 1 && r < 0.12) put(r < 0.05 ? "shade" : "bush", x, z, r < 0.05 ? 10 + 5 * s : 1.3 + 1.3 * s);
+          else if (road < 110 && (plot.crop === 4 || (plot.crop === 1 && r < 0.4))) {
+            const cane = plot.crop === 4;
+            for (let m = 0; m < (cane ? 11 : 3); m++) {
+              let u = x + 12 * (hash(a + m, b + 3) - 0.5), v = z + 12 * (hash(b + m, a + 5) - 0.5);
+              const q = plotAt(u, v), step = (floor(q.row) + 0.5 - q.row) * ROW;
+              u += q.nx * step; v += q.nz * step;
+              if (q.crop === plot.crop && q.bank > BANK + 1.6) put(cane ? "reed" : "crop", u, v, cane ? 2.7 + 0.9 * hash(m, b) : 1.35, cane ? 1.5 : 1, cane ? 0.9 : 0.1);
+            }
+          }
           continue;
         }
         // Genesis Heights is planted by hand: city trees at its foot, cypress and olive in the middle, pine and cedar on top.

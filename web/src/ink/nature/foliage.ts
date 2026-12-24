@@ -27,7 +27,7 @@ varying vec3 vBulk;varying vec4 vCard;varying vec2 vLeaf;varying float vMood,vHi
 `;
 // Finds where a corner stands. Clumps turn to the reader, or to the sun when it throws their shadow.
 const PLACE = /* glsl */ `
-mat4 plant_=modelMatrix;
+mat4 plant_=modelMatrix;vec2 turf_=vec2(0.);
 #ifdef USE_INSTANCING
   plant_=modelMatrix*instanceMatrix;
 #endif
@@ -39,10 +39,34 @@ vVeil=inkWood.x>.003?.93*(1.-exp(-pow(max(0.,distance(foot_.xz,cameraPosition.xz
 #ifdef LEAF_TURF
 {
   // The same recipe the ground is painted with (see land/soil.ts), a little lighter. Hardly any grows on bare earth.
+  // The second clump of a tuft sits on top when there is a flower to carry. Clumps change their drawing by moving on the sheet.
   vec2 at_=foot_.xz,wob_=vec2(texture2D(inkNoise,at_*.0016).a,texture2D(inkNoise,at_*.0016+.37).a)-.5;
-  float broad_=texture2D(inkNoise,at_*.0023+wob_*.25).a-.5,clump_=texture2D(inkNoise,at_*.0127+wob_*.1).a-.5,g_=broad_+.24*clump_;
+  float broad_=texture2D(inkNoise,at_*.0023+wob_*.25).a-.5,clump_=texture2D(inkNoise,at_*.0127+wob_*.1).a-.5,g_=broad_+.24*clump_,h_=clump_-.45*broad_,kind_=floor(instanceColor.g+.5),top_=step(.2,position.x),sprite_=9.;
   vColor.rgb=mix(mix(${ink3("#a0983c")},${ink3("#c0a645")},smoothstep(0.,.05,g_)),${ink3("#83893a")},smoothstep(.03,.06,-g_));
-  float keep_=(1.-smoothstep(42.,58.,distance(at_,cameraPosition.xz)))*(1.-smoothstep(.13,.17,instanceColor.r+.34*broad_+.12*clump_)*step(.22,vMood));
+  float keep_=1.-smoothstep(42.,58.,distance(at_,cameraPosition.xz)),bloom_=0.;
+  if(kind_<.5){
+    keep_*=1.-smoothstep(.13,.17,instanceColor.r+.34*broad_+.12*clump_)*step(.22,vMood);
+    // Tall and dry in the drifts, low where the meadow is quiet.
+    float easy_=1.-smoothstep(.05,.09,instanceColor.r);
+    vColor.rgb=mix(vColor.rgb,mix(${ink3("#d2b35a")},${ink3("#bf9c47")},vMood),smoothstep(.05,.065,h_)*easy_);
+    vColor.rgb=mix(vColor.rgb,${ink3("#717d35")},smoothstep(.09,.12,-h_)*easy_);
+    keep_*=mix(1.,mix(.62,1.22,smoothstep(-.03,.08,h_)),easy_);
+    float f_=texture2D(inkNoise,at_*.0083+.21).a-.54,l_=fract(vMood*9.7);
+    if(f_>.034&&easy_>.5&&l_<.62){
+      float k_=fract(floor(at_.x/61.+wob_.y*3.)*.38+floor(at_.y/53.+wob_.x*3.)*.27+step(.55,l_)*.4);
+      bloom_=1.;
+      if(top_>.5)vColor.rgb=k_<.36?${ink3("#c4302f")}:k_<.62?${ink3("#e0a02c")}:k_<.82?${ink3("#f2e4c2")}:${ink3("#48549a")};
+    }
+  }else if(kind_<1.5){
+    // Mustard: a yellow head on green.
+    bloom_=1.35;vColor.rgb=top_>.5?mix(${ink3("#ecb62a")},${ink3("#d99c1e")},vMood):${ink3("#74852f")};
+  }else if(kind_<2.5){sprite_=13.;vColor.rgb=mix(${ink3("#dcae52")},${ink3("#c68f38")},vMood);}
+  else if(kind_<3.5)vColor.rgb=mix(${ink3("#8c9d3a")},${ink3("#738434")},vMood);
+  else if(kind_<5.5){sprite_=10.;vColor.rgb=mix(${ink3("#8f9d44")},${ink3("#6c7d36")},vMood);}
+  else if(kind_<6.5){sprite_=8.;vColor.rgb=mix(${ink3("#66783a")},${ink3("#526430")},vMood);}
+  else vColor.rgb=${ink3("#cda15c")};
+  if(bloom_>0.&&top_>.5){sprite_=3.;transformed=vec3(.03,.84,.06);wide_*=.62*bloom_;tall_*=.62*bloom_;}
+  turf_=vec2(mod(sprite_,4.)-1.,floor(sprite_*.25)-2.)*.25;
   transformed*=keep_;wide_*=keep_;tall_*=keep_;
 }
 #endif
@@ -68,7 +92,7 @@ if(card.z<.5){
   mvPosition.xyz+=off_;site_+=transpose(mat3(viewMatrix))*off_;
 }
 inkSite=site_;
-vBulk=normalize(mat3(plant_)*normal);vCard=card;vLeaf=uv;
+vBulk=normalize(mat3(plant_)*normal);vCard=card;vLeaf=uv+turf_;
 gl_Position=projectionMatrix*mvPosition;
 #ifdef LEAF_STEM
   // The giants of the forest let light through, so only the wood throws a shadow.

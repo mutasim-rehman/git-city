@@ -12,7 +12,7 @@ import { hash, nearestPass, surface, urban } from "@/lib/city/relief";
 import { nearestNetworkRoad, settlementPadAt } from "@/lib/city/roadNetwork";
 import type { Block } from "../build/rails";
 import { inked } from "../language";
-import { cedars } from "../land/zones";
+import { BANK, cedars, LANE, plotAt, room, ROW } from "../land/zones";
 import { ink3 } from "../land/rock";
 import { turf } from "./foliage";
 import { plantShape } from "./trees";
@@ -20,11 +20,15 @@ import { plantShape } from "./trees";
 /**
  * Tufts of grass that follow the reader over open country, and dry leaves on the
  * wind. The tufts gather in drifts, thicken along the roads and take the colour
- * the ground is painted with, so the carpet has no edge.
+ * the ground is painted with, so the carpet has no edge. On ploughed land they are
+ * the crop of that plot and stand in its rows.
  */
 const { abs, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math;
-const CELL = 12, REACH = 5, SPAN = REACH * 2 + 1, CLUMPS = 4, EACH = 4, TUFTS = CLUMPS * EACH, SPOT = 3;
+const CELL = 12, REACH = 5, SPAN = REACH * 2 + 1, CLUMPS = 6, EACH = 4, TUFTS = CLUMPS * EACH, SPOT = 3;
 const wrap = (n: number) => ((n % SPAN) + SPAN) % SPAN, spotKey = (x: number, z: number) => floor(x / SPOT) * 8192 + floor(z / SPOT);
+
+/** Height and width of a tuft of each crop, in the order of CROPS. Nothing stands on ploughed earth. */
+const STAND = [[1.35, 1.35], [1.3, 1.6], [0.7, 2.2], [0, 0], [2.7, 1], [0.5, 1.9], [0.42, 1.7]] as const;
 
 /** Every small square a house, wall or terrace stands on. */
 function taken(blocks: Block[]) {
@@ -83,26 +87,57 @@ function sowPatch(mesh: T.InstancedMesh, first: number, gx: number, gz: number, 
   M.fill(0, first * 16, (first + TUFTS) * 16);
   const mx = (gx + 0.5) * CELL, mz = (gz + 0.5) * CELL;
   if (urban(mx, mz) > 3) {
+    const mid = openLand(mx, mz), space = room(mx, mz, mid, 1 - 1 / hypot((openLand(mx + 5, mz) - mid) / 5, 1, (openLand(mx, mz + 5) - mid) / 5)), farmed = space > -8;
+    // A tuft that may stand here at all. How steep the ground is, or -1.
+    const free = (u: number, v: number, y: number) => {
+      const sx = openLand(u + 1.5, v) - y, sz = openLand(u, v + 1.5) - y, steep = 1 - 1 / hypot(sx / 1.5, 1, sz / 1.5);
+      return steep > 0.29 || y < surface(u, v) + 1.4 || y > 330 || built.has(spotKey(u, v)) || onGaragePlot(u, v, 1) || settlementPadAt(u, v).blend > 0.5 || clearOf(u, v) < 0.6 || abs(ground(u, v) - y) > 0.6 || deckAt(u, v) !== null ? -1 : steep;
+    };
+    // The colour is worked out while drawing. It needs to know how steep the ground is and what grows there.
+    const put = (n: number, u: number, v: number, y: number, tall: number, wide: number, a: number, steep: number, kind: number) => {
+      o.position.set(u, y - 0.06, v);
+      o.scale.set(wide, tall, wide);
+      o.rotation.y = a;
+      o.updateMatrix();
+      o.matrix.toArray(M, n * 16);
+      C[n * 3] = steep; C[n * 3 + 1] = kind;
+    };
+    const taken = new Uint8Array(TUFTS);
+    if (farmed) for (let i = 0; i < TUFTS; i++) {
+      let u = (gx + ((i % 6) + hash(gx * 7 + i, gz)) / 6) * CELL, v = (gz + (floor(i / 6) + hash(gx, gz * 11 + i)) / 4) * CELL;
+      let p = plotAt(u, v);
+      if (!p.tilled) continue;
+      const y0 = openLand(u, v), steep = free(u, v, y0);
+      if (steep < 0) { taken[i] = 1; continue; }
+      const space2 = space > 14 ? 24 : room(u, v, y0, steep);
+      if (space2 < 2) continue;
+      taken[i] = 1;
+      const [tall, wide] = STAND[p.crop]!, k = 0.82 + 0.36 * hash(u, v);
+      if (min(p.bank, space2 - 5.5) > BANK + 0.2) {
+        if (!tall) continue;
+        const step = (floor(p.row) + 0.5 - p.row) * ROW;
+        u += p.nx * step; v += p.nz * step;
+        p = plotAt(u, v);
+        if (min(p.bank, space2 - 5.5) < BANK) continue;
+        put(first + i, u, v, openLand(u, v), tall * k, tall * wide * k, p.seed * 6, steep, p.crop + 1);
+      } else if (p.lane > LANE - 0.4 && p.bank > 0.6 && p.bank < BANK) put(first + i, u, v, y0, 0.8 * k, 1.1 * k, p.seed * 40 + i, steep, 0);
+    }
     const roads = min(nearestPass(mx, mz).distance - 10, (({ distance, width }) => distance - width / 2)(nearestNetworkRoad(mx, mz)));
     for (let c = 0; c < CLUMPS; c++) {
       const x = (gx + hash(gx * 7 + c, gz * 3)) * CELL, z = (gz + hash(gx * 5, gz * 11 + c)) * CELL;
       // Grass gathers in drifts, and along the verge of a road.
-      const drift = sin(x * 0.047 + 1.3 * sin(z * 0.021)) * cos(z * 0.039), want = (0.42 + 0.34 * drift + (roads < 16 ? 0.3 : 0)) * (1 - 0.86 * cedars(x, z));
+      const drift = sin(x * 0.047 + 1.3 * sin(z * 0.021)) * cos(z * 0.039), want = (0.56 + 0.40 * drift + (roads < 16 ? 0.3 : 0)) * (1 - 0.86 * cedars(x, z));
       if (hash(gx + c * 31, gz - c * 17) > want) continue;
       const pass = roads < 30 ? nearestPass(x, z).distance : 99, net = roads < 30 ? nearestNetworkRoad(x, z) : { distance: 99, width: 0 };
       for (let i = 0; i < EACH; i++) {
+        if (taken[c * EACH + i]) continue;
         const a = hash(gx * 3 + i, gz + c * 5) * 6.283, r = (0.25 + 2.3 * sqrt(hash(gz + i * 7, gx + c))) * (i ? 1 : 0.2), u = x + cos(a) * r, v = z + sin(a) * r;
         if (pass - r < 12.9 || net.distance - r < net.width / 2 + 1.3 || urban(u, v) < 3) continue;
-        const y = openLand(u, v), sx = openLand(u + 1.5, v) - y, sz = openLand(u, v + 1.5) - y, steep = 1 - 1 / hypot(sx / 1.5, 1, sz / 1.5);
-        if (steep > 0.29 || y < surface(u, v) + 1.4 || y > 330 || built.has(spotKey(u, v)) || onGaragePlot(u, v, 1) || settlementPadAt(u, v).blend > 0.5 || clearOf(u, v) < 0.6 || abs(ground(u, v) - y) > 0.6 || deckAt(u, v) !== null) continue;
-        const n = first + c * EACH + i, tall = (i ? 0.62 : 1) * (0.75 + 0.75 * hash(u, v)), wide = tall * (1.05 + 0.5 * hash(v, u));
-        o.position.set(u, y - 0.06, v);
-        o.scale.set(wide, tall, wide);
-        o.rotation.y = a;
-        o.updateMatrix();
-        o.matrix.toArray(M, n * 16);
-        // The colour is worked out while drawing. It only needs to know how steep the ground is.
-        C[n * 3] = steep;
+        const y = openLand(u, v), steep = free(u, v, y);
+        if (steep < 0) continue;
+        if (farmed && plotAt(u, v).tilled && (space > 14 || room(u, v, y, steep) > 2)) continue;
+        const tall = (i ? 0.7 : 1.05) * (0.75 + 0.75 * hash(u, v));
+        put(first + c * EACH + i, u, v, y, tall, tall * (1.05 + 0.5 * hash(v, u)), a, steep, 0);
       }
     }
   }

@@ -7,6 +7,7 @@ import { sow, type Garden } from "../nature/garden";
 import type { Stone } from "./hills";
 import { drawBeck } from "./beck";
 import { cliffLine, cliffPlaces, FALLS } from "./falls";
+import { drawFields } from "./fields";
 import { drawForest } from "./forest";
 import { drawFounders } from "./founders";
 import { drawHarbour } from "./harbour";
@@ -35,6 +36,8 @@ export function drawCountry(garden: Garden, stones: Stone[]): Ground {
   drawFounders(tall, garden, stones, blocks);
   for (const { dest, place, at } of placed())
     if (dest.sectorId < 0) for (const [kind, lx, lz, h, wide] of place.trees) { const [x, z] = at(lx, lz); sow(garden, kind, x, drawnLand(x, z) - 0.15, z, h, wide); }
+  // Last, so that nothing on the plain stands in the way of a place or a tree.
+  drawFields(tall, garden, blocks);
   return { flat: flat.done(), tall: tall.done(), rails: rails.done(), blocks };
 }
 
