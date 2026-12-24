@@ -1,5 +1,5 @@
 import { C, M, PI, ball, board, circle, cos, disc2, fire, paved, person, seen, sin, spread, steps, type Draw, type Pt, type V3 } from "../places/kit";
-import { LIT_PANES, WATER, drape, dining, fall, garage, glassWall, inside, lounger, pool, sofas, timber, tuft } from "./kit";
+import { LIT_PANES, WATER, climber, drape, dining, fall, garage, glassWall, inside, lounger, pool, sofas, timber, tuft } from "./kit";
 import { BRONZE, CAST, COPPER, DARK, PALE, RUST, WALNUT, WARM, block, boards, cable, fins, forms, glaze, glow, ribbonStair } from "./skylineKit";
 
 /**
@@ -85,7 +85,7 @@ export const skyline: Draw = (p, _high, d, out) => {
     const clumps: V3[] = [[-19.4, 0, 27], [-17.6, 0, 26.6], [-3.6, 0, 26.8], [-1.6, 0, 27.4], [0.6, 0, 27.8], [12.4, 0, 28.4], [25.6, -0.5, 30.2], [27.4, -0.6, 30.3], [33.8, -0.6, 30], [35.8, -0.8, 28.6], [36, -0.8, 30], [35.4, 0, -2], [35.6, 0, -6.4], [35.2, 0, -12], [35.4, 0, -22], [24.2, 0, -32.4], [29, 0, -32.6], [35.4, 0, 8], [35.2, 0, 13], [27.8, 0, -3], [22.6, 0, -11], [19, 0, -9.6], [18.9, 0, -14.4], [19.2, 0, 2.4], [-34.6, 0, 11], [-23.6, 0, -8], [-23.8, 0, -13.4], [-23.4, 0, -25]];
     clumps.forEach(([x, y, z], i) => { if (fine || i % 3) grass(x, y, z, 1.5 + 0.5 * sin(i * 2.3), i + 1); if (fine && i % 2) grass(x + 0.9, y, z - 0.5, 1.1, i + 9); });
     // Dark stones lie in the gravel like islands, each in its own moss.
-    for (const [x, z, r, k] of [[-22.6, 22, 4.6, 1], [-11.4, 24.4, 3.8, 2], [0, 21.4, 4.6, 3], [-27.6, 25.4, 2.4, 4], [32.6, 11, 3, 5], [32, 25, 3, 6], [-30.6, -10, 4, 7], [-27.6, -21, 3, 8], [23.6, -31, 2.4, 9], [33.6, -24, 3, 10]] as const) { p.ink(k % 2 ? MEADOW : seen("#6d7d34"), M.lawn); paved(p, Array.from({ length: fine ? 14 : 7 }, (_, i): Pt => { const t = (i / (fine ? 14 : 7)) * 2 * PI, q = r * (0.8 + 0.2 * sin(t * 3 + k) + 0.1 * sin(t * 5 + k * 2)); return [x + sin(t) * q * 1.25, z - cos(t) * q * 0.8]; }), 0.12 + (k % 2) * 0.02); }
+    for (const [x, z, r, k] of [[-22.6, 22, 4.6, 1], [-11.4, 24.4, 3.8, 2], [0, 21.4, 4.6, 3], [-27.6, 25.4, 2.4, 4], [32.6, 11, 3, 5], [32, 25, 3, 6], [-30.6, -10, 4, 7], [-27.6, -21, 3, 8], [23.6, -31, 2.4, 9], [33.6, -24, 3, 10]] as const) { p.ink(k % 2 ? MEADOW : seen("#6d7d34"), M.lawn); paved(p, Array.from({ length: fine ? 14 : 5 }, (_, i): Pt => { const t = (i / (fine ? 14 : 5)) * 2 * PI, q = r * (0.8 + 0.2 * sin(t * 3 + k) + 0.1 * sin(t * 5 + k * 2)); return [x + sin(t) * q * 1.25, z - cos(t) * q * 0.8]; }), 0.12 + (k % 2) * 0.02); }
     for (const [x, z, r, h, k] of [[-24, 22.4, 2, 1.5, 1], [-21.6, 21, 1.1, 0.8, 2], [-12.4, 24.6, 1.6, 1.2, 3], [-1.2, 21.6, 2.2, 1.4, 4], [32.8, 10, 1.7, 1.3, 5], [31, 25, 1.3, 0.9, 6], [-31, -9, 1.9, 1.5, 7], [-27.4, -20.6, 1.4, 1, 8], [22.8, -31.4, 1.5, 1.1, 9]] as const) stone(x, z, r, h, k);
     // The fire garden: a bench of cast concrete bent round an open fire.
     p.ink(STONE, M.paving); disc2(p, 28.4, 0.02, -18, 5.2, 0.12, fine ? 20 : 10);
@@ -201,6 +201,7 @@ export const skyline: Draw = (p, _high, d, out) => {
       const at = (a: number, b: number): [number, number] => (e > 0 ? [a, b] : [-b, -a]);
       if (!near) { boards(p, -L, L, lo, hi, W, { d, wood: true }); for (const [a, b, k] of open) glaze(p, ...at(a, b), s, h, W + 0.03, pane(k)); return; }
       p.ink(BRONZE).box(-L, L, lo, lo + 0.24, W - 0.4, W - 0.18, "budlr");
+      p.ink(DARK).slab(-L, L, W - 0.4, W, lo + 0.24, true);
       boards(p, -L, L, lo + 0.24, s, W, { d, wood: true }); boards(p, -L, L, h, hi, W, { d, wood: true });
       p.ink(DARK).slab(-L, L, back, W, s).ink(COPPER).box(-L, L, hi, hi + 0.14, W - 0.42, W + 0.08, "");
       p.ink(NIGHT).slab(-L, L, back, W, h, true);
@@ -225,8 +226,8 @@ export const skyline: Draw = (p, _high, d, out) => {
       if (yaw > 0) { lounger(p, d, -4, y0, L - 2.2, 0.2, C.cream, DARK, COPPER); lounger(p, d, 4.2, y0, L - 2.1, -0.2, C.cream, DARK, C.teal); }
     });
     // Seen from below it is a ceiling of light wood with three lines of lamps.
-    p.ink(WARM, M.lamp, { phase: 8, line: 1 }).slab(-L, L, -W, W, lo, true);
-    if (near) { for (const z of [-4.2, 0, 4.2]) glow(p, z ? 6 : -L + 1, L - 1, lo - 0.05, lo - 0.01, z - 0.08, z + 0.08, "u"); p.ink(DARK, M.paint, { line: 0 }); for (let i = 0; i < (fine ? 40 : 7); i++) { const x = -L + 1 + i * (fine ? 1.5 : 8.6); p.slab(x, x + 0.07, -W, W, lo - 0.02, true); } }
+    p.ink(WARM, M.lamp, { phase: 8, line: 1 }).slab(-L, L, 0.2 - W, W - 0.2, lo, true);
+    if (near) { for (const z of [-4.2, 0, 4.2]) glow(p, z ? 6 : -L + 1, L - 1, lo - 0.05, lo - 0.01, z - 0.08, z + 0.08, "u"); p.ink(DARK, M.paint, { line: 0 }); for (let i = 0; i < (fine ? 40 : 7); i++) { const x = -L + 1 + i * (fine ? 1.5 : 8.6); p.slab(x, x + 0.07, 0.2 - W, W - 0.2, lo - 0.02, true); } }
     p.ink(seen("#b07a48"), M.plank).slab(-L, L, -W + 0.4, W - 0.4, hi - 0.2);
     // Two legs of concrete lean apart in the pool.
     for (const e of [-1, 1]) timber(p.ink(CAST, M.plaster, { phase: 122 }), [17.4, -0.4, e * 0.8], [20, lo, e * 5], [0.7, -0.26, 0], [0, -0.3, e * 0.42], false);
@@ -299,7 +300,7 @@ export const skyline: Draw = (p, _high, d, out) => {
     steps(p, 16.1, 19.2, -4, 0, 1.25, PALE, M.block, 0.7);
     sofas(p, d, out, 11, 0.04, 4.9, 0, { w: 6, sides: "both", table: "fire", people: 2, seed: 3, cloth: C.cream, base: DARK, pillows: [COPPER, C.mustard, C.teal] });
     for (const x of [-9, -5, -1]) lounger(p, d, x, 0.04, 4.9, 0.1 * sin(x), C.cream, WALNUT, C.teal);
-    for (const [x, w, l] of [[-10, 3.4, 1.8], [3, 4.6, 2.3], [17, 3, 2]] as const) drape(p, x, 0.16, F + 0.12, w, l, C.leaf, x + 20);
+    for (const [x, w, l] of [[-10, 3.4, 1.8], [3, 4.6, 2.3], [17, 3, 2]] as const) climber(p, x - w / 2, x + w / 2, 0.2 - l, 0.2, F + 0.06, d, { hue: "green", seed: x + 20, deep: 0.35, over: 0.4 });
   }
   function people() {
     person(p, out, 8.6, 0.24, 7, 0.4, 311, 8); person(p, out, 12.4, 0.08, 13.4, 2.6, 47, 0);
