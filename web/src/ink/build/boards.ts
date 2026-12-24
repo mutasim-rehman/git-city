@@ -31,6 +31,11 @@ export const BOARD = {
   farm: title(14, "PINE CREST FARM", "پائن کریسٹ فارم", ["#8a4a2e", "#fbe8c0", "#e6b04a"]),
   heights: title(15, "MARGALLA HEIGHTS", "مارگلہ ہائٹس", ["#e8b13c", "#241d1c", "#b8342f"]),
 
+  // The cricket club has the last row of the sheet to itself.
+  cricket: { at: [0, 6016, 1024, 128], style: "arch", en: "CROWN PARK CRICKET CLUB", ur: "کراؤن پارک کرکٹ کلب", ink: ["#1d4a43", "#fbe9c0", "#e6a83c"] } as Board,
+  members: { at: [1024, 6016, 512, 96], style: "shop", en: "Members' Stand", ur: "ممبرز اسٹینڈ", ink: ["#1f3b5c", "#fbe9c0", "#e6b04a"] } as Board,
+  trophies: { at: [1536, 6016, 512, 96], style: "shop", en: "Trophy Room", ur: "ٹرافی روم", ink: ["#7a1f2b", "#fbe3a8", "#f0a93a"] } as Board,
+
   // The four lanes of the old quarter.
   poets: { at: [0, 6144, 1024, 128], style: "arch", en: "KUCHA SHAIRAN", ur: "کوچہ شاعراں", ink: ["#24365a", "#fbe3a8", "#e6a83c"] } as Board,
   pigeon: { at: [1024, 6144, 1024, 128], style: "arch", en: "KABOOTAR GALI", ur: "کبوتر گلی", ink: ["#1f5f62", "#fbe9c0", "#eab044"] } as Board,

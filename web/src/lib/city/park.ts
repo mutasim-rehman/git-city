@@ -12,7 +12,7 @@ const { abs, cos, PI, sin } = Math;
 export const QUARTER = { walk: 15.6, in: 21.2, out: 130.9, near: 13.1, far: 301.9 };
 export const TANK = { x: -68, z: -181, w: 38, d: 91, cut: 13, water: -1.75, isle: 13 };
 export const CHANNEL = { x: 76, z: -188, half: 2.1, pool: 10.5 };
-export const OVAL = { x: 75, z: 207, w: 50, d: 84 };
+export const OVAL = { x: 62, z: 207, w: 38, d: 84 };
 export const MINAR = { x: -74, z: 158, r: 42 };
 /** Openings in the railings: side of the avenue, where, and how wide. */
 export const GATES: [number, number, number][] = [
@@ -46,7 +46,8 @@ export function parkTrees() {
   // A ring of big trees watches the cricket.
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * 2 * PI + 0.1, X = OVAL.x + cos(a) * (OVAL.w + 5.6), Z = OVAL.z + sin(a) * (OVAL.d + 7);
-    if (X < 26 || X > 128 || Z > 299 || (Z < 126 && abs(X - OVAL.x) < 34)) continue;
+    // The cricket club stands on the east side and wants to see the game.
+    if (X < 26 || X > 128 || Z > 299 || (Z < 126 && abs(X - OVAL.x) < 34) || (X > 95 && abs(Z - OVAL.z) < 50)) continue;
     put(X, Z, 13.5, (["shade", "shade", "gold", "flame"] as const)[i % 4]!);
   }
   for (const [a, b, k] of [[32, 74, "flame"], [104, 34, "banyan"], [120, 60, "gold"], [92, 74, "shade"], [36, 26, "shade"]] as const) put(a, b, 14, k);
