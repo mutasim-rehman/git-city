@@ -420,10 +420,10 @@ diffuseColor.rgb/=vec3(1.2,1.02,.84);inkBase=vec3(.4);inkWarm=inkOn*mix(1.7,1.15
   m.customProgramCacheKey = () => "ink-signs";
   return (paint = m);
 }
-/** All the boards of one tile as a single mesh. Boards longer than one bend piece are split. */
+/** All the boards of one tile as a single mesh. Each is cut like its frame, so the bend of the city never hides its middle. */
 export function signMesh(signs: Sign[]) {
   if (!signs.length) return null;
-  const cut = signs.map((s) => Math.max(1, Math.ceil(s.w / 16))), n = cut.reduce((a, b) => a + b, 0);
+  const cut = signs.map((s) => s.cut ?? Math.max(1, Math.ceil(s.w / 16))), n = cut.reduce((a, b) => a + b, 0);
   const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), index: number[] = [];
   let k = 0;
   signs.forEach((s, i) => {

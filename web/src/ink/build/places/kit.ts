@@ -226,14 +226,14 @@ export function board(p: Press, out: Extras, name: BoardName, x: number, y: numb
   const h = w / ratio(name), t = min(0.2, h * 0.08);
   p.ink(frame).box(x - w / 2 - t, x + w / 2 + t, y - h / 2 - t, y + h / 2 + t, z, z + deep, "b");
   const [X, Y, Z] = p.spot(x, y, z + deep + 0.012);
-  out.signs.push({ x: X, y: Y, z: Z, yaw: p.yaw, w, h, cell: cellFor(name) });
+  out.signs.push({ x: X, y: Y, z: Z, yaw: p.yaw, w, h, cell: cellFor(name), cut: p.cuts(w + 2 * t) });
   return h;
 }
 /** Any other cell of the sign sheet: common shop boards and film posters. */
 export function poster(p: Press, out: Extras, cell: number, x: number, y: number, z: number, w: number, h: number, frame = C.bark) {
   p.ink(frame).box(x - w / 2 - 0.12, x + w / 2 + 0.12, y - h / 2 - 0.12, y + h / 2 + 0.12, z, z + 0.12, "b");
   const [X, Y, Z] = p.spot(x, y, z + 0.135);
-  out.signs.push({ x: X, y: Y, z: Z, yaw: p.yaw, w, h, cell });
+  out.signs.push({ x: X, y: Y, z: Z, yaw: p.yaw, w, h, cell, cut: p.cuts(w + 0.24) });
 }
 /** A lamp on a bent arm over a board. */
 export function swan(p: Press, x: number, y: number, z: number, paint: string, d: Level, reach = 1.1) {

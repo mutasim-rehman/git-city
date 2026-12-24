@@ -176,9 +176,11 @@ export class Press {
     this.tri(k, k + 2, k + 3);
     return this;
   }
+  /** Into how many pieces something this long is cut. */
+  cuts(long: number) { return Math.max(1, Math.ceil(long / this.piece)); }
   /** Upright rectangle facing +z. */
   face(x0: number, x1: number, y0: number, y1: number, z: number, uv?: number[], h?: [number, number]) {
-    const n = Math.ceil((x1 - x0) / this.piece);
+    const n = this.cuts(x1 - x0);
     if (n <= 1 || uv) return this.quad(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, uv, h);
     for (let i = 0; i < n; i++) {
       const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n;
@@ -188,7 +190,7 @@ export class Press {
   }
   /** Flat rectangle facing up, or down with `under`. */
   slab(x0: number, x1: number, z0: number, z1: number, y: number, under = false) {
-    const n = Math.ceil((x1 - x0) / this.piece), m = Math.ceil((z1 - z0) / this.piece);
+    const n = this.cuts(x1 - x0), m = this.cuts(z1 - z0);
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
         const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, p = z0 + ((z1 - z0) * j) / m, q = z0 + ((z1 - z0) * (j + 1)) / m;
@@ -199,7 +201,7 @@ export class Press {
   }
   /** Solid box. `skip` names hidden sides: l r u d f b. */
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, skip = "b") {
-    const n = Math.max(1, Math.ceil((x1 - x0) / this.piece)), m = Math.max(1, Math.ceil((z1 - z0) / this.piece));
+    const n = this.cuts(x1 - x0), m = this.cuts(z1 - z0);
     for (let i = 0; i < n; i++) {
       const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n;
       if (!skip.includes("f")) this.quad(a, y0, z1, b, y0, z1, b, y1, z1, a, y1, z1);
@@ -222,7 +224,7 @@ export class Press {
     const X = hx + out, Z = hz + out;
     for (const [w, d, yaw] of [[X, Z, 0], [Z, X, Math.PI / 2], [X, Z, Math.PI], [Z, X, -Math.PI / 2]] as const)
       this.at(0, 0, 0, yaw, () => {
-        const n = Math.max(1, Math.ceil((2 * w) / this.piece));
+        const n = this.cuts(2 * w);
         for (let i = 0; i < n; i++) {
           const a = -w + (2 * w * i) / n, b = -w + (2 * w * (i + 1)) / n, ka = i ? a : a + out, kb = i < n - 1 ? b : b - out;
           this.quad(a, y0, d, b, y0, d, b, y1, d, a, y1, d);

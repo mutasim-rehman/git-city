@@ -1,7 +1,7 @@
 import { seen } from "../../../palette";
 import { BACK, DOORS, FRONT, SIDE, WALLS, type Wall } from "@/lib/city/garageWalls";
 import { W, cable, cat, plant } from "../../fittings";
-import { C, M, PI, ball, board as named, box, circle, cos, cut, disc, floor, max, rnd, round, seen as paint, sin, tube, type Extras, type Matter, type Press, type Pt, type V3 } from "../../places/kit";
+import { C, M, PI, ball, box, circle, cos, cut, disc, floor, max, rnd, round, seen as paint, sin, tube, type Extras, type Matter, type Press, type Pt, type V3 } from "../../places/kit";
 import { RUBBER, enamel, star, tyre, tyreStack, upright } from "../../places/workshop";
 import type { Level } from "../../house";
 
@@ -19,18 +19,6 @@ export const FL = 0.12;
 /** Panes with these numbers have a light on after dark. */
 export const LIT = [31, 66, 101, 136, 171, 206, 241];
 const s = seen;
-
-/**
- * A named board whose frame stays in one piece. The city is bent point by point and the lettering
- * is one flat sheet, so a frame that is cut and follows the curve would cover the middle of the name.
- */
-export const board: typeof named = (p, ...rest) => {
-  const piece = p.piece;
-  p.piece = 17;
-  const h = named(p, ...rest);
-  p.piece = piece;
-  return h;
-};
 
 /** One of the solid walls, drawn as it stands in the list. */
 export const block = (p: Press, [x, z, hw, hd, h]: Wall, y0 = 0, y1 = h, skip = "d") => p.box(x - hw, x + hw, y0, y1, z - hd, z + hd, skip);

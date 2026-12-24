@@ -6,7 +6,8 @@ import { M, Press, archLine, hole, hood, reveal, wall, type Arch, type Hole, typ
 
 export { GROUND, STOREY };
 
-export type Sign = { x: number; y: number; z: number; yaw: number; w: number; h: number; cell: number };
+/** A board or poster. `cut` is the number of pieces of the frame behind it, so that both follow the bend of the city together. */
+export type Sign = { x: number; y: number; z: number; yaw: number; w: number; h: number; cell: number; cut?: number };
 export type Guest = { x: number; y: number; z: number; yaw: number; seed: number; seated: boolean; pose?: number; look?: Exclude<Clothes, "courier" | "courierCap"> };
 export type Extras = { signs: Sign[]; people: Guest[] };
 export const extras = (): Extras => ({ signs: [], people: [] });
@@ -316,7 +317,7 @@ export function shop(p: Press, x: number, B: number, k: Look, seed: number, out:
     const W = Math.min(B * 0.92, w + 0.5), S = 0.95, Y = covered ? (flat ? 4.62 : 3.9) : 4.35;
     p.ink(k.wood).box(x - W / 2 - 0.07, x + W / 2 + 0.07, Y - 0.07, Y + S + 0.07, 0, 0.2);
     const [X, y, Z] = p.spot(x, Y + S / 2, 0.215);
-    out.signs.push({ x: X, y, z: Z, yaw: p.yaw, w: W, h: S, cell: Math.floor(r() * 64) });
+    out.signs.push({ x: X, y, z: Z, yaw: p.yaw, w: W, h: S, cell: Math.floor(r() * 64), cut: p.cuts(W + 0.14) });
   }
   return h;
 }
