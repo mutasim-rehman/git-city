@@ -42,9 +42,9 @@ const LIGHT = new T.Vector3();
 function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.Camera, delta: number) {
   const dt = Math.min(delta, 0.05), car = game.state.player.vehicle, tyre = game.vehicle, wet = inkUniforms.inkAir.value.y;
   const pace = Math.hypot(car.velocity.x, car.velocity.z), loose = tyre.traction < 0.72;
-  // City roads are dusty enough to show behind any fast car.
-  const dust = pace > 7 ? Math.min(loose ? 0.9 : 0.5, (pace - 7) / (loose ? 20 : 46)) : 0,
-    amount = tyre.airborne ? 0 : Math.max(tyre.slide, dust * (wet > 0.15 ? 1.5 : 1), pace < 14 ? tyre.spinning * 0.9 : 0);
+  // Dirt gives clouds and a wet road gives spray. Dry asphalt gives only a wisp, so a big cloud means a slide or a hard start.
+  const dust = loose ? Math.min(0.9, (pace - 7) / 20) * (wet > 0.15 ? 1.5 : 1) : wet > 0.15 ? Math.min(0.75, (pace - 7) / 31) : Math.min(0.12, (pace - 12) / 110),
+    amount = tyre.airborne ? 0 : Math.max(0, tyre.slide, dust, pace < 14 ? tyre.spinning * 0.9 : 0), full = Math.min(1, amount * 4);
   const { spot, life, drift } = kit, S = spot.array as Float32Array, L = life.array as Float32Array;
   LIGHT.copy(page.toSun).transformDirection(camera.matrixWorldInverse);
   (kit.cloud.uniforms.lightFrom!.value as T.Vector3).copy(LIGHT);
@@ -64,7 +64,7 @@ function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.
     const x = car.position.x + side * 1.66 * cos + 2.9 * sin, z = car.position.z - side * 1.66 * sin + 2.9 * cos, y = ground(x, z);
     if (run.wait <= 0 && amount > 0.06) {
       const i = run.puff++ % PUFFS, out = side * (1.1 + Math.random() * 1.7), back = 0.12;
-      S.set([x + out * 0.12 * cos + sin * 0.7, y + 0.03, z - out * 0.12 * sin + cos * 0.7, 0.5 + 0.75 * amount + Math.random() * 0.3], i * 4);
+      S.set([x + out * 0.12 * cos + sin * 0.7, y + 0.03, z - out * 0.12 * sin + cos * 0.7, 0.2 + 0.3 * full + 0.75 * amount + Math.random() * (0.08 + 0.22 * full)], i * 4);
       L.set([1, Math.random(), out, wet > 0.15 ? 1 : 0], i * 4);
       drift.set([car.velocity.x * back + out * cos, 0.12 + Math.random() * 0.35, car.velocity.z * back - out * sin, wet > 0.15 ? 2.4 : 2.1 - Math.min(1, amount * 1.4)], i * 4);
     }
@@ -87,7 +87,7 @@ function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.
       }
     }
   });
-  if (run.wait <= 0) run.wait = 0.06;
+  if (run.wait <= 0) run.wait = full < 1 ? 0.1 : 0.06;
   for (let i = 0; i < kit.fade.length; i++) kit.fade[i] = Math.max(0, kit.fade[i]! - dt * 0.035);
   kit.marks.attributes.fade!.needsUpdate = true;
   spot.needsUpdate = life.needsUpdate = true;
