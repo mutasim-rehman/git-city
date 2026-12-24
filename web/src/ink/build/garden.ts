@@ -1,11 +1,12 @@
 import { parked } from "@/game/content/vehicleShapes";
-import { CHANNEL, GATES, MINAR, OVAL, QUARTER, TANK } from "@/lib/city/park";
+import { CHANNEL, GATES, MINAR, OVAL, PIT, QUARTER, TANK } from "@/lib/city/park";
 import { seen } from "../palette";
-import { iron, lime, look, rnd, type Look } from "./facade";
+import { lime, look, rnd, type Look } from "./facade";
 import { CREAM, Floor, GRASS, STONE, edge, floorInk } from "./floor";
-import { chhatri, dome, turret } from "./house";
+import { chhatri, dome } from "./house";
+import { museum, observatory, vault } from "./finds";
 import { bench, pots } from "./props";
-import { M, Press, hole, hood, reveal, wall, type Arch } from "./press";
+import { M, Press, hole, hood, reveal, wall } from "./press";
 import { lampPier, railing, type Block } from "./rails";
 
 /** Crown Park, drawn. See lib/city/park.ts for the plan. */
@@ -13,21 +14,21 @@ const { abs, atan2, ceil, cos, hypot, max, min, PI, round, sin, sqrt, tan } = Ma
 const s = seen;
 type Ink = ReturnType<typeof floorInk>;
 const lawn = floorInk(GRASS[0]!, M.lawn), mown = floorInk(GRASS[0]!, M.lawn, 1), dark = floorInk("#6b7a35", M.lawn), pale = floorInk("#8d9446", M.lawn), walk = floorInk("#cd9a7c", M.yard), paving = floorInk("#dcb294", M.paving), stone = floorInk(STONE, M.kerb), step = floorInk("#d6b48c", M.block), water = floorInk("#2a7078", M.water, 0, 1);
-const marble = s("#f1e0be"), rock = s("#c7a583"), copper = s("#4f9a8a"), rose = s("#c9684c"), teal = s("#2e7a78"), wood = s("#8a5636"), gold = s("#e6b04f"), crimson = s("#c93c3e"), leaf = s("#5f7a35"), deep = s("#5a3a2c"), foam = s("#eaf0e2");
+const marble = s("#f1e0be"), rock = s("#c7a583"), copper = s("#4f9a8a"), teal = s("#2e7a78"), wood = s("#8a5636"), gold = s("#e6b04f"), crimson = s("#c93c3e"), leaf = s("#5f7a35"), foam = s("#eaf0e2");
 type Area = [number, number, number, number, Ink | null, number?];
 
-/** Fill a rectangle with ground, cut round the areas laid on it. The first area that fits wins. */
+/**
+ * Fill a rectangle with ground, cut round the areas laid on it. The first area that fits wins.
+ * Every cut runs right across, so neighbours share their corners and no gap opens where the city bends.
+ */
 function quilt(f: Floor, x0: number, x1: number, z0: number, z1: number, base: Ink, areas: Area[]) {
-  const cuts = (lo: number, hi: number, all: number[]) => [...new Set([lo, hi, ...all.filter((v) => v > lo && v < hi)])].sort((a, b) => a - b);
+  const cuts = (lo: number, hi: number, all: number[]) => [lo, ...[...all].sort((a, b) => a - b).filter((v, i, l) => v > lo + 0.06 && v < hi - 0.06 && !(i && v - l[i - 1]! < 0.06)), hi];
   const xs = cuts(x0, x1, areas.flatMap((a) => [a[0], a[1]])), zs = cuts(z0, z1, areas.flatMap((a) => [a[2], a[3]]));
-  for (let j = 1; j < zs.length; j++) {
-    const z = (zs[j]! + zs[j - 1]!) / 2, at = (i: number) => { const x = (xs[i]! + xs[i - 1]!) / 2; return areas.find((a) => x > a[0] && x < a[1] && z > a[2] && z < a[3]); };
-    for (let i = 1; i < xs.length; ) {
-      const hit = at(i), from = i;
-      while (i < xs.length && at(i) === hit) i++;
-      if (!hit || hit[4]) f.rect(hit?.[4] ?? base, xs[from - 1]!, xs[i - 1]!, zs[j - 1]!, zs[j]!, hit?.[5] ?? 0.02);
+  for (let j = 1; j < zs.length; j++)
+    for (let i = 1; i < xs.length; i++) {
+      const x = (xs[i]! + xs[i - 1]!) / 2, z = (zs[j]! + zs[j - 1]!) / 2, hit = areas.find((a) => x > a[0] && x < a[1] && z > a[2] && z < a[3]);
+      if (!hit || hit[4]) f.rect(hit?.[4] ?? base, xs[i - 1]!, xs[i]!, zs[j - 1]!, zs[j]!, hit?.[5] ?? 0.02);
     }
-  }
 }
 /** An upright strip between two points on the plan. It faces the side where `to` lies. */
 function upright(f: Floor, i: Ink, a: number[], b: number[], y0: number, y1: number, to: number[]) {
@@ -67,25 +68,9 @@ function hedge(g: Floor, ax: number, az: number, bx: number, bz: number, h = 1.0
     });
   }
 }
-/** A wall pierced by a row of arches on every side of a block, with rooms behind them. */
-function arcade(p: Press, W: number, D: number, y0: number, y1: number, bay: number, arch: Arch, k: Look, fill: "panes" | "open" | "room" = "panes", seed = 0) {
-  for (const [w, d, yaw] of [[W, D, 0], [D, W, PI / 2], [W, D, PI], [D, W, -PI / 2]] as const)
-    p.at(0, 0, 0, yaw, () => {
-      const n = max(1, round((2 * w) / bay)), b = (2 * w) / n, u = b * 0.6, h = y1 - y0, rise = arch === "flat" ? 0 : u * 0.62, foot = y0 + (fill === "panes" ? 0.5 : 0);
-      const holes = Array.from({ length: n }, (_, i) => hole(arch, -w + (i + 0.5) * b, u, foot, y0 + h * 0.82 - rise, rise, 5));
-      wall(p.ink(k.wall, k.stuff), -w, w, y0, y1, holes, d);
-      for (const o of holes) {
-        reveal(p.ink(k.wall, k.stuff, { hollow: 0.2 }), o, d - 1, d);
-        if (fill === "panes") p.ink(k.wood, M.glass, { phase: (seed * 31 + round(o.x) * 17) & 255 }).quad(o.x - u / 2, foot, d - 1, o.x + u / 2, foot, d - 1, o.x + u / 2, y0 + h * 0.86, d - 1, o.x - u / 2, y0 + h * 0.86, d - 1, [0, 0, 2, 0, 2, 4, 0, 4]);
-        else if (fill === "room") p.ink(s("#d9973f"), M.room, { phase: 23 }).quad(o.x - u / 2, foot, d - 1, o.x + u / 2, foot, d - 1, o.x + u / 2, y0 + h * 0.86, d - 1, o.x - u / 2, y0 + h * 0.86, d - 1);
-        if (arch !== "flat") hood(p.ink(k.trim, k.stuff === M.brick ? M.ring : M.paint), o, 0.34, d, d + 0.13, 0.3);
-      }
-      p.ink(k.trim).box(-w - 0.25, w + 0.25, y1 - 0.3, y1 + 0.12, d - 0.2, d + 0.55, "b");
-    });
-}
 /** An eight-sided pavilion: arches below, a wide eave, small domes round the terrace and a great one in the middle. */
-function baradari(p: Press, R: number, k: Look, paint: string, closed = false) {
-  const side = 2 * R * tan(PI / 8), C = R / cos(PI / 8), foot = 0.75, h = foot + R * (closed ? 1.0 : 0.98), at = PI / 8;
+function baradari(p: Press, R: number, k: Look, paint: string) {
+  const side = 2 * R * tan(PI / 8), C = R / cos(PI / 8), foot = 0.75, h = foot + R * 0.98, at = PI / 8;
   p.ink(rock, M.block).lathe([[C * 1.24, 0], [C * 1.24, 0.38], [C * 1.14, 0.39], [C * 1.14, foot], [0.01, foot + 0.01]], 0, 0, 0, 8, false, at);
   for (let i = 0; i < 8; i++) p.at(0, 0, 0, (i * PI) / 4, () => {
     const o = hole("cusp", 0, side * 0.64, foot, h * 0.52, side * 0.34, 5);
@@ -93,15 +78,13 @@ function baradari(p: Press, R: number, k: Look, paint: string, closed = false) {
     reveal(p.ink(k.trim, M.paint, { hollow: 0.12 }), o, R - 0.8, R);
     hood(p.ink(k.trim, k.stuff === M.brick ? M.ring : M.paint), o, 0.36, R, R + 0.14, 0.5);
     p.ink(k.band, M.jali, { phase: 60 }).box(-side / 2, side / 2, h - 1.15, h - 0.45, R, R + 0.09, "bud");
-    if (closed) p.ink(k.wood, M.glass, { phase: i * 29 }).quad(-side * 0.32, foot, R - 0.8, side * 0.32, foot, R - 0.8, side * 0.32, h * 0.9, R - 0.8, -side * 0.32, h * 0.9, R - 0.8, [0, 0, 2, 0, 2, 4, 0, 4]);
     // The far walls seen through the near arches.
-    else p.at(0, 0, 0, PI, () => wall(p.ink(k.wall, M.paint, { hollow: 0.16 }), -side / 2 + 0.33, side / 2 - 0.33, foot, h, [o], -R + 0.8));
+    p.at(0, 0, 0, PI, () => wall(p.ink(k.wall, M.paint, { hollow: 0.16 }), -side / 2 + 0.33, side / 2 - 0.33, foot, h, [o], -R + 0.8));
   });
-  if (!closed) p.ink(k.wall, M.paint, { hollow: 0.6 }).lathe([[0.01, h - 0.3], [C * 0.93, h - 0.31]].reverse() as [number, number][], 0, 0, 0, 8, false, at);
+  p.ink(k.wall, M.paint, { hollow: 0.6 }).lathe([[0.01, h - 0.3], [C * 0.93, h - 0.31]].reverse() as [number, number][], 0, 0, 0, 8, false, at);
   // The eave throws a deep shadow; the terrace stands above it.
   p.ink(k.trim, M.paint, { hollow: 0.5 }).lathe([[C, h - 0.3], [C * 1.3, h - 0.62]], 0, 0, 0, 8, false, at);
   p.ink(k.trim).lathe([[C * 1.3, h - 0.62], [C * 1.02, h + 0.18], [C * 1.02, h + 0.9], [C * 0.96, h + 0.9], [C * 0.96, h + 0.3], [0.01, h + 0.31]], 0, 0, 0, 8, false, at);
-  if (closed) { p.ink(k.wall, k.stuff).lathe([[R * 0.92, h + 0.3], [R * 0.92, h + 1.7]], 0, 0, 0, 14, false); dome(p, 0, h + 1.5, 0, R * 0.84, paint, k.trim, 2, true); return h; }
   for (let i = 0; i < 8; i++) { const a = at + (i * PI) / 4; chhatri(p, sin(a) * R * 0.94, h + 0.3, cos(a) * R * 0.94, R * 0.115, k, paint, 1); }
   const r = R * 0.52, up = h + 0.3, tall = R * 0.56, w = 2 * r * tan(PI / 8);
   for (let i = 0; i < 8; i++) p.at(0, up, 0, (i * PI) / 4, () => {
@@ -164,10 +147,11 @@ function tankGarden(f: Floor, g: Floor, blocks: Block[]) {
   const { x, z, w, d, cut, water: level, isle } = TANK, W = w + 7.6, D = d + 7.6, c = [x, z];
   quilt(f, -QUARTER.out, -QUARTER.in, -QUARTER.far, -QUARTER.near, lawn, [
     [x - w, x + w, z - d, z + d, null], [x - W, x + W, z - D, z + D, paving, 0.05], [x + W, -QUARTER.in, z - 4, z + 4, paving, 0.05],
-    [-79, -73, z + D, -13, walk, 0.05], [-73, -QUARTER.in, -58.6, -53.4, walk, 0.05],
+    [-79, -73, z + D, -66, walk, 0.05], [-66, -QUARTER.in, -58.6, -53.4, walk, 0.05], [-43.2, -38.8, -53.4, -44, walk, 0.05],
   ]);
   const ring = (inset: number) => { const a = w - inset, b = d - inset, k = cut - inset * 0.586; return [[k - a, -b], [a - k, -b], [a, k - b], [a, b - k], [a - k, b], [k - a, b], [-a, b - k], [-a, k - b]].map(([u, v]) => [x + u!, z + v!]); };
-  for (const a of [-1, 1]) for (const b of [-1, 1]) f.tri(paving, [x + a * w, 0.05, z + b * d], [x + a * (w - cut), 0.05, z + b * d], [x + a * w, 0.05, z + b * (d - cut)]);
+  // The corners reach half a metre under the paving beside them, so that no gap opens where the ground bends.
+  for (const a of [-1, 1]) for (const b of [-1, 1]) f.tri(paving, [x + a * (w + 0.5), 0.04, z + b * (d + 0.5)], [x + a * (w - cut - 0.5), 0.04, z + b * (d + 0.5)], [x + a * (w + 0.5), 0.04, z + b * (d - cut - 0.5)]);
   for (let k = 0; k < 4; k++) {
     const outer = ring(k * 0.95 - 0.45), inner = ring(k * 0.95 + 0.5), y = 0.14 - k * 0.47;
     for (let i = 0; i < 8; i++) {
@@ -235,22 +219,8 @@ function tankGarden(f: Floor, g: Floor, blocks: Block[]) {
   for (const [a, b] of [[x - W + 1, z - D + 1], [x + W - 1, z - D + 1], [x - W + 1, z + D - 1], [x + W - 1, z + D - 1], [x + W - 1, z - 46], [x + W - 1, z + 46]] as const) lampPier(g.at(a, b), a, b, true);
 
   // The observatory, with the great stone sundial beside it.
-  const t = g.at(-76, -56);
-  t.at(-76, 0, -56, 0, () => {
-    plinth(t, 14, 11);
-    t.at(0, 2.2, 0, 0, () => {
-      const kk = { ...look("saddar", 9), wall: s("#e9c79a"), trim: lime, wood: teal }, top = baradari(t, 8.4, kk, copper, true);
-      t.ink(gold, M.iron).rod(1.2, top + 4, 1.6, 4.6, top + 10.4, 6.4, 0.62).ink(deep).rod(4.4, top + 10, 6.1, 5.2, top + 11.5, 7.2, 0.74);
-    });
-  });
+  observatory(f, g, blocks);
   sundial(g.at(-41, -34), -41, -34, blocks);
-}
-/** Raised stone base with steps on both long sides. */
-function plinth(p: Press, W: number, D: number) {
-  p.ink(rock, M.block).box(-W, W, 0, 2.05, -D, D, "ud");
-  p.ink(marble).course(W, D, 1.95, 2.2, 0.25, false);
-  p.ink(s("#dcb294"), M.paving).slab(-W, W, -D, D, 2.2);
-  for (const yaw of [0, PI]) p.at(0, 0, 0, yaw, () => { for (let i = 0; i < 5; i++) p.ink(marble, M.block).box(-4 - i * 0.12, 4 + i * 0.12, 0, 1.8 - i * 0.37, D + i * 0.62, D + (i + 1) * 0.62, "bd"); });
 }
 /** A stair that points at the pole star and throws its shadow on two marble arcs. */
 function sundial(p: Press, x: number, z: number, blocks: Block[]) {
@@ -281,7 +251,7 @@ function channelGarden(f: Floor, g: Floor, blocks: Block[]) {
     [x - pool - k, x + pool + k, z - pool - k, z + pool + k, null],
     [x - pool - 5, x + pool + 5, z - pool - 5, z + pool + 5, paving, 0.05],
     [x - side, x + side, -298, -76, walk, 0.05], [I, O, z - side, z + side, walk, 0.05],
-    [I, O, -76, -70, walk, 0.05], [66, 72, -70, -13, walk, 0.05], [I, 69, -46.6, -41.4, walk, 0.05],
+    [I, O, -76, -70, walk, 0.05], [53.9, 59.1, -70, -55, walk, 0.05], [I, 52, -46.6, -41.4, walk, 0.05],
   ]);
   for (const r of runs) {
     basin(f, ...r);
@@ -309,35 +279,13 @@ function channelGarden(f: Floor, g: Floor, blocks: Block[]) {
   });
   for (const e of [-1, 1]) for (const o of [-1, 1]) { const a = x + e * (pool + 3.4), b = z + o * (pool + 3.4); lampPier(g.at(a, b), a, b, true); }
 
-  // The museum: red brick, two storeys of arches and a dome over the stair.
-  const m = g.at(69, -44), l = { ...look("brick", 21), wall: s("#cd7c60"), wood: teal };
-  m.at(69, 0, -44, 0, () => {
-    plinth(m, 14, 11);
-    m.at(0, 2.2, 0, 0, () => {
-      arcade(m, 12, 9, 0, 5.6, 4.2, "point", l, "room", 3);
-      arcade(m, 12, 9, 5.7, 10.4, 3.1, "ogee", l, "panes", 5);
-      m.ink(s("#c79a80"), M.roof).slab(-12, 12, -9, 9, 10.5);
-      for (const a of [-1, 1]) for (const b of [-1, 1]) turret(m, a * 12, b * 9, 1.5, 0, 11.6, l, copper, 2);
-      for (const yaw of [0, PI]) m.at(0, 0, 0, yaw, () => {
-        const o = hole("ogee", 0, 4.6, 0, 6.2, 3.6, 7);
-        wall(m.ink(l.wall, M.brick), -4, 4, 0, 12.6, [o], 10.2);
-        reveal(m.ink(l.wall, M.brick, { hollow: 0.25 }), o, 9.2, 10.2);
-        m.ink(s("#d9973f"), M.room, { phase: 40 }).quad(-2.3, 0, 9.25, 2.3, 0, 9.25, 2.3, 9.6, 9.25, -2.3, 9.6, 9.25, undefined, [0.3, 0.9]);
-        hood(m.ink(s("#e39c78"), M.ring), o, 0.6, 10.2, 10.42, 1);
-        m.ink(l.wall, M.brick).box(-4, 4, 0, 12.6, 8.9, 10.2, "fbud");
-        m.ink(lime).box(-4.3, 4.3, 12.4, 12.9, 8.6, 10.7, "");
-        for (const e of [-1, 1]) chhatri(m, e * 3.3, 12.9, 9.6, 0.8, l, copper, 2);
-      });
-      m.ink(l.wall, M.brick).lathe([[4.6, 10.5], [4.6, 13.4]], 0, 0, 0, 8, false, PI / 8);
-      dome(m, 0, 13.2, 0, 4.2, marble, lime, 2, true);
-    });
-  });
+  museum(f, g, blocks);
 }
 
-/** South-east: a cricket ground with its clubhouse, and the stair down to the archive. */
+/** South-east: a cricket ground, and the stair down to the archive. The cricket club beside it is a place of its own. */
 function cricket(f: Floor, g: Floor, blocks: Block[]) {
   const { x, z, w, d } = OVAL, I = QUARTER.in, O = QUARTER.out;
-  quilt(f, I, O, QUARTER.near, QUARTER.far, lawn, [[53.4, 58.6, 66, 112, walk, 0.05], [53.4, 58.6, 13, 58, walk, 0.05], [I, O, 37.4, 42.6, walk, 0.05], [I, 116, 101, 107, walk, 0.05]]);
+  quilt(f, I, O, QUARTER.near, QUARTER.far, lawn, [[PIT.x0, 59.4, PIT.z0, PIT.z1, null], [59.4, PIT.x1, 59.4, 64.6, null], [40, 45, 42.6, 56, walk, 0.045], [40, 45, 68, 101, walk, 0.045], [I, O, 37.4, 42.6, walk, 0.05], [I, 129.6, 101, 107, walk, 0.05], [125.4, 129.6, 107, 252, walk, 0.05]]);
   // Mown in bands of light and dark.
   const n = 20, wide = (v: number) => w * sqrt(max(0, 1 - ((v - z) / d) ** 2));
   for (let i = 0; i < n; i++) {
@@ -358,47 +306,7 @@ function cricket(f: Floor, g: Floor, blocks: Block[]) {
     p.at(x, 0, v, e > 0 ? PI : 0, () => { p.ink(marble, M.plank).box(-7, 7, 1, 6.6, -0.12, 0.12, ""); p.ink(teal); for (const o of [-6.4, 0, 6.4]) p.box(o - 0.14, o + 0.14, 0.2, 6.8, -0.4, -0.12, "d").rod(o, 0.2, -2, o, 4.6, -0.3, 0.09); });
     blocks.push([x, v, 7, 0.8, 6, "rail"]);
   }
-  // The clubhouse looks across the pitch from under a red tin roof.
-  const cx = 110, cz = 121, yaw = atan2(x - cx, z - cz), p = g.at(cx, cz), k = { ...look("saddar", 2), wall: marble, trim: lime, wood: teal };
-  p.at(cx, 0, cz, yaw, () => {
-    p.ink(rock, M.block).box(-14, 14, 0, 0.9, -5, 7.4, "ud"); p.ink(s("#cd9a7c"), M.plank).slab(-14, 14, -5, 7.4, 0.9);
-    for (let i = 0; i < 3; i++) p.ink(marble, M.block).box(-3, 3, 0, 0.72 - i * 0.24, 7.4 + i * 0.6, 8 + i * 0.6, "bd");
-    p.at(0, 0.9, -1, 0, () => arcade(p, 12.6, 3.8, 0, 4.7, 3.5, "round", k, "room", 11));
-    p.ink(teal);
-    for (let i = 0; i <= 8; i++) { const u = -13.4 + i * 3.35; p.lathe([[0.22, 0.9], [0.22, 1.3], [0.12, 1.5], [0.11, 4.2], [0.24, 4.5]], u, 0, 6.9, 7, true); if (i < 8 && i !== 3 && i !== 4) p.box(u, u + 3.35, 1.75, 1.88, 6.82, 6.98, "lr"); }
-    p.ink(lime).box(-13.8, 13.8, 4.5, 4.95, 6.6, 7.2, "b");
-    const red = s("#b34a38"), e = 5.4, r = 9.3;
-    p.ink(red, M.tin).quad(-14.8, 4.7, 8, 14.8, 4.7, 8, 12.6, e + 1, 2.6, -12.6, e + 1, 2.6);
-    p.quad(-13.6, e + 0.4, 3.6, 13.6, e + 0.4, 3.6, 7.5, r, -1, -7.5, r, -1).quad(13.6, e + 0.4, -5.8, -13.6, e + 0.4, -5.8, -7.5, r, -1, 7.5, r, -1).quad(13.6, e + 0.4, 3.6, 13.6, e + 0.4, -5.8, 7.5, r, -1, 7.5, r, -1).quad(-13.6, e + 0.4, -5.8, -13.6, e + 0.4, 3.6, -7.5, r, -1, -7.5, r, -1);
-    // A clock in the gable over the steps.
-    p.ink(k.wall, M.plaster).plate([[-3.2, 5.2], [3.2, 5.2], [3.2, 7.2], [0, 10.6], [-3.2, 7.2]], 2, 4.4);
-    p.ink(red, M.tin).quad(-3.8, 7, 4.8, 0, 11.1, 4.8, 0, 11.1, -1, -3.8, 7, -1).quad(0, 11.1, 4.8, 3.8, 7, 4.8, 3.8, 7, -1, 0, 11.1, -1);
-    p.ink(deep).plate(Array.from({ length: 16 }, (_, i) => [cos((i / 8) * PI) * 1.25, 7.5 + sin((i / 8) * PI) * 1.25]), 4.4, 4.52);
-    p.ink(lime, M.paint, { glow: 0.4 }).plate(Array.from({ length: 16 }, (_, i) => [cos((i / 8) * PI) * 1.05, 7.5 + sin((i / 8) * PI) * 1.05]), 4.5, 4.6);
-    p.ink(iron).quad(-0.05, 7.45, 4.63, 0.05, 7.45, 4.63, 0.05, 8.35, 4.63, -0.05, 8.35, 4.63).quad(0, 7.44, 4.64, 0.66, 7.2, 4.64, 0.66, 7.3, 4.64, 0, 7.56, 4.64);
-  });
-  blocks.push([cx, cz, 14, 7.4, 9, "building", yaw]);
-  // Scoreboard.
-  const q = g.at(40, 124);
-  q.at(40, 0, 124, atan2(x - 40, z - 124), () => {
-    q.ink(wood, M.plank); for (const o of [-4, 4]) q.box(o - 0.2, o + 0.2, 0, 3, -0.3, 0.3, "d");
-    q.ink(s("#26443c"), M.plank).box(-5, 5, 2.4, 8, -0.3, 0.3, ""); q.ink(lime).box(-5.3, 5.3, 8, 8.5, -0.5, 0.5, "");
-    q.ink(s("#f3e2b8"), M.paint, { line: 1 }); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) if ((r * 4 + c) % 5) q.face(-3.9 + c * 2.1, -2.7 + c * 2.1, 3 + r * 1.6, 4.1 + r * 1.6, 0.34);
-  });
-  blocks.push([40, 124, 5, 0.6, 8, "rail", atan2(x - 40, z - 124)]);
-  // The archive: a brick stair-head over the steps that lead underground.
-  const a = g.at(56, 62), l = look("brick", 3);
-  a.at(56, 0, 62, 0, () => {
-    const o = hole("ogee", 0, 4.4, 0, 2.6, 1.9, 6);
-    wall(a.ink(l.wall, M.brick), -5, 5, 0, 5.2, [o], 4);
-    reveal(a.ink(l.wall, M.brick, { hollow: 0.3 }), o, 1, 4);
-    a.ink(deep, M.paint, { hollow: 0.85 }).quad(-2.2, 0, 1.05, 2.2, 0, 1.05, 2.2, 4.8, 1.05, -2.2, 4.8, 1.05);
-    for (let i = 0; i < 4; i++) a.ink(marble, M.block, { hollow: 0.12 + i * 0.16 }).box(-2.2, 2.2, 0, 0.5 - i * 0.12, 3.3 - i * 0.7, 4 - i * 0.7, "lrbd");
-    hood(a.ink(s("#e39c78"), M.ring), o, 0.45, 4, 4.18, 0.8);
-    a.ink(l.wall, M.brick).box(-5, 5, 0, 5.2, -4, 4, "fud"); a.ink(lime).course(5, 4, 5, 5.5, 0.5); a.ink(s("#c79a80"), M.roof).slab(-5, 5, -4, 4, 5.3);
-    for (const e of [-1, 1]) chhatri(a, e * 3.9, 5.5, 2.9, 0.9, l, copper, 2);
-    dome(a, 0, 5.4, -0.6, 2.1, marble, lime, 2, true);
-  });
+  vault(f, g, blocks);
 }
 
 /** South-west: the minar on its star, at the end of a walk of flags. */

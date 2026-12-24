@@ -12,6 +12,8 @@ import type { Air } from "@/ink/chapters";
 import { SCENES } from "@lab/scenes";
 import { GarageScreen } from "@/components/GarageScreen";
 import { FlatScreen } from "@/components/FlatScreen";
+import { DiscoveryScreen } from "@/components/DiscoveryScreen";
+import { parcels } from "@/lib/city/sound";
 
 installInk(grain.value);
 installBend();
@@ -61,9 +63,16 @@ function Lab() {
 void bendState;
 fetch("/repo/qa/ink/lab/shot.js").then((r) => r.text()).then((t) => (0, eval)(t));
 /** ?page=garage&id=prism or ?page=house opens one screen of the game without loading the city behind it. */
+const TOWERS = ask.get("page") === "find" ? parcels().map((l) => ({ x: l.x + 76, z: l.z + 56, w: l.width, d: l.depth, h: l.floors * 4.2 })) : [];
 const PAGES: Record<string, () => React.ReactNode> = {
   garage: () => <GarageScreen initialCar="cm1" initialGarage={ask.get("id") ?? "northstar"} onStart={() => {}} back={() => {}} />,
+  find: () => <DiscoveryScreen city="islamabad" kind={num("kind", 0)} title={["Margalla Observatory", "Saidpur Computing Museum", "Hill Vault"][num("kind", 0)]!} towers={TOWERS} back={() => {}} />,
   house: () => <FlatScreen city="islamabad" person={ask.get("person") ?? ""} back={() => {}} />,
 };
 const Page = PAGES[ask.get("page") ?? ""];
+if (Page) {
+  // A picture can only be copied from a canvas that keeps it.
+  const open = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, o?: object) => unknown;
+  Object.assign(HTMLCanvasElement.prototype, { getContext(this: HTMLCanvasElement, kind: string, o?: object) { return open.call(this, kind, kind === "webgl2" ? { ...o, preserveDrawingBuffer: true } : o); } });
+}
 createRoot(document.getElementById("root")!).render(Page ? <Page /> : <Lab />);

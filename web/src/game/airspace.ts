@@ -6,6 +6,7 @@ import type { PositionedBuilding } from "../lib/types";
 import type { Vector3 } from "three";
 import type { InkSpaceOverride, InkVolumeDescriptor } from "../components/city/ink/Volumes";
 import { GARAGES, garageFloor, garagePoint } from "../lib/city/garages";
+import { FINDS } from "../lib/city/park";
 export type Point = { x: number; z: number };
 export type Pad = Point & { name: string; y: number; base: number };
 const { hypot, abs, sin, cos, min, max, floor } = Math;
@@ -161,9 +162,7 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
   if (siteOverride) {
     for (const v of siteOverride.volumes) addInterval(v);
   }
-  add(-76, -56, 12, 11, 19);
-  add(69, -44, 13, 11, 15);
-  add(56, 62, 5, 4, 4);
+  for (const { air: [x, z, w, d, y] } of FINDS) add(x, z, w, d, y);
 
   for (const p of pads) add(p.x, p.z, 10, 10, p.y);
   for (const g of GARAGES)

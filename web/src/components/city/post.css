@@ -648,3 +648,51 @@
   color: var(--teal);
   font-weight: 700;
 }
+.landmark-ways {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.park-guide small {
+  font: 500 15.5px/1.3 var(--text);
+  color: var(--soft);
+}
+/* Inside a discovery in the park: one card of text and the keys. */
+.visit-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+.visit-card {
+  position: absolute;
+  left: 26px;
+  bottom: 26px;
+  width: min(372px, calc(100vw - 52px));
+  padding: 14px 20px 18px;
+  display: grid;
+  gap: 6px;
+}
+.visit-card h2 {
+  font: 700 17px/1.2 var(--caps);
+  letter-spacing: 0.02em;
+  color: var(--crimson);
+}
+.visit-card h3 {
+  font: 900 25px/1.1 var(--serif);
+  letter-spacing: -0.015em;
+}
+.visit-card p {
+  font: 500 17px/1.38 var(--text);
+}
+.visit-keys {
+  position: absolute;
+  right: 26px;
+  bottom: 26px;
+  padding: 6px 13px 8px;
+  font: 500 15.5px/1.7 var(--text);
+}
+@media (max-width: 760px) {
+  .visit-keys {
+    display: none;
+  }
+}

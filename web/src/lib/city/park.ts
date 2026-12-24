@@ -19,6 +19,20 @@ export const GATES: [number, number, number][] = [
   [-1, TANK.z, 5], [-1, -56, 5], [1, CHANNEL.z, 8], [1, -44, 5], [-1, MINAR.z, 9], [1, 104, 6], [-1, 40, 5], [1, 40, 5],
 ];
 
+/**
+ * The three places worth finding, measured from the middle of the park: the
+ * observatory, the museum and the vault. The buildings, the walls that stop a car,
+ * the name tags and the doors all read this list. `air` is the space a camera has
+ * to go round: middle, half width, half depth and height.
+ */
+export const FINDS = [
+  { x: -76, z: -56, tag: 21.5, air: [-76, -56, 9, 9, 18] },
+  { x: 72, z: -44, tag: 13.6, air: [71, -44, 8.6, 10.4, 11.5] },
+  { x: 56, z: 62, tag: 9.4, air: [62, 62, 3, 5.8, 7.5] },
+] as const;
+/** The hole in the ground for the stepwell in front of the vault. */
+export const PIT = { x0: 46.5, x1: 62, z0: 54.8, z1: 69.2 };
+
 export function parkTrees() {
   const out: [number, number, number, TreeKind][] = [];
   const put = (x: number, z: number, h: number, kind: TreeKind) => out.push([x, z, h + 2.2 * sin(x * 3.1 + z * 1.7), kind]);

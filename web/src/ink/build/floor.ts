@@ -1,7 +1,7 @@
 import { spot, streets, type Corner, type Span, type Spot, type Street } from "@/lib/city/junctions";
 import { ROUNDABOUTS } from "@/lib/city/roadNetwork";
 import { mohalla } from "@/lib/city/mohalla";
-import { TANK } from "@/lib/city/park";
+import { PIT, TANK } from "@/lib/city/park";
 import { ownsBlock } from "@/lib/city/places";
 import { cityRoads, shores } from "@/lib/city/sound";
 import { seen } from "../palette";
@@ -303,12 +303,15 @@ export function drawBlocks(f: Floor) {
     const bed = ink("#a98567", M.earth, 0, 1), X = n * w + 20, Z = m * d + 20;
     if (id) f.rect(bed, x - X, x + X, z - Z, z + Z, LEVEL.bed);
     else {
-      // The park tank is dug through it.
+      // The park tank and the stepwell are dug through it.
       const x0 = TANK.x - TANK.w, x1 = TANK.x + TANK.w, z0 = TANK.z - TANK.d, z1 = TANK.z + TANK.d;
       f.rect(bed, -X, X, -Z, z0, LEVEL.bed);
       f.rect(bed, -X, x0, z0, z1, LEVEL.bed);
       f.rect(bed, x1, X, z0, z1, LEVEL.bed);
-      f.rect(bed, -X, X, z1, Z, LEVEL.bed);
+      f.rect(bed, -X, X, z1, PIT.z0, LEVEL.bed);
+      f.rect(bed, -X, PIT.x0, PIT.z0, PIT.z1, LEVEL.bed);
+      f.rect(bed, PIT.x1, X, PIT.z0, PIT.z1, LEVEL.bed);
+      f.rect(bed, -X, X, PIT.z1, Z, LEVEL.bed);
     }
     const half = (i: number) => (i ? 7.5 : 10);
     for (let a = -n; a < n; a++)
