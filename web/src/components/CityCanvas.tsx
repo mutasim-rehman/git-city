@@ -61,7 +61,7 @@ import type { RoadNodeId } from "@/game/world/RoadGraph";
 import { aStar } from "@/game/routing/aStar";
 import { Air, Almanac, useClimate } from "./city/Climate";
 import { RoadMap } from "./city/OpenRoad";
-import { address, turnInfo, type Place } from "@/game/directions";
+import { address, residents, turnInfo, type Place } from "@/game/directions";
 import { HILL, aboutHome, awayFrom, residenceAt } from "@/lib/city/genesis/homes";
 import { DistrictName } from "./city/DistrictName";
 import { Radio } from "./city/Radio";
@@ -525,10 +525,7 @@ export function CityCanvas({
   // Homes on Genesis Heights are places to live like any other, but they are not city blocks: only `buildings` is built and flown over.
   const homes = layoutResult.homes ?? NONE;
   const everyone = useMemo(() => homes.length ? [...buildings, ...homes] : buildings, [buildings, homes]);
-  const addresses = useMemo(() => everyone.flatMap(b => b.communityMembers?.map(m => ({
-    ...b, username: m.username, profileUrl: m.profileUrl, githubId: m.githubId,
-    field: m.field, fieldStyle: m.fieldStyle, publicRepos: m.publicRepos, lifetimeCommits: m.lifetimeCommits
-  })) ?? [b]), [everyone]);
+  const addresses = useMemo(() => residents(everyone), [everyone]);
 
   const focusBuilding = useMemo(() => {
     if (!focusUsername) return null;

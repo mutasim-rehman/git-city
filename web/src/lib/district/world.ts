@@ -11,7 +11,8 @@ import { hash } from "./architecture";
 interface Manifest {
   groups: string[][];
 }
-export async function loadWorld(city: CityId, legacy: boolean) {
+/** With `hill` off, everyone still lives in town, as if Genesis Heights had never been built. Only scripts/check-genesis.mjs asks for that. */
+export async function loadWorld(city: CityId, legacy: boolean, hill = true) {
   if (legacy) return mapCsvToBuildings(city, await loadCityData(city));
   const [roster, manifest, live] = await Promise.all([
     fetch(`/world/${city}/roster.csv`).then(async (res) => {
@@ -50,7 +51,8 @@ export async function loadWorld(city: CityId, legacy: boolean) {
     if (occupants.length) groups.push(occupants);
   }
   for (const uid of remaining) groups.push([people.get(uid)!]);
-  return moveUp(city, house(city, groups), people);
+  const lots = house(city, groups);
+  return hill ? moveUp(city, lots, people) : lots;
 }
 
 /**
