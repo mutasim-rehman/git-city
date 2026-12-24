@@ -4,15 +4,20 @@ import { Q, V, row, type Place } from "../placeLayout";
 const sides = <T,>(make: (s: -1 | 1) => T[]): T[] => [...make(-1), ...make(1)];
 
 export const anarkali: Place = {
-  // Nothing solid is hung over the road: traffic and people on foot would take it for a wall.
-  solids: sides((s): Place["solids"] => [
-    // One leg of the gate, its tower and the two small shops in the tower's foot.
-    [-46, s * 11.9, 4.2, 0.8, 12], [-46, s * 21.4, 4.9, 4.9, 27], [-46, s * 21.4, 5.8, 1.8, 1.2],
-    // The flower tent, the traders and the poles of the cloth roof.
-    [-32.4, s * 22, 5.6, 1.4, 1.6], ...[42.4, 48.9, 55.4, 61.9, 68.4].map((x): Place["solids"][number] => [x, s * 21.4, 2.45, 1.8, 4]),
-    ...[-38.8, -26].flatMap((x) => [17.9, 25.7].map((z): Place["solids"][number] => [x, s * z, 0.14, 0.14, 4.6])),
-    ...[0, 1, 2, 3, 4].flatMap((i) => [-2.3, 2.3].map((e): Place["solids"][number] => [42.4 + i * 6.5 + e, s * 17, 0.14, 0.14, 6])),
-  ]),
+  solids: [
+    // The crown of the great arch. Cars and people pass under it, a helicopter fits through below 21.
+    [-46, 0, 4.2, 4.5, 9.5, 0, 21.2],
+    ...sides((s): Place["solids"] => [
+      // The shoulder of the arch, then what stands over the passage for people on foot.
+      [-46, s * 6.25, 4.2, 1.75, 12.4, 0, 18.3], [-46, s * 9.55, 4.2, 1.55, 15.7, 0, 15], [-46, s * 14.65, 4.2, 1.95, 23.6, 0, 7.1],
+      // One leg of the gate, its tower and the two small shops in the tower's foot.
+      [-46, s * 11.9, 4.2, 0.8, 30.7], [-46, s * 21.4, 4.9, 4.9, 27], [-46, s * 21.4, 5.8, 1.8, 1.2],
+      // The flower tent, the traders and the poles of the cloth roof.
+      [-32.4, s * 22, 5.6, 1.4, 1.6], ...[42.4, 48.9, 55.4, 61.9, 68.4].map((x): Place["solids"][number] => [x, s * 21.4, 2.45, 1.8, 4]),
+      ...[-38.8, -26].flatMap((x) => [17.9, 25.7].map((z): Place["solids"][number] => [x, s * z, 0.14, 0.14, 4.6])),
+      ...[0, 1, 2, 3, 4].flatMap((i) => [-2.3, 2.3].map((e): Place["solids"][number] => [42.4 + i * 6.5 + e, s * 17, 0.14, 0.14, 6])),
+    ]),
+  ],
   // The garage Lantern Lane Autos has the corner by x -31..-8, z -69..-47 to itself.
   strolls: sides((s): Place["strolls"] => [
     [[-74, s * 14.4], [-52, s * 14.6], [-40, s * 14.6], [-30, s * 15.4], [-23, s * 21]],
