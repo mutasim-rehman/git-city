@@ -1,4 +1,5 @@
 import type { RoadSegment } from "./layout";
+import { GARAGES } from "./garages";
 
 export type RoadClass =
   | "highway"
@@ -159,6 +160,7 @@ export const SETTLEMENT_PADS: SettlementPad[] = [
     radius: 64,
     blendRadius: 128,
   },
+  ...GARAGES.flatMap((g) => (g.y === undefined ? [] : [{ id: g.id, name: g.name, x: g.x, z: g.z, y: g.y, radius: 22, blendRadius: 44 }])),
 ];
 
 /**
