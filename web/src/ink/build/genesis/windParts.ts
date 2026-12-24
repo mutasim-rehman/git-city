@@ -110,7 +110,9 @@ export function catcher(p: Press, d: Level, o: Tower) {
 export type Plane = (s: number, t: number, up: number) => V3;
 /** Ajrak, the block print of Sindh: a field of white and madder stars on indigo between striped borders. `at` lays it on any surface, L long and W wide. */
 export function ajrak(p: Press, d: Level, on: Plane, L: number, W: number, stuff: typeof M.paint | typeof M.cloth = M.paint, bend = 1) {
-  const size = W * 0.6, m = max(1, round(L / (size * (d > 1 ? 1.06 : 2.1)))), n = max(1, d > 1 || stuff === M.cloth ? bend : ceil(bend / 2));
+  const size = W * 0.6, n = max(1, d > 1 || stuff === M.cloth ? bend : ceil(bend / 2));
+  // On cloth each fold carries one star, so that no star is bent over a crease.
+  const m = stuff === M.cloth && n > 1 ? n : max(1, round(L / (size * (d > 1 ? 1.06 : 2.1))));
   // The print lies flat on each fold of the cloth, or parts of it would sink in.
   const at: Plane = (s, t, up) => { if (n === 1) return on(s, t, up); const i = max(0, min(n - 1, floor(s * n + 1e-6))), f = s * n - i, a = on(i / n, t, up), b = on((i + 1) / n, t, up); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
   const strip = (paint: string, t0: number, t1: number, up: number) => { p.ink(paint, stuff, { line: 1 }); for (let i = 0; i < n; i++) p.quad(...at(i / n, t0, up), ...at((i + 1) / n, t0, up), ...at((i + 1) / n, t1, up), ...at(i / n, t1, up)); };
