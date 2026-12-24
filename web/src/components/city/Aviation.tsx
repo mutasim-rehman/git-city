@@ -2,7 +2,7 @@
 import { InkLamp } from "@/ink/Lamp";
 import {inputCode} from "@/game/input/bindings";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import {
   tick,
@@ -19,6 +19,8 @@ import {
   typing,
   release,
 } from "@/game/input/FreeLook";
+import { KestrelCockpit, readHands, type Hands } from "@/game/content/KestrelCockpit";
+import { SignalSmoke, Wash } from "@/game/content/KestrelAir";
 import { Airframe, Blades } from "./Kestrel";
 
 function rotorAudio() {
@@ -102,11 +104,9 @@ export function Helicopter({
   clean: boolean;
   muted: boolean;
 }) {
-  const marker = useRef<T.Mesh>(null);
   const body = useRef<T.Group>(null),
     rotor = useRef<T.Group>(null),
-    tail = useRef<T.Group>(null),
-    wash = useRef<T.Group>(null);
+    hands = useRef<Hands>({ ahead: 0, side: 0, lift: 0, turn: 0 });
   const keys = useRef(new Set<string>()),
     look = useLook(active),
     orbit = useRef(0),
@@ -115,7 +115,15 @@ export function Helicopter({
   const audio = useRef<ReturnType<typeof rotorAudio>>(undefined);
   const focus = useMemo(() => new T.Vector3(), []);
   const lens = useMemo(() => new T.Vector3(), []);
-  const strobe=useRef<T.MeshBasicMaterial>(null);
+  // Flying moves the camera's near plane. The car and the driver's seat need their own back.
+  const eye = useThree((three) => three.camera) as T.PerspectiveCamera;
+  useEffect(() => {
+    const near = eye.near;
+    return () => {
+      eye.near = near;
+      eye.updateProjectionMatrix();
+    };
+  }, [eye]);
   useEffect(() => {
     audio.current = rotorAudio();
     return () => audio.current?.close();
@@ -150,9 +158,8 @@ export function Helicopter({
       document.removeEventListener("pointerlockchange", clear);
     };
   }, [active, s]);
-  useFrame(({ camera, clock }, delta) => {
-    const dt = Math.min(0.1, delta),
-      time = clock.elapsedTime;
+  useFrame(({ camera }, delta) => {
+    const dt = Math.min(0.1, delta);
     if (active)
       for (let left = dt; left > 0; left -= 1 / 90)
         tick(s, keys.current, space, Math.min(left, 1 / 90), goal);
@@ -161,18 +168,11 @@ export function Helicopter({
       !active || muted || !document.hasFocus() ? 0 : view === 1 ? 0.27 : 0.52,
     );
     pose(s);
-    if (marker.current && goal) marker.current.visible = distance(goal, s) > 32;
-    if(strobe.current)strobe.current.color.setScalar(time%1.36<.085?5:.12);
+    readHands(keys.current, hands.current);
     const frame = body.current!;
     frame.position.set(s.x, s.y, s.z);
     frame.rotation.set(s.pitch, s.yaw, s.roll, "YXZ");
     rotor.current!.rotation.y += dt * s.rpm * 29;
-    tail.current!.rotation.x += dt * s.rpm * 72;
-    const dust = wash.current!;
-    dust.visible = s.agl < 15 && s.rpm > 0.6;
-    dust.position.set(s.x, s.y - s.agl + 0.2, s.z);
-    dust.rotation.y = time * 2;
-    dust.scale.setScalar(Math.max(0.01, (1 - s.agl / 15) * s.rpm));
     const a = sample(look.current, dt, view === 0 && s.speed > 4);
     const cam = camera as T.PerspectiveCamera;
     cam.fov = T.MathUtils.damp(
@@ -181,6 +181,8 @@ export function Helicopter({
       6,
       dt,
     );
+    // The dials are an arm's length away. From outside nothing comes that close.
+    cam.near = view === 1 ? 0.25 : 2;
     cam.updateProjectionMatrix();
     frame.visible = true;
     if (view === 1) {
@@ -236,30 +238,10 @@ export function Helicopter({
   return (
     <>
       <group ref={body}>
-        <Airframe cockpit={view === 1} />
-        <mesh position={[0,3.91,8.1]}>
-          <sphereGeometry args={[.135,8,6]}/>
-          <meshBasicMaterial ref={strobe} toneMapped={false}/>
-        </mesh>
-        <group visible={view !== 1}>
-          <group ref={rotor} position={[0, 4.15, 0]}>
-            <Blades />
-            <mesh rotation-x={-Math.PI / 2}>
-              <ringGeometry args={[0.8, 7.16, 64]} />
-              <meshBasicMaterial
-                side={T.DoubleSide}
-                color="#192839"
-                transparent
-                opacity={0.09}
-                depthWrite={false}
-              />
-            </mesh>
-          </group>
-          <group ref={tail} position={[-0.48, 3.36, 8.1]} scale={0.16}>
-            <group rotation-z={Math.PI / 2}>
-              <Blades />
-            </group>
-          </group>
+        <Airframe cockpit={view === 1} ship={s} light={light} />
+        {view === 1 && <KestrelCockpit s={s} hands={hands} />}
+        <group ref={rotor} position={[0, 4.15, 0]}>
+          <Blades inside={view === 1} />
         </group>
         {light && (
           <group position={[0, 0.91, -2.7]} rotation-x={0.48}>
@@ -267,30 +249,8 @@ export function Helicopter({
           </group>
         )}
       </group>
-      <group ref={wash}>
-        {[0, 1, 2].map((i) => (
-          <mesh key={i} rotation-x={-Math.PI / 2} rotation-z={i * 2.1}>
-            <ringGeometry args={[5 + i, 5.23 + i, 32, 1, i, 1.84]} />
-            <meshBasicMaterial
-              transparent
-              opacity={0.32}
-              color="#e4f6ff"
-              depthWrite={false}
-            />
-          </mesh>
-        ))}
-      </group>
-      {!clean && goal && (
-        <mesh ref={marker} position={[goal.x, goal.y + 26, goal.z]}>
-          <cylinderGeometry args={[0.32, 1.55, 52, 8]} />
-          <meshBasicMaterial
-            color="#72ffe7"
-            transparent
-            opacity={0.52}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
+      <Wash s={s} />
+      {!clean && goal && <SignalSmoke x={goal.x} y={goal.y} z={goal.z} shown={() => distance(goal, s) > 32} />}
     </>
   );
 }
@@ -396,48 +356,6 @@ export function Panel({
   const btn = "pp-btn small";
   return (
     <>
-      {view === 1 && (
-        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-          <svg
-            viewBox="0 0 1000 600"
-            preserveAspectRatio="none"
-            width="100%"
-            height="100%"
-          >
-            <path
-              d="M0 0H1000V25Q500 0 0 25ZM0 80L95 520H125L14 0H0ZM1000 80L905 520H875L986 0H1000ZM0 600V535L291 510L349 462H651L709 510L1000 535V600"
-              fill="#102131"
-              stroke="#41596b"
-              strokeWidth="5"
-            />
-            <path
-              d="M429 308h52l19 11 19-11h52"
-              stroke="#b7ffe8"
-              strokeWidth="2"
-              fill="none"
-            />
-            <g fontFamily="monospace" fill="#adebcf" fontSize="13" textAnchor="middle"><text x="500" y="55">{String(Math.round((360-s.yaw*180/Math.PI%360)%360)).padStart(3,"0")}°</text><text x="500" y="81">{Math.round(s.agl)} m AGL</text></g>
-            <g transform={"translate(500 522) rotate(" + -s.roll * 57.3 + ")"}>
-              <circle r="44" fill="#558ca1" stroke="#060f19" strokeWidth="6" />
-              <path d="M-41 0a41 41 0 0 0 82 0Z" fill="#ad6942" />
-              <path d="M-41 0H41M-14 -10H14M-14 10H14" stroke="white" />
-            </g>
-            <g
-              fill="#81ffe2"
-              fontFamily="monospace"
-              fontSize="18"
-              textAnchor="middle"
-            >
-              <text x="395" y="529">
-                {Math.round(s.speed * 1.944)} KT
-              </text>
-              <text x="605" y="529">
-                {Math.round(s.y + 7)} M
-              </text>
-            </g>
-          </svg>
-        </div>
-      )}
       <section className="pp flight">
         <span className="pp-tag">Kestrel helicopter</span>
         <h2>{near && s.landed ? near.name : s.status}</h2>
