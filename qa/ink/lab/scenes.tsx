@@ -274,7 +274,7 @@ function One() {
   const q = useMemo(() => new URLSearchParams(location.search), []), is = (q.get("is") ?? "cinema") as keyof typeof DRAW, d = Number(q.get("d") ?? 2) as 0 | 1 | 2;
   const made = useMemo(() => {
     const p = new Press(), high = new Press(), out = extras(), floor = new Press(), place = PLACES[is], garden: Garden = {}, g = new T.Group(), dest = WORLD_DESTINATIONS.find((w) => w.archetype === is)!, wild = dest.sectorId < 0;
-    const lift = wild && !q.has("flat") ? footing(is) : () => 0;
+    const lift = wild && !q.has("flat") ? footing(dest) : () => 0;
     if (wild && !q.has("flat")) {
       // The ground as it is in the game, with its roads, in the place's own coordinates.
       const c = Math.cos(dest.yaw), s = Math.sin(dest.yaw), R = 150, step = 5, n = (R * 2) / step + 1, h: number[] = [], road: boolean[] = [];

@@ -241,6 +241,9 @@ const inside = (base, rel) => { const f = path.resolve(base, "." + rel); return 
 const PORT = Number(process.env.PORT ?? 3100);
 fs.writeFileSync(path.join(root, "qa/ink/tmp/port.txt"), String(PORT));
 const jobs = new Map(), kept = { no: 0 };
+// The whole game needs far more memory than a lab scene. While one copy of the project wants it, the other copies hold back.
+const FLAG = path.join(root, "../git-city/qa/ink/tmp/game.flag");
+const wanted = () => { try { return Date.now() - fs.statSync(FLAG).mtimeMs < 9000 ? fs.readFileSync(FLAG, "utf8") : ""; } catch { return ""; } };
 const read = (req, then) => { const parts = []; req.on("data", (c) => parts.push(c)); req.on("end", () => then(JSON.parse(Buffer.concat(parts).toString("utf8") || "{}"))); };
 function nextJob(by) {
   const now = Date.now();
@@ -249,8 +252,10 @@ function nextJob(by) {
     if (j.state === "running" && now - j.began > j.limit + 25000) j.state = j.tries++ ? "failed" : "waiting";
     if (j.state !== "waiting" && j.state !== "running" && now - j.at > 1800000) jobs.delete(j.id);
   }
-  const game = [...jobs.values()].some((j) => j.state === "running" && j.game);
-  const j = [...jobs.values()].find((j) => j.state === "waiting" && (j.game ? !game && spare > 2300 : spare > 700));
+  const all = [...jobs.values()], mine = "port " + PORT, other = wanted(), game = all.some((j) => j.state === "running" && j.game);
+  const free = !other || other === mine;
+  if (free && all.some((j) => j.game && (j.state === "waiting" || j.state === "running"))) fs.writeFileSync(FLAG, mine);
+  const j = all.find((j) => j.state === "waiting" && (j.game ? free && !game && spare > 2000 : spare > (wanted() ? 3000 : 1300)));
   if (!j) return null;
   Object.assign(j, { state: "running", began: now, by });
   return j;

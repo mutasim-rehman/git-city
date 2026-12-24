@@ -31,3 +31,7 @@ checkpoint_unified.json
 
 # Required public city snapshots
 !web/public/world/*/roster.csv
+
+# Test pictures and scratch work
+qa/ink/tmp/
+__pycache__/
