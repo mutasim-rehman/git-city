@@ -4,6 +4,7 @@ import { PAINTS, iron, lantern, lime, rnd, type Extras } from "../facade";
 import type { Look } from "../figures";
 import { ball, cut, cyl, disc, tube, type V3 } from "../fittings";
 import { M, hole, hood, reveal, wall, type Arch, type Matter, type Press, type Pt } from "../press";
+import { drawnLand } from "@/lib/city/relief";
 
 /**
  * Parts shared by the special places: roofs, carved posts, railings, boards, food
@@ -14,6 +15,9 @@ export type Level = 0 | 1 | 2;
 export type Draw = (p: Press, high: Press, d: Level, out: Extras) => void;
 const { PI, abs, ceil, cos, floor, hypot, max, min, round, sin } = Math;
 const s = seen;
+
+/** Height of the true ground above a place's floor, in the place's own coordinates. Country places use it to meet the slope. */
+export function footing(at: { x: number; y: number; z: number; yaw: number }) { const c = cos(at.yaw), q = sin(at.yaw); return (x: number, z: number) => drawnLand(at.x + c * x + q * z, at.z - q * x + c * z) - at.y; }
 
 /** Paints the special places share. */
 export const C = {
