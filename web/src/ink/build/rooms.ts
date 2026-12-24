@@ -1,8 +1,8 @@
 import { seen } from "../palette";
 import { mural } from "./murals";
 import {
-  DEEP, HIGH, MIXED, W, backWall, ball, bankLamp, bookcase, bottle, box, bucket, bulbs, cable, carton, cat, chair, curtain, cup, cut, cyl, desk, deskLamp, disc, door, fan, glass, hang, hoop, jar, keys,
-  laptop, monitor, mora, picture, pile, pinned, plant, poster, roomShell, rug, sack, shelf, sofa, someone, speaker, steam, stool, swivel, table, takht, teapot, tube, tv, vase, type Room, type V3,
+  HIGH, MIXED, W, backWall, ball, bankLamp, bookcase, bottle, box, bucket, bulbs, cable, carton, cat, chair, curtain, cup, cut, cyl, desk, deskLamp, disc, door, fan, glass, hang, hoop, jar, keys,
+  laptop, monitor, mora, picture, pile, pinned, plant, poster, roomShell, rug, sack, shelf, someone, speaker, steam, stool, swivel, table, takht, teapot, tube, vase, type Room, type V3,
 } from "./fittings";
 import { rnd } from "./facade";
 import { M, Press } from "./press";
@@ -480,7 +480,7 @@ export const ROOMS: Record<RoomKind, Draw> = {
     p.ink(W.iron).lathe([[0.1, 0], [0.42, 0.1], [0.62, 0.34], [0.66, 0.36], [0.6, 0.3]], -1.9, 1.2, 2.25, 14, true); p.ink(s("#dba36a")).lathe([[0.58, 0.28], [0.02, 0.29]], -1.9, 1.2, 2.25, 14, false); teapot(p, -0.72, 1.2, 2.2, 0.4, W.steel, 1.3); steam(p, -1.9, 1.7, 2.25, 1.3, 1.3); steam(p, -0.72, 2.0, 2.2, 0.8, 0.8);
     someone(c, -1.35, 0, 1.12, 0.1, 7, 0);
     // Cups in rows, copper on hooks.
-    for (const y of [2.5, 3.3]) { shelf(p, -1.7, y, 3.6, 0.42, W.teal); for (let i = 0; i < 10; i++) (y < 3 ? cup(p, -3.3 + i * 0.36, y + 0.08, 0.24, i % 3 ? W.cream : W.red) : i % 2 ? teapot(p, -3.2 + i * 0.36, y + 0.08, 0.26, 0.3, [W.teal, W.crimson, W.brass, W.indigo][(i >> 1) % 4]!, 0.62) : 0); }
+    for (const y of [2.5, 3.3]) { shelf(p, -1.7, y, 3.6, 0.42, W.teal); for (let i = 0; i < 10; i++) { if (y < 3) cup(p, -3.3 + i * 0.36, y + 0.08, 0.24, i % 3 ? W.cream : W.red); else if (i % 2) teapot(p, -3.2 + i * 0.36, y + 0.08, 0.26, 0.3, [W.teal, W.crimson, W.brass, W.indigo][(i >> 1) % 4]!, 0.62); } }
     p.ink(W.iron, M.iron).rod(-3.7, 4.05, 1.1, 0.4, 4.05, 1.1, 0.03); for (let i = 0; i < 5; i++) { const x = -3.4 + i * 0.86, q = 0.24 + 0.05 * (i % 3); p.ink(W.iron, M.iron, { line: 1 }).rod(x, 4.05, 1.1, x, 3.74, 1.12, 0.014); p.ink(s("#d97a3c")); p.at(x, 3.74 - q, 1.12, 0.2, () => disc(p, 0, 0, 0, q, 0.08, 13)); }
     // Guests on a string bed.
     p.at(2.3, 0, 2.7, -0.12, () => { p.ink(W.wood); for (const a of [-1, 1]) for (const b of [-1, 1]) p.lathe([[0.09, 0], [0.12, 0.3], [0.08, 0.5], [0.12, 0.82]], a * 1.5, 0, b * 0.62, 8, true); p.rod(-1.5, 0.6, 0.62, 1.5, 0.6, 0.62, 0.07).rod(-1.5, 0.6, -0.62, 1.5, 0.6, -0.62, 0.07).rod(-1.5, 0.6, -0.62, -1.5, 0.6, 0.62, 0.07).rod(1.5, 0.6, -0.62, 1.5, 0.6, 0.62, 0.07); p.ink(s("#e0b878"), M.cloth, { phase: 1 }).slab(-1.46, 1.46, -0.58, 0.58, 0.62); p.ink(W.crimson, M.cloth, { phase: 1 }); tube(p, [1.12, 0.82, -0.5], [1.12, 0.82, 0.5], 0.2, 0.2, 9); someone(c, -0.62, 0, 0.28, 0.35, 2, 1, "elder"); someone(c, 0.42, 0, 0.3, -0.4, 1, 2); });

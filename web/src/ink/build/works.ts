@@ -14,7 +14,7 @@ import { railing, type Block } from "./rails";
 /** Sea walls, bridges, piers and wharves: everything that joins the city to the water. */
 const { abs, atan2, ceil, cos, hypot, max, min, PI, sin, sign } = Math;
 const s = seen;
-const green = s("#2f6b5c"), rock = s("#c7a583"), tide = s("#5d5f3c"), copper = s("#4f9a8a"), ring = s("#e39c78"), wood = s("#a06a42"), glow = s("#ffcf7a"), dark = s("#5a3a2c"), brick = s("#c0664a");
+const rock = s("#c7a583"), tide = s("#5d5f3c"), copper = s("#4f9a8a"), ring = s("#e39c78"), dark = s("#5a3a2c");
 /** Distance from the last street to the water. */
 const FAR = 20.5;
 /** Bottom of the sea walls, well under the lowest tide. */

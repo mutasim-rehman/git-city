@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import * as THREE from "three";
 import type { RoadSegment } from "@/lib/city/layout";
-import { rectCenter } from "@/components/city/utils/rectCenter";
 
 interface RoadIntersection {
   x: number;

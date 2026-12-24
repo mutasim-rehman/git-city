@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { LayoutRect } from "@/lib/city/layout";
+import type { LayoutRect, RoadSegment } from "@/lib/city/layout";
 import { rectCenter } from "@/components/city/utils/rectCenter";
 import { seededRng } from "@/components/city/utils/seededRng";
 
@@ -334,7 +334,7 @@ export interface RoadIntersection {
   d: number;
 }
 
-export function isPointOnRoad(px: number, pz: number, roads: any[], margin = 2.0): boolean {
+export function isPointOnRoad(px: number, pz: number, roads: RoadSegment[], margin = 2.0): boolean {
   for (const r of roads) {
     const isVertical = Math.abs(r.x1 - r.x2) < 0.1;
     if (isVertical) {
@@ -695,7 +695,7 @@ export function InstancedForestTrees({
   wide=false,
 }: {
   forest: LayoutRect;
-  roads?: any[];
+  roads?: RoadSegment[];
   cityBounds?: LayoutRect;
   wide?:boolean;
 }) {
@@ -767,7 +767,7 @@ export function InstancedForestTrees({
 
 // ─── Instanced Median Trees ──────────────────────────────────────────────────
 
-export function InstancedMedianTrees({ belts, roads = [] }: { belts: LayoutRect[]; roads?: any[] }) {
+export function InstancedMedianTrees({ belts, roads = [] }: { belts: LayoutRect[]; roads?: RoadSegment[] }) {
   const intersections = useMemo((): RoadIntersection[] => {
     const out: RoadIntersection[] = [];
     const vertical = roads.filter(r => r.kind === "arterial" && Math.abs(r.x1 - r.x2) < 0.1);
@@ -851,13 +851,13 @@ export function InstancedMedianTrees({ belts, roads = [] }: { belts: LayoutRect[
   );
 }
 
-export function MedianTrees({ belts, roads = [] }: { belts: LayoutRect[]; roads?: any[] }) {
+export function MedianTrees({ belts, roads = [] }: { belts: LayoutRect[]; roads?: RoadSegment[] }) {
   return <InstancedMedianTrees belts={belts} roads={roads} />;
 }
 
 // ─── Forest Belt ─────────────────────────────────────────────────────────────
 
-export function ForestBelt({ forest, roads = [] }: { forest: LayoutRect; roads?: any[] }) {
+export function ForestBelt({ forest, roads = [] }: { forest: LayoutRect; roads?: RoadSegment[] }) {
   const trees = useMemo(() => {
     const out: { x: number; z: number; scale: number; seed: number }[] = [];
     const step = 20; // Increased density
@@ -976,7 +976,7 @@ export function createGrassTexture() {
   return texture;
 }
 
-export function InstancedMedianGrass({ belts, roads = [] }: { belts: LayoutRect[]; roads?: any[] }) {
+export function InstancedMedianGrass({ belts, roads = [] }: { belts: LayoutRect[]; roads?: RoadSegment[] }) {
   const intersections = useMemo((): RoadIntersection[] => {
     const out: RoadIntersection[] = [];
     const vertical = roads.filter((r) => r.kind === "arterial" && Math.abs(r.x1 - r.x2) < 0.1);
@@ -1112,7 +1112,7 @@ export function InstancedMedianGrass({ belts, roads = [] }: { belts: LayoutRect[
   );
 }
 
-export function MedianGrass({ belts, roads = [] }: { belts: LayoutRect[]; roads?: any[] }) {
+export function MedianGrass({ belts, roads = [] }: { belts: LayoutRect[]; roads?: RoadSegment[] }) {
   return <InstancedMedianGrass belts={belts} roads={roads} />;
 }
 
@@ -1227,7 +1227,7 @@ export function createFlowerTexture(type: "daisy" | "poppy" | "orchid" | "dandel
   return texture;
 }
 
-export function InstancedMedianFlowers({ belts, roads = [] }: { belts: LayoutRect[]; roads?: any[] }) {
+export function InstancedMedianFlowers({ belts, roads = [] }: { belts: LayoutRect[]; roads?: RoadSegment[] }) {
   const intersections = useMemo((): RoadIntersection[] => {
     const out: RoadIntersection[] = [];
     const vertical = roads.filter((r) => r.kind === "arterial" && Math.abs(r.x1 - r.x2) < 0.1);
@@ -1373,7 +1373,7 @@ export function InstancedMedianFlowers({ belts, roads = [] }: { belts: LayoutRec
   );
 }
 
-export function MedianFlowers({ belts, roads = [] }: { belts: LayoutRect[]; roads?: any[] }) {
+export function MedianFlowers({ belts, roads = [] }: { belts: LayoutRect[]; roads?: RoadSegment[] }) {
   return <InstancedMedianFlowers belts={belts} roads={roads} />;
 }
 
@@ -1388,7 +1388,7 @@ export function SectorGreenSpaces({
   wide=false,
 }: {
   spaces: LayoutRect[];
-  roads?: any[];
+  roads?: RoadSegment[];
   wide?:boolean;
 }) {
   const grassPlacements = useMemo(() => {

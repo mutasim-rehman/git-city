@@ -2,7 +2,7 @@
 import { profiles, fleet, trafficModel } from "./vehicleShapes";
 import { buildVehicleCoach, buildGreenhouseGlass, sharedCoach } from "./vehicleBuilder";
 import { CarAssembler, type Vec3 } from "./autoGeometry";
-import { buildBus, buildLorry, buildMotorbike, buildRickshaw } from "./vehicles/painted";
+import { buildLorry, buildMotorbike, buildRickshaw } from "./vehicles/painted";
 import { art } from "./livery";
 import { outfitFor, people, type Pose } from "@/components/city/People";
 import { MAT } from "./automotiveMaterials";

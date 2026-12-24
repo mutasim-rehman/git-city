@@ -41,7 +41,7 @@ function clock(p: Press, x: number, y: number, z: number, r: number, hour = 10.1
 }
 
 /** The gate at the north end of the great avenue. Traffic passes under it. */
-function clockGate(p: Press, detail: 0 | 1 | 2, out: Extras) {
+function clockGate(p: Press, detail: 0 | 1 | 2) {
   const fine = detail > 0, k = look("brick", 12), wood = teal;
   for (const e of [-1, 1]) p.at(e * 24, 0, -692, 0, () => {
     around(p, 5.5, 5.5, (W, D, i) => {
@@ -323,7 +323,7 @@ export function landmarks(): Landmark[] {
   if (known) return known;
   const list: Landmark[] = [];
   const add = (name: string, x: number, z: number, blocks: Block[], draw: Landmark["draw"]) => list.push({ name, x, z, blocks, draw });
-  add("Clock gate", 0, -692, [[-24, -692, 5.6, 5.6, 48], [24, -692, 5.6, 5.6, 48]], (p, _h, d, o) => clockGate(p, d, o));
+  add("Clock gate", 0, -692, [[-24, -692, 5.6, 5.6, 48], [24, -692, 5.6, 5.6, 48]], (p, _h, d) => clockGate(p, d));
   add("Meridian tower", 65, -895, [[65, -895, 39, 39, 34]], meridian);
   ([[-46, -894, 1, 2], [55, -786, -1, 4], [-55, -786, 1, 6]] as const).forEach(([x, z, face, seed]) => add("Theatre", x, z, [[x, z, 25, 33, 47]], (p, h, d, o) => theatre(p, h, x, z, face, seed, d, o)));
   for (const u of [-64, 64]) for (const v of [-48, 48]) {

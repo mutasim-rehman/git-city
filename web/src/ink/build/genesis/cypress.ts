@@ -1,4 +1,4 @@
-import { C, M, PI, around, box, cafeTable, circle, cos, festoon, fire, framed, hole, hood, lantern, person, reveal, round, seen, sin, spread, steps, tube, wall, type Draw, type V3 } from "../places/kit";
+import { C, M, PI, around, box, cafeTable, circle, cos, festoon, fire, framed, hole, hood, person, reveal, round, seen, sin, spread, steps, wall, type Draw, type V3 } from "../places/kit";
 import { balustrade, boxBall, climber, cutWall, dining, drape, fall, garage, gateway, hatChimney, ironBalcony, lounger, pergola, pool, rubble, sofas, tiled, tileSlope } from "./kit";
 
 /**

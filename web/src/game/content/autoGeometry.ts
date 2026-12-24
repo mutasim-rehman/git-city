@@ -993,8 +993,6 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
       // 4. Sculpted alloy spokes by wheel design
       const spokeInner = rimR * 0.23;
       const spokeOuter = rimR * 0.9;
-      const spokeLen = spokeOuter - spokeInner;
-      const spokeMid = (spokeInner + spokeOuter) * 0.5;
 
       if (p.design === "jdm5") {
         // Iconic 5-spoke concave JDM forged wheel (TE37 / GT style) — true radial arms!

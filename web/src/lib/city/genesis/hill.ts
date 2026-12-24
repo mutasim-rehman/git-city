@@ -8,7 +8,7 @@ import { PAD, RESIDENCES } from "./index";
  * On top of that lie ribs and hollows. Roads and plots are then cut level, and the
  * ground between them never climbs or drops faster than it has to.
  */
-const { abs, atan2, cos, floor, hypot, log, max, min, sin } = Math;
+const { abs, atan2, cos, hypot, log, max, min, sin } = Math;
 const smooth = (a: number, b: number, v: number) => { const t = max(0, min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 type Noise = (x: number, z: number, scale: number) => number;
 

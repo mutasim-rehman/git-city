@@ -1,5 +1,5 @@
 import {box,GroundIndex,type Kind} from "./physics/Footprints";
-import { drawnLand, onPier, land, nearestPass, urban, surface } from "../lib/city/relief";
+import { drawnLand, onPier, nearestPass, urban, surface } from "../lib/city/relief";
 import { deckAt } from "../lib/city/decks";
 import { nearestNetworkRoad } from "../lib/city/roadNetwork";
 import type { PositionedBuilding } from "../lib/types";

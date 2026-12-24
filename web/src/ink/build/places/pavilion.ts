@@ -1,4 +1,4 @@
-import { C, M, PI, abs, archWindow, ball, board, box, cos, cut, disc2, doors, festoon, flag, framed, heap, hole, hood, max, min, parasol, person, pitched, postLamp, reveal, rnd, seen, sin, slabOf, spread, swan, wall, type Draw, type Press, type Pt, type V3 } from "./kit";
+import { C, M, PI, abs, archWindow, ball, board, box, cos, cut, disc2, doors, festoon, flag, framed, heap, hole, hood, max, parasol, person, pitched, postLamp, reveal, rnd, seen, sin, spread, swan, wall, type Draw, type Press, type Pt, type V3 } from "./kit";
 
 /**
  * Crown Park Cricket Club. The members built it in 1896 and have changed nothing since:

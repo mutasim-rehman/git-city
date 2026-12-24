@@ -3,7 +3,7 @@ import type { CityId } from "@/lib/types";
 import { ammonite, oldTown, whale } from "./deep";
 import { extras, jharoka, lantern, look, rnd, type Extras } from "./facade";
 import { chhatri, dome, house, tower } from "./house";
-import { DEEP, HIGH, MIXED, W, ball, bulbs, cable, cut, cyl, disc, plant, tube, type Room, type Stand, type V3 } from "./fittings";
+import { DEEP, HIGH, MIXED, W, ball, bulbs, cable, cut, disc, plant, tube, type Room, type Stand, type V3 } from "./fittings";
 import { M, Press, hole, hood, reveal, wall, type Printed, type Pt } from "./press";
 import { GLOWS, ROOMS, type Glow, type RoomKind } from "./rooms";
 import { barrel, bin, bike, lamppost, motorbike } from "./props";

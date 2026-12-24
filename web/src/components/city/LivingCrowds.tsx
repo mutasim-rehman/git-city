@@ -111,7 +111,7 @@ function ramblers(id: number): Local[] {
 }
 
 export function LivingCrowds({ space, pose, hour, rain, snow, paused = false }: { space: Space; pose: Point | null; hour: number; rain: number; snow: number; paused?: boolean }) {
-  const everyone = useMemo(locals, []), heading = useRef(new Map<number, number>());
+  const everyone = useMemo(() => locals(), []), heading = useRef(new Map<number, number>());
 
   useFrame(({ clock }, raw) => {
     const dt = paused ? 0 : Math.min(raw, 0.08), t = clock.elapsedTime, px = pose?.x ?? 0, pz = pose?.z ?? 0;

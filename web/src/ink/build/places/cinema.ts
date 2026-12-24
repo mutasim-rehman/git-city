@@ -111,7 +111,7 @@ export const cinema: Draw = (p, _high, d, out) => {
     p.ink(C.brass).box(x0, x1, 5.1, 5.24, z, z + 0.16, "blr").box(x0, x1, 0, 0.5, z, z + 0.12, "blr");
     [-18.4, -12.6, -6.8, -1, 4.8].forEach((x, i) => {
       doors(p, x, 0, 3.2, 4.6, z, C.teal, C.brass, d);
-      if (i < 4 && fine) { const X = x + 2.9; (i % 2 ? poster(p, out, 64 + i, X, 2.9, z, 1.9, 1.4, C.brass) : board(p, out, i ? "commit" : "hero", X, 2.7, z, 1.8, C.brass)); }
+      if (i < 4 && fine) { const X = x + 2.9; if (i % 2) poster(p, out, 64 + i, X, 2.9, z, 1.9, 1.4, C.brass); else board(p, out, i ? "commit" : "hero", X, 2.7, z, 1.8, C.brass); }
     });
     // The ticket window stands forward like the prow of a boat.
     const Z = z + 0.2;

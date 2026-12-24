@@ -1,4 +1,4 @@
-import { C, M, PI, arc, box, bunting, canopy, circle, cos, disc2, festoon, follow, hole, hypot, max, min, paved, person, reveal, round, seen, sin, slabOf, spread, tube, wall, type Draw, type Pt, type V3 } from "../places/kit";
+import { C, M, PI, arc, box, bunting, canopy, circle, cos, festoon, follow, hole, hypot, max, min, paved, person, reveal, round, seen, sin, slabOf, spread, tube, wall, type Draw, type Pt, type V3 } from "../places/kit";
 import { FOAM, LIT_PANES, WATER, boxBall, bush, dining, garage, gateway, glassWall, hedge, lounger, pottedPlant } from "./kit";
 
 /**

@@ -12,7 +12,6 @@ import { sow, type Garden } from "@/ink/nature/garden";
 import { shores } from "@/lib/city/sound";
 import type { RoadGraph } from "@/game/world/RoadGraph";
 import type { CityLayoutResult } from "@/lib/city/layout";
-import type { InkStreetManifest } from "./ink/Sites";
 import { Boulevard } from "./Boulevard";
 import { Calder } from "./Calder";
 import { CityFloor } from "./CityFloor";
@@ -29,18 +28,14 @@ export function Archipelago({
   stages,
   layout,
   mask,
-  night,
   target,
-  inkManifest = null,
 }: {
   space: import("@/game/airspace").Space;
   cinematic?: boolean;
   stages: number[];
   layout: CityLayoutResult;
   mask: number;
-  night: boolean;
   target: number;
-  inkManifest?: InkStreetManifest | null;
 }) {
   const { trunks } = useMemo(() => scenery(layout), [layout]);
   useLayoutEffect(() => {

@@ -495,7 +495,7 @@ export function planChest(p: Press, x: number, z: number, w: number, rows: numbe
   });
 }
 function office(h: Hall) {
-  const { p, w, k, roof } = h, { y, x: X, z: Z } = LOFT, m = (-HALF + X) / 2, wide = X + HALF, over = min(roof.eaves, y + 4.4);
+  const { p, w, k, roof } = h, { y, x: X, z: Z } = LOFT, wide = X + HALF, over = min(roof.eaves, y + 4.4);
   // Floor on joists, with a painted steel edge.
   p.ink(W.wood, M.plank, { line: 1 }).slab(-HALF, X, 0, Z, y).ink(W.dark).slab(-HALF, X, 0, Z, y - 0.2, true);
   for (let i = 0; i < 6; i++) p.box(-HALF + ((i + 0.5) * wide) / 6 - 0.1, -HALF + ((i + 0.5) * wide) / 6 + 0.1, y - 0.46, y - 0.2, 0, Z, "bu");

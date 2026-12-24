@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { InkLamp } from "@/ink/Lamp";
 import {sample,useLook} from "@/game/input/FreeLook";
 import type {Space} from "@/game/airspace";
-import {Motor,Fleet,savedPaintOf,type Seat} from "@/game/content/Coachwork";
+import {Motor,Fleet,type Seat} from "@/game/content/Coachwork";
 import {Cabin,cabinPlan,restingDrive} from "@/game/content/Cabin";
 import {plough} from "@/game/world/plough";
 import type { InkMode } from "./ink/Mode";
@@ -20,7 +20,7 @@ import {ground} from "@/game/airspace";
 import {TyreTrail} from "./TyreTrail";
 
 import {eyeLine,wet} from "./Surfaces";
-import {pavement, surface, urban} from "@/lib/city/relief";
+import {surface, urban} from "@/lib/city/relief";
 import { nearestNetworkRoad, roadClassGrip } from "@/lib/city/roadNetwork";
 import { useFrame, useThree } from "@react-three/fiber";
 

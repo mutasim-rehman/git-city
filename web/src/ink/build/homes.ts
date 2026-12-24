@@ -317,7 +317,7 @@ export function home(p: Press, W: number, k: Look, seed: number, main: boolean, 
       const step = 0.66, free = (X: number, Y: number) => holes.every((h) => Math.abs(X - h.x) > h.w / 2 + 0.55 || Y < h.foot - 0.5) && (Math.abs(X - wx) > l!.half + 0.4 || Y > l!.high + 0.3);
       p.ink(cream, M.paint, { line: 1 });
       for (let i = 0; i < Math.floor(W / step); i++) for (let j = 0; j < 3; j++) { const X = L + (i + 0.5) * (W / Math.floor(W / step)), Y = 0.55 + (j + 0.5) * step; if (free(X, Y)) p.ink((i + j) % 2 ? cream : k.band, M.paint, { line: 1 }).quad(X - 0.27, Y, 0.02, X, Y - 0.27, 0.02, X + 0.27, Y, 0.02, X, Y + 0.27, 0.02); }
-      for (let i = 0; i < 6; i++) { const X = wx - 2.2 + i * 0.88; i % 3 === 1 ? tuft(p, X, l!.high, 0.42, 0.42, BLOOM[seed % 3]!) : tuft(p, X, l!.high, 0.42, 0.4 + 0.2 * r(), LEAF[i % 3]!); }
+      for (let i = 0; i < 6; i++) { const X = wx - 2.2 + i * 0.88; if (i % 3 === 1) tuft(p, X, l!.high, 0.42, 0.42, BLOOM[seed % 3]!); else tuft(p, X, l!.high, 0.42, 0.4 + 0.2 * r(), LEAF[i % 3]!); }
       p.ink(pipe, M.iron); for (const u of [0.2, 0.55]) p.rod(tip - e * u, 0, 1.2, tip - e * u, 4.98, 1.2, 0.055);
       plate(p, x - e * 1.75, 3.3); meters(p, e * 7.0 - 0.3, seed);
       if (seed % 2) soul(p, out, x + e * 0.2, 0.42, 0.45, 0, seed * 5 + 2, [3, 4, 2][seed % 3]!, seed % 3 ? "youth" : "office");

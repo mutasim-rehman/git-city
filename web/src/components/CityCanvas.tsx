@@ -7,7 +7,6 @@ import { InkSky } from "@/ink/Sky";
 import type { InkMode } from "./city/ink/Mode";
 import { getInkStreetManifest } from "./city/ink/Sites";
 import { buildInkSpaceOverride } from "./city/ink/Volumes";
-import { resolveInkFront } from "./city/ink/Front";
 import { InkStreet } from "./city/ink/Street";
 import { PostHUD, usePost } from "./city/Post";
 import { PostScene, WalkerRig } from "./city/PostScene";
@@ -38,7 +37,7 @@ import { Archipelago, SignalPath } from "./city/Archipelago";
 import { useRelay, RelayHUD } from "./city/Relay";
 import { land as terrainHeight } from "@/lib/city/relief";
 import { shores } from "@/lib/city/sound";
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { CityId, CityTheme, PositionedBuilding } from "@/lib/types";
@@ -51,10 +50,8 @@ import {
 import WorldBuildings from "./city/WorldBuildings";
 import { FieldBuildingProps } from "@/components/city/FieldBuildingProps";
 import { fieldDisplayLabel, fieldEmoji } from "@/lib/city/buildingFieldStyles";
-import type { CityLayoutResult, LayoutRect } from "@/lib/city/layout";
-import { Game } from "@/game/Game";
+import type { CityLayoutResult } from "@/lib/city/layout";
 import { createGridRoadGraph, nearestRoadNode } from "@/game/world/RoadGraph";
-import type { RoadGraph } from "@/game/world/RoadGraph";
 import { SectorCityTerrain } from "@/components/city/SectorCityTerrain";
 import { cityExtentFromBounds } from "@/components/city/cityExtent";
 import type { RoadNodeId } from "@/game/world/RoadGraph";
@@ -66,21 +63,13 @@ import { HILL, aboutHome, awayFrom, residenceAt } from "@/lib/city/genesis/homes
 import { DistrictName } from "./city/DistrictName";
 import { Radio } from "./city/Radio";
 import { Minimap } from "@/game/ui/Minimap";
-import { NpcTraffic } from "@/game/ai/NpcTraffic";
 import { DEFAULT_CAR_VARIANT, DIAL, type CarVariant } from "@/game/content/cars";
 import { paintOf, savedPaintOf } from "@/game/content/Coachwork";
 import { GroundPlane } from "@/components/city/Ground";
 import { eyeLine, wet } from "./city/Surfaces";
 import { Motes } from "./city/Motes";
 
-import {
-  EnableMoonLayerOnCamera,
-  MoonOnlyAmbient,
-  MoonBeamFromCity,
-  Moon,
-  MOON_LIGHT_LAYER,
-} from "@/components/city/Moon";
-import { Mountains, BIOMES } from "@/components/city/Mountains";
+import { Mountains } from "@/components/city/Mountains";
 import { Clouds } from "@/components/city/Clouds";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { OrbitCityCamera } from "@/components/city/CameraView";
@@ -95,19 +84,6 @@ import { gameAnalytics } from "@/lib/analytics/tracker";
 import { useGameAnalytics } from "@/lib/analytics/useGameAnalytics";
 
 export type { CarVariant };
-
-function lerpAngle(a: number, b: number, t: number): number {
-  const twoPi = Math.PI * 2;
-  const diff = ((b - a + Math.PI) % twoPi) - Math.PI;
-  return a + diff * t;
-}
-
-function normalizeAngle(a: number) {
-  const twoPi = Math.PI * 2;
-  let x = a % twoPi;
-  if (x < 0) x += twoPi;
-  return x;
-}
 
 function sameRoute(a: RoadNodeId[], b: RoadNodeId[]) {
   if (a.length !== b.length) return false;
@@ -507,11 +483,6 @@ export function CityCanvas({
   const legacy = !buildings[0]?.workspaces;
   // The connected city uses analytic facade windows and only needs box picking in orbit.
   const atlasTexture = useMemo(() => legacy ? createWindowAtlas(theme.building) : null, [legacy, theme.building]);
-
-  const parkCenter = useMemo((): [number, number, number] => {
-    const p = layoutResult.park;
-    return [(p.minX + p.maxX) / 2, 0, (p.minZ + p.maxZ) / 2];
-  }, [layoutResult.park]);
 
   const defaultSpawn = useMemo(() => {
     const cx = (layoutResult.cityBounds.minX + layoutResult.cityBounds.maxX) / 2;
@@ -1213,17 +1184,8 @@ export function CityCanvas({
         {!legacy && <Festival park={layoutResult.park} />}
         {flight && <FlightScene flight={flight} onDelivery={deliver} />}
 
-        {/* Moon-only lighting: camera must see MOON_LIGHT_LAYER; beam runs from city center toward moon
-        <EnableMoonLayerOnCamera layer={MOON_LIGHT_LAYER} />
-        <MoonOnlyAmbient layer={MOON_LIGHT_LAYER} intensity={0.42} color="#dcd6ff" />
-        <MoonBeamFromCity moonPosition={moonPosition} layer={MOON_LIGHT_LAYER} />
-
-        <Moon position={moonPosition} />
-        */}
-
-
         {/* Ground */}
-        {legacy ? <GroundPlane color={theme.groundColor} extent={extent * 6} /> : <Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} night={night} inkManifest={inkManifest} />}
+        {legacy ? <GroundPlane color={theme.groundColor} extent={extent * 6} /> : <Archipelago space={space} layout={layoutResult} stages={relay.stages} mask={relay.mask} target={objective} />}
         {inkManifest && (
           <InkStreet
             manifest={inkManifest}
@@ -1349,6 +1311,7 @@ export function CityCanvas({
               relay.setWarp({ x, z, yaw });
               climate.play(false);
               climate.set(hour);
+              climate.cycle(false);
               climate.change(rain);
               setQuality(tier);
             },

@@ -54,7 +54,8 @@ export function falcon(p: Press, d: Level, base = 2.2) {
       if (!d) return;
       // Enamel over the roots of the feathers, and the arm that carries them.
       if (fine) { blue(); FLIGHT.forEach(([u, v, a, l, w], i) => { p.flat(plume(e, u, v, a + 0.12, l * 0.56, w * 0.92), 0.02 + i * 0.02); }); p.ink(ROSE, M.paint, { glow: 0.3 }); FLIGHT.forEach(([u, v, a, l, w], i) => { p.flat(plume(e, u, v, a + 0.12, l * 0.36, w * 0.7), 0.23 + i * 0.004); }); }
-      (fine ? gold() : blue()); cut(p, ([[-0.16, 0.8], [-0.02, 1.32], [0.36, 1.74], [0.74, 2.12], [0.98, 2.2], [1.13, 2.04], [1.02, 1.8], [0.74, 1.52], [0.4, 1.14], [0.2, 0.78]] as Pt[]).map(([x, y]): Pt => [e * x, y]), -0.12, 0.29);
+      if (fine) gold(); else blue();
+      cut(p, ([[-0.16, 0.8], [-0.02, 1.32], [0.36, 1.74], [0.74, 2.12], [0.98, 2.2], [1.13, 2.04], [1.02, 1.8], [0.74, 1.52], [0.4, 1.14], [0.2, 0.78]] as Pt[]).map(([x, y]): Pt => [e * x, y]), -0.12, 0.29);
     });
     if (!fine) { if (d) p.ink(DARK, M.paint).rod(0, 2.12, 0.36, 0, 1.96, 0.62, 0.08); return; }
     // The hood of a falcon with the dark stripe under the eye, a jewelled collar, the eyes and the hooked beak.
