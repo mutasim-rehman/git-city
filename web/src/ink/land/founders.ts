@@ -2,7 +2,7 @@ import { spot, streets, type Spot, type Street } from "@/lib/city/junctions";
 import { LEAN, REACH, rockFoot, type Place } from "@/lib/city/passEdges";
 import { drawnLand, hash } from "@/lib/city/relief";
 import { DRIVES } from "@/lib/city/genesis/drive";
-import { BECK, clearOf, FALLS, openView } from "@/lib/city/genesis/hill";
+import { BECK, clearOf, FALLS, homeNear, openView } from "@/lib/city/genesis/hill";
 import { beside, between, facing, flanks, FRONT, lights, rocks, runs, THICK, type Flank, type Run } from "@/lib/city/genesis/roadside";
 import { floorInk, type Floor } from "../build/floor";
 import { M, type Press } from "../build/press";
@@ -79,7 +79,8 @@ function planting(garden: Garden, stones: Stone[], f: Flank, q: Run) {
       if (deep > 3 && r3 < 0.72) { const g = beside(f, s, FRONT + THICK + deep * 0.52, h - 0.45), small = deep < 4.4 && kind !== "cypress"; tree(garden, small ? (r1 < 0.5 ? "cypress" : "blossom") : kind, g, small ? 6.5 + 2 * r2 : sizeOf(kind, r2), 1, -1.5, g[1]); if (kind === "cypress" || small) for (const e of [-2.6, 2.6]) { const n = beside(f, s + e, FRONT + THICK + deep * 0.5, h - 0.45); tree(garden, "cypress", n, 5.5 + 2.5 * r3, 1, -1.5, n[1]); } }
       if (stepped && b2 - f2 > 2.4 && r2 < 0.6) { const g = beside(f, s + 4, (f2 + b2) / 2 + 0.4, h2 - 0.45); tree(garden, kinds.trees[floor(r3 * 4)]!, g, sizeOf(kinds.trees[floor(r3 * 4)]!, r1), 1, -1.5, g[1]); }
     } else if (q.kind === "verge") { if (r3 < 0.85) tree(garden, kind, beside(f, s, 6.4 + 1.6 * r2), sizeOf(kind, r1), 1, 1.2); }
-    else if (q.kind === "drop" && r3 < 0.42) { const g = beside(f, s, 8.5 + 5 * r2), y = drawnLand(g[0], g[2]); tree(garden, kind, g, min(sizeOf(kind, r1), road[1] - y + 4.5), 1, 1); }
+    // No tree stands between the road and the front of a home.
+    else if (q.kind === "drop" && r3 < 0.42) { const g = beside(f, s, 8.5 + 5 * r2), y = drawnLand(g[0], g[2]); if (homeNear(g[0], g[2]) > 16) tree(garden, kind, g, min(sizeOf(kind, r1), road[1] - y + 4.5), 1, 1); }
     // At the foot of the hill palms mark the way in.
     if (road[1] < 30 && q.kind === "verge" && i % 2 === 0 && !f.walk(s)) tree(garden, "palm", beside(f, s + 5, 4.4), 12 + 4 * r2, 1, -0.6);
   }

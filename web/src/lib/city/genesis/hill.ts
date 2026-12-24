@@ -29,6 +29,8 @@ const PLOTS: Plate[] = RESIDENCES.map((r) => ({ x: r.x, z: r.z, y: r.y, c: cos(r
 /** The gardens at the foot of the drive: x, z, height, turn, half width, half depth. */
 export const GARDENS = [[1756.5, -36, 7.1, -1.16, 13, 7.5], [1702.5, -36.5, 5.35, 0.5, 7, 6]] as const;
 const PLATES: Plate[] = [...PLOTS, ...GARDENS.map(([x, z, y, yaw, w, d]) => ({ x, z, y, c: cos(yaw), s: sin(yaw), w, d }))];
+/** The great wall of the palace and its falls stand on the slope below the garden, down to z -97 in the palace's own coordinates. */
+const WALL: Plate = (() => { const p = PLOTS[RESIDENCES.findIndex((r) => r.tier === "palace")]!, m = (p.d + 97) / 2; return { ...p, x: p.x - p.s * m, z: p.z - p.c * m, w: 66, d: (97 - p.d) / 2 }; })();
 /** The road the hill comes down to. It has its own ground already. */
 const FOOT = strips(chinar, 11);
 
@@ -230,7 +232,10 @@ export function openView(x: number, z: number) {
   if (z < -393 && z > -456 && abs(x - 2051 - (z + 394) * 0.25) < 17) top = 114;
   for (const [i, p] of PLOTS.entries()) {
     const u = x - p.x, v = z - p.z, a = abs(p.c * u - p.s * v), b = p.s * u + p.c * v, out = (RESIDENCES[i]!.view === "back" ? -b : b) - p.d;
-    if (out > 0 && out < 95 && a < p.w + 3 + out * 0.12) top = min(top, p.y + 1.4 - out * 0.04);
+    if (out <= 0 || a >= p.w + 3 + out * 0.12) continue;
+    // Below the palace the city must see the great wall and the falls, not only the roofs.
+    if (RESIDENCES[i]!.tier === "palace") { if (out < 130) top = min(top, p.y - 31 - out * 0.06); }
+    else if (out < 95) top = min(top, p.y + 1.4 - out * 0.04);
   }
   return top;
 }
@@ -240,5 +245,7 @@ export function clearOf(x: number, z: number) {
   let d = Infinity;
   for (const p of PLATES) d = min(d, beyond(p, x, z));
   for (const p of LANES) d = min(d, reach(p, x, z)[0]);
-  return d;
+  return min(d, beyond(WALL, x, z));
 }
+/** Distance to the nearest home. */
+export const homeNear = (x: number, z: number) => PLOTS.reduce((d, p) => min(d, beyond(p, x, z)), Infinity);

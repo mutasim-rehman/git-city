@@ -62,7 +62,7 @@ function survey(road: Street, side: 1 | -1, hw: number, walk: Flank["walk"]): Fl
     const { kind } = list[i]!;
     if (kind === "open" || j - i > 4) continue;
     const before = list[i - 1]?.kind, after = list[j]?.kind, to: Kind = before === after && before && before !== "open" ? before : "verge";
-    for (let k = i; k < j; k++) if (!(kind === "drop" && list[k]!.fall > 2.4)) list[k]!.kind = to;
+    for (let k = i; k < j; k++) if (!(kind === "drop" && list[k]!.fall > 1.6)) list[k]!.kind = to;
   }
   for (const [id, e, from, to] of ROCKS) if (id === road.id && e === side) for (const p of list) if (p.s >= from && p.s <= to && p.kind !== "open") p.kind = "rock";
   for (const [i, j] of kinds()) {

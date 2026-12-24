@@ -1,7 +1,7 @@
 import { ridgeSites } from "@/game/airspace";
 import { onGaragePlot } from "@/lib/city/garages";
 import { harbourEdge } from "@/lib/city/harbour";
-import { clearOf, openView } from "@/lib/city/genesis/hill";
+import { clearOf, homeNear, openView } from "@/lib/city/genesis/hill";
 import { beckAt, grid, gridPoint, hash, land, nearestPass, surface, urban } from "@/lib/city/relief";
 import { lineDistance } from "@/lib/city/railway";
 import { nearestNetworkRoad, settlementPadAt } from "@/lib/city/roadNetwork";
@@ -100,7 +100,8 @@ function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz:
         }
         // Genesis Heights is planted by hand: city trees at its foot, cypress and olive in the middle, pine and cedar on top.
         if (tended > 0.35) {
-          const room = openView(x, z) - y, q = hash(a + 9, b + 31 + t), group = thick * 0.09 + (sin(x * 0.043 + z * 0.021) > 0.35 ? 0.13 : 0);
+          // No loose rock lies under the rooms and terraces that reach out over the slope.
+          const room = openView(x, z) - y, rocky = homeNear(x, z) > 24, q = hash(a + 9, b + 31 + t), group = thick * 0.09 + (sin(x * 0.043 + z * 0.021) > 0.35 ? 0.13 : 0);
           if (r < 0.13 + group && slope < 1.25) {
             let kind: Species = y < 34 ? (q < 0.3 ? "shade" : q < 0.46 ? "flame" : q < 0.6 ? "gold" : q < 0.7 ? "blossom" : q < 0.84 ? "poplar" : "cypress") : y < 104 ? (q < 0.32 ? "cypress" : q < 0.58 ? "shade" : q < 0.82 ? "chir" : q < 0.9 ? "gold" : q < 0.96 ? "blossom" : "flame") : q < 0.36 ? "chir" : q < 0.7 ? "deodar" : q < 0.86 ? "cypress" : "shade";
             let h = kind === "chir" ? 15 + 8 * s : kind === "deodar" ? 14 + 11 * s : kind === "cypress" ? 11 + 7 * s : kind === "poplar" ? 16 + 6 * s : kind === "blossom" ? 7 + 3 * s : 10 + 6 * s;
@@ -108,12 +109,12 @@ function plant({ garden, stones }: Wild, x0: number, z0: number, dx: number, dz:
             if (h > 2) { put(kind, x, z, h); if (kind === "cypress" && s > 0.3) for (const e of [-1, 1]) put(kind, x + e * 3.6, z + e * 1.3, h * (0.72 + 0.16 * hash(e + 3, a))); }
             ring(3, 4.2, (u, v, m) => put(m ? "bush" : "fern", u, v, m ? 1.2 + 1.6 * hash(m, b) : 1.4));
           } else if (slope > 0.9) {
-            if (s < 0.2) stones.push([x, y - 1.6, z, 5 + 9 * hash(a, 7), 4 + 6 * hash(b, 5), 5 + 6 * r, r * 90, floor(r * 9) % 3]);
+            if (s < 0.2 && rocky) stones.push([x, y - 1.6, z, 5 + 9 * hash(a, 7), 4 + 6 * hash(b, 5), 5 + 6 * r, r * 90, floor(r * 9) % 3]);
             else if (r < 0.62) put(q < 0.22 ? "bougain" : "bush", x, z, min(room, 1.8 + 2.4 * s));
           } else if (r < 0.56) {
             const drift = sin(x * 0.061) * cos(z * 0.053) > 0.2;
             ring(4, 5, (u, v, m) => put(drift && m < 2 ? "flower" : m === 3 ? "grass" : "bush", u, v, drift && m < 2 ? 1.1 : m === 3 ? 1.2 : 1 + 1.7 * hash(m, a), 1, drift && m < 2 ? s : undefined));
-          } else if (s > 0.93) stones.push([x, y - 0.7, z, 3 + 4 * r, 2 + 3 * r, 3 + 3 * r, r * 70, floor(r * 9) % 3]);
+          } else if (s > 0.93 && rocky) stones.push([x, y - 0.7, z, 3 + 4 * r, 2 + 3 * r, 3 + 3 * r, r * 70, floor(r * 9) % 3]);
           continue;
         }
         // Bare rock: a few cedars that found a crack, and bushes on the ledges.

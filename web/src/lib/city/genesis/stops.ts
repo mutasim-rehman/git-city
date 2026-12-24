@@ -1,6 +1,7 @@
 import { V, type Place } from "../placeLayout";
 import { BAYS, COURT, GATES, type Bay } from "./drive";
 import { GARDENS } from "./hill";
+import { gatehouse } from "./palace";
 import { beside, facing, flanks } from "./roadside";
 
 /**
@@ -40,5 +41,5 @@ export const stops = (): Stop[] => (made ??= [
   { id: "stop-lodge", ...FOOT.lodge, place: { solids: [[0, 0, 2.5, 2.5, 6]], strolls: [], trees: [["flame", -7, -5.6, 11], ["cypress", 5.4, -3.4, 8.4], ["cypress", 7.6, -1.6, 7.2]], props: [["pots", 3.7, 2.4, 0.4], ["bench", -4.4, 1.6, 0.5]], cars: [] } },
   ...BAYS.map(lookout),
   { id: "stop-court", x: COURT.x, y: COURT.y, z: COURT.z, yaw: 0, place: { solids: Array.from({ length: 11 }, (_, i) => { const a = 0.36 + (i / 10) * 2.36, r = COURT.r - 0.6; return [cos(a) * r, sin(a) * r, 0.34, 2.9, 1.7, -a]; }), strolls: [], trees: [], props: [["bench", 6.6, 19.4, Math.PI - 0.3], ["bench", -6.4, 19.4, Math.PI + 0.3]], cars: [[V.saloon, 15.2, 13.2, 2.44], [V.coupe, -14.2, -12.6, -0.7]] } },
-  { id: "stop-gates", ...GATES, place: { solids: [[-7.9, 0, 1.7, 3.4, 14.6], [7.9, 0, 1.7, 3.4, 14.6], [-12.3, 0, 2.7, 2.7, 20], [12.3, 0, 2.7, 2.7, 20], [0, 0, 9.6, 3.4, 9, 0, 11.6], [-22.4, 0, 7.6, 0.95, 9], [19.5, 0, 4.4, 3.2, 8.6]], strolls: [], trees: [], props: [], cars: [] } },
+  { id: "stop-gates", ...GATES, place: gatehouse },
 ]);
