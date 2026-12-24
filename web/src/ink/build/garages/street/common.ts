@@ -1,7 +1,8 @@
 import { seen } from "../../../palette";
 import { BACK, DOORS, FRONT, SIDE, WALLS, type Wall } from "@/lib/city/garageWalls";
+import { BAY, DRIVE, PLOT } from "@/lib/city/garages";
 import { W, cable, cat, plant } from "../../fittings";
-import { C, M, PI, ball, box, circle, cos, cut, disc, floor, max, rnd, round, seen as paint, sin, tube, type Extras, type Matter, type Press, type Pt, type V3 } from "../../places/kit";
+import { C, M, PI, ball, box, circle, cos, cut, disc, floor, max, min, rnd, round, seen as paint, sin, tube, type Extras, type Matter, type Press, type Pt, type V3 } from "../../places/kit";
 import { RUBBER, enamel, star, tyre, tyreStack, upright } from "../../places/workshop";
 import type { Level } from "../../house";
 
@@ -172,3 +173,27 @@ export const sheetCut = (p: Press, o: Pt[], z: number, t = 0.12) => cut(p, o, z 
 /** Splits a length into n even steps. */
 export const steps2 = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 0.5)) / max(1, n));
 export { box as post };
+/** The drive of a garage in the country, from the yard down to the road, with stones along both edges. drop is how far the road lies below the yard. */
+export function drive(p: Press, d: Level, drop: number, bed: string, stuff: Matter, stones: string[], y = 0.09) {
+  const [x0, x1, z0, z1, n] = [BAY.x - DRIVE.w, BAY.x + DRIVE.w, PLOT.d, PLOT.d + DRIVE.l + 0.2, 9], at = (z: number) => { const t = min((z - z0) / DRIVE.l, 1); return y + drop * t + 0.07 * sin(PI * t); };
+  // A little higher in the middle, so the verge of the road stays under it.
+  p.ink(bed, stuff); for (let i = 0; i < 4; i++) { const a = z0 + ((z1 - z0) * i) / 4, b = z0 + ((z1 - z0) * (i + 1)) / 4; p.quad(x0, at(b), b, x1, at(b), b, x1, at(a), a, x0, at(a), a); }
+  for (const e of [-1, 1]) p.at(e < 0 ? x0 : x1, 0, (z0 + z1) / 2, (e * PI) / 2, () => p.face((z0 - z1) / 2, (z1 - z0) / 2, -1.6, y - 0.06, 0));
+  if (!d) return;
+  for (const e of [-1, 1]) for (let i = 0; i < n; i++) {
+    const l = (z1 - z0) / n, z = z0 + (i + 0.5) * l, x = (e < 0 ? x0 : x1) + e * 0.24, h = 0.2 + 0.1 * Math.abs(sin(i * 2.3 + e));
+    p.ink(stones[(i * 2 + (e > 0 ? 1 : 0)) % stones.length]!); p.at(x, at(z), z, 0.09 * sin(i * 5.1 + e), () => p.box(-0.26, 0.26, -0.5, h, -l / 2 + 0.05, l / 2 - 0.05, "d"));
+  }
+}
+/** Bougainvillea: ragged paper flowers in heaps, with dark leaves between them. Heaps at the corner of the house (|x| > 9.4) show on both its sides. */
+export function vine(p: Press, d: Level, spots: [x: number, y: number, r: number][], z: number, seed: number, leaf = C.dark, blooms = [s("#cf3f7c"), s("#a92a66"), s("#e0598f")]) {
+  const r = rnd(seed), fine = d > 1, rag = (x: number, y: number, k: number, n: number, q: number): Pt[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * PI + q, w = k * (i % 2 ? 0.62 : 0.9 + 0.2 * sin(i * 4 + q * 9)); return [x + cos(a) * w, y + sin(a) * w]; });
+  for (const [x, y, k] of spots) for (const [yaw, e] of [[0, 0], [x > 0 ? PI / 2 : -PI / 2, 1]] as const) {
+    if (e && Math.abs(x) < 9.4) continue;
+    p.at(x, y, z - (e ? k * 0.5 : 0), yaw, () => {
+      const lift = e ? 0.25 : 0, n = fine ? round((e ? 6 : 10) + k * (e ? 6 : 13)) : 3;
+      p.ink(leaf, M.leaf).flat(rag(0, 0, k * 1.12, fine ? 14 : 8, 1), lift); p.ink(C.dark, M.paint, { line: 1 }).flat(rag(k * 0.2, -k * 0.5, k * 0.7, fine ? 12 : 6, 2), lift + 0.03);
+      for (let i = 0; i < n; i++) { const a = r() * 2 * PI, q = Math.sqrt(r()) * k * 0.86; p.ink(blooms[i % blooms.length]!, M.paint, { line: 1 }).flat(rag(cos(a) * q, sin(a) * q + k * 0.1, k * (fine ? 0.2 : 0.44), 6, a), lift + 0.05 + i * 0.008); }
+    });
+  }
+}
