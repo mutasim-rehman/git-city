@@ -28,6 +28,8 @@ export const WALLS = {
   },
   /** The round glass corner is three walls. The pylon stands at the left, the ticket booth by the glass. */
   midtown: { ...shell(8), left: [-6.3, -2.4, 3.3, 5.6, 8] as Wall, right: [9.35, -3.9, 0.25, 4.1, 8] as Wall, glass: [5.25, 3.0, 1.35, 0.2, 5] as Wall, bend: [7.4, 2.75, 0.8, 0.2, 5] as Wall, corner: [8.97, 1.6, 0.35, 0.8, 5] as Wall, pylon: [-7.3, 3.0, 1.1, 1.3, 13] as Wall, booth: [9.95, 3.7, 0.72, 0.72, 3] as Wall },
+  /** A tall old house, lower rooms behind it, and the tea counter in front of its arch. */
+  lantern: { ...shell(7.4), left: [-6.4, -0.1, 3.2, 3.3, 14.4] as Wall, rear: [-6.4, -5.7, 3.2, 2.3, 10.4] as Wall, party: [-3.05, -2.4, 0.18, 5.6, 7.4] as Wall, counter: [-6.9, 3.74, 2.2, 0.5, 1.3] as Wall },
   /** The hall rises to the left, where the crystal stands in front of the old brick part. */
   prism: { ...shell(6.6), left: [-7.1, -3.35, 2.5, 4.65, 5.3] as Wall, hall: [-3.8, -2.4, 0.8, 5.6, 10] as Wall, crystal: [-7.0, 1.2, 1.9, 1.8, 14] as Wall, stack: [-7.0, 3.75, 1.25, 0.46, 4] as Wall, mast: [-9.55, 3.84, 0.3, 0.3, 12] as Wall, tyres: [9.95, 3.75, 0.6, 0.6, 1.8] as Wall },
 } satisfies Record<string, Record<string, Wall>>;
@@ -35,6 +37,6 @@ export const WALLS = {
 export type GarageId = keyof typeof WALLS;
 export const isDrawn = (id: string): id is GarageId => id in WALLS;
 /** How high the roofs reach above the floor. The helicopter keeps clear of this. */
-const TOP: Record<GarageId, number> = { northstar: 13, midtown: 16.5, prism: 16 };
+const TOP: Record<GarageId, number> = { northstar: 13, midtown: 16.5, lantern: 21, prism: 16 };
 export const topOf = (id: string) => (isDrawn(id) ? TOP[id] : 8.6);
 export const wallsOf = (id: string): [name: string, wall: Wall][] => (isDrawn(id) ? Object.entries(WALLS[id]) : []);
