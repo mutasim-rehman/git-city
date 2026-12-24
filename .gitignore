@@ -17,7 +17,8 @@ gitcity/
 
 #local crash arifact
 .hs_err_pid*.log
-docs/
+docs/*
+!docs/production/
 *.csv
 
 islamabad.csv
