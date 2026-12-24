@@ -1,3 +1,5 @@
+import { RESIDENCES, residenceOf } from "../city/genesis";
+import { HILL, homeLot } from "../city/genesis/homes";
 import { heightOf } from "../city/massing";
 import { parcels, shores } from "../city/sound";
 import { csvParse } from "d3-dsv";
@@ -48,7 +50,26 @@ export async function loadWorld(city: CityId, legacy: boolean) {
     if (occupants.length) groups.push(occupants);
   }
   for (const uid of remaining) groups.push([people.get(uid)!]);
-  return house(city, groups);
+  return moveUp(city, house(city, groups), people);
+}
+
+/**
+ * Owners of a home on Genesis Heights leave the building they had in town. The flats are shared
+ * out before this, as if nobody had left, so everyone else keeps their building, floor and number.
+ */
+export function moveUp(city: CityId, lots: Building[], people: Map<string, Building>): Building[] {
+  if (city !== HILL.city) return lots;
+  const town = lots.map((lot) => {
+    const stay = lot.workspaces?.filter((w) => !residenceOf(w.person.username)) ?? [];
+    if (stay.length === lot.workspaces?.length) return lot;
+    const rest = stay.map((w) => w.person), sum = (of: (b: Building) => number) => rest.reduce((n, b) => n + of(b), 0);
+    return {
+      ...(rest[0] ?? { ...lot, username: "", profileUrl: "", githubId: 0 }),
+      id: lot.id, communityName: lot.communityName, floors: lot.floors, height: lot.height,
+      communityMembers: rest, workspaces: stay, publicRepos: sum((b) => b.publicRepos), lifetimeCommits: sum((b) => b.lifetimeCommits),
+    };
+  });
+  return [...town, ...RESIDENCES.map((r) => homeLot(city, r, people.get(r.owner.toLowerCase())))];
 }
 
 export function house(city: CityId, groups: Building[][]) {

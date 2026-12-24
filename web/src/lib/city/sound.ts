@@ -2,6 +2,7 @@ import { pass,harbors } from "./relief";
 import { extraRoadSegments, ROUNDABOUTS, type RoadClass } from "./roadNetwork";
 import type { Building, PositionedBuilding } from "../types";
 import type { CityLayoutResult, RoadSegment } from "./layout";
+import { plantHome } from "./genesis/homes";
 
 // Half-block counts, block pitch and residential density define each shore.
 export const shores = [
@@ -340,7 +341,8 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
   // Append organic curved ringway, coastal corniche, rural valley roads, dirt tracks, and roundabouts!
   roads.push(...extraRoadSegments());
   const slots = parcels();
-  const buildings: PositionedBuilding[] = lots.map((lot, i) => {
+  // Plots in town are matched to buildings by number. Homes on the hill bring their own place.
+  const buildings: PositionedBuilding[] = lots.filter((lot) => !lot.home).map((lot, i) => {
     const { id, x, z } = slots[i],
       s = shores[id];
 
@@ -360,6 +362,7 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
   const outer = { minX: -2300, maxX: 2300, minZ: -2100, maxZ: 2100 };
   return {
     buildings,
+    homes: lots.flatMap(plantHome),
     roads,
     sectors,
     park: { minX: -144, maxX: 144, minZ: -315, maxZ: 315 },
