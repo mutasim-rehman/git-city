@@ -1,10 +1,12 @@
 "use client";
+/* eslint-disable react-hooks/immutability -- models are moved in place on every frame, as three.js wants it */
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { ground } from "@/game/airspace";
 import { masonry } from "@/ink/build/masonry";
 import { M, type Press } from "@/ink/build/press";
+import { jib, load, MAST } from "@/ink/build/places/site";
 import { coach, engine, van } from "@/ink/build/places/train";
 import { model } from "@/ink/build/stamp";
 import { millWheel, WHEEL } from "@/ink/land/beck";
@@ -12,9 +14,10 @@ import { inkUniforms } from "@/ink/language";
 import { seen } from "@/ink/palette";
 import { placed } from "@/lib/city/places";
 import { LINE, rail, railAt, trainAt } from "@/lib/city/railway";
+import { citySchedule } from "@/lib/city/schedule";
 import { windStrength } from "./Surfaces";
 
-/** What moves at the special places: smoke over chimneys and stoves, and the train to Kohsar. */
+/** What moves at the special places: smoke over chimneys and stoves, the train to Kohsar, the mill wheel and the tower crane. */
 const { floor, hypot, sin } = Math;
 const PUFFS = 9, SEEN = 420;
 
@@ -97,7 +100,29 @@ function Mill() {
   return <primitive object={wheel} />;
 }
 
-export function PlaceLife() {
+/** The arm of the tower crane. It works while the site works, and a pallet of bricks sways under it. */
+function Crane({ hour, rain }: { hour: number; rain: number }) {
+  const { group, hung, at } = useMemo(() => {
+    const { dest, at: spot } = placed().find((p) => p.dest.archetype === "construction")!, [x, z] = spot(MAST.x, MAST.z), group = new T.Group();
+    const part = (draw: typeof jib) => { const m = new T.Mesh(model(draw), masonry()); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; return m; }, arm = part(jib), hung = part(load);
+    hung.position.set(-23.9, 0.4, 0);
+    group.position.set(x, dest.y + MAST.y, z);
+    group.add(arm, hung);
+    return { group, hung, at: { x, z } };
+  }, []);
+  useEffect(() => () => group.children.forEach((m) => (m as T.Mesh).geometry.dispose()), [group]);
+  useFrame(({ clock, camera }) => {
+    group.visible = hypot(camera.position.x - at.x, camera.position.z - at.z) < 1500;
+    if (!group.visible) return;
+    const t = clock.elapsedTime, busy = citySchedule(hour, rain, 0).construction;
+    group.rotation.y = 0.5 + sin(t * 0.14) * 0.9 * (0.2 + 0.8 * busy);
+    // The load trails behind the turn and never hangs quite still.
+    hung.rotation.set(0.05 * sin(t * 0.14 + 1.3) + 0.035 * sin(t * 0.9), 0.4 * sin(t * 0.21), 0.03 * sin(t * 0.77 + 1) * (0.5 + windStrength.value));
+  });
+  return <primitive object={group} />;
+}
+
+export function PlaceLife({ hour, rain }: { hour: number; rain: number }) {
   const fires = useMemo(() => placed().flatMap(({ dest, place, at }) => (place.smoke ?? []).map(([lx, y, lz, size], i) => { const [x, z] = at(lx, lz); return { x, y: (dest.sectorId >= 0 ? dest.y : ground(dest.x, dest.z)) + y, z, size, seed: i * 3.7 + (Math.abs(dest.x) % 10) }; })), []);
   const smoke = useMemo(() => {
     const m = new T.InstancedMesh(model(puff), masonry(), Math.max(1, fires.length * PUFFS));
@@ -132,5 +157,5 @@ export function PlaceLife() {
     smoke.visible = n > 0;
     smoke.instanceMatrix.needsUpdate = true;
   });
-  return <><primitive object={smoke} /><Beacons /><Train /><Mill /></>;
+  return <><primitive object={smoke} /><Beacons /><Train /><Mill /><Crane hour={hour} rain={rain} /></>;
 }

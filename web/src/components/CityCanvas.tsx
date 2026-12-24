@@ -1270,7 +1270,7 @@ export function CityCanvas({
             {!legacy && <Ports space={space} />}
             {ship && !inspection && <Helicopter s={ship} view={view} muted={muted} goal={airGoal} clean={clean} light={light ?? night} space={space} active={airReady && !navigation && !mouse} pose={s => { playerPoseRef.current = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed } }} />}
             {!legacy && <PostScene space={space} l={life} />}
-            {!legacy && <PlaceLife />}
+            {!legacy && <PlaceLife hour={climate.hour} rain={climate.rain} />}
             {!legacy && <Dressing space={space} reach={quality === "low" ? 120 : quality === "medium" ? 190 : quality === "high" ? 260 : 330} />}
             {!legacy && <GarageHouses space={space} night={night} />}
             {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused} />}
