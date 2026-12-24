@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { INK, SHEET, roadPaint, roofOn } from "@/lib/city/cartography";
-import { LABEL, PALACE, sketches } from "@/lib/city/genesis/chart";
+import { LABEL, PALACE, palace, sketches } from "@/lib/city/genesis/chart";
 import { HILL, awayFrom, residenceAt } from "@/lib/city/genesis/homes";
 import { streets } from "@/lib/city/junctions";
 import { shores } from "@/lib/city/sound";
@@ -15,7 +15,7 @@ import { snapToDrivingLane } from "@/game/world/RoadGraph";
 const NEAR = 3.4,
   NAMES = 9,
   /** Homes on the hill stand far apart, so their names fit sooner. */
-  TITLES = 6,
+  TITLES = 5.5,
   MOST = 16;
 const NAMED = [
   ...shores.map((s) => ({ name: s.name, x: s.x, z: s.z + (s.name === "Meridian" ? 136 : 264), water: false })),
@@ -27,6 +27,7 @@ const NAMED = [
   { name: "Saffron Marina", x: 1700, z: -840, water: true },
 ];
 
+const crowns = (list: [string, string][]) => list.map(([paint, d]) => <path key={paint} d={d} fill={paint} strokeWidth="2" paintOrder="stroke" />);
 /** The city in lines instead of dots, in the units of the world. Nothing here depends on where you look. */
 const Survey = memo(function Survey({ buildings }: { buildings: PositionedBuilding[] }) {
   const roads = useMemo(
@@ -78,13 +79,16 @@ const Survey = memo(function Survey({ buildings }: { buildings: PositionedBuildi
       {sketches().map((h) => (
         <g key={h.home.key} stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
           <path d={h.plot} fill="#a7a44a" />
+          <path d={h.court} fill="#e9cf9b" stroke="none" />
           <path d={h.shade} fill={INK} fillOpacity=".42" stroke="none" />
+          {crowns(h.behind)}
           {h.blocks.map((b, i) => (
             <g key={i}>
               <path d={b.walls} fill={h.wall} />
               <path d={b.roof} fill={h.paint} />
             </g>
           ))}
+          {crowns(h.before)}
         </g>
       ))}
       <g stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
@@ -153,7 +157,7 @@ export function Atlas({
   useEffect(() => {
     if (!pick) return;
     const start = performance.now(),
-      end = Math.max(zoom, 4);
+      end = Math.max(zoom, pick.building?.home ? 6 : 4);
     let id = 0;
     function animate(now: number) {
       const f = 1 - Math.pow(1 - Math.min(1, (now - start) / 290), 3);
@@ -175,9 +179,11 @@ export function Atlas({
     move([x + ((pan[0]! - x) * z) / zoom, y + ((pan[1]! - y) * z) / zoom]);
     set(z);
   };
+  // Routes end at a gate, but the sign of the palace stands on the palace.
+  const seat = (p: Place) => pos(p.palace && palace ? palace : p);
   const groups = new Map<string, Place[]>();
   // The palace keeps its own sign at every zoom. A pin too close to it waits behind it until you zoom in.
-  const royal = places.find((p) => p.palace), crown = royal && pos(royal);
+  const royal = places.find((p) => p.palace), crown = royal && seat(royal);
   if (royal) groups.set("palace", [royal]);
   for (const p of places) {
     if (p === royal) continue;
@@ -186,7 +192,7 @@ export function Atlas({
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(p);
   }
-  const pins = Array.from(groups.values(), (group) => pos(group[0]!));
+  const pins = Array.from(groups.values(), (group) => seat(group[0]!));
   const path = (air && target ? [l.p, target] : route.map((id) => graph.nodes.get(id)!))
     .map((p) => {
       const { left, top } = pos(p);
@@ -292,14 +298,13 @@ export function Atlas({
             <button
               key={p.name}
               className={p.garage ? "dot garage" : p.pad ? "dot pad" : p.palace ? "dot palace" : "dot"}
-              style={pos(p)}
+              style={seat(p)}
               title={group.map((a) => a.name).join(" / ")}
               onClick={() => (group.length > 1 && zoom < MOST ? focus(p, Math.min(MOST, zoom * 3)) : select(p))}
             >
               {p.palace ? (
-                <svg viewBox="-17 -24 34 26" aria-hidden="true">
-                  <path d={PALACE.walls} />
-                  <path className="domes" d={PALACE.domes} />
+                <svg viewBox="-17 -27 34 28" aria-hidden="true">
+                  {PALACE.map(([paint, d]) => <path key={paint} d={d} fill={paint} />)}
                 </svg>
               ) : group.length > 1 ? (
                 group.length

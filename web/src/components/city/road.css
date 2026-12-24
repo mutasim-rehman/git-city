@@ -236,14 +236,10 @@
   background: var(--ochre);
 }
 .dot.palace svg {
-  width: 32px;
-  fill: #f3e0b6;
+  width: 34px;
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: 1.5;
   stroke-linejoin: round;
-}
-.dot.palace .domes {
-  fill: var(--teal);
 }
 .roadmap :is(span, strong, b).dot {
   pointer-events: none;

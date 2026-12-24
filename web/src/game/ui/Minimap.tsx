@@ -107,6 +107,7 @@ export function Minimap({
         {sketches().map((h) => (
           <g key={h.home.key}>
             <path d={h.plot} fill="#a7a44a" />
+            <path d={h.court} fill="#e9cf9b" stroke="none" />
             {h.blocks.map((b, i) => <g key={i}><path d={b.walls} fill={h.wall} /><path d={b.roof} fill={h.paint} /></g>)}
           </g>
         ))}
@@ -230,9 +231,8 @@ export function Minimap({
         {sheet && palace && (() => {
           const p = project(bounds, palace.x, palace.z, size);
           return (
-            <g transform={`translate(${p.x} ${p.y}) scale(${1 / zoom})`} stroke="#17181d" strokeWidth={2.2} strokeLinejoin="round">
-              <path d={PALACE.walls} transform="translate(0 9)" fill="#f3e0b6" />
-              <path d={PALACE.domes} transform="translate(0 9)" fill="#1f646c" />
+            <g transform={`translate(${p.x} ${p.y}) scale(${1 / zoom}) translate(0 12)`} stroke="#17181d" strokeWidth={1.7} strokeLinejoin="round">
+              {PALACE.map(([paint, d]) => <path key={paint} d={d} fill={paint} />)}
             </g>
           );
         })()}
