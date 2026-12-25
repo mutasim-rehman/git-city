@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable react-hooks/immutability -- models are moved in place on every frame, as three.js wants it */
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -22,8 +21,8 @@ const { floor, hypot, sin } = Math;
 const PUFFS = 9, SEEN = 420;
 
 /** One puff of comic-book smoke: three soft lobes in one skin. */
-const puff = (p: Press) => {
-  p.ink(seen("#d9cabb"), M.paint, { line: 1 });
+const puff = (p: Press, hue = "#d9cabb") => {
+  p.ink(seen(hue), M.paint, { line: 1 });
   for (const [x, y, z, r] of [[0, 0, 0, 1], [0.74, 0.16, 0.2, 0.66], [-0.62, -0.1, -0.24, 0.6]] as const) {
     const ring: [number, number][] = [];
     for (let i = 0; i <= 5; i++) { const a = (i / 5 - 0.5) * Math.PI; ring.push([Math.max(0.02, Math.cos(a)) * r, y + Math.sin(a) * r]); }
@@ -32,13 +31,13 @@ const puff = (p: Press) => {
 };
 
 /** Half a coach, so nothing pops out of sight before the tunnel has swallowed it. */
-const HALF = 6, STEPS = [0, 10.9, 22.4, 33.9], BREATH = 14;
+const HALF = 6, STEPS = [0, 10.9, 22.4, 33.9], BREATH = 72;
 /** The mountain train. It backs in, waits at the platform and backs out again. With `own` it runs in the station's own coordinates. */
 export function Train({ own = false }: { own?: boolean }) {
   const place = own ? (s: number) => ({ ...rail(s), y: 0 }) : railAt;
   const { group, cars, steam } = useMemo(() => {
     const group = new T.Group(), cars = [engine, (p: Press) => coach(p, 0), (p: Press) => coach(p, 1), van].map((draw) => { const m = new T.Mesh(model(draw), masonry()); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; group.add(m); return m; });
-    const steam = new T.InstancedMesh(model(puff), masonry(), BREATH);
+    const steam = new T.InstancedMesh(model((p) => puff(p, "#f1e8dc")), masonry(), BREATH);
     steam.frustumCulled = false; steam.raycast = () => {}; steam.instanceMatrix.setUsage(T.DynamicDrawUsage);
     group.add(steam);
     return { group, cars, steam };
@@ -60,10 +59,11 @@ export function Train({ own = false }: { own?: boolean }) {
     const rate = 0.2;
     for (let i = 0; i < BREATH; i++) {
       const k = (t * rate + i / BREATH) % 1, { s: was, v: pull } = trainAt(t - k / rate);
-      if (was > LINE.mouth - 4) continue;
-      const q = place(was), c = Math.cos(q.yaw), z = Math.sin(q.yaw), seed = i * 2.1, size = (0.32 + 1.5 * k ** 0.6) * (k > 0.6 ? 1 - ((k - 0.6) / 0.4) ** 1.5 : 1) * (pull ? 1.2 : i % 2 ? 0.85 : 0.5);
+      // Under way the puffs run together into one plume. At the platform the engine only breathes.
+      if (was > LINE.mouth - 4 || (!pull && i % 5)) continue;
+      const q = place(was), c = Math.cos(q.yaw), z = Math.sin(q.yaw), seed = i * 2.1, size = (0.32 + 1.5 * k ** 0.6) * (k > 0.6 ? 1 - ((k - 0.6) / 0.4) ** 1.5 : 1) * (pull ? 1.05 + 0.4 * sin(i * 2.4) : i % 2 ? 0.85 : 0.5);
       if (size < 0.02) continue;
-      o.position.set(q.x + c * 3.45 + 2.6 * k ** 1.4 * (0.4 + windStrength.value), q.y + 5.6 + 8.5 * k ** 0.8, q.z - z * 3.45 + 0.7 * sin(seed) * k);
+      o.position.set(q.x + c * 3.45 + 2.6 * k ** 1.4 * (0.4 + windStrength.value), q.y + 5.6 + 8.5 * k ** 0.8 + (pull ? 0.9 * sin(i * 1.7) * k : 0), q.z - z * 3.45 + (pull ? 1.6 : 0.7) * sin(seed) * k);
       o.rotation.set(0.4 * sin(seed), seed + k, 0.3 * sin(seed * 1.7));
       o.scale.setScalar(size);
       o.updateMatrix();
