@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { dhow, ferry, fisher, skiff } from "@/ink/build/boats";
@@ -12,6 +12,8 @@ import { inkUniforms } from "@/ink/language";
 import { seen } from "@/ink/palette";
 import { BRIDGES, HOUSES, JETTIES, LIGHT, QUAY } from "@/lib/city/harbour";
 import { sea } from "@/lib/city/relief";
+import { piece, useCulling } from "./cull";
+import { Parcel } from "./parcel";
 import { gait, outfitFor, people, register, type Bystander, type Outfit } from "./People";
 import { windStrength } from "./Surfaces";
 
@@ -60,15 +62,31 @@ function float(kind: Craft, i: number, x: number, z: number, yaw: number, t: num
 function useFleet() {
   return useMemo(() => {
     const lists = new Map<string, { kind: Craft; coat: number; list: Berth[] }>(), group = new T.Group();
-    for (const b of berths()) { const k = b.kind + (b.coat % COATS_OF[b.kind]); (lists.get(k) ?? lists.set(k, { kind: b.kind, coat: b.coat, list: [] }).get(k)!).list.push(b); }
+    const all = berths(), parcel = new Parcel(16, all.length), box = new T.Box3(), boats = new T.Group();
+    let first = 0;
+    for (const b of all) { const k = b.kind + (b.coat % COATS_OF[b.kind]); (lists.get(k) ?? lists.set(k, { kind: b.kind, coat: b.coat, list: [] }).get(k)!).list.push(b); }
     const fleet = [...lists.values()].map(({ kind, coat, list }) => {
-      const mesh = new T.InstancedMesh(boat(kind, coat), masonry(), list.length);
+      const shape = boat(kind, coat), mesh = new T.InstancedMesh(shape, masonry(), list.length), start = first;
+      first += list.length;
+      mesh.instanceMatrix = parcel.places(start);
+      shape.computeBoundingBox();
+      const hull = shape.boundingBox!, reach = Math.hypot(Math.max(hull.max.x, -hull.min.x), Math.max(hull.max.z, -hull.min.z)) + 1;
+      for (const b of list) box.expandByPoint(at.position.set(b.x - reach, sea - 2, b.z - reach)).expandByPoint(at.position.set(b.x + reach, sea + hull.max.y + 1, b.z + reach));
       mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.raycast = () => {};
-      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      group.add(mesh);
-      return { kind, list, mesh };
+      boats.add(mesh);
+      return { kind, list, mesh, start };
     });
-    return { group, fleet };
+    group.add(boats);
+    // Room for their shadows.
+    const pier = piece(boats, box);
+    pier.radius += 30;
+    /** Every boat a little further on. */
+    const sail = (t: number, wind: number) => {
+      for (const { kind, list, start } of fleet) list.forEach((b, i) => float(kind, i + kind.length, b.x, b.z, b.yaw, t, wind).toArray(parcel.rows, (start + i) * 16));
+      parcel.send(all.length);
+    };
+    sail(0, 0);
+    return { group, boats, fleet, sail, piers: [pier] };
   }, []);
 }
 
@@ -167,20 +185,18 @@ function Lamp({ mended }: { mended: boolean }) {
 }
 
 export function Harbour({ mended = false, still = false, who }: { mended?: boolean; /** People and gulls hold their pose. */ still?: boolean; who?: { current: { x: number; z: number } } }) {
-  const { group, fleet } = useFleet(), signs = useMemo(() => signMesh(boards()), []);
+  const { group, boats, fleet, sail, piers } = useFleet(), signs = useMemo(() => signMesh(boards()), []);
   useEffect(() => register("harbour", folk()), []);
   useEffect(() => () => { fleet.forEach((f) => f.mesh.dispose()); signs?.geometry.dispose(); }, [fleet, signs]);
+  useCulling(useCallback(() => piers, [piers]));
   useFrame(({ camera, clock }) => {
     const d = hypot(camera.position.x - 1780, camera.position.z + 840);
     group.visible = d < 1500;
     if (signs) signs.visible = d < 420;
-    if (!group.visible) return;
-    const t = clock.elapsedTime, wind = windStrength.value;
-    for (const { kind, list, mesh } of fleet) {
-      mesh.castShadow = d < 300;
-      list.forEach((b, i) => mesh.setMatrixAt(i, float(kind, i + kind.length, b.x, b.z, b.yaw, t, wind)));
-      mesh.instanceMatrix.needsUpdate = true;
-    }
+    // From far off nobody sees them rock.
+    if (!boats.visible || d > 700) return;
+    for (const { mesh } of fleet) mesh.castShadow = d < 300;
+    sail(clock.elapsedTime, windStrength.value);
   });
   return (
     <>

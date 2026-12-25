@@ -11,6 +11,7 @@ import {
   updateInkUniformBank,
 } from "./ink/InkMaterial";
 import { weatherStateFromClimate } from "./ink/Palette";
+import { inView, look, view } from "./view";
 
 /** Preview-only six-key sky. The default sky lives in PaintedSky.tsx. */
 export function InkSliceSky({
@@ -50,7 +51,11 @@ export function InkSliceSky({
 export function Festival({ park }: { park: LayoutRect }) {
   const show = useMemo(() => flock(36), []);
   useEffect(() => () => show.dispose(), [show]);
-  useFrame(({ clock, camera }) => show.update(clock.elapsedTime, camera.position));
+  const eye = useMemo(() => view(), []);
+  useFrame(({ clock, camera }) => {
+    look(camera, eye);
+    show.update(clock.elapsedTime, camera.position, (x, z) => inView(eye, x, z, 90));
+  });
   return (
     <group position={[0, 0, (park.minZ + park.maxZ) / 2]}>
       <Boulevard />

@@ -24,19 +24,30 @@ function speck() {
 }
 const round = speck();
 
+/** Seconds, and 1 at night. */
+const beat = { moteAge: { value: 0 }, moteNight: { value: 0 } };
+// The graphics chip lets each speck rise and sway by itself. Nothing is sent to it but the time.
+const drift = (shader: T.WebGLProgramParametersWithUniforms) => {
+  Object.assign(shader.uniforms, beat);
+  shader.vertexShader = "attribute float seed;uniform float moteAge,moteNight;\n" + shader.vertexShader
+    .replace("#include <begin_vertex>", "vec3 transformed=vec3(position.x+sin(moteAge*.35+seed*12.)*1.4,mod(position.y+moteAge*(.18+seed*.22),18.),position.z);")
+    // Fireflies glow one after the other. Dust stays as it is.
+    .replace("#include <color_vertex>", "#include <color_vertex>\n vColor*=mix(1.,pow(max(0.,sin(moteAge*(.7+seed)+seed*40.)),2.),moteNight);");
+};
+
 export function Motes({ a }: { a: Climate }) {
   const points = useRef<T.Points>(null);
-  const { positions, seeds, glow } = useMemo(() => {
+  const { positions, seeds, white } = useMemo(() => {
     const positions = new Float32Array(COUNT * 3);
     const seeds = new Float32Array(COUNT);
-    const glow = new Float32Array(COUNT * 3).fill(1);
+    const white = new Float32Array(COUNT * 3).fill(1);
     for (let i = 0; i < COUNT; i++) {
       positions[i * 3] = (seededRng(i * 17 + 3) - 0.5) * 70;
       positions[i * 3 + 1] = seededRng(i * 29 + 5) * 18;
       positions[i * 3 + 2] = (seededRng(i * 41 + 7) - 0.5) * 70;
       seeds[i] = seededRng(i * 53 + 11);
     }
-    return { positions, seeds, glow };
+    return { positions, seeds, white };
   }, []);
 
   useFrame(({ camera, clock }) => {
@@ -47,17 +58,9 @@ export function Motes({ a }: { a: Climate }) {
     // Rain washes the air.
     mesh.visible = a.rain < 0.3;
     if (!mesh.visible) return;
-    const attr = mesh.geometry.attributes.position, light = mesh.geometry.attributes.color;
-    const t = clock.elapsedTime, night = a.day < 0.28;
-    for (let i = 0; i < COUNT; i++) {
-      const s = seeds[i];
-      attr.setY(i, ((positions[i * 3 + 1] + t * (0.18 + s * 0.22)) % 18));
-      attr.setX(i, positions[i * 3] + Math.sin(t * 0.35 + s * 12) * 1.4);
-      // Fireflies glow one after the other. Dust stays as it is.
-      const g = night ? Math.max(0, Math.sin(t * (0.7 + s) + s * 40)) ** 2 : 1;
-      light.setXYZ(i, g, g, g);
-    }
-    attr.needsUpdate = light.needsUpdate = true;
+    const night = a.day < 0.28;
+    beat.moteAge.value = clock.elapsedTime;
+    beat.moteNight.value = +night;
     const mat = mesh.material as T.PointsMaterial;
     mat.color.set(night ? "#ffd27a" : "#fff0cf");
     mat.opacity = night ? 0.9 : 0.42;
@@ -68,9 +71,11 @@ export function Motes({ a }: { a: Climate }) {
     <points ref={points} frustumCulled={false}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        <bufferAttribute attach="attributes-color" args={[glow, 3]} />
+        <bufferAttribute attach="attributes-color" args={[white, 3]} />
+        <bufferAttribute attach="attributes-seed" args={[seeds, 1]} />
       </bufferGeometry>
       <pointsMaterial
+        onBeforeCompile={drift}
         color="#fff0cf"
         vertexColors
         map={round}

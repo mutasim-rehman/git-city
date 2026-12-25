@@ -191,8 +191,12 @@ export function flock(count: number) {
   group.add(kites.mesh, strings.lines);
   return {
     group,
-    update(t: number, eye: T.Vector3) {
-      const ex = eye.x - group.matrixWorld.elements[12]!, ez = eye.z - group.matrixWorld.elements[14]!;
+    /** `sees` tells whether a spot is in the picture. While no kite is, none is moved. */
+    update(t: number, eye: T.Vector3, sees: (x: number, z: number) => boolean) {
+      const cx = group.matrixWorld.elements[12]!, cz = group.matrixWorld.elements[14]!, ex = eye.x - cx, ez = eye.z - cz;
+      group.visible = sees(cx + HOME[0], cz + HOME[2]);
+      for (let i = 2; i < count && !group.visible; i++) { const a = i * 2.4, range = 85 + ((i * 127) % 620); group.visible = sees(cx + Math.cos(a) * range, cz + Math.sin(a) * range); }
+      if (!group.visible) return;
       strings.clear();
       for (let i = 2; i < count; i++) {
         const a = i * 2.4, range = 85 + ((i * 127) % 620), gust = Math.sin(t * 0.55 + i);

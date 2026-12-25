@@ -7,6 +7,7 @@ import { figure, LOOKS, type Look, type Player } from "@/ink/build/figures";
 import { inked } from "@/ink/language";
 import { seen } from "@/ink/palette";
 import { stroller } from "@/game/world/plough";
+import { Parcel } from "./parcel";
 import { inView, look, view } from "./view";
 
 /**
@@ -500,13 +501,18 @@ function materials(indoors: boolean) {
 
 /** How many of one kind are drawn at each level, and from how far off the simpler figures take over. */
 const ROOM = [150, 150, 40] as const, SWITCH = 30, SMALL = 68;
+/** What one person sends to the graphics chip: where they stand (16 numbers), their paints, face and pattern (8), what they do (4). */
+const WORDS = 28, MOST = 960;
+type Seat = { place: T.InstancedBufferAttribute } & Record<"dyeA" | "dyeB" | "act", T.InterleavedBufferAttribute>;
 export class Company {
   /** `indoors`: everyone is close by, and the lamp of each room lights them. */
   constructor(private readonly indoors = false) {}
   readonly group = new T.Group();
   private readonly view = view();
   readonly eye = this.view.eye;
-  private readonly sets = new Map<string, { mesh: T.InstancedMesh; room: number; n: number; a: Float32Array; b: Float32Array; act: Float32Array }>();
+  private readonly sets = new Map<string, { mesh: T.InstancedMesh; room: number; n: number; rows: Float32Array }>();
+  private readonly parcel = new Parcel(WORDS, MOST);
+  private readonly seats: Seat[] = [];
   private readonly o = new T.Object3D();
   private readonly paints = new Map<string, number>();
   private readonly late = new Set<() => void>();
@@ -515,30 +521,32 @@ export class Company {
     const key = look + ["-", "", "+"][level];
     let s = this.sets.get(key);
     if (!s) {
-      const cut = figure(look, level), room = ROOM[level], g = new T.InstancedBufferGeometry() as unknown as T.BufferGeometry;
+      const cut = figure(look, level), room = ROOM[level], { cloth, shade } = materials(this.indoors);
       const plain = new T.BufferGeometry();
-      g.dispose();
       plain.setAttribute("position", new T.BufferAttribute(cut.position, 3));
       plain.setAttribute("normal", new T.BufferAttribute(cut.normal, 3));
       plain.setAttribute("tag", new T.BufferAttribute(cut.tag, 4));
       plain.setAttribute("uv", new T.BufferAttribute(cut.uv, 2));
       plain.setIndex(new T.BufferAttribute(cut.index, 1));
-      const a = new Float32Array(room * 4), b = new Float32Array(room * 4), act = new Float32Array(room * 4), { cloth, shade } = materials(this.indoors);
-      for (const [name, data] of [["dyeA", a], ["dyeB", b], ["act", act]] as const) plain.setAttribute(name, new T.InstancedBufferAttribute(data, 4).setUsage(T.DynamicDrawUsage));
-      const mesh = new T.InstancedMesh(plain, cloth, room);
+      const mesh = new T.InstancedMesh(plain, cloth, 1);
       mesh.name = "people-" + key;
       mesh.frustumCulled = false;
+      mesh.raycast = () => {};
       mesh.customDepthMaterial = shade;
       mesh.receiveShadow = true;
       // The shadow map ends where the small figures begin.
       mesh.castShadow = level > 0;
       mesh.count = 0;
       mesh.visible = false;
-      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       this.group.add(mesh);
-      this.sets.set(key, (s = { mesh, room, n: 0, a, b, act }));
+      this.sets.set(key, (s = { mesh, room, n: 0, rows: new Float32Array(room * WORDS) }));
     }
     return s;
+  }
+  /** How to read a group that begins at person `at`. The same place always gives the same answer, so the chip is told only when a group has moved. */
+  private seat(at: number): Seat {
+    const p = this.parcel;
+    return (this.seats[at] ??= { place: p.places(at), dyeA: p.read(4, at, 16), dyeB: p.read(4, at, 20), act: p.read(4, at, 24) });
   }
   private paint(hex: string) {
     let v = this.paints.get(hex);
@@ -554,16 +562,16 @@ export class Company {
     if (away < 5 && !this.indoors && Math.hypot(x - this.eye.x, z - this.eye.z) < (stroller.live && Math.hypot(stroller.x - this.eye.x, stroller.z - this.eye.z) > 1 ? 1.8 : 0.7)) return;
     let s = this.set(f.look, away < SWITCH ? 2 : away < SMALL ? 1 : 0);
     if (s.n >= s.room) { if (away >= SWITCH) return; s = this.set(f.look, 1); if (s.n >= s.room) return; }
-    const i = s.n++, o = this.o, k = size * PERSON_SCALE, wide = f.build ?? 1;
+    const at = s.n++ * WORDS, r = s.rows, o = this.o, k = size * PERSON_SCALE, wide = f.build ?? 1;
     o.position.set(x, y, z);
     o.rotation.set(0, yaw, 0);
     o.scale.set(k * wide, k, k * wide);
     o.updateMatrix();
-    s.mesh.setMatrixAt(i, o.matrix);
-    s.a.set([this.paint(f.top), this.paint(f.bottom), this.paint(f.skin), this.paint(f.hair)], i * 4);
-    s.b.set([this.paint(f.accent), this.paint(f.trim ?? "#e8d3b4"), f.face ?? 0, (f.print ?? 0) + Math.min(0.999, Math.max(0.001, f.seed ?? 0.4))], i * 4);
+    o.matrix.toArray(r, at);
+    r[at + 16] = this.paint(f.top); r[at + 17] = this.paint(f.bottom); r[at + 18] = this.paint(f.skin); r[at + 19] = this.paint(f.hair);
+    r[at + 20] = this.paint(f.accent); r[at + 21] = this.paint(f.trim ?? "#e8d3b4"); r[at + 22] = f.face ?? 0; r[at + 23] = (f.print ?? 0) + Math.min(0.999, Math.max(0.001, f.seed ?? 0.4));
     // Far off, nobody carries a basket.
-    s.act.set([act.phase % 6283.185, act.stride, act.pose === 6 && away >= SMALL ? 0 : act.pose ?? 0, act.part ?? (act.umbrella ? 1 : 0)], i * 4);
+    r[at + 24] = act.phase % 6283.185; r[at + 25] = act.stride; r[at + 26] = act.pose === 6 && away >= SMALL ? 0 : act.pose ?? 0; r[at + 27] = act.part ?? (act.umbrella ? 1 : 0);
   }
   /** Run after everything has moved, just before the people are drawn. */
   last(f: () => void) {
@@ -572,15 +580,21 @@ export class Company {
   }
   flush(camera: T.Camera) {
     for (const f of this.late) f();
+    const { parcel } = this;
+    let first = 0;
     for (const s of this.sets.values()) {
-      s.mesh.count = s.n;
-      s.mesh.visible = s.n > 0;
-      if (s.n) {
-        s.mesh.instanceMatrix.needsUpdate = true;
-        for (const name of ["dyeA", "dyeB", "act"]) s.mesh.geometry.getAttribute(name).needsUpdate = true;
-      }
+      const { mesh, rows } = s, n = Math.min(s.n, MOST - first);
       s.n = 0;
+      mesh.count = n;
+      mesh.visible = n > 0;
+      if (!n) continue;
+      parcel.rows.set(rows.subarray(0, n * WORDS), first * WORDS);
+      const { place, dyeA, dyeB, act } = this.seat(first);
+      mesh.instanceMatrix = place;
+      mesh.geometry.setAttribute("dyeA", dyeA).setAttribute("dyeB", dyeB).setAttribute("act", act);
+      first += n;
     }
+    if (first) parcel.send(first);
     look(camera, this.view, 0.3);
   }
 }

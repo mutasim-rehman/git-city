@@ -87,7 +87,7 @@ function Beacons() {
       if (hypot(camera.position.x - l.x, camera.position.z - l.z) > 240 || (clock.elapsedTime * 1.7 + l.beat) % 1 > 0.42) continue;
       o.position.set(l.x, l.y, l.z); o.updateMatrix(); parts[l.hue]!.setMatrixAt(n[l.hue]!++, o.matrix);
     }
-    parts.forEach((m, i) => { m.count = n[i]!; m.visible = n[i]! > 0; m.instanceMatrix.needsUpdate = true; });
+    parts.forEach((m, i) => { m.count = n[i]!; m.visible = n[i]! > 0; m.instanceMatrix.needsUpdate = n[i]! > 0; });
   });
   return <>{parts.map((m, i) => <primitive key={i} object={m} />)}</>;
 }
@@ -155,7 +155,9 @@ export function PlaceLife({ hour, rain }: { hour: number; rain: number }) {
     }
     smoke.count = n;
     smoke.visible = n > 0;
-    smoke.instanceMatrix.needsUpdate = true;
+    smoke.instanceMatrix.clearUpdateRanges();
+    smoke.instanceMatrix.addUpdateRange(0, n * 16);
+    smoke.instanceMatrix.needsUpdate = n > 0;
   });
   return <><primitive object={smoke} /><Beacons /><Train /><Mill /><Crane hour={hour} rain={rain} /></>;
 }
