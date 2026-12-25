@@ -1,4 +1,5 @@
 import { seen } from "../../palette";
+import { fillBox } from "../../nature/garden";
 import { extras, look, rnd } from "../facade";
 import { MIXED, W, ball, bankLamp, box, cable, disc, hoop, plant, sofa, tube, type V3 } from "../fittings";
 import { house, tower } from "../house";
@@ -79,7 +80,7 @@ export const midtown: Place = {
     for (let x = -58; x < 60; ) { const w = 14 + r() * 6; if (x > -12 - w && x < 26) { x += w; continue; } block(x + w / 2, -26, w, 4 + floor(r() * 3), (["saddar", "deco", "mall", "haveli"] as const)[floor(r() * 4)]!, floor(r() * 90), 0); x += w + 0.8; }
     ([[-33, -64, "gothic", 13, 9], [-15, -96, "deco", 14, 12], [9, -62, "prism", 12, 8], [21, -104, "loft", 15, 11], [38, -70, "deco", 13, 10], [58, -92, "gothic", 14, 11], [-58, -86, "prism", 13, 11]] as const).forEach(([x, d, kind, w, st], i) => far.at(x, LOW, d, 0.12 * ((i % 3) - 1), () => tower(far, kind, w, w * 0.9, 0, st, 13 + i, 0)));
     for (const x of [-17.4, 19.2]) near.at(x, LOW, 12.4, 0, () => lamppost(near));
-    near.at(-21, LOW, 8.8, 0, () => planter(near)); near.at(-16.2, LOW, 9.2, 0, () => bench(near)); near.at(-26, LOW, 9, 0.1, () => kiosk(near)); near.at(31.5, LOW, 9.4, 0, () => shelter(near)); near.at(17.2, LOW, 12.6, PI / 2, () => signal(near));
+    near.at(-21, LOW, 8.8, 0, () => planter(near)); fillBox(h.garden, -21, LOW, 8.8); near.at(-16.2, LOW, 9.2, 0, () => bench(near)); near.at(-26, LOW, 9, 0.1, () => kiosk(near)); near.at(31.5, LOW, 9.4, 0, () => shelter(near)); near.at(17.2, LOW, 12.6, PI / 2, () => signal(near));
     // The way down to the metro.
     const a = 19.7, dark = s("#2a2846");
     p.ink(dark, M.paint, { hollow: 0.2 }).flat([[16.4, -7.5], [17.4, -7.5], [a + 4.7, LOW - 0.02], [a + 0.6, LOW - 0.02], [17.2, -3.6], [16.4, -3.6]], z + 0.05);

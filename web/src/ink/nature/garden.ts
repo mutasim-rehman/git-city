@@ -42,6 +42,16 @@ export function sow(garden: Garden, kind: Species, x: number, y: number, z: numb
   const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, r = v - Math.floor(v), w = h * SPREAD[kind] * wide * (0.9 + 0.2 * r);
   ((garden[kind] ??= []) as number[]).push(x, y, z, w, h, w, r * 41, inkOf(leafOf(kind, tint ?? (r * 7.31) % 1)));
 }
+/** Along the box, across it, what grows there and how high. */
+const BOX: [number, number, Species, number][] = [
+  [-1.02, 0.1, "bush", 0.95], [-0.32, -0.1, "bush", 1.25], [0.4, 0.04, "bush", 1.05], [1.02, -0.08, "bush", 0.95], [-0.66, 0.36, "bush", 0.7], [0.78, 0.38, "bush", 0.72], [-0.9, -0.38, "bush", 0.7], [0.3, -0.4, "bush", 0.72],
+  [-0.62, 0.2, "flower", 1.05], [0.06, 0.32, "flower", 1.15], [0.72, 0.18, "flower", 1], [-0.5, -0.32, "flower", 1.05], [0.72, -0.32, "flower", 1.1],
+];
+/** What grows in a street flower box that stands at (x, y, z) and is turned by yaw. One box, one colour of flower. */
+export function fillBox(garden: Garden, x: number, y: number, z: number, yaw = 0) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), v = Math.sin(x * 3.1 + z * 7.7) * 91.7, tint = v - Math.floor(v);
+  for (const [u, w, kind, h] of BOX) sow(garden, kind, x + u * c + w * s, y + 0.84, z - u * s + w * c, h, 0.9, kind === "flower" ? tint : undefined);
+}
 /** Moves everything from one garden into another. */
 export function gather(into: Garden, from: Garden) {
   for (const k of Object.keys(from) as Species[]) { const list = (into[k] ??= []) as number[]; for (const v of from[k]!) list.push(v); }

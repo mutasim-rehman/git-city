@@ -2,10 +2,11 @@ import { seen } from "../palette";
 import { M, Press, hole, wall, type Pt } from "./press";
 import { PAINTS, iron, lantern } from "./facade";
 import { goat } from "./places/farm";
+import { tuft } from "./genesis/kit";
 
 /** Street furniture, printed once and stamped many times. Each model stands at the origin and faces +z. */
 const s = seen;
-const green = s("#2f6b5c"), glow = s("#ffcf7a"), wood = s("#8a5636"), cream = s("#f0dcb4"), clay = s("#b8593f"), leaf = [s("#6f8a3a"), s("#4c6e35"), s("#93994a")], red = s("#c93c3e"), mustard = s("#e3a02f"), teal = s("#2e7a78");
+const green = s("#2f6b5c"), glow = s("#ffcf7a"), wood = s("#8a5636"), cream = s("#f0dcb4"), clay = s("#b8593f"), leaf = [s("#6f8a3a"), s("#4c6e35"), s("#93994a")], red = s("#c93c3e"), mustard = s("#e3a02f"), marigold = s("#e07b28"), earth = s("#5d4636"), teal = s("#2e7a78");
 
 /** Cast-iron street lamp: a fluted post, a scrolled arm on each side and hanging lanterns. */
 export const lamppost = (p: Press) => {
@@ -44,19 +45,46 @@ export const signal = (p: Press) => {
     });
   });
 };
-const bush = (p: Press, x: number, y: number, z: number, r: number, k: number) => p.ink(leaf[k % 3]!, M.leaf, { hollow: 0.08 }).lathe([[0.02, 0], [r * 0.75, r * 0.18], [r, r * 0.62], [r * 0.72, r * 1.14], [r * 0.3, r * 1.42], [0.02, r * 1.52]], x, y, z, 8, true, k);
+/** One pointed leaf, folded along its middle. It starts at (x, y, z), points along (dx, dy, dz) and shows both sides. */
+const blade = (p: Press, x: number, y: number, z: number, dx: number, dy: number, dz: number, wide: number, sag: number) => {
+  const l = Math.hypot(dx, dz) || 1, u = (-dz / l) * wide, v = (dx / l) * wide, m = 0.45, lift = Math.hypot(dx, dy, dz) * 0.07;
+  const a = [x + dx * m + u, y + dy * m + lift, z + dz * m + v] as const, b = [x + dx * m - u, y + dy * m + lift, z + dz * m - v] as const, tip = [x + dx, y + dy - sag, z + dz] as const;
+  p.quad(x, y, z, ...a, ...tip, ...b).quad(x, y, z, ...b, ...tip, ...a);
+};
+/** A plant of single leaves in rings, the low ones wide and hanging, the high ones upright. r is how far it reaches. */
+const plant = (p: Press, x: number, y: number, z: number, r: number, k: number, stiff = false) => {
+  for (let i = 0; i < (stiff ? 9 : 14); i++) {
+    const ring = stiff ? 1 : i < 7 ? 0 : i < 12 ? 1 : 2, a = k * 1.7 + i * 2.39996, reach = r * (stiff ? 0.34 : [0.95, 0.72, 0.36][ring]!), rise = r * (stiff ? 1.75 + 0.5 * Math.sin(i * 5) : [0.42, 1, 1.4][ring]!);
+    p.ink(leaf[(i + k) % 3]!, M.paint, { line: 1 });
+    blade(p, x + Math.sin(a) * 0.05, y, z + Math.cos(a) * 0.05, Math.sin(a) * reach, rise, Math.cos(a) * reach, r * (stiff ? 0.13 : 0.25), stiff ? 0 : r * [0.3, 0.16, 0][ring]!);
+  }
+};
+/** A flower head of six petals that looks up and outwards. */
+const bloom = (p: Press, x: number, y: number, z: number, ax: number, az: number, r: number, k: number, paint: string) => {
+  p.ink(paint, M.bloom, { line: 1 });
+  tuft(p, x, y, z, [ax, 1.1, az], r, k, 12, 0.7);
+};
 
+/** Glazed box for flowers. Plant it with fillBox from ink/nature/garden.ts, so that what grows in it moves in the wind. */
 export const planter = (p: Press) => {
   p.ink(s("#c98d6c"), M.block).box(-1.3, 1.3, 0, 0.72, -0.6, 0.6, "u");
   p.ink(cream).box(-1.42, 1.42, 0.72, 0.88, -0.72, 0.72, "d");
-  for (let i = 0; i < 5; i++) bush(p, -1 + i * 0.5, 0.86, (i % 2) * 0.24 - 0.12, 0.42 + (i % 3) * 0.1, i);
-  for (let i = 0; i < 6; i++) p.ink(i % 2 ? red : mustard).lathe([[0.02, -0.06], [0.1, 0], [0.09, 0.08], [0.01, 0.12]], -1.05 + i * 0.42, 1.48 + (i % 3) * 0.12, (i % 2) * 0.5 - 0.25, 5, false);
+  // Three glazed panels on each long side.
+  for (const x of [-0.84, 0, 0.84]) for (const yaw of [0, Math.PI]) p.at(x, 0, 0, yaw, () => {
+    p.ink(teal).box(-0.34, 0.34, 0.14, 0.6, 0.6, 0.635, "b");
+    p.ink(mustard, M.paint, { line: 1 }).plate([[0, 0.2], [0.2, 0.37], [0, 0.54], [-0.2, 0.37]], 0.635, 0.655);
+  });
+  p.ink(earth).box(-1.26, 1.26, 0.87, 0.92, -0.56, 0.56, "d");
 };
 /** One pot plant, in terracotta or glazed. */
 export const pot = (p: Press, i = 0, x = 0, z = 0, k = 0.7) => {
   p.ink(i % 2 ? teal : clay).lathe([[0.2 * k, 0], [0.42 * k, 0.5 * k], [0.36 * k, 0.8 * k], [0.46 * k, 0.88 * k], [0.44 * k, 0.98 * k]], x, 0, z, 9, true);
-  bush(p, x, 0.86 * k, z, 0.6 * k, i + 1);
-  if (i % 3) for (let j = 0; j < 4; j++) p.ink(i % 2 ? mustard : red).lathe([[0.02, 0], [0.11, 0.05], [0.01, 0.16]], x + Math.sin(j * 1.9) * 0.34 * k, 1.45 * k + (j % 2) * 0.14, z + Math.cos(j * 1.9) * 0.34 * k, 5, false);
+  p.ink(earth).lathe([[0.4 * k, 0.9 * k], [0.02, 0.93 * k]], x, 0, z, 9, false);
+  plant(p, x, 0.9 * k, z, 0.66 * k, i + 1, i % 3 === 2);
+  if (i % 3 === 1) for (let j = 0; j < 6; j++) {
+    const a = j * 2.1 + i, o = j ? 0.4 : 0.02;
+    bloom(p, x + Math.sin(a) * o * k, (1.72 + (j % 3) * 0.13) * k, z + Math.cos(a) * o * k, Math.sin(a), Math.cos(a), 0.2 * k, j + i * 5, j % 3 ? marigold : mustard);
+  }
 };
 export const pots = (p: Press) => ([[-0.55, 0.1, 0.62], [0.3, -0.2, 0.78], [0.72, 0.36, 0.5]] as const).forEach(([x, z, k], i) => pot(p, i, x, z, k));
 export const bench = (p: Press) => {

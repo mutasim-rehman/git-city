@@ -4,7 +4,7 @@
  * Street furniture, parked cars and power lines. Only what is near the camera is
  * drawn, and loose things fly when the car hits them.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { dressing, LOOSE, SOLID, type Dressing as Plan, type Prop } from "@/lib/city/dressing";
@@ -21,6 +21,8 @@ import { plough } from "@/game/world/plough";
 import { masonry } from "@/ink/build/masonry";
 import type { Lamp } from "@/ink/build/press";
 import { shine } from "@/ink/lamplight";
+import { fillBox, type Garden } from "@/ink/nature/garden";
+import { Grove } from "@/ink/nature/Grove";
 import { casters } from "./cull";
 import { hidden, outline, type Outline } from "./horizon";
 import { cutShapes, model, shapes } from "./propModels";
@@ -117,6 +119,7 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
   const cars = useRef<(T.InstancedMesh | null)[]>([]);
   const hung = useRef<T.Group>(null);
   const last = useRef({ key: "", reach: 0, view: view() });
+  const [boxes, setBoxes] = useState<Garden | null>(null);
   const things = useMemo(() => cutShapes(), []);
   const models = useMemo(() => parkedModels(), []);
   useEffect(() => () => [...things, ...models].forEach((o) => o.dispose()), [things, models]);
@@ -153,6 +156,11 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
     }
     kit.current = { plan, cells, lots, edges, veiled: new Set(), slots: new Map(), debris: new Map() };
     setStage(plan.props);
+    const grown: Garden = {};
+    for (const p of plan.props) if (p.kind === "planter") fillBox(grown, p.x, p.y, p.z, p.yaw);
+    // The boxes are planted a moment later, once the street itself is up.
+    let here = true;
+    queueMicrotask(() => { if (here) setBoxes(grown); });
     clear.push(shine("street", plan.props.flatMap((p): Lamp[] => { const l = LIT[p.kind]; return l ? [[p.x + Math.sin(p.yaw) * l[0], p.y, p.z + Math.cos(p.yaw) * l[0], l[1], l[2], l[3]]] : []; })));
     last.current.key = "";
 
@@ -165,6 +173,7 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
     const cloth = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.9 });
     group.add(...lines.map((g) => new T.LineSegments(g, wire)), ...flags.map((g) => new T.Mesh(g, cloth)));
     return () => {
+      here = false;
       clear.forEach((fn) => fn());
       casters.clear();
       group.clear();
@@ -197,6 +206,7 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
         <instancedMesh key={"car" + i} ref={(m) => void (cars.current[i] = m)} args={[g, coachMaterial(), MAX_PARKED]} count={0} frustumCulled={false} customDepthMaterial={bodyShadow} castShadow receiveShadow />
       ))}
       <group ref={hung} />
+      {boxes && <Grove garden={boxes} />}
     </group>
   );
 }
