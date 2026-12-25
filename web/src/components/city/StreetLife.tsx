@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { Space } from "@/game/airspace";
+import { beside, company, solids } from "@/game/world/obstacles";
 import { plough, stroller } from "@/game/world/plough";
 import { spot } from "@/lib/city/junctions";
 import { citySchedule } from "@/lib/city/schedule";
@@ -14,8 +15,6 @@ import { rainfall } from "./Surfaces";
 /** Everyone on the pavements near the camera: at stalls, in doorways, talking, and walking past. */
 const CELL = 64;
 const cellOf = (x: number, z: number) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
-/** One square step of pavement. */
-const stepOf = (x: number, z: number) => Math.floor(x) * 8192 + Math.floor(z);
 const chance = (n: number) => { const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
 const wardrobe = new Map<string, Outfit>();
 function dressed(seed: number, look?: Soul["look"]) {
@@ -68,25 +67,18 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
     }
     return cells;
   }, []);
-  const near = useRef({ key: "", version: -1, props: new Map<number, Soul[]>(), stood: new Set<number>(), beats: [] as Beat[], souls: [] as Soul[], reach: 0, ahead: new Vector3() });
+  const near = useRef({ key: "", version: -1, props: new Map<number, Soul[]>(), beats: [] as Beat[], souls: [] as Soul[], reach: 0, ahead: new Vector3(), young: 0, turn: 0 }), built = useRef(new WeakMap<Beat, number>());
 
   useFrame(({ camera, clock }, raw) => {
     const n = near.current, dt = paused ? 0 : Math.min(raw, 0.08), t = clock.elapsedTime, e = people.eye;
     if (Math.abs(e.y) > 220) return;
     if (n.version !== stage.version) {
       n.version = stage.version;
-      n.props.clear();
-      n.stood.clear();
       // Parked cars and stalls have moved, so every pavement finds its way again.
       for (const list of streets.values()) for (const b of list) b.ready = undefined;
       n.key = "";
-      for (const p of stage.props) for (const s of gather(p)) {
-        if (space.block(s.x, s.z, 0.18, s.y + 2.2) > s.y + 0.9 && !s.dry && s.pose !== 1) continue;
-        const k = cellOf(s.x, s.z), l = n.props.get(k);
-        if (l) l.push(s); else n.props.set(k, [s]);
-        // Whoever walks past goes round them.
-        for (const a of [-0.55, 0.55]) for (const b of [-0.55, 0.55]) n.stood.add(stepOf(s.x + a, s.z + b));
-      }
+      n.young = t + 60;
+      n.props = company(space, stage.props, gather, CELL);
     }
     const key = Math.floor(e.x / 24) + ":" + Math.floor(e.z / 24) + ":" + reach;
     if (key !== n.key) {
@@ -102,12 +94,15 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
       const away = (b: Beat) => (b.x - e.x) ** 2 + (b.z - e.z) ** 2;
       n.beats = [...found].sort((a, b) => away(a) - away(b));
     }
+    // While the city loads, railings and walls arrive after the people. Look at one pavement a frame, and lay it out again if something has come.
+    const old = t < n.young ? n.beats[n.turn++ % (n.beats.length || 1)] : undefined;
+    if (old?.ready && solids(space, old) > built.current.get(old)!) old.ready = undefined;
     const wet = Math.max(rain, rainfall.value), day = citySchedule(hour, wet, snow), out = Math.min(1, 0.12 + day.pedestrianDensity * 0.95), covered = wet > 0.12;
     // A full street draws fewer people in the distance, never fewer beside you. Nobody behind the camera is drawn.
     n.reach = Math.min(reach, n.reach || reach);
     const far = n.reach * n.reach, look = camera.getWorldDirection(n.ahead), level = Math.hypot(look.x, look.z), lx = look.x / (level || 1), lz = look.z / (level || 1), steep = level < 0.55;
     const unseen = (ax: number, az: number) => { const d = ax * ax + az * az; return d > far || (!steep && d > 90 && ax * lx + az * lz < Math.sqrt(d) * 0.3); };
-    const about = (w: Walker) => chance(w.seed * 2.3) < (covered ? out * 0.7 : out), free = (x: number, z: number) => !n.stood.has(stepOf(x, z)) && space.block(x, z, 0.3, 2.2) <= 0.45;
+    const about = (w: Walker) => chance(w.seed * 2.3) < (covered ? out * 0.7 : out);
     let drawn = 0, fresh = 0;
     const stand = (s: Soul) => {
       if (unseen(s.x - e.x, s.z - e.z) || drawn >= most) return;
@@ -133,11 +128,12 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
       if (!b.ready) {
         if (fresh && performance.now() > fresh) continue;
         fresh ||= performance.now() + 2;
-        prepare(b, (x, z, r) => n.stood.has(stepOf(x, z)) || space.block(x, z, r, 2.2) > 0.45);
+        prepare(b, (x, z, r) => space.block(x, z, r, 2.2) > 0.45, beside(space, b, n.props, CELL));
+        built.current.set(b, solids(space, b));
       }
       const { walkers, souls } = b.ready!;
       for (const s of souls) stand(s);
-      stroll(b, dt, covered ? 1.25 : 1, about, free);
+      stroll(b, dt, covered ? 1.25 : 1, about);
       for (const w of walkers) if (w.going || w.pause) { walk(w); if (w.friend) walk(w.friend); }
     }
     if (drawn >= most) n.reach = Math.max(40, n.reach * 0.97);

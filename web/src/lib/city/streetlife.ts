@@ -11,6 +11,7 @@ import { mohalla } from "./mohalla";
 import { cityRoads } from "./sound";
 import { urban } from "./relief";
 import type { Prop, PropKind } from "./dressing";
+import type { Hurdle } from "@/game/world/obstacles";
 
 type Look = "kameez" | "sadri" | "elder" | "dupatta" | "braid" | "youth" | "office" | "worker" | "child";
 /** Someone who stays in one place. `dry` people are under a roof and ignore the rain. */
@@ -27,9 +28,13 @@ export interface Walker {
   tuck: number; blocked?: boolean;
   /** Where they are now: how far out from the kerb, the place itself, the way they look and how fast they move. */
   o: number; x: number; z: number; aim: number; speed: number;
+  /** The part of the pavement they walk on. */
+  run: Run;
 }
+/** A part of a pavement that can be walked from end to end. Those on the move go round it in one loop, each one behind the next. */
+export interface Run { from: number; to: number; loop: Walker[] }
 /** One stretch of pavement between two corners. */
-export interface Beat { street: Street; side: 1 | -1; from: number; to: number; x: number; z: number; crowd: number; seed: number; market: boolean; /** In the old quarter, where people sit out rather than shop. */ home: boolean; ready?: { lanes: [Float32Array, Float32Array]; walkers: Walker[]; souls: Soul[]; /** Those on the move, each one behind the next. */ loop: Walker[] } }
+export interface Beat { street: Street; side: 1 | -1; from: number; to: number; x: number; z: number; crowd: number; seed: number; market: boolean; /** In the old quarter, where people sit out rather than shop. */ home: boolean; ready?: { lanes: [Float32Array, Float32Array]; /** Where there is room for a second person beside the lane. */ room: [Uint8Array, Uint8Array]; walkers: Walker[]; souls: Soul[]; runs: Run[] } }
 
 const { abs, atan2, cos, exp, floor, max, min, sin, PI } = Math;
 const rnd = (n: number) => { const v = sin(n * 91.7 + 13.1) * 43758.5453; return v - floor(v); };
@@ -111,107 +116,207 @@ export function beats(): Beat[] {
   return out;
 }
 
-const TRY = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2];
-/** Work out where people can walk and stand on one stretch. Done once, when somebody first comes near. */
-export function prepare(b: Beat, busy: (x: number, z: number, r: number) => boolean) {
+/** Across a pavement people can walk on these lines: the first one's distance from the kerb, the step to the next, and how many. */
+const EDGE = 0.8, LINE = 0.5, LINES = 16;
+/** Closer than this to a parked car is not possible, and up to AIR people would rather not. */
+const BODY = 0.32, AIR = 0.85;
+/** How far along friends and window shoppers look for another place to stand, and what a step to the side costs a walker. */
+const ASIDE = [0, 2.5, -2.5, 5], TURN = [0, 0.3, 1.3];
+/** Work out where people can walk and stand on one stretch. Done once, when somebody first comes near. busy knows walls and trees, things is all the rest that stands about. */
+export function prepare(b: Beat, busy: (x: number, z: number, r: number) => boolean, things: Hurdle[] = []) {
   if (b.ready) return b.ready;
   const n = max(2, floor((b.to - b.from) / STEP) + 2), hw = b.street.hw, wide = hw > 9.5;
   const point = (s: number, o: number) => spot(b.street, s, b.side * (hw + o));
 
-  const souls: Soul[] = [], add = (x: number, z: number, yaw: number, pose: Soul["pose"], seed: number, look?: Look, dry?: boolean) => souls.push({ x, y: 0.1, z, yaw, pose, seed, look, dry, dx: 0, dz: 0 });
+  // The pavement as a chequered board: how much air there is round every spot. The kerb and the way across at each step come first.
+  const air = new Float32Array(n * LINES).fill(9), rows = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const s = min(b.to, b.from + i * STEP), [x, , z] = point(s, 0), [ox, , oz] = point(s, 1);
+    rows.set([x, z, ox - x, oz - z], i * 4);
+    // Most of the pavement has no wall near it, so ask for four spots at once first.
+    for (let j = 0; j < LINES; j += 4) {
+      const m = EDGE + (j + 1.5) * LINE;
+      if (busy(x + (ox - x) * m, z + (oz - z) * m, 0.45 + 1.5 * LINE)) for (let k = j; k < j + 4; k++) { const o = EDGE + k * LINE; if (busy(x + (ox - x) * o, z + (oz - z) * o, 0.45)) air[i * LINES + k] = -1; }
+    }
+    // The pavement ends at the first wall or railing. Behind it is somebody's garden, even where that is empty.
+    for (let j = 7, shut = false; j < LINES; j++) if ((shut ||= air[i * LINES + j]! < 0)) air[i * LINES + j] = -1;
+  }
+  /** Goes over the board where something stands. Half a step longer than it is, so that nobody cuts its corner on the way from one row to the next. */
+  const over = (h: Hurdle, first: number, last: number, each: (cell: number, gap: number) => void) => {
+    const reach = h.w + h.d + h.r + 2;
+    for (let i = max(0, first); i <= min(n - 1, last); i++) {
+      const at = i * 4, dx = h.x - rows[at]!, dz = h.z - rows[at + 1]!;
+      // Far from it, leap ahead by as many rows as it surely takes to get there.
+      const off = max(abs(dx), abs(dz)) - reach - 9;
+      if (off > 0) { i += floor(off / (STEP * 1.6)); continue; }
+      const nx = rows[at + 2]!, nz = rows[at + 3]!, along = abs(dx * nz - dz * nx) - h.w * abs(h.c * nz + h.s * nx) - h.d * abs(h.s * nz - h.c * nx) - STEP / 2;
+      if (along > h.r + AIR) continue;
+      const mid = dx * nx + dz * nz, half = h.w * abs(h.c * nx - h.s * nz) + h.d * abs(h.s * nx + h.c * nz);
+      for (let j = 0; j < LINES; j++) {
+        const out = abs(EDGE + j * LINE - mid) - half, gap = (along > 0 && out > 0 ? Math.hypot(along, out) : max(along, out)) - h.r;
+        if (gap < AIR) each(i * LINES + j, gap);
+      }
+    }
+  };
+  const stamp = (h: Hurdle, first = 0, last = n) => over(h, first, last, (k, gap) => { if (gap < air[k]!) air[k] = gap; });
+  for (const h of things) stamp(h);
+
+  /** Is there room to stand, and do two people still get past? Whoever stops to talk beside a parked car would close the pavement. */
+  const shut = new Uint8Array(LINES);
+  const fits = (x: number, z: number, s: number, r: number) => {
+    const h: Hurdle = { x, z, w: 0, d: 0, c: 1, s: 0, r, y: 0, top: 2, car: false }, row = floor((s - b.from) / STEP), first = row - 2, last = row + 3;
+    if (things.some((t) => { const dx = x - t.x, dz = z - t.z; return Math.hypot(max(0, abs(dx * t.c - dz * t.s) - t.w), max(0, abs(dx * t.s + dz * t.c) - t.d)) < t.r + r; })) return false;
+    for (let i = max(0, first); i <= min(n - 1, last); i++) {
+      shut.fill(0);
+      over(h, i, i, (k, gap) => { if (gap < BODY) shut[k - i * LINES] = 1; });
+      let was = 0, is = 0, a = 0, c = 0;
+      for (let j = 0; j < LINES; j++) { const open = air[i * LINES + j]! >= BODY; a = open ? a + 1 : 0; c = open && !shut[j] ? c + 1 : 0; was = max(was, a); is = max(is, c); }
+      if (is < min(was, 4)) return false;
+    }
+    return true;
+  };
+  const souls: Soul[] = [], add = (x: number, z: number, s: number, yaw: number, pose: Soul["pose"], seed: number, look?: Look, dry?: boolean) => {
+    const row = floor((s - b.from) / STEP);
+    souls.push({ x, y: 0.1, z, yaw, pose, seed, look, dry, dx: 0, dz: 0 });
+    stamp({ x, z, w: 0, d: 0, c: 1, s: 0, r: 0.45, y: 0, top: 2, car: false }, row - 3, row + 4);
+  };
   const taken = (x: number, z: number, r: number) => souls.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < r * r);
-  // Friends who have stopped to talk, near the kerb.
+  // Friends who have stopped to talk, near the kerb. If a car is parked there they stand a little further on.
   for (let s = b.from + 6; s < b.to - 4; s += b.market ? 10 : b.home ? 17 : 25) {
     const seed = floor(s * 7) + b.seed, at = s + rnd(seed) * 6;
     if (rnd(seed + 1) > 0.55) continue;
-    const [x, , z] = point(at, 1.4 + rnd(seed + 2) * 0.8);
-    if (busy(x, z, 1.3)) continue;
-    const people = rnd(seed + 3) < 0.45 ? 3 : 2, turn = rnd(seed + 4) * 6.28;
-    for (let i = 0; i < people; i++) {
-      const a = turn + (i / people) * 2 * PI + (rnd(seed + i) - 0.5) * 0.4;
-      add(x + sin(a) * 0.86, z + cos(a) * 0.86, a + PI, ([2, 4, 5, 2] as const)[floor(rnd(seed + 9 + i) * 4)]!, seed * 3 + i);
+    for (const on of ASIDE) {
+      const [x, , z] = point(at + on, 1.4 + rnd(seed + 2) * 0.8);
+      if (at + on > b.to - 2 || at + on < b.from + 2 || busy(x, z, 1.3) || taken(x, z, 2.2) || !fits(x, z, at + on, 1.2)) continue;
+      const people = rnd(seed + 3) < 0.45 ? 3 : 2, turn = rnd(seed + 4) * 6.28;
+      for (let i = 0; i < people; i++) {
+        const a = turn + (i / people) * 2 * PI + (rnd(seed + i) - 0.5) * 0.4;
+        add(x + sin(a) * 0.86, z + cos(a) * 0.86, at + on, a + PI, ([2, 4, 5, 2] as const)[floor(rnd(seed + 9 + i) * 4)]!, seed * 3 + i);
+      }
+      break;
     }
   }
   // Window shoppers. Feel outwards for the shopfront and stop just short of it.
   for (let s = b.from + 3; s < b.to - 2; s += b.market ? 6.5 : 13) {
     const seed = floor(s * 11) + b.seed * 5;
     if (rnd(seed) > (b.market ? 0.78 : b.home ? 0.08 : 0.34)) continue;
-    const at = s + rnd(seed + 1) * 3;
-    let wall = 0;
-    for (let o = 4.6; o < 10; o += 0.4) { const [x, , z] = point(at, o); if (busy(x, z, 0.25)) { wall = o; break; } }
-    if (!wall || wall < 5.4) continue;
-    const [x, , z] = point(at, wall - 0.95), [wx, , wz] = point(at, wall);
-    if (busy(x, z, 0.4) || taken(x, z, 0.9)) continue;
-    add(x, z, atan2(wx - x, wz - z) + (rnd(seed + 2) - 0.5) * 0.5, ([0, 5, 4, 0, 3, 2] as const)[floor(rnd(seed + 3) * 6)]!, seed, undefined, true);
+    for (const on of ASIDE) {
+      const at = s + rnd(seed + 1) * 3 + on;
+      if (at > b.to - 1 || at < b.from + 1) continue;
+      let wall = 0;
+      for (let o = 4.6; o < 10; o += 0.4) { const [x, , z] = point(at, o); if (busy(x, z, 0.25)) { wall = o; break; } }
+      if (!wall || wall < 5.4) continue;
+      const [x, , z] = point(at, wall - 0.95), [wx, , wz] = point(at, wall);
+      if (busy(x, z, 0.4) || taken(x, z, 0.9) || !fits(x, z, at, 0.4)) continue;
+      add(x, z, at, atan2(wx - x, wz - z) + (rnd(seed + 2) - 0.5) * 0.5, ([0, 5, 4, 0, 3, 2] as const)[floor(rnd(seed + 3) * 6)]!, seed, undefined, true);
+      break;
+    }
   }
 
-  // Two lanes, round everything and everybody that stands. The one along the shops comes first, the one along the kerb keeps clear of it.
-  const draw = (want: number, other?: Float32Array) => {
-    const lane = new Float32Array(n);
-    let last = want;
-    for (let i = 0; i < n; i++) {
-      const s = min(b.to, b.from + i * STEP);
-      let best = NaN, cost = 9;
-      for (const d of TRY) {
-        if (abs(d) >= cost) break;
-        const o = want + d;
-        if (o < 0.8 || o > (wide ? 5.2 : 6.6) || abs(o - last) > 1.1) continue;
-        const c = abs(d) + abs(o - last) * 0.4 + (other ? max(0, 1 - abs(o - other[i]!)) * 2.4 : 0);
-        if (c >= cost) continue;
-        const [x, , z] = point(s, o);
-        if (!busy(x, z, 0.5) && !taken(x, z, 0.95)) { best = o; cost = c; }
+  // Two lanes, round everything and everybody that stands. Each one is the cheapest way along the whole board, so people begin
+  // to go round a car well before they reach it. Where a whole row is shut the pavement ends, and a new part begins behind it.
+  const open = (i: number, o: number) => { const j = (o - EDGE) / LINE, k = i * LINES + floor(j); return j >= 0 && j <= LINES - 1 && air[k]! >= BODY && (j % 1 === 0 || air[k + 1]! >= BODY); };
+  /** Is something between two lines? At the ends people change from one lane to the other, so there both have to pass on the same side of it. */
+  const parted = (i: number, o: number, p: number) => { for (let j = Math.ceil((min(o, p) - EDGE) / LINE); j <= min(LINES - 1, (max(o, p) - EDGE) / LINE); j++) if (air[i * LINES + j]! < BODY) return true; return false; };
+  const from = new Int8Array(n * LINES);
+  let sum = new Float32Array(LINES), next = new Float32Array(LINES);
+  const near = wide ? 3.6 : 3.9, far = wide ? 4.7 : 5.3;
+  const draw = (want: number, first: number, last: number, line: Float32Array, kerb?: Float32Array) => {
+    const toll = (i: number, j: number) => {
+      const k = i * LINES + j, a = air[k]!, o = EDGE + j * LINE;
+      if (a < BODY) return Infinity;
+      return ((i < first + 7 || i > last - 7) && parted(i, o, kerb ? kerb[i]! : far) ? 4 : 0) + abs(o - want) * 0.6 + max(0, AIR - a) * 3 + (kerb ? max(0, 1 - o + kerb[i]!) * 2.5 : j < LINES - 2 && air[k + 1]! >= BODY && air[k + 2]! >= BODY ? 0 : 1.8);
+    };
+    for (let j = 0; j < LINES; j++) sum[j] = toll(first, j);
+    let end = first;
+    for (let i = first + 1; i <= last; i++) {
+      let any = false;
+      for (let j = 0; j < LINES; j++) {
+        let best = Infinity, way = 0;
+        for (let q = max(0, j - 2); q <= min(LINES - 1, j + 2); q++) { const c = sum[q]! + TURN[abs(q - j)]!; if (c < best) { best = c; way = q; } }
+        next[j] = best < Infinity ? best + toll(i, j) : best;
+        from[i * LINES + j] = way;
+        any ||= next[j]! < Infinity;
       }
-      // Nothing free here: keep to the last clear line.
-      lane[i] = last = Number.isNaN(best) ? last : best;
+      if (!any) break;
+      [sum, next] = [next, sum];
+      end = i;
     }
-    // Take the corners off, so nobody walks a zigzag.
-    for (let k = 0; k < 3; k++) for (let i = 1; i < n - 1; i++) lane[i] = (lane[i - 1]! + lane[i]! * 2 + lane[i + 1]!) / 4;
-    return lane;
+    let j = 0;
+    for (let q = 1; q < LINES; q++) if (sum[q]! < sum[j]!) j = q;
+    if (sum[j] === Infinity) return -1;
+    for (let i = end; i >= first; i--) { line[i] = EDGE + j * LINE; j = from[i * LINES + j]!; }
+    // Take the corners off, so nobody walks a zigzag, but not where that leads into something.
+    for (let k = 0; k < 6; k++) for (let i = first + 1; i < end; i++) { const o = (line[i - 1]! + line[i]! * 2 + line[i + 1]!) / 4; if (open(i, o)) line[i] = o; }
+    return end;
   };
-  const shops = draw(wide ? 4.7 : 5.3), lanes: [Float32Array, Float32Array] = [draw(wide ? 3.6 : 3.9, shops), shops];
+  const lanes: [Float32Array, Float32Array] = [new Float32Array(n).fill(near), new Float32Array(n).fill(far)], runs: Run[] = [];
+  for (let i = 0; i < n; i++) {
+    const end = draw(near, i, n - 1, lanes[0]);
+    if (end < 0) continue;
+    draw(far, i, end, lanes[1], lanes[0]);
+    // They turn round a step before the pavement is shut. A part too short for a walk stays empty.
+    const run: Run = { from: b.from + (i ? i + 1 : 0) * STEP, to: end < n - 1 ? b.from + (end - 1) * STEP : b.to, loop: [] };
+    if (run.to - run.from > 8) runs.push(run);
+    i = end;
+  }
+  const room = lanes.map((line, l) => Uint8Array.from(line, (o, i) => (open(i, o + (l ? 0.8 : -0.8)) ? 1 : 0))) as [Uint8Array, Uint8Array];
 
   // Everybody goes round in one loop: out along one lane and back along the other. A third are out with a friend.
-  const length = b.to - b.from, walkers: Walker[] = [], count = max(1, Math.round((length * b.crowd) / 100)), pairs: boolean[] = [];
+  const length = runs.reduce((all, r) => all + r.to - r.from, 0), walkers: Walker[] = [], count = length ? max(1, min(Math.round(((b.to - b.from) * b.crowd) / 100), floor(length / ROOM))) : 0, pairs: boolean[] = [];
   for (let i = 0; i < count; ) { const two = rnd(b.seed * 31 + i * 17 + 7) < 0.34; pairs.push(two); i += two ? 2 : 1; }
   pairs.forEach((two, i) => {
-    const seed = b.seed * 31 + i * 17, r = rnd(seed + 5), u = ((i + rnd(seed) * 0.55) / pairs.length) * 2 * length, back = u > length;
+    const seed = b.seed * 31 + i * 17, r = rnd(seed + 5);
+    let u = ((i + rnd(seed) * 0.55) / pairs.length) * 2 * length, at = 0;
+    while (at < runs.length - 1 && u >= 2 * (runs[at]!.to - runs[at]!.from)) { u -= 2 * (runs[at]!.to - runs[at]!.from); at++; }
+    const run = runs[at]!, back = u > run.to - run.from;
     const one = (seed: number, pose: Walker["pose"]): Walker => ({
-      seed, pose, way: back ? -1 : 1, lane: (back ? -1 : 1) * b.side > 0 ? 0 : 1, s: back ? b.to - (u - length) : b.from + u, pace: 1.6 + rnd(seed + 2) * 0.65, v: 1.6, phase: rnd(seed + 3) * 9,
+      seed, pose, run, way: back ? -1 : 1, lane: (back ? -1 : 1) * b.side > 0 ? 0 : 1, s: back ? 2 * run.to - run.from - u : run.from + u, pace: 1.6 + rnd(seed + 2) * 0.65, v: 1.6, phase: rnd(seed + 3) * 9,
       facing: NaN, dx: 0, dz: 0, going: false, pause: 0, tuck: 0, o: NaN, x: 0, z: 0, aim: 0, speed: 0,
     });
     const w = one(seed, two ? 0 : r < 0.09 ? 6 : r < 0.2 ? 3 : r < 0.3 ? 5 : 0);
     if (two) w.friend = one(seed + 9, 0);
     walkers.push(w);
   });
-  return (b.ready = { lanes, walkers, souls, loop: [] });
+  return (b.ready = { lanes, room, walkers, souls, runs });
 }
 
 /** How far round the loop somebody is. */
-const along = (b: Beat, w: Walker) => (w.way > 0 ? w.s - b.from : 2 * b.to - b.from - w.s);
+const along = (w: Walker) => (w.way > 0 ? w.s - w.run.from : 2 * w.run.to - w.run.from - w.s);
 /** From one place on the loop on to another. */
-const onward = (b: Beat, from: number, to: number) => { const all = 2 * (b.to - b.from), d = (to - from) % all; return d < 0 ? d + all : d; };
+const onward = (r: Run, from: number, to: number) => { const all = 2 * (r.to - r.from), d = (to - from) % all; return d < 0 ? d + all : d; };
 /** Step in between two others, if there is room. */
-function join(b: Beat, loop: Walker[], w: Walker) {
-  const u = along(b, w);
+function join(w: Walker) {
+  const u = along(w), { run } = w, { loop } = run;
   let at = 0, front = Infinity;
-  loop.forEach((p, i) => { const d = onward(b, u, along(b, p)); if (d < front) { front = d; at = i; } });
-  if (loop.length && min(front, onward(b, along(b, loop[(at || loop.length) - 1]!), u)) < ROOM) return false;
+  loop.forEach((p, i) => { const d = onward(run, u, along(p)); if (d < front) { front = d; at = i; } });
+  if (loop.length && min(front, onward(run, along(loop[(at || loop.length) - 1]!), u)) < ROOM) return false;
   loop.splice(at, 0, w);
   return (w.going = true);
 }
+/** Is there room for a friend here and on the next few steps? They fall in behind before a parked car, not beside it. */
+function roomy(b: Beat, room: Uint8Array, s: number, way: number) {
+  const i = Math.round((s - b.from) / STEP);
+  for (let k = -1; k < 3; k++) if (room[max(0, min(room.length - 1, i + k * way))] === 0) return false;
+  return true;
+}
 /** Everybody drifts to their own place on the pavement, nobody jumps. `lead` is the one they follow, or they themselves. */
-function settle(b: Beat, w: Walker, lead: Walker, dt: number, free: (x: number, z: number) => boolean) {
+function settle(b: Beat, w: Walker, lead: Walker, dt: number) {
   const { lane, s, way } = lead, line = b.ready!.lanes[lane], aside = lane ? 0.8 : -0.8, at = (s: number, o: number) => spot(b.street, s, b.side * (b.street.hw + o));
   let here = s, shift = lead.going ? 0 : aside;
   if (w !== lead) {
     // Side by side where there is room for two, otherwise one behind the other. They also close up to turn at a corner.
-    if (w.pause) { w.pause = max(0, w.pause - dt); w.blocked = true; }
-    else if (Math.random() < dt * 5) { const [x, , z] = at(s + way * 0.6, laneAt(b, line, s + way * 0.6) + aside * 1.2); w.blocked = !free(x, z); }
+    w.pause = max(0, w.pause - dt);
+    w.blocked = w.pause > 0 || !roomy(b, b.ready!.room[lane], s, way);
     w.tuck += ((w.blocked ? 1 : 0) - w.tuck) * (1 - exp(-dt * 3));
-    here -= way * 1.05 * w.tuck;
+    // They have a place of their own on the way, so they do not leap to the other side of the one who turns round.
+    here = max(lead.run.from, min(lead.run.to, here - way * 1.05 * w.tuck));
+    if (!Number.isNaN(w.o)) here = w.s + max(-(lead.v + 1.5) * dt, min((lead.v + 1.5) * dt, here - w.s));
+    w.s = here;
     shift = aside * (1 - w.tuck);
   }
-  const to = laneAt(b, line, here) + shift, was = Number.isNaN(w.o) ? to : w.o, most = 1.7 * dt;
+  // The bends of the lane they follow at once, anything else sideways takes its time.
+  const to = laneAt(b, line, here) + shift, was = Number.isNaN(w.o) ? to : w.o, most = 1.7 * dt + abs(to - shift - laneAt(b, line, here - way * lead.v * dt));
   w.o = was + max(-most, min(most, to - was));
   [w.x, , w.z] = at(here, w.o);
   // They look where they go, or into the window, or up the street for a rickshaw.
@@ -224,42 +329,43 @@ function settle(b: Beat, w: Walker, lead: Walker, dt: number, free: (x: number, 
  * one minds the next: hurry a little when followed closely, slow down before the one
  * in front. Whoever stops steps out of the lane, and waits for a gap to go on.
  */
-export function stroll(b: Beat, dt: number, hurry: number, out: (w: Walker) => boolean, free: (x: number, z: number) => boolean) {
-  const { walkers, loop, lanes } = b.ready!;
+export function stroll(b: Beat, dt: number, hurry: number, out: (w: Walker) => boolean) {
+  const { walkers, runs, room } = b.ready!;
   for (const w of walkers) {
     const here = out(w);
     if (w.going) {
-      let stop = here && !w.friend && Math.random() < dt * 0.022;
-      if (stop) { const [x, , z] = spot(b.street, w.s, b.side * (b.street.hw + laneAt(b, lanes[w.lane], w.s) + (w.lane ? 0.8 : -0.8))); stop = free(x, z); }
+      const stop = here && !w.friend && Math.random() < dt * 0.022 && room[w.lane][Math.round((w.s - b.from) / STEP)] === 1;
       if (here && !stop) continue;
-      loop.splice(loop.indexOf(w), 1);
+      w.run.loop.splice(w.run.loop.indexOf(w), 1);
       w.going = false;
       w.pause = stop ? 2.5 + Math.random() * 4 : 0;
     } else {
       w.v *= exp(-dt * 6);
       w.pause = max(0, w.pause - dt);
       if (!here) w.pause = 0;
-      else if (!w.pause && !join(b, loop, w)) w.pause = 0.3;
+      else if (!w.pause && !join(w)) w.pause = 0.3;
     }
   }
-  const n = loop.length;
-  for (let i = 0; i < n; i++) {
-    const w = loop[i]!, u = along(b, w);
-    let want = w.pace * hurry;
-    if (n > 1) {
-      const front = onward(b, u, along(b, loop[(i + 1) % n]!)), f = min(front, 7), r = min(onward(b, along(b, loop[(i || n) - 1]!), u), 7);
-      want *= (1 + (0.45 * (f - r)) / (f + r || 1)) * max(0, min(1, (front - ROOM * 0.7) / 0.6));
+  for (const run of runs) {
+    const { loop, from, to } = run, n = loop.length;
+    for (let i = 0; i < n; i++) {
+      const w = loop[i]!, u = along(w);
+      let want = w.pace * hurry;
+      if (n > 1) {
+        const front = onward(run, u, along(loop[(i + 1) % n]!)), f = min(front, 7), r = min(onward(run, along(loop[(i || n) - 1]!), u), 7);
+        want *= (1 + (0.45 * (f - r)) / (f + r || 1)) * max(0, min(1, (front - ROOM * 0.7) / 0.6));
+      }
+      w.v += (want - w.v) * (1 - exp(-dt * 5));
+      w.s += w.way * w.v * dt;
+      if (w.s <= to && w.s >= from) continue;
+      // At the corner they turn round and take the other lane. So they do where a parked car leaves no way past.
+      w.s = max(from, min(to, 2 * (w.s > to ? to : from) - w.s));
+      w.way = w.way === 1 ? -1 : 1;
+      w.lane = w.lane ? 0 : 1;
+      if (w.friend) w.friend.pause = 1.2;
     }
-    w.v += (want - w.v) * (1 - exp(-dt * 5));
-    w.s += w.way * w.v * dt;
-    if (w.s <= b.to && w.s >= b.from) continue;
-    // At the corner they turn round and take the other lane.
-    w.s = max(b.from, min(b.to, 2 * (w.s > b.to ? b.to : b.from) - w.s));
-    w.way = w.way === 1 ? -1 : 1;
-    w.lane = w.lane ? 0 : 1;
-    if (w.friend) w.friend.pause = 1.2;
   }
-  for (const w of walkers) if (w.going || w.pause) { settle(b, w, w, dt, free); if (w.friend) settle(b, w.friend, w, dt, free); }
+  for (const w of walkers) if (w.going || w.pause) { settle(b, w, w, dt); if (w.friend) settle(b, w.friend, w, dt); }
 }
 /** Sideways place of a lane at a distance along the street. */
 export function laneAt(b: Beat, lane: Float32Array, s: number) {
