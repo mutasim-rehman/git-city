@@ -75,16 +75,18 @@ void main(){
   gl_FragColor=vec4(c/n,1.);
 }`;
 const PRINT = LIGHT + /* glsl */ `
-varying vec2 v;uniform sampler2D sum,h0,h1,h2,h3;uniform vec2 pixel;
+varying vec2 v;uniform sampler2D sum,h0,h1,h2,h3;uniform vec2 pixel,size,margin;
 uniform float total,exposure,contrast,colour,corners,halo,grain,punch,fade,crisp,seed,steps,shape;uniform vec3 low,high;
 float chance(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 light(vec2 p){return texture2D(sum,p).rgb/total;}
 void main(){
-  vec3 c=light(v);
-  if(crisp>0.){vec3 near=.25*(light(v+vec2(pixel.x,0.))+light(v-vec2(pixel.x,0.))+light(v+vec2(0.,pixel.y))+light(v-vec2(0.,pixel.y)));
+  // The picture was drawn a little too large. Here its margin is cut off.
+  vec2 w=(v*size+margin)*pixel;
+  vec3 c=light(w);
+  if(crisp>0.){vec3 near=.25*(light(w+vec2(pixel.x,0.))+light(w-vec2(pixel.x,0.))+light(w+vec2(0.,pixel.y))+light(w-vec2(0.,pixel.y)));
     // Sharpen on paper, not in light, or lamps would grow dark rings.
     vec3 a=toPaper(c,punch),b=toPaper(near,punch);c=toLight(clamp(a+(a-b)*crisp,0.,.998),punch);}
-  c+=halo*(.45*texture2D(h0,v).rgb+.30*texture2D(h1,v).rgb+.17*texture2D(h2,v).rgb+.10*texture2D(h3,v).rgb);
+  c+=halo*(.45*texture2D(h0,w).rgb+.30*texture2D(h1,w).rgb+.17*texture2D(h2,w).rgb+.10*texture2D(h3,w).rgb);
   vec2 q=(v-.5)*vec2(shape,1.);
   float edge=1.-corners*smoothstep(.35,1.32,length(q)/.5/1.6);
   c*=exposure*edge*edge*fade;
@@ -96,10 +98,10 @@ void main(){
   float z=dot(c,vec3(.299,.587,.114));
   c=mix(vec3(z),c,colour);
   c+=low*(1.-smoothstep(0.,.55,y))*fade+high*smoothstep(.45,1.,y)*fade;
-  float n=chance(v/pixel+seed)+chance(v/pixel+seed*1.7+11.)-1.;
+  float n=chance(v*size+seed)+chance(v*size+seed*1.7+11.)-1.;
   c+=n*grain*(1.-.6*abs(2.*y-1.))*fade;
   // Half a step of noise hides the steps of the file format.
-  float d=chance(v/pixel+seed*3.1+5.)-chance(v/pixel+seed*2.3+9.);
+  float d=chance(v*size+seed*3.1+5.)-chance(v*size+seed*2.3+9.);
   gl_FragColor=vec4(clamp(c+d/steps,0.,1.),1.);
 }`;
 
@@ -140,21 +142,24 @@ export function filmStock(gl: T.WebGLRenderer) {
   const less = { picture: { value: sum.texture as T.Texture }, pixel: { value: new T.Vector2() }, first: { value: 0 }, total: { value: 1 } };
   const shrink = paint(SHRINK, less);
   const last = {
-    sum: { value: sum.texture }, h0: { value: halos[0]![0]!.texture }, h1: { value: halos[1]![0]!.texture }, h2: { value: halos[2]![0]!.texture }, h3: { value: halos[3]![0]!.texture }, pixel: uniforms.pixel,
+    sum: { value: sum.texture }, h0: { value: halos[0]![0]!.texture }, h1: { value: halos[1]![0]!.texture }, h2: { value: halos[2]![0]!.texture }, h3: { value: halos[3]![0]!.texture }, pixel: uniforms.pixel, size: { value: new T.Vector2() }, margin: { value: new T.Vector2() },
     total: { value: 1 }, exposure: { value: 1 }, contrast: { value: 1 }, colour: { value: 1 }, corners: { value: 0 }, halo: { value: 0 }, grain: { value: 0 }, punch: { value: 0.7 }, fade: { value: 1 }, crisp: { value: 0 }, seed: { value: 0 }, steps: { value: 255 }, shape: { value: 2.39 },
     low: { value: new T.Vector3() }, high: { value: new T.Vector3() },
   };
   const printer = paint(PRINT, last);
   const air = dryAir(), at = new T.Vector3(), base = new T.Matrix4(), side = new T.Vector3(), up = new T.Vector3();
-  let W = 0, H = 0;
+  let W = 0, H = 0, w0 = 0, h0 = 0;
 
   return {
+    /** The finished picture is w by h. It is drawn with a margin round it, because puddles and lamps need to know what stands just outside the frame. */
     size(w: number, h: number) {
-      if (w === W && h === H) return;
-      W = w; H = h;
-      for (const t of [buffer, drawing, sum, proof, print]) t.setSize(w, h);
-      halos.forEach((pair, i) => pair.forEach((t) => t.setSize(Math.max(2, Math.ceil(w / 4 / 2 ** i)), Math.max(2, Math.ceil(h / 4 / 2 ** i)))));
-      uniforms.pixel.value.set(1 / w, 1 / h);
+      if (w === w0 && h === h0) return;
+      const mx = Math.round(w * 0.04), my = Math.round(h * 0.05);
+      w0 = w; h0 = h; W = w + 2 * mx; H = h + 2 * my;
+      for (const t of [buffer, drawing, sum]) t.setSize(W, H);
+      for (const t of [proof, print]) t.setSize(w, h);
+      halos.forEach((pair, i) => pair.forEach((t) => t.setSize(Math.max(2, Math.ceil(W / 4 / 2 ** i)), Math.max(2, Math.ceil(H / 4 / 2 ** i)))));
+      uniforms.pixel.value.set(1 / W, 1 / H); last.size.value.set(w, h); last.margin.value.set(mx, my);
     },
     /** Build every shader the scene needs before the first frame. */
     async warm(scene: T.Scene, camera: T.Camera) {
@@ -178,7 +183,8 @@ export function filmStock(gl: T.WebGLRenderer) {
       gl.setClearColor(0, 0);
       gl.clear(true, false, false);
       const auto = gl.autoClear, shadows = gl.shadowMap;
-      uniforms.width.value = g.pen;
+      // The pen measures itself against the height of the picture, and the margin must not make it wider.
+      uniforms.width.value = (g.pen * h0) / H;
       add.punch.value = last.punch.value = g.punch;
       let n = 0;
       for (let m = 0; m < s.moments; m++) {
@@ -186,7 +192,11 @@ export function filmStock(gl: T.WebGLRenderer) {
         camera.updateMatrixWorld();
         leanRain(air, uniforms, camera, dt);
         camera.updateProjectionMatrix();
-        const P = camera.projectionMatrix.elements, px = P[8]!, py = P[9]!;
+        const P = camera.projectionMatrix.elements;
+        // The lens sees the margin as well.
+        for (const i of [0, 8]) P[i]! *= w0 / W;
+        for (const i of [5, 9]) P[i]! *= h0 / H;
+        const px = P[8]!, py = P[9]!;
         at.setFromMatrixPosition(camera.matrixWorld);
         base.copy(camera.matrixWorld);
         side.setFromMatrixColumn(base, 0);
@@ -196,7 +206,7 @@ export function filmStock(gl: T.WebGLRenderer) {
           // Shift the whole picture by a part of a pixel, and the camera to another spot of its lens. What lies on the sharp plane stays put.
           const jx = all > 1 ? (halton(n, 2) - 0.5) * 1.15 : 0, jy = all > 1 ? (halton(n, 3) - 0.5) * 1.15 : 0;
           P[8] = px + (2 * jx) / W - (P[0]! * X) / focus;
-          P[9] = py + (2 * jy) / H - (P[5]! * Y) / focus + shift * 2;
+          P[9] = py + (2 * jy) / H - (P[5]! * Y) / focus + (shift * 2 * h0) / H;
           camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
           camera.matrixWorld.copy(base).setPosition(at.x + side.x * X + up.x * Y, at.y + side.y * X + up.y * Y, at.z + side.z * X + up.z * Y);
           camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
@@ -237,17 +247,17 @@ export function filmStock(gl: T.WebGLRenderer) {
       });
       for (const k of ["exposure", "contrast", "colour", "corners", "halo", "grain", "fade", "crisp"] as const) last[k].value = g[k];
       last.low.value.set(...g.low); last.high.value.set(...g.high);
-      last.total.value = all; last.shape.value = W / H; last.seed.value = (number % 997) * 0.137 + 1;
+      last.total.value = all; last.shape.value = w0 / h0; last.seed.value = (number % 997) * 0.137 + 1;
       gl.autoClear = auto;
     },
     /** The finished frame as numbers: eight bits a colour for a still, ten for the film. */
     read(ten: boolean) {
-      const out = ten ? print : proof, bytes = new Uint8Array(W * H * 4);
+      const out = ten ? print : proof, bytes = new Uint8Array(w0 * h0 * 4);
       last.steps.value = ten ? 1023 : 255;
       gl.setRenderTarget(out);
       printer.render(gl);
-      if (ten) c.readPixels(0, 0, W, H, c.RGBA, c.UNSIGNED_INT_2_10_10_10_REV, new Uint32Array(bytes.buffer));
-      else c.readPixels(0, 0, W, H, c.RGBA, c.UNSIGNED_BYTE, bytes);
+      if (ten) c.readPixels(0, 0, w0, h0, c.RGBA, c.UNSIGNED_INT_2_10_10_10_REV, new Uint32Array(bytes.buffer));
+      else c.readPixels(0, 0, w0, h0, c.RGBA, c.UNSIGNED_BYTE, bytes);
       gl.setRenderTarget(null);
       return bytes;
     },

@@ -106,7 +106,7 @@ function World({ layout, shot, air, reel, pin, heart, settled }: { layout: CityL
       <Archipelago cinematic space={space} layout={layout} stages={[9, 9, 9, 9, 9, 9, 9]} mask={127} target={-1} />
       <Harbour mended who={who} />
       <WorldBuildings city="islamabad" buildings={buildings} space={space} detailAt={heart} air={false} route={[]} target={null} arrive={noop} progress={settled} fine={2.2} />
-      <Ports space={space} />
+      {!out.has("ports") && <Ports space={space} />}
       {!out.has("post") && <PostScene space={space} l={life} />}
       <PlaceLife hour={hour} rain={rain} />
       {!out.has("match") && <Match key={"m" + key} hour={hour} rain={rain} snow={snow} paused={false} />}
@@ -129,7 +129,7 @@ function Garage({ shot, reel }: { shot: Shot; reel: Reel }) {
     <>
       <InkSky radius={640} cover={0.12 + 0.6 * mood.cloud} />
       <RoomLight air={mood} dry at={[1, 3, 6]} from={[1 + kit.from[0], 3 + kit.from[1], 6 + kit.from[2]]} reach={26} near={4} far={90} size={4096} />
-      <Workshop garage={garage} near slot={g.slot ?? 0} colorOf={paintOf} finish="gloss" lights={lights} empty={g.empty} turn={turn} shown={shown} pick={noop} />
+      <Workshop garage={garage} near slot={g.slot ?? 0} colorOf={paintOf} finish="gloss" lights={lights} empty={g.empty} alone={g.alone} turn={turn} shown={shown} pick={noop} />
       <People />
     </>
   );

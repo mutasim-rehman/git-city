@@ -9,7 +9,7 @@ import type { Game } from "@/game/Game";
 import { Wash } from "@/game/content/KestrelAir";
 import { gait, outfitFor, people, type Pose } from "@/components/city/People";
 import { Fleet, Motor, type WheelsInput } from "@/game/content/Coachwork";
-import { Cabin } from "@/game/content/Cabin";
+import { Cabin, dressDriver } from "@/game/content/Cabin";
 import { NpcTraffic, type NpcCar } from "@/game/ai/NpcTraffic";
 import { streetTuning } from "@/game/content/cars";
 import { ground, type Ship, type Space } from "@/game/airspace";
@@ -20,11 +20,33 @@ import type { RoadGraph } from "@/game/world/RoadGraph";
 import type { PositionedBuilding } from "@/lib/types";
 import type { LayoutRect } from "@/lib/city/layout";
 import { lie } from "./road";
+import type { V3 } from "./camera";
 import type { Actor, Shot } from "./shot";
 
 /** The time inside the shot, shared by everything that acts in it. */
 export type Reel = { t: number; hour: number; rain: number };
 type Of<K extends Actor["kind"]> = Extract<Actor, { kind: K }>;
+
+const wardrobe = new Map<string, ReturnType<typeof outfitFor>>();
+/** The same number always gives the same person, so they are dressed once. */
+function dressed(seed: number, look?: string) {
+  const key = seed + (look ?? "");
+  let o = wardrobe.get(key);
+  if (!o) wardrobe.set(key, (o = outfitFor(seed, look as Parameters<typeof outfitFor>[1])));
+  return o;
+}
+const place = new T.Vector3(), dye = new T.Color();
+/** The same clothes in another light. */
+function toned(o: ReturnType<typeof outfitFor>, seed: number, tone: V3) {
+  const key = seed + ":" + tone.map((v) => Math.round(v * 40)).join(",");
+  let made = wardrobe.get(key);
+  if (!made) {
+    made = { ...o };
+    for (const part of ["top", "bottom", "skin", "hair", "accent", "trim"] as const) { const c = o[part]; if (c) made[part] = "#" + dye.set(c).multiply(new T.Color(...tone)).getHexString(); }
+    wardrobe.set(key, made);
+  }
+  return made;
+}
 
 /** The car with the leading part. The film says where it goes, the car knows how to turn its wheels. */
 function Star({ a, reel }: { a: Of<"car">; reel: Reel }) {
@@ -34,6 +56,8 @@ function Star({ a, reel }: { a: Of<"car">; reel: Reel }) {
   const top = streetTuning(id).maxSpeed;
   // What the tyres need to know to throw up spray or dust. In play the game itself tells them.
   const tyres = useMemo(() => ({ state: { player: { vehicle: { position: { x: 0, z: 0 }, velocity: { x: 0, z: 0 }, yaw: 0 } } }, vehicle: { traction: 0.9, airborne: false, slide: 0, spinning: 0 } }), []);
+  // The hands on the wheel belong to whoever sits behind it.
+  useEffect(() => { const d = a.crew?.find((p) => p.at[0] > 0); if (d) dressDriver(dressed(d.seed, d.look)); }, [a]);
   useFrame(() => {
     const r = a.ride(reel.t), { y, slope, bank } = lie(r.x, r.z, r.yaw, a.soft);
     Object.assign(motion.current, { speed: r.speed, steer: r.steer });
@@ -49,6 +73,13 @@ function Star({ a, reel }: { a: Of<"car">; reel: Reel }) {
     body.current!.rotation.set(slope + r.pitch, r.yaw, bank + r.roll, "YXZ");
     lamps.current!.position.set(r.x, y + 1.5 + (a.lift ?? 0), r.z);
     lamps.current!.rotation.set(slope, r.yaw, bank, "YXZ");
+    if (a.crew) {
+      body.current!.updateMatrix();
+      for (const p of a.crew) {
+        place.set(p.at[0], p.at[1] + (p.lift?.(reel.t) ?? 0), p.at[2]).applyMatrix4(body.current!.matrix);
+        people.put(place.x, place.y, place.z, r.yaw + Math.PI + (p.turn ?? 0), p.size ?? 1, dressed(p.seed, p.look), { phase: (p.phase ?? p.seed) + reel.t * 1.2, stride: 0, pose: (typeof p.pose === "function" ? p.pose(reel.t) : (p.pose ?? 1)) as Pose });
+      }
+    }
   });
   return (
     <>
@@ -58,7 +89,7 @@ function Star({ a, reel }: { a: Of<"car">; reel: Reel }) {
       </group>
       <group ref={body}>
         <Motor id={id} color={a.color} motion={motion} brake={brake} lightsOn={power} seat={a.seat ? seat : undefined} />
-        {a.seat && <Cabin id={id} seat={seat} drive={inside} />}
+        {a.seat && <Cabin id={id} seat={seat} drive={inside} whole={!!a.crew} />}
       </group>
       {!!a.trail && <TyreTrail game={tyres as unknown as Game} />}
     </>
@@ -96,13 +127,9 @@ function Drivers({ a, reel, graph, space }: { a: Of<"traffic">; reel: Reel; grap
 }
 
 function Crowd({ a, reel }: { a: Of<"people">; reel: Reel }) {
-  const dressed = useRef(new Map<string, ReturnType<typeof outfitFor>>());
   useFrame(() => {
     for (const p of a.list(reel.t)) {
-      const key = p.seed + (p.look ?? "");
-      let o = dressed.current.get(key);
-      if (!o) dressed.current.set(key, (o = outfitFor(p.seed, p.look as Parameters<typeof outfitFor>[1])));
-      const size = p.size ?? 1, g = gait(p.speed ?? 0, size), walking = (p.speed ?? 0) > 0.15;
+      const plain = dressed(p.seed, p.look), o = p.tone ? toned(plain, p.seed, p.tone) : plain, size = p.size ?? 1, g = gait(p.speed ?? 0, size), walking = (p.speed ?? 0) > 0.15;
       people.put(p.x, p.y ?? ground(p.x, p.z), p.z, p.yaw, size, o, { phase: (p.phase ?? p.seed) + reel.t * (walking ? g.turn : 1.2), stride: walking ? g.stride : 0, pose: (p.pose ?? 0) as Pose, umbrella: p.umbrella });
     }
   });

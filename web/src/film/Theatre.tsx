@@ -18,6 +18,7 @@ import { pass } from "@/lib/city/relief";
 import { CURVED_CORRIDORS } from "@/lib/city/roadNetwork";
 import { stops } from "@/game/post";
 import { cabinPlan } from "@/game/content/Cabin";
+import { cabin, MOVE } from "@/game/content/cabinInk";
 import { profiles } from "@/game/content/vehicleShapes";
 import type { CarVariant } from "@/game/content/cars";
 import type { CityLayoutResult } from "@/lib/city/layout";
@@ -41,6 +42,8 @@ const kit = {
   places: WORLD_DESTINATIONS, garages: GARAGES, stops, profiles, birds, flock,
   /** The material that walls, streets and road paint are made of, and the number of every matter. */
   masonry, M,
+  /** What moves inside a car: the turn of every part that hangs or points. */
+  cabin, MOVE,
   /** The driver's eye in a car, in the car's own coordinates. */
   driver: (id: CarVariant) => cabinPlan(id).eye,
   /**

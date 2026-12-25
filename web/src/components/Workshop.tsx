@@ -61,7 +61,7 @@ function Footing({ id }: { id: CarVariant }) {
   );
 }
 
-export function Workshop({ garage, near, slot, colorOf, finish, lights, turn, shown, pick, empty = false }: {
+export function Workshop({ garage, near, slot, colorOf, finish, lights, turn, shown, pick, empty = false, alone = false }: {
   garage: Garage;
   /** The reader has stepped inside. */
   near: boolean;
@@ -71,6 +71,8 @@ export function Workshop({ garage, near, slot, colorOf, finish, lights, turn, sh
   lights: boolean | (() => number);
   /** Leaves the disc free. */
   empty?: boolean;
+  /** Nobody else is in the room. */
+  alone?: boolean;
   /** Which way the disc should turn to, and which way it stands now. */
   turn: React.RefObject<number>;
   shown: React.RefObject<number>;
@@ -138,7 +140,7 @@ export function Workshop({ garage, near, slot, colorOf, finish, lights, turn, sh
   const company = useMemo(() => new Company(true), []);
   const cast = useMemo(() => made.scene.people.map((p, i) => ({ ...p, outfit: outfitFor(garage.id.length * 97 + garage.id.charCodeAt(1) + p.who * 17 + i * 5, p.look), beat: (i * 37) % 11 })), [made, garage]);
   useFrame(({ camera, clock }) => {
-    for (const p of cast) company.put(p.x, p.y, p.z, p.yaw, p.size ?? 1, p.outfit, { phase: clock.elapsedTime * 1.4 + p.beat, stride: 0, pose: p.pose as Pose, umbrella: p.umbrella });
+    if (!alone) for (const p of cast) company.put(p.x, p.y, p.z, p.yaw, p.size ?? 1, p.outfit, { phase: clock.elapsedTime * 1.4 + p.beat, stride: 0, pose: p.pose as Pose, umbrella: p.umbrella });
     company.flush(camera);
     for (const { g, at, go } of made.movers) {
       const q = go(clock.elapsedTime);

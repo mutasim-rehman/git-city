@@ -9,7 +9,11 @@ import type { Pose } from "@/components/city/People";
 export type Weather = { cloud?: number; rain?: number; mist?: number; snow?: number };
 
 /** Somebody the film places by hand. */
-export type Extra = { x: number; y?: number; z: number; yaw: number; size?: number; seed: number; look?: string; pose?: number; speed?: number; phase?: number; umbrella?: boolean };
+export type Extra = { x: number; y?: number; z: number; yaw: number; size?: number; seed: number; look?: string; pose?: number; speed?: number; phase?: number; umbrella?: boolean;
+  /** Light on them, as a colour to multiply with. The game gives everybody some street light, and out in the hills there is none. */
+  tone?: V3 };
+/** Somebody in a car. `lift` moves them up and down while the shot runs, and `pose` may change with time. */
+export type Rider = { at: V3; seed: number; look?: string; pose?: number | ((t: number) => number); size?: number; phase?: number; turn?: number; lift?: (t: number) => number };
 export type Flight = { x: number; y: number; z: number; yaw: number; pitch?: number; roll?: number; speed?: number; vx?: number; vy?: number; vz?: number };
 
 /** What a shot brings to the set besides the world that is already there. Times are seconds from the first frame. */
@@ -20,7 +24,9 @@ export type Actor =
       /** Evens out the road over this many units, for a camera inside the car. */
       soft?: number;
       /** Spray on a wet road, dust on a dry one. As a function it says how hard the tyres slide, 0 to 1. */
-      trail?: boolean | ((t: number) => number) }
+      trail?: boolean | ((t: number) => number);
+      /** Who sits inside. Places are in the car's own coordinates: x right, y up, -z ahead. */
+      crew?: Rider[] }
   | { kind: "cars"; list: { role: TrafficRole; id: number; ride: (t: number) => Ride }[] }
   | { kind: "traffic"; most: number; near: [number, number]; seed?: number }
   | { kind: "people"; list: (t: number) => Extra[] }
@@ -52,9 +58,9 @@ export type Shot = {
   shadow?: { at?: V3 | ((t: number) => V3); reach?: number; size?: number };
   cast?: Actor[];
   /** Leaves out parts of the world that would disturb this shot. */
-  without?: ("crowds" | "street" | "kites" | "match" | "motes" | "loose" | "post" | "dressing" | "bus")[];
-  /** `lights`: the headlamps of the car on the disc. `empty`: no car on the disc, the shot brings its own. */
-  garage?: { id: string; slot?: number; turn?: (t: number) => number; lights?: boolean | ((t: number) => number); empty?: boolean; /** Another hour or weather outside its windows. */ air?: { hour?: number } & Weather };
+  without?: ("crowds" | "street" | "kites" | "match" | "motes" | "loose" | "post" | "dressing" | "bus" | "ports")[];
+  /** `lights`: the headlamps of the car on the disc. `empty`: no car on the disc, the shot brings its own. `alone`: the people who work there have gone home. */
+  garage?: { id: string; slot?: number; turn?: (t: number) => number; lights?: boolean | ((t: number) => number); empty?: boolean; alone?: boolean; /** Another hour or weather outside its windows. */ air?: { hour?: number } & Weather };
   /** The file this shot comes from and its version, filled in by the shot list. */
   from?: string;
   grade?: Partial<Grade> | ((t: number) => Partial<Grade>);
