@@ -1,7 +1,7 @@
 "use client";
 import { masonry } from "@/ink/build/masonry";
 import { lamppost, lampFar, signal, signalFar } from "@/ink/build/props";
-import { useCulling, type Piece } from "./cull";
+import { piece, useCulling, type Piece } from "./cull";
 import { useFrame } from "@react-three/fiber";
 import { model } from "@/ink/build/stamp";
 import { shine } from "@/ink/lamplight";
@@ -28,8 +28,8 @@ function Posts({ at, draw, far }: { at: Post[]; draw: Parameters<typeof model>[0
       else stretches.set(k, [p]);
     }
     for (const list of stretches.values()) {
-      const group = new T.Group(), centre = new T.Vector3(0, 4.5, 0);
-      for (const p of list) centre.add(new T.Vector3(p.x / list.length, 0, p.z / list.length));
+      const group = new T.Group(), box = new T.Box3();
+      for (const p of list) box.expandByPoint(o.position.set(p.x - 5, 0, p.z - 5)).expandByPoint(o.position.set(p.x + 5, 9.5, p.z + 5));
       const stamp = (g: T.BufferGeometry, shadow: boolean): T.InstancedMesh => {
         const m: T.InstancedMesh = new T.InstancedMesh(g, masonry(), list.length);
         list.forEach(({ x, z, yaw, tilt = 0 }, i) => {
@@ -46,7 +46,7 @@ function Posts({ at, draw, far }: { at: Post[]; draw: Parameters<typeof model>[0
         return m;
       };
       const fine = stamp(shapes[0]!, true), plain = stamp(shapes[1]!, false);
-      sets.push({ group, centre, radius: 10 + Math.max(...list.map((p) => Math.hypot(p.x - centre.x, p.z - centre.z))), fine, plain });
+      sets.push({ ...piece(group, box, fine), fine, plain });
       root.add(group);
     }
     return () => { for (const s of sets.splice(0)) { s.group.removeFromParent(); s.fine.dispose(); s.plain.dispose(); } };

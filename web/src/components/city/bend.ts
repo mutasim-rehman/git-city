@@ -44,8 +44,8 @@ export function onAnchor(f: (camera: T.Camera) => void) {
   return () => void listeners.delete(f);
 }
 
-/** Anchor the bend to this camera. Amount 0 is the plain grid, 1 the full bend. */
-export function anchorBend(camera: T.Camera, amount: number) {
+/** Anchor the bend to this camera. Amount 0 is the plain grid, 1 the full bend. `before` runs once it is set. */
+export function anchorBend(camera: T.Camera, amount: number, before?: () => void) {
   const { elements: e } = camera.matrixWorld,
     x = e[12],
     z = e[14];
@@ -54,6 +54,7 @@ export function anchorBend(camera: T.Camera, amount: number) {
   const seen = Math.atan2(forward.x + amount * lean(WAVES.x, z) * forward.z, forward.z + amount * lean(WAVES.z, x) * forward.x);
   const turn = Math.atan2(forward.x, forward.z) - seen;
   state.set([x, z, swing(WAVES.x, z), swing(WAVES.z, x), Math.cos(turn), Math.sin(turn), bendLift(x, z), amount]);
+  before?.();
   for (const f of listeners) f(camera);
 }
 export function releaseBend() {
@@ -62,6 +63,13 @@ export function releaseBend() {
 /** The turn given to the world, so the sky can turn with it. */
 export const bendTurn = () => Math.atan2(state[5], state[4]);
 
+/** Where a place lies in the bent world before it is turned to face the reader. It never moves, whoever looks at it. */
+export function bentSpot<P extends { x: number; y: number; z: number }>(x: number, z: number, out: P) {
+  out.x = x + swing(WAVES.x, z);
+  out.y = bendLift(x, z);
+  out.z = z + swing(WAVES.z, x);
+  return out;
+}
 /** Where a point is drawn. For labels placed by the page rather than the shader. */
 export function bendPoint(p: T.Vector3) {
   const [cx, cz, sx, sz, cos, sin, lift, amount] = state;

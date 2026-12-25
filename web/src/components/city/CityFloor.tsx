@@ -4,9 +4,8 @@ import { useThree } from "@react-three/fiber";
 import * as T from "three";
 import type { Space } from "@/game/airspace";
 import { drawGround, type Ground } from "@/ink/build/works";
-import { onAnchor } from "./bend";
 import { useCulling } from "./cull";
-import { lay, shadeNear, type Tile } from "./lay";
+import { lay, type Tile } from "./lay";
 
 /** Streets, quays, bridges and piers. Drawn once by a helper thread and kept, with everything in them a car can hit. */
 export function CityFloor({ space }: { space: Space }) {
@@ -14,8 +13,6 @@ export function CityFloor({ space }: { space: Space }) {
   const tiles = useMemo<Tile[]>(() => [], []);
   const gl = useThree((s) => s.gl);
   useCulling(useCallback(() => tiles, [tiles]));
-
-  useEffect(() => onAnchor(({ position: { x, z } }) => shadeNear(tiles, x, z)), [tiles]);
 
   useEffect(() => {
     let gone = false, worker: Worker | null = null, clear = () => {};

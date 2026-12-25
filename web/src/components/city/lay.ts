@@ -4,9 +4,9 @@ import { box } from "@/game/physics/Footprints";
 import { solid } from "@/ink/build/masonry";
 import { shine } from "@/ink/lamplight";
 import type { Ground } from "@/ink/build/works";
-import { around, settle, type Piece } from "./cull";
+import { boxOf, piece, settle, type Piece } from "./cull";
 
-export type Tile = Piece & { mesh: T.Mesh; tall: boolean };
+export type Tile = Piece & { mesh: T.Mesh };
 /**
  * Puts finished ground into the scene, and everything solid on it into the physics.
  * With `keep` the drawing can be used again later, so its arrays stay in memory.
@@ -23,10 +23,9 @@ export function lay({ flat, tall, rails, blocks }: Ground, root: T.Group, tiles:
   });
   for (const [list, high, rail] of [[flat, false, false], [tall, true, false], [rails, false, true]] as const)
     for (const p of list) {
-      const mesh = solid(p, false, rail), ball = around([mesh]);
-      if (keep) { mesh.frustumCulled = false; mesh.raycast = () => {}; } else settle(mesh);
-      tiles.push({ mesh, group: mesh, centre: ball.center, radius: ball.radius, tall: high });
-      root.add(mesh);
+      const mesh = solid(p, false, rail);
+      tiles.push({ mesh, ...piece(mesh, boxOf(mesh), high ? mesh : undefined) });
+      root.add(settle(mesh, keep));
     }
   const dark = shine(name, [...flat, ...tall].flatMap((p) => p.lamps));
   return () => {
@@ -35,5 +34,3 @@ export function lay({ flat, tall, rails, blocks }: Ground, root: T.Group, tiles:
     for (const off of solids.splice(0)) off();
   };
 }
-/** Only things near the player throw a shadow. */
-export const shadeNear = (tiles: Tile[], x: number, z: number) => { for (const t of tiles) if (t.tall) t.mesh.castShadow = Math.hypot(t.centre.x - x, t.centre.z - z) < t.radius + 60; };

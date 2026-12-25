@@ -497,7 +497,8 @@ function materials(indoors: boolean) {
   return { cloth, shade };
 }
 
-const NEAR = 40, FAR = 150, SWITCH = 30;
+/** How many of one kind are drawn at each level, and from how far off the simpler figures take over. */
+const ROOM = [150, 150, 40] as const, SWITCH = 30, SMALL = 68;
 export class Company {
   /** `indoors`: everyone is close by, and the lamp of each room lights them. */
   constructor(private readonly indoors = false) {}
@@ -509,11 +510,11 @@ export class Company {
   private readonly paints = new Map<string, number>();
   private readonly late = new Set<() => void>();
 
-  private set(look: Look | Player, fine: boolean) {
-    const key = look + (fine ? "+" : "");
+  private set(look: Look | Player, level: 0 | 1 | 2) {
+    const key = look + ["-", "", "+"][level];
     let s = this.sets.get(key);
     if (!s) {
-      const cut = figure(look, fine), room = fine ? NEAR : FAR, g = new T.InstancedBufferGeometry() as unknown as T.BufferGeometry;
+      const cut = figure(look, level), room = ROOM[level], g = new T.InstancedBufferGeometry() as unknown as T.BufferGeometry;
       const plain = new T.BufferGeometry();
       g.dispose();
       plain.setAttribute("position", new T.BufferAttribute(cut.position, 3));
@@ -527,7 +528,9 @@ export class Company {
       mesh.name = "people-" + key;
       mesh.frustumCulled = false;
       mesh.customDepthMaterial = shade;
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.receiveShadow = true;
+      // The shadow map ends where the small figures begin.
+      mesh.castShadow = level > 0;
       mesh.count = 0;
       mesh.visible = false;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -546,8 +549,8 @@ export class Company {
     const away = this.indoors ? 0 : Math.hypot(x - this.eye.x, y - this.eye.y, z - this.eye.z);
     // Behind the reader only those whose shadow may show.
     if (away > 26 && !inView(this.view, x, z, 0)) return;
-    let s = this.set(f.look, away < SWITCH);
-    if (s.n >= s.room) { if (away >= SWITCH) return; s = this.set(f.look, false); if (s.n >= s.room) return; }
+    let s = this.set(f.look, away < SWITCH ? 2 : away < SMALL ? 1 : 0);
+    if (s.n >= s.room) { if (away >= SWITCH) return; s = this.set(f.look, 1); if (s.n >= s.room) return; }
     const i = s.n++, o = this.o, k = size * PERSON_SCALE, wide = f.build ?? 1;
     o.position.set(x, y, z);
     o.rotation.set(0, yaw, 0);
@@ -556,7 +559,8 @@ export class Company {
     s.mesh.setMatrixAt(i, o.matrix);
     s.a.set([this.paint(f.top), this.paint(f.bottom), this.paint(f.skin), this.paint(f.hair)], i * 4);
     s.b.set([this.paint(f.accent), this.paint(f.trim ?? "#e8d3b4"), f.face ?? 0, (f.print ?? 0) + Math.min(0.999, Math.max(0.001, f.seed ?? 0.4))], i * 4);
-    s.act.set([act.phase % 6283.185, act.stride, act.pose ?? 0, act.part ?? (act.umbrella ? 1 : 0)], i * 4);
+    // Far off, nobody carries a basket.
+    s.act.set([act.phase % 6283.185, act.stride, act.pose === 6 && away >= SMALL ? 0 : act.pose ?? 0, act.part ?? (act.umbrella ? 1 : 0)], i * 4);
   }
   /** Run after everything has moved, just before the people are drawn. */
   last(f: () => void) {

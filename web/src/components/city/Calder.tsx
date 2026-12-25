@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import type { Space } from "@/game/airspace";
 import { masonry } from "@/ink/build/masonry";
-import { boulders } from "@/ink/land/boulders";
+import { AFAR, NEAR, boulders, distant } from "@/ink/land/boulders";
 import type { Stone } from "@/ink/land/hills";
 import { soil } from "@/ink/land/soil";
 import { water as sea } from "@/ink/land/water";
@@ -13,10 +14,9 @@ import type { Species } from "@/ink/nature/trees";
 import { Turf } from "@/ink/nature/Turf";
 import type { Ground } from "@/ink/build/works";
 import { passEdges } from "@/lib/city/passEdges";
-import { onAnchor } from "./bend";
 import { Cascade } from "./Cascade";
 import { useCulling } from "./cull";
-import { lay, shadeNear, type Tile } from "./lay";
+import { lay, type Tile } from "./lay";
 import { landscape } from "./terrainCache";
 
 type Plot = { x: number; z: number; height: number; width: number; depth: number };
@@ -48,21 +48,28 @@ function Stems({ garden, space }: { garden: Garden; space: Space }) {
   return null;
 }
 
-/** Loose rocks and dead wood. Each shape has a list for every large square of land. What lies behind you costs nothing. */
+/** Loose rocks and dead wood. Close by they are drawn with care, square by square. Across the land they are plain blocks. */
 function Stones({ stones }: { stones: Stone[] }) {
-  const root = useMemo(() => {
-    const g = new T.Group(), shapes = boulders(), lists = new Map<string, Stone[]>(), o = new T.Object3D();
-    for (const s of stones) { const k = s[7] + ":" + Math.floor(s[0] / 1152) + ":" + Math.floor(s[2] / 1152); (lists.get(k) ?? lists.set(k, []).get(k)!).push(s); }
-    for (const [k, list] of lists) {
-      const m = new T.InstancedMesh(shapes[Number(k[0])]!, masonry(), list.length);
-      list.forEach(([x, y, z, w, h, d, turn], i) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-      m.receiveShadow = true;
-      m.raycast = () => {};
-      m.computeBoundingSphere();
-      g.add(m);
-    }
-    return g;
+  const { root, near } = useMemo(() => {
+    const root = new T.Group(), near: { mesh: T.InstancedMesh; x: number; z: number; reach: number }[] = [], o = new T.Object3D();
+    const lay = (shapes: T.BufferGeometry[], side: number, kind: (s: Stone) => number) => {
+      const lists = new Map<string, Stone[]>();
+      for (const s of stones) { const n = kind(s), k = n + ":" + Math.floor(s[0] / side) + ":" + Math.floor(s[2] / side); if (n >= 0) (lists.get(k) ?? lists.set(k, []).get(k)!).push(s); }
+      return [...lists].map(([k, list]) => {
+        const m = new T.InstancedMesh(shapes[Number(k[0])]!, masonry(), list.length);
+        list.forEach(([x, y, z, w, h, d, turn], i) => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+        m.receiveShadow = true;
+        m.raycast = () => {};
+        m.computeBoundingSphere();
+        root.add(m);
+        return { m, kind: Number(k[0]) };
+      });
+    };
+    for (const { m, kind } of lay(boulders(), 192, (s) => s[7])) { const { center, radius } = m.boundingSphere!; near.push({ mesh: m, x: center.x, z: center.z, reach: radius + NEAR[kind]! }); }
+    lay(distant(), 1152, (s) => AFAR[s[7]]!);
+    return { root, near };
   }, [stones]);
+  useFrame(({ camera: { position: eye } }) => { for (const s of near) s.mesh.visible = Math.hypot(s.x - eye.x, s.z - eye.z) < s.reach; });
   useEffect(() => () => root.children.forEach((m) => (m as T.InstancedMesh).dispose()), [root]);
   return <primitive object={root} />;
 }
@@ -71,7 +78,6 @@ function Stones({ stones }: { stones: Stone[] }) {
 function Works({ works, space }: { works: Ground; space: Space }) {
   const root = useMemo(() => new T.Group(), []), tiles = useMemo<Tile[]>(() => [], []);
   useCulling(useCallback(() => tiles, [tiles]));
-  useEffect(() => onAnchor(({ position: { x, z } }) => shadeNear(tiles, x, z)), [tiles]);
   useLayoutEffect(() => {
     const clear = lay(works, root, tiles, space, "country", true), edges = passEdges(), off = [...edges.barriers.map((b) => space.physical.add(b)), ...edges.columns.map(([x, z, r, h]) => space.add(x, z, r, r, h))];
     return () => { clear(); off.forEach((f) => f()); };

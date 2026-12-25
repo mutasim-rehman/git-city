@@ -27,5 +27,30 @@ export function boulder(p: Press, seed: number) {
     sz += (r() - 0.5) * 0.12;
   }
 }
+/** The same rock from across a valley: one rough block that fits inside the real one. */
+function lump(p: Press) {
+  const n = 6, foot = Array.from({ length: n }, (_, i) => { const a = -(i / n) * 2 * PI, k = 0.4 + 0.05 * (i % 2); return [cos(a) * k, sin(a) * k * 0.88] as const; });
+  p.ink(MOSS, M.rock, { phase: 70 });
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = foot[i]!, [bx, bz] = foot[(i + 1) % n]!, k = 0.62, y = 0.56 + 0.06 * (i % 2);
+    p.quad(ax, -0.3, az, bx, -0.3, bz, bx * k, 1.12 - y, bz * k, ax * k, y, az * k);
+    p.quad(ax * k, y, az * k, bx * k, 1.12 - y, bz * k, 0, 0.78, 0, 0, 0.78, 0);
+  }
+}
+/** Dead wood from afar: a stem with six sides, lying under moss or still standing. */
+function pole(p: Press) {
+  const at = (i: number, end: number): [number, number, number] => { const a = (i / 6) * 2 * PI, r = end > 0 ? 0.55 : 0.95; return [end * 5, sin(a) * r, cos(a) * r]; };
+  p.ink(seen("#86594a"));
+  for (let i = 0; i < 6; i++) p.quad(...at(i, -1), ...at(i, 1), ...at(i + 1, 1), ...at(i + 1, -1));
+  p.ink(MOSS).quad(-5, 0.86, 0.5, 5, 0.52, 0.3, 5, 0.52, -0.3, -5, 0.86, -0.5);
+}
+function post(p: Press) {
+  const at = (i: number, end: number): [number, number, number] => { const a = (i / 6) * 2 * PI, r = end > 0 ? 0.46 : 0.8; return [sin(a) * r, end > 0 ? 11.2 : -0.4, cos(a) * r]; };
+  p.ink(seen("#a08672"));
+  for (let i = 0; i < 6; i++) p.quad(...at(i, -1), ...at(i + 1, -1), ...at(i + 1, 1), ...at(i, 1));
+}
 /** Everything loose in the hills: three rocks, then a fallen stem, a stump, mushrooms and a dead tree (see forest.ts). */
 export const boulders = () => [...[0, 1, 2].map((i) => (p: Press) => boulder(p, i + 1)), log, stump, caps, snag].map(model);
+/** What each of them becomes from further off, and how near you must be to see the real one. Mushrooms simply go. */
+export const distant = () => [lump, pole, post].map(model);
+export const NEAR = [170, 170, 170, 210, 190, 110, 260], AFAR = [0, 0, 0, 1, 0, -1, 2];

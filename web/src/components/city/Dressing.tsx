@@ -21,6 +21,8 @@ import { plough } from "@/game/world/plough";
 import { masonry } from "@/ink/build/masonry";
 import type { Lamp } from "@/ink/build/press";
 import { shine } from "@/ink/lamplight";
+import { casters } from "./cull";
+import { hidden, outline, type Outline } from "./horizon";
 import { cutShapes, model, shapes } from "./propModels";
 import { Sheet } from "./roadwork";
 import { inView, look, view, type View } from "./view";
@@ -37,6 +39,9 @@ interface Kit {
   plan: Plan;
   cells: Map<number, Prop[]>;
   lots: Map<number, Plan["cars"]>;
+  /** The outline of each square with something in it, and the squares that houses hide at the moment. */
+  edges: Map<number, Outline>;
+  veiled: Set<number>;
   /** Where each drawn part of a prop sits in the instance buffers. */
   slots: Map<Prop, number[]>;
   debris: Map<Prop, Debris[]>;
@@ -139,7 +144,14 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
       clear.push(space.physical.add(box("npc", "parked street " + i, c.x, c.z, w, d, h, c.y ?? 0, c.yaw)));
     });
     stoops().forEach((o, i) => clear.push(space.physical.add(box("bench", "stoop " + i, o.x, o.z, o.w, o.d, o.h, 0.1))));
-    kit.current = { plan, cells, lots, slots: new Map(), debris: new Map() };
+    const edges: Kit["edges"] = new Map();
+    for (const id of new Set([...cells.keys(), ...lots.keys()])) {
+      // How far things reach from their middle: a bus stop 4, a lorry 6, a game of cricket in a lane 9. A pole is 11 high.
+      const things = [...(cells.get(id) ?? []).map((p) => ({ x: p.x, z: p.z, y: p.y, r: p.kind === "wicket" ? 9.5 : 4 })), ...(lots.get(id) ?? []).map((p) => ({ x: p.x, z: p.z, y: p.y ?? 0, r: 6.5 }))];
+      const end = (key: "x" | "z", way: 1 | -1) => way * Math.max(...things.map((p) => way * p[key] + p.r));
+      edges.set(id, outline({ min: { x: end("x", -1), z: end("z", -1) }, max: { x: end("x", 1), y: Math.max(...things.map((p) => p.y)) + 11, z: end("z", 1) } }));
+    }
+    kit.current = { plan, cells, lots, edges, veiled: new Set(), slots: new Map(), debris: new Map() };
     setStage(plan.props);
     clear.push(shine("street", plan.props.flatMap((p): Lamp[] => { const l = LIT[p.kind]; return l ? [[p.x + Math.sin(p.yaw) * l[0], p.y, p.z + Math.cos(p.yaw) * l[0], l[1], l[2], l[3]]] : []; })));
     last.current.key = "";
@@ -154,6 +166,7 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
     group.add(...lines.map((g) => new T.LineSegments(g, wire)), ...flags.map((g) => new T.Mesh(g, cloth)));
     return () => {
       clear.forEach((fn) => fn());
+      casters.clear();
       group.clear();
       [...lines, ...flags, wire, cloth].forEach((o) => o.dispose());
       kit.current = null;
@@ -166,7 +179,7 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
     // Only what the reader can see, with room to spare so a turn of the head never outruns it.
     const v = look(camera, last.current.view, 0.42), turn = v.cos < -1 ? "all" : Math.round(Math.atan2(v.x, v.z) / 0.24) + ":" + Math.round(v.cos * 12);
     const key = Math.floor(v.eye.x / 30) + ":" + Math.floor(v.eye.z / 30) + ":" + turn;
-    if (key !== last.current.key || last.current.reach !== reach) {
+    if (veil(k, v.eye, reach) || key !== last.current.key || last.current.reach !== reach) {
       last.current.key = key;
       last.current.reach = reach;
       fill(k, v, reach, forms.current, cars.current);
@@ -196,6 +209,20 @@ function parkedSize(kind: number): [number, number, number] {
   return [p[0], p[1], p[3]];
 }
 
+/** Finds the squares that houses hide now. Close ones always count as seen, because their shadows may show. */
+function veil(k: Kit, eye: T.Vector3, reach: number) {
+  const n = Math.ceil((reach * 1.15) / CELL), cx = Math.floor(eye.x / CELL), cz = Math.floor(eye.z / CELL);
+  let changed = false;
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const id = (cx + i) * 4096 + cz + j, edge = k.edges.get(id);
+    if (!edge) continue;
+    const gone = Math.max(Math.abs(i), Math.abs(j)) > 1 && hidden(edge, false);
+    if (gone === k.veiled.has(id)) continue;
+    if (gone) k.veiled.add(id); else k.veiled.delete(id);
+    changed = true;
+  }
+  return changed;
+}
 /** Put everything within reach of the camera into the instance buffers. */
 function fill(k: Kit, v: View, reach: number, forms: (T.InstancedMesh | null)[], cars: (T.InstancedMesh | null)[]) {
   const eye = v.eye,
@@ -205,12 +232,16 @@ function fill(k: Kit, v: View, reach: number, forms: (T.InstancedMesh | null)[],
     cx = Math.floor(eye.x / CELL),
     cz = Math.floor(eye.z / CELL);
   k.slots.clear();
-  // Nearest cells first, so a full buffer only ever drops far things.
+  // Nearest cells first, ring by ring, so a full buffer only ever drops far things.
   const order: [number, number, number][] = [];
-  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) order.push([i, j, i * i + j * j]);
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) order.push([i, j, Math.max(Math.abs(i), Math.abs(j)) * 1000 + i * i + j * j]);
   order.sort((a, b) => a[2] - b[2]);
-  for (const [i, j] of order) {
+  // Only the first rings lie inside the shadow map.
+  let close: [number[], number[]] | null = null;
+  for (const [i, j, ring] of order) {
+    if (!close && ring >= 3000) close = [used.slice(), parked.slice()];
     const id = (cx + i) * 4096 + cz + j;
+    if (k.veiled.has(id)) continue;
     for (const p of k.cells.get(id) ?? []) {
       const d = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (d > reach || !inView(v, p.x, p.z, 75)) continue;
@@ -248,12 +279,14 @@ function fill(k: Kit, v: View, reach: number, forms: (T.InstancedMesh | null)[],
   }
   forms.forEach((m, i) => {
     if (!m) return;
+    if (shapes[i]!.cast) casters.set(m, (close?.[0] ?? used)[i]!);
     m.count = used[i]!;
     m.visible = m.count > 0;
     m.instanceMatrix.needsUpdate = true;
   });
   cars.forEach((m, i) => {
     if (!m) return;
+    casters.set(m, (close?.[1] ?? parked)[i]!);
     m.count = parked[i]!;
     m.visible = m.count > 0;
     m.instanceMatrix.needsUpdate = true;

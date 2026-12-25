@@ -46,7 +46,8 @@ export class Tailor {
   private dye = 0;
   private kind = 0;
   private side = 0;
-  constructor(readonly fine: boolean) {}
+  /** `small` figures are for the far end of the street: a few cuts that keep the outline and the colours. */
+  constructor(readonly fine: boolean, readonly small = false) {}
   cut(bone: number, dye: number, kind: number, side = 0) {
     this.bone = bone; this.dye = dye; this.kind = kind; this.side = side;
     return this;
@@ -85,8 +86,9 @@ export class Tailor {
   tube(rings: Ring[], segs = 10, o: Tube = {}) {
     let rows = rings[0]![0] > rings[rings.length - 1]![0] ? [...rings].reverse() : rings;
     if (!this.fine) {
-      segs = max(4, round(segs * 0.5));
-      if (rows.length > 4) rows = rows.filter((_, i) => i === 0 || i === rows.length - 1 || i % 2 === (rows.length > 6 ? 0 : 1));
+      segs = max(4, round(segs * (this.small ? 0.34 : 0.5)));
+      if (this.small && rows.length > 4) { const n = rows.length - 1; rows = [rows[0]!, rows[round(n * 0.36)]!, rows[round(n * 0.72)]!, rows[n]!]; }
+      else if (rows.length > 4) rows = rows.filter((_, i) => i === 0 || i === rows.length - 1 || i % 2 === (rows.length > 6 ? 0 : 1));
     }
     const k = this.position.length / 3, cols = segs + 1, power = 2 / (o.square ?? 2), [from, to] = o.arc ?? [-PI, PI];
     for (const [y, rx, rz, z = 0, x = 0, gap = 0] of rows)
@@ -113,7 +115,7 @@ export class Tailor {
   }
   /** Cloth hung along a path. Each stop is its middle and half its width sideways. u runs across, v along. */
   hang(stops: { at: V3; half: V3; puff?: V3 }[], cols = 4, pleat = 0.012) {
-    if (!this.fine) { cols = 2; if (stops.length > 4) stops = stops.filter((_, i) => i === 0 || i === stops.length - 1 || i % 2 === 0); }
+    if (!this.fine) { cols = this.small ? 1 : 2; if (stops.length > 4) stops = stops.filter((_, i) => i === 0 || i === stops.length - 1 || i % 2 === 0); }
     const k = this.position.length / 3;
     stops.forEach(({ at, half, puff = [0, 0, 0] }, j) => {
       const v = j / (stops.length - 1);
@@ -154,7 +156,7 @@ export class Tailor {
   }
   /** A cap of hair or cloth that hugs the head from a lower edge up to the crown. */
   cap(lower: (a: number) => number, o: { vol: number; cols?: number; jag?: number; arc?: [number, number]; edge?: number; peak?: number; steps?: number[] }) {
-    const cols = this.fine ? o.cols ?? 16 : 8, [from, to] = o.arc ?? [-PI, PI], steps = o.steps ?? (this.fine ? [0, 0.22, 0.48, 0.74, 0.93, 1] : [0, 0.5, 1]), k = this.position.length / 3;
+    const cols = this.fine ? o.cols ?? 16 : this.small ? 5 : 8, [from, to] = o.arc ?? [-PI, PI], steps = o.steps ?? (this.fine ? [0, 0.22, 0.48, 0.74, 0.93, 1] : [0, 0.5, 1]), k = this.position.length / 3;
     for (const s of steps)
       for (let i = 0; i <= cols; i++) {
         const a = lerp(from, to, i / cols), spike = i % 2 && this.fine ? o.jag ?? 0 : 0, lo = lower(a) - spike, top = 2.05;
@@ -189,7 +191,7 @@ function head(t: Tailor, woman: boolean, big = 1) {
   t.cut(BONE.head, DYE.skin, KIND.skin).tube([[1.63, 0.06, 0.062, -0.014], [1.71, woman ? 0.043 : 0.053, woman ? 0.047 : 0.057, -0.012], [1.81, woman ? 0.045 : 0.056, 0.058, -0.006]], 8);
   t.cut(BONE.head, DYE.skin, KIND.face);
   const from = t.position.length;
-  const rows = t.fine ? SKULL.map((r) => r[0]) : [1.786, 1.813, 1.868, 1.95, 2.012, 2.05], cols = t.fine ? 16 : 8, k = t.position.length / 3;
+  const rows = t.fine ? SKULL.map((r) => r[0]) : t.small ? [1.786, 1.85, 1.97, 2.05] : [1.786, 1.813, 1.868, 1.95, 2.012, 2.05], cols = t.fine ? 16 : t.small ? 5 : 8, k = t.position.length / 3;
   for (const y of rows)
     for (let i = 0; i <= cols; i++) {
       const a = -PI + (2 * PI * i) / cols, [x, z] = skull(a, y, 0, jaw), side = abs(a) > PI / 2 ? 0.45 + (abs(a) - PI / 2) * 0.4 : abs(x) / 0.21;
@@ -213,6 +215,7 @@ function grow(t: Tailor, i: number, big: number) {
   t.position[i + 2]! *= big;
 }
 function hands(t: Tailor, x: number) {
+  if (t.small) return;
   for (const s of [-1, 1]) {
     t.cut(BONE.arm, DYE.skin, KIND.skin, s).tube([[1.07, 0.027, 0.03, 0, s * x], [1.02, 0.024, 0.031, 0.002, s * x], [0.975, 0.024, 0.043, 0.008, s * x], [0.915, 0.019, 0.04, 0.014, s * (x - 0.004)], [0.868, 0.012, 0.026, 0.022, s * (x - 0.012)], [0.85, 0.003, 0.006, 0.026, s * (x - 0.016)]], 7);
     if (t.fine) t.bar([s * (x - 0.006), 0.995, 0.036], [s * (x - 0.014), 0.932, 0.066], 0.0125);
@@ -272,6 +275,7 @@ function trousers(t: Tailor, slim = 1, dye: number = DYE.bottom) {
 function shoes(t: Tailor, kind: "sandal" | "shoe" | "trainer" | "slipper" | "boot") {
   for (const s of [-1, 1]) {
     const x = s * 0.1, dye = kind === "trainer" ? DYE.accent : kind === "slipper" ? DYE.trim : kind === "boot" ? DYE.white : DYE.shoe;
+    if (t.small) { t.cut(BONE.leg, dye, KIND.leather, s).tube([[-0.075, 0.03, 0.03, 0.04, x], [0.05, 0.05, 0.05, 0.05, x], [0.21, 0.03, 0.02, 0.03, x]], 8, { lie: true }); continue; }
     if (kind === "sandal" || kind === "slipper") {
       t.cut(BONE.leg, DYE.skin, KIND.skin, s).tube([[-0.065, 0.005, 0.005, 0.05, x], [-0.055, 0.036, 0.034, 0.055, x], [0.02, 0.04, 0.04, 0.066, x], [0.1, 0.048, 0.024, 0.045, x], [0.165, 0.042, 0.016, 0.036, x], [0.185, 0.006, 0.004, 0.032, x]], 8, { lie: true });
       t.tube([[0.03, 0.036, 0.042, 0, x], [0.13, 0.038, 0.044, -0.004, x]], 7);
@@ -432,11 +436,11 @@ function armour(t: Tailor) {
   t.cut(BONE.bat, DYE.accent, KIND.plain).tube([[y - 0.27, 0.0345, 0.0945, z, x], [y - 0.36, 0.039, 0.096, z, x]], 8, { square: 3.6 });
 }
 
-/** Cut one figure. `fine` figures are for close by; the others are for the back of the crowd. */
-export function figure(look: Look | Player, fine = true) {
-  const t = new Tailor(fine);
+/** Cut one figure: 2 for close by, 1 for across the street, 0 for the back of the crowd. */
+export function figure(look: Look | Player, level: 0 | 1 | 2 = 2) {
+  const fine = level > 1, t = new Tailor(fine, !level);
   const kameez = (woman: boolean) => t.cut(BONE.body, DYE.top, KIND.cloth).tube(trunk(woman), 14, { square: 2.25 });
-  const collar = (dye: number) => t.cut(BONE.body, dye, KIND.plain).tube([[1.688, 0.072, 0.07, -0.013], [1.722, 0.066, 0.066, -0.01], [1.72, 0.05, 0.05, -0.01]], 10);
+  const collar = (dye: number) => t.small || t.cut(BONE.body, dye, KIND.plain).tube([[1.688, 0.072, 0.07, -0.013], [1.722, 0.066, 0.066, -0.01], [1.72, 0.05, 0.05, -0.01]], 10);
   switch (look) {
     case "kameez":
     case "sadri":
@@ -458,7 +462,7 @@ export function figure(look: Look | Player, fine = true) {
         sadri(t, DYE.accent);
         pakol(t, DYE.trim);
       }
-      if (look === "kameez") load(t);
+      if (look === "kameez" && !t.small) load(t);
       break;
     case "dupatta":
       shoes(t, "slipper");

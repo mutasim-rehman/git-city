@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { anchorBend, releaseBend } from "./bend";
+import { beginPicture } from "./cull";
 
 /** Bends the drawn city while `on`, easing in and out when that changes. */
 export function Bend({ on }: { on: boolean }) {
@@ -15,7 +16,7 @@ export function Bend({ on }: { on: boolean }) {
     // Set for this scene only: the garage and the rooms are drawn straight.
     const before = scene.onBeforeRender,
       after = scene.onAfterRender;
-    scene.onBeforeRender = (_gl, _scene, camera) => anchorBend(camera, amount.current * amount.current * (3 - 2 * amount.current));
+    scene.onBeforeRender = (gl, _scene, camera) => anchorBend(camera, amount.current * amount.current * (3 - 2 * amount.current), () => beginPicture(gl, camera));
     scene.onAfterRender = releaseBend;
     return () => {
       scene.onBeforeRender = before;

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
+import { sunBox } from "@/components/city/cull";
 import { drawnLand } from "@/lib/city/relief";
 import { settlementPadAt } from "@/lib/city/roadNetwork";
 import { cedars, CEDARS } from "./land/zones";
@@ -73,6 +74,9 @@ export function Daylight({
     const y = Math.max(0, Math.round((camera.position.y - 16) / step) * step);
     target.position.set(x, y, z);
     sun.position.copy(target.position).addScaledVector(page.toSun, 640);
+    sunBox.at.copy(target.position);
+    sunBox.sun.copy(page.toSun);
+    sunBox.reach = reach;
   });
   return (
     <>

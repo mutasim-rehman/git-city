@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import type { CityId, PositionedBuilding } from "@/lib/types";
@@ -10,47 +10,31 @@ import { solid } from "@/ink/build/masonry";
 import { signMesh } from "@/ink/build/signs";
 import { shine } from "@/ink/lamplight";
 import { placeSolids } from "@/game/placeSolids";
-import { bendPoint, onAnchor } from "./bend";
-import { BEHIND } from "./cull";
+import { boxOf, piece, settle, useCulling, type Piece } from "./cull";
+import { setHouses } from "./horizon";
 import { register } from "./People";
 
 type Point = { x: number; z: number };
 type Pose = Point & { speed?: number; yaw?: number; vx?: number; vz?: number };
 type Detail = 0 | 1 | 2;
-type Shown = { detail: Detail; group: T.Group; centre: T.Vector3; radius: number; leave: () => void };
+/** The houses of a square, its towers and its signs. Each part is hidden on its own. */
+type Shown = { detail: Detail; pieces: Piece[]; leave: () => void };
 
 /** How near a square must be for each level of detail, and how far before it is dropped again. */
 const NEAR = 34, NEAR_OUT = 62, MID = 215, MID_OUT = 270;
-const spot = new T.Vector3(), ball = new T.Sphere(), cone = new T.Frustum(), lens = new T.Matrix4();
-/** Once a mesh is on the graphics card its copy in memory is not needed. */
-function letGo(this: T.BufferAttribute) {
-  this.array = new (this.array.constructor as new (n: number) => T.TypedArray)(0);
-}
 
 function raise(b: Built, key: string): Shown {
-  const group = new T.Group();
-  const add = (m: T.Mesh | null) => {
-    if (!m) return;
-    m.frustumCulled = false;
-    m.raycast = () => {};
-    for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) if (a instanceof T.BufferAttribute) a.onUpload(letGo);
-    group.add(m);
-  };
-  const body = solid(b.solid, b.detail > 0), tall = b.high ? solid(b.high, false) : null;
-  // One sphere round everything in the square, for hiding what is out of view.
-  const box = new T.Box3();
-  for (const m of [body, tall]) if (m) { m.updateMatrixWorld(true); box.union(new T.Box3().setFromBufferAttribute(m.geometry.getAttribute("position") as T.BufferAttribute).applyMatrix4(m.matrixWorld)); }
-  const sphere = box.getBoundingSphere(new T.Sphere());
-  add(body);
-  add(tall);
+  const pieces: Piece[] = [];
+  const add = (m: T.Mesh | null, shade = false) => { if (m) { pieces.push(piece(m, boxOf(m), shade ? m : undefined)); settle(m); } };
+  add(solid(b.solid, false), b.detail > 0);
+  add(b.high && solid(b.high, false));
   add(signMesh(b.extras.signs));
-  group.matrixAutoUpdate = false;
-  return { detail: b.detail, group, centre: sphere.center, radius: sphere.radius, leave: register(key, b.extras.people) };
+  return { detail: b.detail, pieces, leave: register(key, b.extras.people) };
 }
-function clear(s: Shown) {
+
+function clear(shown: Set<Piece>, s: Shown) {
   s.leave();
-  s.group.removeFromParent();
-  s.group.traverse((o) => { if (o instanceof T.Mesh) (o.geometry as T.BufferGeometry).dispose(); });
+  for (const p of s.pieces) { shown.delete(p); p.group.removeFromParent(); (p.group as T.Mesh).geometry.dispose(); }
 }
 
 type Props = {
@@ -66,11 +50,17 @@ type Props = {
 export default function WorldBuildings({ buildings, space, detailAt, air, route, target, progress, arrive }: Props) {
   const root = useMemo(() => new T.Group(), []);
   const squares = useMemo(() => cells(buildings, space.pads), [buildings, space]);
-  const work = useMemo(() => ({ live: new Map<string, Shown>(), ready: [] as Built[], asked: new Map<string, Detail>(), worker: null as Worker | null, busy: false, percent: -1, calm: 0, next: 0 }), [squares]);
+  const work = useMemo(() => ({ live: new Map<string, Shown>(), pieces: new Set<Piece>(), ready: [] as Built[], asked: new Map<string, Detail>(), worker: null as Worker | null, busy: false, percent: -1, calm: 0, next: 0 }), [squares]);
   // A closer drawing of a square may hang more lamps. Once they hang they stay, so no light goes out behind you.
   const lit = useMemo(() => new Map<string, { lamps: number; off: () => void }>(), [squares]);
   useEffect(() => () => { lit.forEach((l) => l.off()); lit.clear(); }, [lit]);
   const gl = useThree((s) => s.gl);
+
+  useCulling(useCallback(() => work.pieces, [work]));
+  useLayoutEffect(() => {
+    setHouses(buildings);
+    return () => setHouses([]);
+  }, [buildings]);
 
   useLayoutEffect(() => {
     const off = landmarks().flatMap((l) => l.blocks.map(([x, z, w, d, h], i) => space.add(x, z, w, d, h, "building", l.name + " " + x + "," + z + "," + i)));
@@ -97,7 +87,7 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
       s.worker = null;
     }
     // After a lost graphics context nothing is left in memory to send again, so build afresh.
-    const again = () => { s.live.forEach(clear); s.live.clear(); s.asked.clear(); };
+    const again = () => { s.live.forEach((old) => clear(s.pieces, old)); s.live.clear(); s.asked.clear(); };
     const canvas = gl.domElement;
     canvas.addEventListener("webglcontextrestored", again);
     return () => {
@@ -110,31 +100,15 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
     };
   }, [work, gl]);
 
-  // Squares are drawn bent, so hide them by where they appear, not where they are.
-  useEffect(
-    () =>
-      onAnchor((camera) => {
-        cone.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-        const { x, z } = camera.position;
-        for (const s of work.live.values()) {
-          const close = Math.hypot(s.centre.x - x, s.centre.z - z) < s.radius + BEHIND;
-          ball.center.copy(bendPoint(spot.copy(s.centre)));
-          ball.radius = s.radius + 14;
-          s.group.visible = close || cone.intersectsSphere(ball);
-        }
-      }),
-    [work],
-  );
-
   useFrame(({ camera }) => {
     const s = work, now = performance.now(), waiting = !!target || s.percent < 100;
     // Put finished squares on stage: one a frame in play, a handful while the player waits.
     for (let i = 0; i < (waiting ? 8 : 1) && s.ready.length; i++) {
       const b = s.ready.shift()!, old = s.live.get(b.key), fresh = raise(b, b.key);
-      root.add(fresh.group);
+      for (const p of fresh.pieces) { root.add(p.group); s.pieces.add(p); }
       const { lamps } = b.solid;
       if (lamps.length > (lit.get(b.key)?.lamps ?? -1)) lit.set(b.key, { lamps: lamps.length, off: shine("square " + b.key, lamps) });
-      if (old) clear(old);
+      if (old) clear(s.pieces, old);
       s.live.set(b.key, fresh);
       if (s.asked.get(b.key) === b.detail) s.asked.delete(b.key);
     }
