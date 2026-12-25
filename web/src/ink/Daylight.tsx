@@ -23,6 +23,7 @@ export function Daylight({
 }: {
   air: Air;
   wet?: number | { value: number };
+  /** Size of the shadow map. 0 means no shadows: the light then says so, and every shader is built again without them. */
   shadow?: number;
   /** Half the width of the ground covered by shadows. */
   reach?: number;
@@ -58,7 +59,7 @@ export function Daylight({
     b.time += Math.min(dt, 0.1);
     b.frames++;
     // Hold a size for six seconds. One missed frame cannot force a new shadow map.
-    if (b.time >= 6 && gl.shadowMap.enabled) {
+    if (b.time >= 6 && shadow) {
       const mean = b.time / b.frames;
       const size = mean > 0.026 ? shadow / 2 : mean < 0.017 ? shadow : s.mapSize.x;
       if (size !== s.mapSize.x) {
@@ -86,9 +87,9 @@ export function Daylight({
         target={target}
         color="#ffffff"
         intensity={1}
-        castShadow
-        shadow-mapSize-width={shadow}
-        shadow-mapSize-height={shadow}
+        castShadow={shadow > 0}
+        shadow-mapSize-width={shadow || 512}
+        shadow-mapSize-height={shadow || 512}
         shadow-camera-near={200}
         shadow-camera-far={1100}
         shadow-normalBias={0.06}

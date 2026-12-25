@@ -196,11 +196,13 @@ type Live = Window & { __sharp?: boolean; __view?: number[]; __scene?: T.Scene; 
  * `ready` tells it that the world is in place. The first picture waits until every
  * shader has been built. The browser builds them side by side while a loading page
  * is up, which is several times faster than one after another on first sight.
- * `onDrawn` is called once, with that first picture.
+ * Low draws without shadows, so going to Low or back changes every shader. They are
+ * then built the same way, while the last picture stays up.
+ * `onDrawn` is called with the first picture after each of these waits.
  */
 export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality; onView?: () => void; onDrawn?: () => void; ready?: boolean }) {
   const gl = useThree((s) => s.gl);
-  const warm = useRef<{ step: "cold" | "busy" | "done"; since: number; left: Set<T.Material> }>({ step: "cold", since: 0, left: new Set() });
+  const warm = useRef<{ step: "cold" | "busy" | "done"; since: number; left: Set<T.Material>; plain: boolean; rest: number }>({ step: "cold", since: 0, left: new Set(), plain: false, rest: 0 });
   const budget = useRef({ age: 0, average: 16, scale: 1, before: 0, rest: 0 });
   const fall = useRef({ eye: new T.Vector3(), drift: new T.Vector3(), way: new T.Vector3(), side: new T.Vector3(), run: 0 });
   const pass = useMemo(() => {
@@ -269,10 +271,16 @@ export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality;
     if (process.env.NEXT_PUBLIC_RENDER_TEST === "1" && (window as Live).__sharp) b.scale = 1;
     const w = Math.round(gl.domElement.width * b.scale),
       h = Math.round(gl.domElement.height * b.scale);
-    const start = warm.current;
+    const start = warm.current, plain = tier === "low";
+    if (start.step === "done" && start.plain !== plain) {
+      start.step = "cold";
+      // Two pictures of patience, so the page can say what is going on.
+      start.rest = 2;
+    }
     if (start.step !== "done") {
-      if (start.step === "cold" && ready) {
+      if (start.step === "cold" && ready && start.rest-- <= 0) {
         start.step = "busy";
+        start.plain = plain;
         start.since = performance.now();
         // A shader depends on where it draws, so the picture buffer is chosen first.
         gl.setRenderTarget(buffer);

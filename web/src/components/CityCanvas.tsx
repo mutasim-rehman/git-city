@@ -560,7 +560,7 @@ export function CityCanvas({
   const [photo, setPhoto] = useState(false);
   // Photo mode can leave out your car, and hold traffic and people still.
   const [stage, setStage] = useState({ car: true, still: true });
-  const held = photo && stage.still;
+  const [drawnPlain, setDrawnPlain] = useState<boolean | null>(null);
   const [tidy, setClean] = useState(false);
   const clean = tidy || photo;
   const [mouse, setMouse] = useState(false);
@@ -734,13 +734,16 @@ export function CityCanvas({
     return mobile ? "low" : "medium";
   });
 
+  // Going to Low or back builds every shader again. The game waits for it.
+  const redrawing = drawnPlain !== null && drawnPlain !== (quality === "low");
+  const held = redrawing || (photo && stage.still);
   const qualityConfig = useMemo(() => {
     switch (quality) {
       case "low":
         return {
           npcMaxCars: 6,
           npcViewRadius: 700,
-          shadowMapSize: 512,
+          shadowMapSize: 0,
           cameraFar: 4200,
         };
       case "medium":
@@ -1164,11 +1167,11 @@ export function CityCanvas({
       <CityAmbientAudio pose={playerPoseRef} />
       <Canvas
         frameloop={asleep ? "never" : "always"}
-        dpr={quality === "low" ? 1 : [1, quality === "ultra" ? 2 : quality === "high" ? 1.5 : 1.25]} gl={{ antialias: quality !== "low", alpha: false }} shadows={quality !== "low" && "percentage"}
+        dpr={quality === "low" ? 1 : [1, quality === "ultra" ? 2 : quality === "high" ? 1.5 : 1.25]} gl={{ antialias: quality !== "low", alpha: false }} shadows="percentage"
         camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4, qualityConfig.cameraFar) }}
       >
         <SpawnBarrier ready={legacy || prepared ? onPrepared : undefined} />
-        <Finish tier={quality} ready={legacy || prepared} onView={() => { eyeLine.value = 0; }} />
+        <Finish tier={quality} ready={legacy || prepared} onView={() => { eyeLine.value = 0; }} onDrawn={() => setDrawnPlain(quality === "low")} />
         <color attach="background" args={["#fbc4a8"]} />
         {/* Air steers the haze every frame, so these stay fixed to avoid rebuilding it. */}
         <fog attach="fog" args={["#fbc4a8", streetMode ? (legacy ? theme.fogNear : 118) : extent * .95, streetMode ? (legacy ? theme.fogFar : 3100) : extent * 3.1]} />
@@ -1400,6 +1403,7 @@ export function CityCanvas({
         <PerfCollector enabled={showPerf} onSample={setPerfSample} />
       </Canvas>
 
+      {redrawing && <p className="pp repaint" role="status">Drawing the city again</p>}
       {live && !clean && !navigation && !mouse && <PostHUD l={life} navigating={!!goal} ship={!!ship} garages={onGarage && (() => onGarage())} flats={onVisit && (() => onVisit(""))} company={<Company room={room} join={(p) => {
         // Pull up a few lengths behind them.
         const lane = snapToDrivingLane(roadGraph, p.x + 13 * Math.sin(p.yaw), p.z + 13 * Math.cos(p.yaw));
