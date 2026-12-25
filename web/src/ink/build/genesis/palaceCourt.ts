@@ -105,7 +105,7 @@ export function court(p: Press, d: Level, out: Extras) {
     p.ink(IVORY, M.block, { glow: 0.2 }).box(a, b, 0, 1.1, z - 0.4, z + 0.4, "dulr"); p.ink(MARBLE, M.block, { glow: 0.2 }).box(a, b, 1.1, 1.3, z - 0.55, z + 0.55, "dlr");
     p.ink(MARBLE, M.jali, { phase: 40 }).box(a, b, 1.3, 2.5, z - 0.1, z + 0.1, "udlr"); p.ink(MARBLE, M.block).box(a, b, 2.5, 2.7, z - 0.3, z + 0.3, "lr");
     for (let i = 0; i <= n; i++) { const x = mix(a + 0.5, b - 0.5, i / n); p.ink(IVORY, M.block, { glow: 0.2 }).box(x - 0.5, x + 0.5, 0, 2.9, z - 0.55, z + 0.55, "ud"); p.ink(MARBLE).box(x - 0.62, x + 0.62, 2.9, 3.1, z - 0.66, z + 0.66, "d"); }
-    p.ink(HEDGE, M.leaf).box(a + 0.6, b - 0.6, 0, 2.1, z - 2, z - 0.7, "db");
+    p.ink(HEDGE, M.leaf).box(a + 0.6, b - 0.6, 0, 2.1, z - 2, z - 0.7, "df");
     p.at(e * 7.4, 0, z, 0, () => {
       p.ink(IVORY, M.block, { glow: 0.4 }).box(-1.1, 1.1, 0, 5.4, -1.1, 1.1, "ud"); p.ink(MARBLE, M.block, { glow: 0.4 }).box(-1.4, 1.4, 5.4, 5.9, -1.4, 1.4, "").box(-1.3, 1.3, 0, 0.6, -1.3, 1.3, "d");
       for (const yaw of [0, PI]) p.at(0, 0, 0, yaw, () => { p.ink(INDIGO, M.paint, { glow: 0.2 }).face(-0.6, 0.6, 1.2, 4.6, 1.13); if (fine) { p.ink(GOLD, M.paint, { glow: 0.5, line: 0 }); for (const y of [2, 2.9, 3.8]) p.quad(0, y - 0.4, 1.16, 0.4, y, 1.16, 0, y + 0.4, 1.16, -0.4, y, 1.16); } });
