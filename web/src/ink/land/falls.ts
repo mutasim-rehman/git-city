@@ -75,13 +75,15 @@ export function fallsGeometry() {
     return [FALLS.x + bend + (u - 0.5) * width, FALLS.lip + (1 - v) * 8.2, z];
   });
   STRANDS.forEach(([x, wide, leap], n) => {
-    const seed = hash(n, 77), rows = leap ? 26 : 40, H = leap ? FALLS.lip + 0.4 - FALLS.pool : high(x) - 3 - 9 * hash(n, 5), base = foot(x);
+    const seed = hash(n, 77), rows = leap ? 26 : 64, ledge = 9 + 4 * hash(n, 9), H = leap ? FALLS.lip + 0.4 - FALLS.pool : high(x) - 3 - 9 * hash(n, 5), base = foot(x);
     ribbon(4, rows, leap ? 1 : 2, seed, wide, (u, v) => {
       const h = H * (1 - v), rock = face(x, h) - 1.9;
       if (!leap) {
+        // It drops straight from ledge to ledge. Lying on the slope it would look like a pole from the side.
+        const over = h % ledge, rest = face(x, h - over + ledge * T.MathUtils.smoothstep(over, 0.8 * ledge, ledge)) - 1.9;
         // It spreads where it strikes a ledge and draws together again below.
         const w = wide * (0.62 + 0.24 * sin(h * 0.31 + seed * 11) + 0.42 * exp(-h / 9));
-        return [FALLS.x + x + (u - 0.5) * w + 1.1 * sin(h * 0.055 + seed * 30), FALLS.pool + h - (v === 1 ? 0.6 : 0), base - rock + sin(u * Math.PI) * 0.4];
+        return [FALLS.x + x + (u - 0.5) * w + 1.1 * sin(h * 0.055 + seed * 30), FALLS.pool + h - (v === 1 ? 0.6 : 0), base - rest + sin(u * Math.PI) * 0.4];
       }
       // The main fall leaps clear of the rock in a long curve.
       const jump = face(x, H) + 3 - (LEAN * H + 9) * Math.sqrt(v), o = rock + (min(rock, jump) - rock) * min(1, leap) - max(0, leap - 1) * 14 * v;
