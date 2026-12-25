@@ -2,7 +2,7 @@
  * Checks the people on the pavements: they must not walk through each other, through walls or through
  * those who stand. It lets the busiest stretches run for a while and counts who touches whom.
  *   cd web && node --no-warnings --import ./scripts/map/hook.mjs scripts/check-crowd.mjs
- * It needs about 20 seconds and ends with code 1 if too many people touch.
+ * It needs about 3 seconds and ends with code 1 if too many people touch.
  */
 const { airspace, ground } = await import("@/game/airspace");
 const { box } = await import("@/game/physics/Footprints");
