@@ -1,16 +1,19 @@
 import {inputCode} from "@/game/input/bindings";
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import * as T from "three";
 import { stops, route, coats, green, type Profile } from "@/game/post";
 import { rainfall } from "./Surfaces";
-import { ground, distance, type Space, type Point } from "@/game/airspace";
+import { ground, onCar, type Space, type Point } from "@/game/airspace";
 import { surface } from "@/lib/city/relief";
+import { stroller } from "@/game/world/plough";
 import { useLook, sample, typing } from "@/game/input/FreeLook";
 import type { Life } from "./Post";
 import { drawStop } from "@/ink/build/booths";
 import { solid } from "@/ink/build/masonry";
 import { Press } from "@/ink/build/press";
+import { bentLabel } from "./bend";
 import { ChalkRing, Kite } from "./Kites";
 import { gait, Person, type Act, type Outfit } from "./People";
 import { buildBus } from "@/game/content/vehicles/painted";
@@ -51,7 +54,7 @@ export function WalkerRig({
   walker: Walker;
   l: Life;
   space: Space;
-  park: Point;
+  park: Point & { yaw: number };
   pose: (p: Walker) => void;
   active: boolean;
 }) {
@@ -60,6 +63,7 @@ export function WalkerRig({
     keys = useRef(new Set<string>()),
     bounce = useRef({height:0,velocity:0}),
     stride = useRef(0),
+    stoop = useRef(0),
     act = useRef<Act>({ phase: 0, stride: 0, pose: 0 }),
     look = useLook(active);
   const target = useMemo(() => new T.Vector3(), []),
@@ -86,6 +90,7 @@ export function WalkerRig({
       document.removeEventListener("pointerlockchange", reset);
     };
   }, [active]);
+  useEffect(() => () => void (stroller.live = false), [active]);
   useFrame(({ camera }, dt) => {
     if (!active) return;
     const w = state.current;
@@ -108,6 +113,8 @@ export function WalkerRig({
       const speed = n ? (k("ShiftLeft") || k("ShiftRight") ? 9 : 4.4) : 0;
       w.speed = T.MathUtils.damp(w.speed, speed, 13, dt);
       const yaw = heading - Math.atan2(r, f);
+      if (n) stroller.yaw = yaw;
+      stroller.moving = n > 0;
       if (n) {
         model.rotation.y +=
           Math.atan2(
@@ -129,7 +136,7 @@ export function WalkerRig({
               Math.abs(x - bus.x) <= Math.abs(w.x - bus.x) &&
               Math.abs(z - bus.z) <= Math.abs(w.z - bus.z)
             ) &&
-            distance({ x, z }, park) > 2.15 &&
+            (!onCar(park, x, z) || onCar(park, w.x, w.z)) &&
             !stops.some(
               (s,i) => (Math.abs(x - s.x - 3) < 2.5 && Math.abs(z - s.z) < 2.85) ||
                 (i < 4 && Math.hypot(x-s.x+.45,z-s.z-4.85) < .55) ||
@@ -145,6 +152,9 @@ export function WalkerRig({
       }
       w.y = ground(w.x, w.z);
     }
+    stroller.live = !l.riding;
+    stroller.x = w.x;
+    stroller.z = w.z;
     const jump=bounce.current;
     jump.velocity-=dt*15;
     jump.height=Math.max(0,jump.height+jump.velocity*dt);
@@ -165,10 +175,12 @@ export function WalkerRig({
       target.y + Math.sin(p) * d,
       w.z + Math.cos(heading) * d * Math.cos(p),
     );
-    space.clip(eye, target, [...space.traffic, park]);
-    // Retract the boom where it crosses the shuttle body or a post counter.
+    space.clip(eye, target, [...space.traffic, park], true);
+    // Retract the boom where it crosses the shuttle body, a post counter or the face of who works there.
+    let low = 0;
     if (!l.riding && d > 0) {
-      const steps = Math.ceil(d / 0.18);
+      const steps = Math.ceil(d / 0.18),
+        faces = stops.filter((q) => Math.hypot(q.x - w.x, q.z - w.z) > 1.4);
       for (let step = 1; step <= steps; step++) {
         const f = step / steps,
           x = w.x + (eye.x - w.x) * f,
@@ -177,16 +189,23 @@ export function WalkerRig({
           (Math.abs(bus.x - x) < 1.93 && Math.abs(bus.z - z) < 5.5) ||
           stops.some(
             (q) => Math.abs(q.x + 3 - x) < 2.55 && Math.abs(q.z - z) < 2.9,
-          )
+          ) ||
+          faces.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2)
         ) {
           eye.lerp(target, 1 - (step - 1) / steps);
           break;
         }
+        // The counter's awning hangs over the pavement. The eye goes below it.
+        if (stops.some((q) => x > q.x - 0.6 && x < q.x + 1.7 && Math.abs(q.z - z) < 3))
+          low = Math.max(low, eye.y - target.y - (2.5 - target.y) / f);
       }
     }
+    stoop.current = T.MathUtils.damp(stoop.current, low, 14, dt);
+    eye.y -= stoop.current;
+    const tilt = stoop.current > 0.01 ? Math.atan2(eye.y - target.y, Math.hypot(eye.x - w.x, eye.z - w.z)) : p;
     model.visible = !l.first && !l.riding && eye.distanceTo(target) > 1;
     camera.position.copy(eye);
-    camera.rotation.set(-p, heading, 0, "YXZ");
+    camera.rotation.set(-tilt, heading, 0, "YXZ");
     pose({ ...w, yaw: heading });
   });
   return (
@@ -223,28 +242,24 @@ function Board({ i }: { i: number }) {
     </mesh>
   );
 }
-function ResidentName({name}:{name:string}) {
-  const texture = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 384;
-    canvas.height = 112;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#1a1c1f";
-    ctx.beginPath();
-    ctx.roundRect(0,0,384,112,56);
-    ctx.fill();
-    ctx.fillStyle = "#ffdc83";
-    ctx.font = "bold 70px system-ui";
-    ctx.textAlign = "center";
-    ctx.fillText(name,192,81);
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
-    return map;
-  },[name]);
-  useEffect(()=>()=>texture.dispose(),[texture]);
-  return <sprite position={[-.32,2.53,0]} scale={[1.84,.54,1]} renderOrder={20}>
-    <spriteMaterial map={texture} depthWrite={false} depthTest={false} transparent />
-  </sprite>;
+/** Who waits at the counter, on the same tag as the other drivers. You read it from close by only. */
+function NameTag({ name, paint }: { name: string; paint: string }) {
+  const at = useRef<T.Group>(null),
+    tag = useRef<HTMLDivElement>(null),
+    spot = useMemo(() => new T.Vector3(), []);
+  useFrame(({ camera }) => {
+    if (at.current && tag.current) tag.current.style.opacity = at.current.getWorldPosition(spot).distanceTo(camera.position) < 70 ? "1" : "0";
+  });
+  return (
+    <group ref={at} position={[0, 3.05, 0]}>
+      <Html center calculatePosition={bentLabel} zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
+        <div ref={tag} className="peer-tag">
+          <i style={{ background: paint }} />
+          {name}
+        </div>
+      </Html>
+    </group>
+  );
 }
 
 function Market({
@@ -286,7 +301,7 @@ function Market({
       {goal && (
         <>
           <group position={[0, 0.14, 0]}><ChalkRing radius={2.6} width={0.2} /></group>
-          <ResidentName name={s.person}/>
+          <NameTag name={s.person} paint={s.color} />
           <Kite at={[0, 3.6, 0]} paint="#c93c3e" second="#e9ae3c" high={3.4} least={0.7} tied={false} />
         </>
       )}

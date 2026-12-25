@@ -15,6 +15,6 @@ This folder contains project documentation and source datasets that are not requ
 
 ## Notes
 
-- The production web app reads city data from `web/public/data/*.csv`.
+- The production web app reads city data from the Supabase database. Without its two settings in `web/.env.local` it reads `web/public/data/*.csv`.
 - The CSV files in this folder are source/working data used for analysis and preprocessing.
 - If paths in `fetch_user_data.ipynb` assume CSV files are in the repository root, update those paths to `docs/<filename>.csv`.

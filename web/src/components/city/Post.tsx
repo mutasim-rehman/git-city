@@ -19,7 +19,7 @@ import {
   route,
   type Profile,
 } from "@/game/post";
-import { distance, ground, type Point } from "@/game/airspace";
+import { distance, ground, onCar, type Point } from "@/game/airspace";
 import { typing, release } from "@/game/input/FreeLook";
 
 import type { Walker } from "./PostScene";
@@ -152,7 +152,7 @@ export function usePost(
     track(!free);
     menu("");
   }
-  const [park, setPark] = useState({ x: 0, z: 0 });
+  const [park, setPark] = useState({ x: 0, z: 0, yaw: 0 });
   const [seconds, setSeconds] = useState(0);
   const time = useRef(0),
     timer = useRef(0);
@@ -212,7 +212,7 @@ export function usePost(
       toast("Stop the car first");
       return;
     }
-    setPark({ x: p.x, z: p.z });
+    setPark({ x: p.x, z: p.z, yaw: p.yaw });
     // Exit toward the counter regardless of the vehicle's heading.
     const stop = stops.find(
       (s) => Math.abs(s.z - p.z) <= 5 && Math.abs(s.x - p.x) <= 15,
@@ -220,7 +220,7 @@ export function usePost(
     if (stop) {
       const x = stop.x - 2.9;
       const z = stop.z + (p.z < stop.z ? -1.8 : 1.8);
-      if (distance(p, { x, z }) > 2.3 && distance(p, { x, z }) < 8.6) {
+      if (!onCar(p, x, z) && distance(p, { x, z }) < 8.6) {
         walk({
           x,
           z,

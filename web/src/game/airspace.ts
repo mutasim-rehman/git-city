@@ -202,7 +202,11 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
     }
     return false;
   }
-  function clip(eye: Vector3, focus: Vector3, cars: Point[] = []) {
+  /** Keep the lens out of walls and cars. `onFoot`: a car you stand next to does not count, the lens looks over its roof. */
+  function clip(eye: Vector3, focus: Vector3, cars: Point[] = [], onFoot = false) {
+    const beside = onFoot ? cars.filter((c) => hypot(c.x - focus.x, c.z - focus.z) < 4.7) : [],
+      others = beside.length ? cars.filter((c) => !beside.includes(c)) : cars,
+      roof = onFoot ? 2.6 : 3;
     const stepM = siteOverride ? 0.4 : 0.8;
     const n = Math.ceil(eye.distanceTo(focus) / stepM);
     // Under a roof already: look out from there instead of closing in on the car.
@@ -220,11 +224,17 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
       if (
         y < max(g, surface(x, z)) + 0.55 ||
         (blockedBySolid && !under) ||
-        (y < g + 3 && cars.some((c) => hypot(c.x - x, c.z - z) < 3.6))
+        (y < g + roof && others.some((c) => hypot(c.x - x, c.z - z) < 3.6))
       ) {
         eye.lerp(focus, 1 - max(0, i - 1) / n);
         break;
       }
+    }
+    for (const c of beside) {
+      const dx = eye.x - focus.x, dz = eye.z - focus.z, long = dx * dx + dz * dz;
+      if (long < 1) break;
+      const t = max(0, min(1, ((c.x - focus.x) * dx + (c.z - focus.z) * dz) / long));
+      if (hypot(focus.x + dx * t - c.x, focus.z + dz * t - c.z) < 2.6) eye.y = max(eye.y, ground(eye.x, eye.z) + 3);
     }
   }
   const traffic: Point[] = [];
@@ -235,6 +245,11 @@ function padsAt(space: Space, p: Point) {
   return space.pads.some((b) => distance(b, p) < 11);
 }
 export type Space = ReturnType<typeof airspace>;
+/** Is (x, z) on the body of the car that stands at `car`? `room` is kept free round it. */
+export function onCar(car: Point & { yaw?: number }, x: number, z: number, room = 0.35) {
+  const dx = x - car.x, dz = z - car.z, s = sin(car.yaw ?? 0), c = cos(car.yaw ?? 0);
+  return abs(dx * c - dz * s) < 1.9 + room && abs(dx * s + dz * c) < 4.5 + room;
+}
 export function craft(p: Point & { yaw: number }) {
   return {
     x: p.x,
