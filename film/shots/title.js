@@ -189,7 +189,7 @@ export default (k) => {
     m.renderOrder = 1101; m.frustumCulled = false; return m;
   }, every: (o, t) => { const r = ride(t), s = Math.sin(r.yaw), c = Math.cos(r.yaw); o.position.set(O[0] + r.x - s * 4.6, O[1] + land(r.x, r.z) + 2, O[2] + r.z - c * 4.6); o.rotation.set(-0.02, r.yaw, 0, "YXZ"); } };
   const eye = (t) => { const e = t / 2.5; return [O[0], O[1] + LOW + 3.2 * e, O[2] + FAR + 9 - 18 * e]; };
-  const night = { hour: 20.2, bend: 0, heart: [-900, -1500], clock: 400, without: ["crowds", "street", "kites", "match", "motes", "loose", "post", "dressing", "bus"] };
+  const night = { hour: 20.2, bend: 0, heart: [-900, -1500], clock: 400, without: ["crowds", "street", "kites", "match", "motes", "loose", "post", "dressing", "bus", "ports"] };
 
   const LAND = 0.38, SKY = 0.9;
   // ---- The credit ----------------------------------------------------------------------------
@@ -202,12 +202,12 @@ export default (k) => {
         void main(){
           vec2 to=(vec2(0.,.6)-seen)*vec2(2.39,1.);float d=length(to);vec3 n=normalize(N);
           float face=step(.95,n.z),rim=step(.3,n.z)*(1.-face),w=fwidth(d)*.8+.004,fray=(texture2D(inkNoise,here.xy*.03).a-.5)*.05;
-          float near=mix(.68,1.,1.-smoothstep(.62,1.75,d+fray)),flat_=.66+.12*(1.-smoothstep(1.34-w,1.34+w,d+fray))+.11*(1.-smoothstep(1.06-w,1.06+w,d+fray))+.11*(1.-smoothstep(.80-w,.80+w,d+fray));
+          float near=mix(.84,1.,1.-smoothstep(.62,1.75,d+fray)),flat_=.85+.05*(1.-smoothstep(1.34-w,1.34+w,d+fray))+.05*(1.-smoothstep(1.06-w,1.06+w,d+fray))+.05*(1.-smoothstep(.80-w,.80+w,d+fray));
           float on=1.-smoothstep(reach-.34,reach,d),front=on*smoothstep(reach-.75,reach-.2,d)*flash;
           // The slanted rim catches the light where it looks up at the star.
           float up=max(dot(normalize(vec3(to,.35)),n),0.);
           float v=mix(near,flat_,.5)*(face*.94+rim*(.10+1.15*pow(up,1.6))+(1.-face-rim)*.10*up);
-          vec3 hue=mix(vec3(.62,.74,1.),vec3(1.,.955,.83),smoothstep(.55,.95,mix(near,flat_,.5)));
+          vec3 hue=mix(vec3(.62,.74,1.),vec3(1.,.955,.83),smoothstep(.70,.96,mix(near,flat_,.5)));
           vec3 col=inkTop*.55*(1.-on)+hue*v*strength*on*(1.+.5*front);
           gl_FragColor=vec4(col*dim,.5);
         }` });

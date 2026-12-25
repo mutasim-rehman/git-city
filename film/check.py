@@ -194,7 +194,9 @@ def judge(d, a, n, dark_ok):
     if calm > 0.8: look.append((None, f"the camera trembles all the time, {calm / 2:.1f} px"))
     # Flicker: brightness goes up, down, up, down
     def flutter(x, least):
-        h = x[1:-1] - (x[:-2] + x[2:]) / 2; up = (np.sign(h[1:]) != np.sign(h[:-1])) & (np.minimum(np.abs(h[1:]), np.abs(h[:-1])) > least); run = 0
+        # A lamp that passes by changes the light a lot, but in one direction. Only what jumps against that slope is flicker.
+        h = x[1:-1] - (x[:-2] + x[2:]) / 2; slope = np.abs(x[2:] - x[:-2]) / 2; bad = (np.abs(h) > least) & (np.abs(h) > 0.5 * slope)
+        up = (np.sign(h[1:]) != np.sign(h[:-1])) & bad[1:] & bad[:-1]; run = 0
         for i, u in enumerate(up):
             run = run + 1 if u else 0
             if run == 4: return i - 3 + 1
