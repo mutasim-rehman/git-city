@@ -59,6 +59,8 @@ export const inkUniforms = {
   inkToSun: { value: page.toSun },
   /** The North Star: the way to it, and how bright it is. It stands over the mountains, due north, 21 degrees up. */
   inkGuide: { value: new T.Vector4(0, 0.3584, -0.9336, 1) },
+  /** The lamps and windows of every room in the homes you can walk into, one column a room (see components/city/Interiors.tsx). */
+  inkHomes: { value: NO_POOLS as T.Texture },
   /** Two lamps that move (see Lamp.tsx): place and reach, colour times strength, direction and cone. */
   inkBeamAt: { value: [new T.Vector4(0, 0, 0, 1), new T.Vector4(0, 0, 0, 1)] },
   inkBeamHue: { value: [new T.Vector3(), new T.Vector3()] },
@@ -230,6 +232,28 @@ uniform vec4 inkHouse;     // left edge, foot, columns per unit, storeys per uni
 uniform vec2 inkDeep;
 uniform vec3 inkInlet;
 // The number of the room a point is in, or -1 outside.
+#ifdef INK_HOME
+// Rooms you can walk into. Every point of them knows its own room.
+uniform sampler2D inkHomes;
+flat varying float inkCell;
+float inkRoomAt(vec3 at){return inkCell-1.;}
+vec4 inkRoom(float i,int k){return texelFetch(inkHomes,ivec2(int(i+.5),k),0);}
+// Sun through a row of windows, as a patch with the shadow of the bars in it.
+float inkSunny(vec3 P,vec3 L,vec4 A,vec4 B,float half_){
+  float go=dot(L.xz,B.xy);if(go<.05||A.w<.01)return 0.;
+  float s=dot(A.xz-P.xz,B.xy)/go;if(s<0.)return 0.;
+  vec3 H=P+L*s-A.xyz;float u=dot(H.xz,vec2(-B.y,B.x)),v=H.y,w=fwidth(u)+fwidth(v)+.004;
+  float m=B.w>.01?abs(mod(u+A.w+.5*(B.w-2.*half_),B.w)-.5*B.w):abs(u),in_=(1.-smoothstep(half_-w,half_+w,m))*(1.-smoothstep(B.z-w,B.z+w,abs(v)))*step(abs(u),A.w+.02);
+  float bar=min(abs(fract(m/1.15+.5)-.5)*1.15,abs(fract(v/1.3+.5)-.5)*1.3);
+  return in_*mix(1.,smoothstep(.05-w,.05+w,bar),1.-smoothstep(.05,.3,w));
+}
+// The sky seen through the same row: soft light that fades into the room.
+float inkSkylit(vec3 P,vec3 N,vec4 A,vec4 B){
+  if(A.w<.01)return 0.;
+  vec3 d=A.xyz-P;float u=dot(d.xz,vec2(-B.y,B.x));d.xz-=vec2(-B.y,B.x)*clamp(u,-A.w,A.w)*.8;float l=length(d);d/=max(l,.01);
+  return clamp(dot(N,d)*.62+.42,0.,1.)*max(0.,1.-l/(6.5+2.4*B.z+A.w));
+}
+#else
 float inkRoomAt(vec3 at){
   vec2 c=floor((at.xy-inkHouse.xy)*inkHouse.zw);
   if(at.z<-.46||at.z>inkDeep.x||c.x<0.||c.x>127.||c.y<0.||c.y>9.)return -1.;
@@ -237,6 +261,7 @@ float inkRoomAt(vec3 at){
   return texelFetch(inkRooms,ivec2(c),0).r-1.;
 }
 vec4 inkRoom(float i,int k){return texelFetch(inkRooms,ivec2(int(i+.5),10+k),0);}
+#endif
 #endif
 float inkMark(vec3 base,float line,float mirror){
   float shade=clamp(dot(sqrt(max(base,0.)),vec3(.40,.36,.14))+.10*(base.r-base.b),0.,.97);
@@ -349,7 +374,31 @@ vec3 geometryClearcoatNormal = vec3( 0.0 );
   shade=mix(shade,paint*inkGlow*(1.+.10*N.x-.06*N.z),back_);
   vec3 light=paint*inkSun*mix(.80,1.,full);
   vec3 col=mix(shade,light,lit);
-#ifdef INK_INDOORS
+#ifdef INK_HOME
+  if(room_>-.5){
+    // A room you walk into: its lamps, the sky in its windows, and the sun where it comes through them.
+    vec4 A_=inkRoom(room_,0),B_=inkRoom(room_,3),S_=inkRoom(room_,2),C_=inkRoom(room_,9);vec3 H_=inkRoom(room_,1).rgb,G_=inkRoom(room_,4).rgb;
+    float day_=1.-inkAir.x,on_=mix(mix(.92,.40,S_.w),1.,max(inkAir.x,inkOn));
+    vec3 a_=A_.xyz-inkSite,b_=B_.xyz-inkSite;float ra_=length(a_),rb_=length(b_);a_/=max(ra_,.01);b_/=max(rb_,.01);
+    float t1=1.5*max(0.,1.-ra_/A_.w)*clamp(dot(N,a_)*.60+.46,0.,1.)*mix(.62,1.,smoothstep(-.12,.06,a_.y+fray*.10))+fray*.07;
+    float t2=1.5*max(0.,1.-rb_/B_.w)*clamp(dot(N,b_)*.62+.44,0.,1.)+fray*.07;
+    vec4 W1=inkRoom(room_,5),V1=inkRoom(room_,6),W2=inkRoom(room_,7),V2=inkRoom(room_,8);
+    float t3=1.5*max(inkSkylit(inkSite,N,W1,V1),inkSkylit(inkSite,N,W2,V2))+fray*.06;
+    float w1=clamp(fwidth(t1)*.7,.004,.06),w2=clamp(fwidth(t2)*.7,.004,.06),w3=clamp(fwidth(t3)*.7,.004,.06);
+    float p1=smoothstep(.16-w1,.16+w1,t1),p2=smoothstep(.40-w1,.40+w1,t1),p3=smoothstep(.74-w1,.74+w1,t1);
+    float q1=smoothstep(.18-w2,.18+w2,t2),q2=smoothstep(.52-w2,.52+w2,t2);
+    float s1=smoothstep(.12-w3,.12+w3,t3),s2=smoothstep(.34-w3,.34+w3,t3),s3=smoothstep(.66-w3,.66+w3,t3);
+    float side_=1.+.10*N.x-.07*N.z+.05*N.y;
+    vec3 K_=mix(S_.rgb,S_.rgb*.45+inkGlow*.46,day_*(.35+.65*S_.w))*side_;
+    shade=paint*K_;grey=dot(shade,vec3(.30,.55,.15));
+    shade=mix(shade,vec3(grey)*K_/max(max(K_.r,max(K_.g,K_.b)),.01)*1.3,.18)+inkInk*.07;
+    float dim_=on_*mix(1.,.62,day_*S_.w);
+    col=shade+paint*((H_*(.26*p1+.30*p2+.26*p3)+G_*(.26*q1+.36*q2))*dim_+inkGlow*(.17*s1+.20*s2+.22*s3)*mix(.30,1.,day_));
+    float sun_=max(inkSunny(inkSite,inkToSun,W1,V1,C_.x),inkSunny(inkSite,inkToSun,W2,V2,C_.y))*step(.04,dot(N,inkToSun))*day_*(1.-.85*inkAir.y);
+    col=mix(col,max(col,paint*inkSun*1.02),sun_);
+    lit=max(max(p2,q2*.8),max(s2,sun_));full=max(p3,max(s3,sun_));
+  }
+#elif defined(INK_INDOORS)
   if(room_>-.5){
     // Indoors the room's own lamps do the work: bright under the shade, dim above it and in the corners.
     vec4 A_=inkRoom(room_,0),B_=inkRoom(room_,3);vec3 H_=inkRoom(room_,1).rgb,K_=inkRoom(room_,2).rgb,G_=inkRoom(room_,4).rgb;
@@ -372,7 +421,13 @@ vec3 geometryClearcoatNormal = vec3( 0.0 );
   // Undersides and hollows go to ink.
   float black=max(inkOcc,.82*smoothstep(.55,.92,-N.y)*(1.-lit));
 #ifdef INK_INDOORS
-  if(room_>-.5)black=max(inkOcc,.40*smoothstep(.55,.92,-N.y)*(1.-lit));
+  if(room_>-.5)black=max(inkOcc,
+  #ifdef INK_HOME
+    .10
+  #else
+    .40
+  #endif
+    *smoothstep(.55,.92,-N.y)*(1.-lit));
 #endif
   col=mix(col,inkInk+col*.10,black);
 #if !defined(INK_MOVES) || defined(INK_OWN)
@@ -388,6 +443,9 @@ vec3 geometryClearcoatNormal = vec3( 0.0 );
 #endif
 #endif
   // Lamps after dark.
+#ifdef INK_HOME
+  if(room_<-.5)
+#endif
   if(inkLamp.r>.01){
     vec3 pool=inkPool(inkSite,N,fray)*inkLamp.r;
     float warm=max(pool.r,max(pool.g,pool.b));

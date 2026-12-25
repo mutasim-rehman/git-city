@@ -1,3 +1,4 @@
+import { visit } from "@/game/world/visit";
 import { echoes, Listening } from "./Listening";
 import { catchSignal, count, cueAt, tapes } from "@/game/frequency";
 import {
@@ -189,11 +190,11 @@ export function usePost(
       arrival++;
     }
   }
-  const byCar = distance(park, p) < 8.6,
+  const byCar = !visit.active && distance(park, p) < 8.6,
     canBus = bus.open && distance(bus, p) < (bus.at === 3 ? 19 : 12);
   /** Another vehicle that stands closer than the one you came in. */
   function within(): Found | null {
-    if (!foot || riding || !wheels) return null;
+    if (visit.active || !foot || riding || !wheels) return null;
     const found = pool.near(p.x, p.z);
     return found && (!byCar || found.gap < gapTo(park, park.size ?? wheels.size, p.x, p.z)) ? found : null;
   }

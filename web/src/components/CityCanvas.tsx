@@ -50,6 +50,7 @@ import {
   PulseTargetBuilding,
 } from "@/components/city/Buildings";
 import WorldBuildings from "./city/WorldBuildings";
+import Interiors, { RoomCaption } from "./city/Interiors";
 import { FieldBuildingProps } from "@/components/city/FieldBuildingProps";
 import { fieldDisplayLabel, fieldEmoji } from "@/lib/city/buildingFieldStyles";
 import type { CityLayoutResult } from "@/lib/city/layout";
@@ -1250,6 +1251,7 @@ export function CityCanvas({
           onSelect={b => { if (!streetMode && b.workspaces && !inspection) inspect(b) }}
           meshRef={instancedRef}
         />}
+        {!legacy && <Interiors />}
         {legacy ? <FieldBuildingProps buildings={buildings} /> : <WorldBuildings key={city} city={city} buildings={buildings} space={space} detailAt={ship ?? inspection ?? uiPose} air={!!ship}
           route={(goal ? navRoute : relayRoute).slice(0, 10).map(id => roadGraph.nodes.get(id)!).filter(Boolean)}
           target={travelTarget} arrive={() => { if (travelTarget) { completeTravel(travelTarget); setTravelTarget(null) } }}
@@ -1431,6 +1433,7 @@ export function CityCanvas({
         relay.setWarp({ x: lane.x, z: lane.z, yaw: p.yaw });
         life.menu("");
       }} />} />}
+      {live && !clean && !navigation && !ship && !legacy && <RoomCaption />}
       {live && !clean && !navigation && !mouse && !ship && !legacy && <DestinationPrompt pose={uiPose} hour={climate.hour} active={!paused && !inspection && !exploring} />}
       {photo && <PhotoDesk climate={climate} city={city} pose={uiPose} scene={stage} onScene={setStage} onLeave={closePhoto} />}
       {doorway && onGarage && !clean && <button className="pp garage-door" onClick={() => onGarage(doorway.id)}>

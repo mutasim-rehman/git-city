@@ -1,3 +1,4 @@
+import { atGate, crossGate, endVisit, visit } from "@/game/world/visit";
 import {inputCode} from "@/game/input/bindings";
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -8,6 +9,8 @@ import { rainfall } from "./Surfaces";
 import { ground, onCar, type Space, type Point } from "@/game/airspace";
 import { surface } from "@/lib/city/relief";
 import { stroller } from "@/game/world/plough";
+import { enter, floorAt, leave } from "@/game/world/indoors";
+import { shelter } from "@/game/world/shelter";
 import { pool } from "@/game/world/motorpool";
 import { useLook, sample, typing } from "@/game/input/FreeLook";
 import type { Life } from "./Post";
@@ -60,11 +63,13 @@ export function WalkerRig({
   active: boolean;
 }) {
   const state = useRef(initial);
+  useEffect(() => endVisit, []);
   const avatar = useRef<T.Group>(null),
     keys = useRef(new Set<string>()),
     bounce = useRef({height:0,velocity:0}),
     stride = useRef(0),
     stoop = useRef(0),
+    boom = useRef(6.8),
     act = useRef<Act>({ phase: 0, stride: 0, pose: 0 }),
     look = useLook(active);
   const target = useMemo(() => new T.Vector3(), []),
@@ -72,6 +77,7 @@ export function WalkerRig({
   useEffect(() => {
     const held = keys.current;
     function down(e: KeyboardEvent) {
+      if (active && !typing(e) && !e.repeat && e.code === "KeyI") visit.requested = true;
       if(active&&!typing(e)&&!e.repeat&&inputCode(e)==="Space"&&!bounce.current.height)bounce.current.velocity=5.4;
       if (active && !typing(e)) held.add(inputCode(e));
     }
@@ -91,10 +97,18 @@ export function WalkerRig({
       document.removeEventListener("pointerlockchange", reset);
     };
   }, [active]);
-  useEffect(() => () => void (stroller.live = false), [active]);
+  useEffect(() => () => { stroller.live = false; leave(); }, [active]);
   useFrame(({ camera }, dt) => {
     if (!active) return;
     const w = state.current;
+    visit.gate = l.riding || visit.active ? null : atGate(w.x,w.z);
+    if (visit.requested) {
+      visit.requested = false;
+      if (!l.riding && !bounce.current.height && crossGate(w,space)) {
+        w.speed = 0;
+        avatar.current!.rotation.y = w.yaw;
+      }
+    }
     dt = Math.min(0.08, dt);
     const a = sample(look.current, dt, false),
       k = (code: string) => Number(keys.current.has(code)),
@@ -124,14 +138,14 @@ export function WalkerRig({
           ) *
           (1 - Math.exp(-dt * 16));
         const clear = (x: number, z: number) => {
-          const h = ground(x, z);
+          const feet = w.y - bounce.current.height, h = floorAt(x, z, feet);
           return (
             Math.abs(x) < 4190 &&
             Math.abs(z) < 4190 &&
             h >= surface(x, z) &&
-            Math.abs(h - (w.y-bounce.current.height)) < 1.25 &&
+            Math.abs(h - feet) < 1.25 &&
             !space.hitsInterval(x, z, 0.4, h + 0.2, h + 1.85) &&
-            !(
+            (!!visit.active || (!(
               Math.abs(x - bus.x) < 1.85 &&
               Math.abs(z - bus.z) < 5.3 &&
               Math.abs(x - bus.x) <= Math.abs(w.x - bus.x) &&
@@ -144,7 +158,7 @@ export function WalkerRig({
                 (i < 4 && Math.hypot(x-s.x+.45,z-s.z-4.85) < .55) ||
                 Math.hypot(x-s.x,z-s.z) < .72,
             ) &&
-            !space.traffic.some((p) => Math.hypot(x - p.x, z - p.z) < 2.2)
+            !space.traffic.some((p) => Math.hypot(x - p.x, z - p.z) < 2.2)))
           );
         };
         const x = w.x - Math.sin(yaw) * w.speed * dt,
@@ -152,11 +166,13 @@ export function WalkerRig({
         if (clear(x, w.z)) w.x = x;
         if (clear(w.x, z)) w.z = z;
       }
-      w.y = ground(w.x, w.z);
+      w.y = floorAt(w.x, w.z, w.y - bounce.current.height);
     }
     stroller.live = !l.riding;
     stroller.x = w.x;
     stroller.z = w.z;
+    stroller.y = w.y;
+    if (l.riding) leave(); else enter(w.x, w.y, w.z, dt);
     const jump=bounce.current;
     jump.velocity-=dt*15;
     jump.height=Math.max(0,jump.height+jump.velocity*dt);
@@ -166,18 +182,21 @@ export function WalkerRig({
     stride.current += dt * (w.speed > 0.2 ? step.turn : 1.2);
     act.current.phase = stride.current;
     act.current.stride = w.speed > 0.2 ? step.stride : 0;
-    act.current.umbrella = rainfall.value > 0.12;
+    act.current.umbrella = rainfall.value > 0.12 && !shelter.here;
     // Pavements are drawn a hand's width above the plan.
-    model.position.set(w.x, w.y + (ground(w.x, w.z) === 0 ? 0.09 : 0.02), w.z);
+    model.position.set(w.x, w.y + (!shelter.here && ground(w.x, w.z) === 0 ? 0.09 : 0.02), w.z);
     target.set(w.x, w.y + (l.riding ? 3.7 : 2.3), w.z);
-    const d = l.riding ? 17 : l.first ? 0 : 6.8 * a.zoom,
+    // Indoors the camera walks closer behind you.
+    boom.current = T.MathUtils.damp(boom.current, shelter.here ? Math.min(6.4, 2.4 + shelter.here.room.high * 0.55) : 6.8, 4, dt);
+    const d = l.riding ? 17 : l.first ? 0 : boom.current * a.zoom,
       p = T.MathUtils.clamp(a.pitch + (l.first ? 0 : 0.2), -1.3, 1.45);
     eye.set(
       w.x + Math.sin(heading) * d * Math.cos(p),
       target.y + Math.sin(p) * d,
       w.z + Math.cos(heading) * d * Math.cos(p),
     );
-    space.clip(eye, target, [...space.traffic, park], true);
+    if (shelter.here) space.clipIndoors(eye, target);
+    else space.clip(eye, target, [...space.traffic, park], true);
     // Retract the boom where it crosses the shuttle body, a post counter or the face of who works there.
     let low = 0;
     if (!l.riding && d > 0) {

@@ -5,6 +5,7 @@ import * as T from "three";
 import { sunBox } from "@/components/city/cull";
 import { drawnLand } from "@/lib/city/relief";
 import { settlementPadAt } from "@/lib/city/roadNetwork";
+import { shelter } from "@/game/world/shelter";
 import { cedars, CEDARS } from "./land/zones";
 import { drawPools, relight } from "./lamplight";
 import { inkUniforms, page } from "./language";
@@ -45,7 +46,8 @@ export function Daylight({
     const u = inkUniforms;
     u.inkAir.value.set(page.night, typeof wet === "number" ? wet : wet.value, clock.elapsedTime, strokes * (1 - 0.7 * page.still));
     u.inkOn.value = T.MathUtils.smoothstep(page.lamp, 0.12, 0.7);
-    u.inkFall.value.set(air.rain, air.snow);
+    // Under a roof nothing falls on the page.
+    u.inkFall.value.set(air.rain * (1 - shelter.dry), air.snow * (1 - shelter.dry));
     u.inkMist.value.x = air.mist;
     // Amber, strongest at night.
     u.inkLamp.value.setRGB(2.5, 1.22, 0.36).multiplyScalar(page.lamp * (0.25 + 0.75 * Math.max(page.night, air.rain * 0.7)));
