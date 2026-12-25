@@ -177,6 +177,10 @@ vec3 inkPool(vec3 at,vec3 n,float tear){
   vec4 m=inkPoolAt(at.xz+n.xz*2.4);
   float most=max(m.r,max(m.g,m.b)),up=at.y-(m.a*${POOLS.span.toFixed(2)}+(${POOLS.low.toFixed(2)}));
   float p=most*2.*exp(-max(up-3.4,0.)/8.)*smoothstep(-3.4,-1.,up),t=p+tear*min(.26,p*1.1),w=clamp(fwidth(p)*.7,.008,.25);
+#ifdef INK_MOVES
+  // Something that drives or walks through the light would carry the torn edge along like a stain. There the edge is soft.
+  t=p;w=clamp(w,.10,.25);
+#endif
   return m.rgb/max(most,.004)*(.13*smoothstep(.10-w,.10+w,t)+.18*smoothstep(.36-w,.36+w,t)+.22*smoothstep(.80-w,.80+w,t));
 }
 // How wet the ground is here. After sunset shopkeepers throw water in front of their
