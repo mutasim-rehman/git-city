@@ -647,14 +647,15 @@ export function buildCometGT(
       paint,
       bodySlot,
     );
-    // Recessed side brake-cooling duct + round fog light
+    // Side brake-cooling duct + round fog light. The face of the duct stands a hair in front of
+    // the bumper: on the same plane the two would flicker.
     asm.box(
       s * (noseW * 0.71),
       0.61,
-      Z_NOSE + 0.06,
+      Z_NOSE + 0.055,
       noseW * 0.34,
       0.2,
-      0.08,
+      0.09,
       "#101318",
       MAT.PANEL_GAP,
     );
@@ -667,7 +668,7 @@ export function buildCometGT(
         MAT.LAMP_LENS,
         s * (noseW * 0.68),
         0.61,
-        Z_NOSE + 0.035,
+        Z_NOSE + 0.018,
       );
       fog.dispose();
     }
