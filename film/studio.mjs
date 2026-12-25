@@ -25,8 +25,8 @@ const json = (res, v) => res.writeHead(200, { "content-type": "application/json"
 function reel(o) {
   const file = path.join(takes, (o.name ?? o.shot) + ".mkv"), part = file.slice(0, -4) + ".part.mkv";
   // Ten bits a colour, no colour thinning, and so little loss that nobody can see or measure it on a screen.
-  // Four threads keep up with the camera easily. Left to itself the encoder takes one and a half gigabytes, and the browser needs them.
-  const p = spawn(FFMPEG, ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "x2bgr10le", "-s", `${o.w}x${o.h}`, "-r", String(o.fps ?? 30), "-i", "-", "-vf", "vflip", "-c:v", "libx264", "-preset", "veryfast", "-crf", o.draft ? "14" : "5", "-pix_fmt", "yuv444p10le", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-g", "15", "-threads", "4", part], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
+  // The encoder keeps no pictures in stock. Left to itself it holds back sixteen of them, which is more than two gigabytes in 4K, and the browser needs that room.
+  const p = spawn(FFMPEG, ["-y", "-loglevel", "error", "-thread_queue_size", "1", "-f", "rawvideo", "-pix_fmt", "x2bgr10le", "-s", `${o.w}x${o.h}`, "-r", String(o.fps ?? 30), "-i", "-", "-vf", "vflip", "-c:v", "libx264", "-preset", "veryfast", "-crf", o.draft ? "14" : "5", "-pix_fmt", "yuv444p10le", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-g", "15", "-threads", "4", "-x264-params", "sliced-threads=1:rc-lookahead=0:sync-lookahead=0:bframes=0:ref=1", part], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
   let next = 0, wrong = ""; const waiting = new Map();
   p.stderr.on("data", (d) => (wrong += d));
   p.stdin.on("error", () => {});
