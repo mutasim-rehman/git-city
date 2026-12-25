@@ -27,16 +27,22 @@ Everything is built in code. The game loads no 3D model files and no image textu
 | Plots, the old quarter, the park, the harbour | `lib/city/sound.ts`, `mohalla.ts`, `park.ts`, `harbour.ts` |
 | Special places | `lib/city/layouts/` (what is solid) and `ink/build/places/` (the drawing) |
 | Genesis Heights | `lib/city/genesis/` and `ink/build/genesis/`. See [08-GENESIS-HEIGHTS.md](08-GENESIS-HEIGHTS.md) |
-| Garages | `lib/city/garages.ts`, `garageWalls.ts`, `ink/build/garages/` (inside) and `ink/build/garages/street/` (outside) |
+| Garages | `lib/city/garages.ts`, `garageWalls.ts`, `ink/build/garages/` (inside) and `ink/build/garages/street/` (outside). Squares beside them: `lib/city/yards/` and `ink/build/garages/yards/` |
+| Leaving out what you cannot see | `components/city/cull.ts`, `components/city/horizon.ts` |
 | Mountains, forest, water | `ink/land/`, `ink/nature/`, `components/city/Mountains.tsx` |
-| Hours and weather | `ink/chapters.ts`, `ink/Daylight.tsx`, `components/city/Climate.tsx` |
+| Hours and weather | `ink/chapters.ts`, `ink/Daylight.tsx`, `components/city/Climate.tsx`. The fog is `inkMist` in `ink/language.ts` |
+| Fields and meadows | `ink/land/zones.ts` (the plan), `soil.ts` (the paint), `fields.ts` (things in the fields), `ink/nature/Turf.tsx` (grass near you) |
+| Helicopter | `components/city/Aviation.tsx`, `Kestrel.tsx`, `game/content/kestrel*.ts` |
+| Kite flight | `components/city/Skyline.tsx`, `Manta.tsx`, `Festival.tsx`, `ink/build/kites.ts` |
+| Cricket match | `components/city/Match.tsx`, `ink/build/cricket.ts` |
+| Photo mode | `components/city/PhotoMode.tsx`, `ink/darkroom.ts` |
 | Cars, and the driver's seat | `game/content/` |
 | Driving, crashes, input | `game/physics/`, `game/input/`, `game/placeSolids.ts` |
 | Traffic and routes | `game/ai/NpcTraffic.ts`, `game/world/RoadGraph.ts`, `game/routing/aStar.ts` |
 | Other players | `game/net/`, `components/city/Peers.tsx` |
 | Map picture | `web/scripts/map/`, `web/public/world/island.webp` |
 
-## Six ideas worth knowing
+## Seven ideas worth knowing
 
 **The press.** A drawing never touches three.js. It calls `box`, `quad`, `plate`, `rod` and `lathe` on a press, which writes one compact mesh. So a drawing can run in a worker, and in plain node for a test.
 
@@ -45,6 +51,8 @@ Everything is built in code. The game loads no 3D model files and no image textu
 **Line data travels in the transparency channel.** Solid things have no use for transparency. So each pixel stores how strong its outline should be, and the inking pass reads it. Never make solid lettering transparent: its lines would vanish.
 
 **One map for all lamps.** Every lamp stamps its pool of light on one picture of the ground, seen from above. Each surface looks up how much light reaches it. A thousand lamps cost the same as one. Never add a point light or a spot light to the scene: all shaders would compile again.
+
+**The front row hides the city.** Before each picture the houses near you become one roof line across the view. A house, a tower or a square of street furniture that lies wholly below that line is not drawn. A street shows a few rows of houses, not the 3,000 behind them. `window.__all = true` draws everything, and `__proof` in the picture tools compares the two pixel by pixel.
 
 **The bend.** The city is planned on a straight grid, because traffic, crashes and the map rely on it. Only the picture bends, and it bends around the camera. What is close is drawn exactly where the game thinks it is. Long flat pieces cut the corner of the bend, so the press cuts them every 6, 11 or 17 units.
 
@@ -61,26 +69,35 @@ Everything is built in code. The game loads no 3D model files and no image textu
 
 ## Speed
 
-Measured on AMD integrated graphics, 1280 x 800, High, before the new places were added.
+Measured in the release build on AMD integrated graphics, 1280 x 800, High, with every new place in it.
 
-| Place | Before | After |
-|---|---|---|
-| Main avenue | 21 frames a second | 61 |
-| Bazaar | 21 | 69 |
-| Mountain pass | 18 | 97 |
-| Harbour | 18 | 79 |
-| Bazaar at night | 21 | 63 |
+| Place | Before Project Ink | Now, for one complete picture | Enough for |
+|---|---|---|---|
+| Main avenue | 21 frames a second | 12.9 ms | 78 frames a second |
+| Bazaar, with its crowd | 21 | 12.5 ms | 80 |
+| Bazaar at night | 21 | 12.0 ms | 83 |
+| Mountain pass | 18 | 9.4 ms | 106 |
+| Harbour | 18 | 11.1 ms | 90 |
+| Food street, the heaviest place | did not exist | 13.7 ms | 73 |
+| Genesis Heights | did not exist | 12.2 ms | 81 |
 
-First start took 60 to 80 seconds. It now takes about 8, or 17 if the page loads in a hidden tab.
+A screen shows at most what it can, often 60. Low and Medium need 10 to 13 ms at the same places: on this computer the number of shapes sets the pace, not the number of pixels.
+
+First start took 60 to 80 seconds. It now takes about 9, or 17 if the page loads in a hidden tab.
 
 What made it fast:
 
 - One material for everything the press builds.
 - The flat colour of a triangle comes from its first corner. Asking for the last corner makes Windows add a step for every triangle.
 - Lamps cost nothing extra, see above.
-- Far things are dropped by square, not one by one.
+- Far things are dropped by square, not one by one. What stands behind the front houses is dropped too.
+- People further than 68 units away are a small figure. Stones across the land are plain blocks.
+- Only what stands near you throws a shadow. Low throws none.
+- Everything that moves goes to the graphics chip in one parcel, see `components/city/parcel.ts`. Each separate list makes the processor and the chip wait for each other. A street used to send 88 lists for every picture, and that took a third of the time.
+- Smoke, dust, specks in the air and tyre marks move in the shader, from the time alone.
+- Changing to Low or back builds every shader again. They are built side by side while the last picture stays up.
 
-The limit is the number of shapes, not the number of pixels. Keep to the triangle budgets in [07-HOW-TO-DRAW.md](07-HOW-TO-DRAW.md).
+Keep to the triangle budgets in [07-HOW-TO-DRAW.md](07-HOW-TO-DRAW.md).
 
 ## Checks
 
@@ -92,6 +109,7 @@ Run them in `web/`. All of them work without the live database.
 | Every drawing, at three distances | `node --import ./scripts/map/hook.mjs scripts/check-drawings.mjs` | 3 s |
 | No wall in a road, no place inside another | `node scripts/check-collisions.mjs` | 8 s |
 | Road surfaces meet | `node scripts/check-road-edges.mjs` | 3 s |
+| Nobody on the pavement walks through anybody | `node --import ./scripts/map/hook.mjs scripts/check-crowd.mjs` | 3 s |
 | Genesis Heights: owners, plots, routes, search | `node --import ./scripts/map/hook.mjs scripts/check-genesis.mjs` | 8 s |
 | Driving physics | `node scripts/physics-lab.mjs` | 1 s |
 | Multiplayer smoothing | `node --experimental-strip-types scripts/check-multiplayer.mjs` | 1 s |

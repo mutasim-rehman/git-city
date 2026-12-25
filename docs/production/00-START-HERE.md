@@ -11,10 +11,10 @@ An illustrated South Asian city you can drive, walk and fly through, where the b
 | Part | State |
 |---|---|
 | Look | New. The whole world is drawn in ink and flat printed colour. The name of this work is Project Ink |
-| World | City, old quarter, harbour, lake, forest, mountain road, village, farm and the hill district Genesis Heights |
+| World | City, old quarter, harbour, lake, forest, mountain road, fields, village, farm and the hill district Genesis Heights |
 | Things to visit | 14 special places, 3 finds in the park, 8 garages, 16 homes on the hill, a cutaway house for every developer with projects |
 | Play | Driving, walking, helicopter, kite, map, photo mode, driving with other players |
-| Speed | About three times the frame rate of 24 December on the main streets |
+| Speed | Enough for more than 70 frames a second on the main streets with a laptop's built-in graphics. It was 21 |
 | Public release | **Blocked.** Privacy notice, opt-out, licences and database locks are missing. See M0 in [04-ROADMAP.md](04-ROADMAP.md) |
 
 [06-PROGRESS.md](06-PROGRESS.md) says what is finished, what is weak and what nobody has tested.

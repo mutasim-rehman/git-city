@@ -40,6 +40,13 @@ The owner can overturn any of these.
 | D25 | An owner without a GitHub account can have a home | The owner asked for it. Their page shows the house and no numbers | Low |
 | D26 | Hospital and ambulances carry a white H on blue | The red cross and the red crescent are protected signs | Low |
 | D27 | Cars keep their own drawings, no downloaded models | The owner's brief | Medium |
+| D28 | The kite flight is Basant, the spring kite festival | A kite over rooftops belongs here. The old ray creature and its light beam did not | Low |
+| D29 | One plan of the fields feeds the paint, the plants and the map | A row of wheat always stands on a painted furrow, and the map tells the truth | Low |
+| D30 | Fog lies low | You see hills above it from the palace, and the streets stay readable | Low |
+| D31 | Orange smoke marks a landing site | The brief rules out artificial light beams. Smoke shows from 785 metres | Low |
+| D32 | Low quality keeps every drawing and line, and leaves out shadows | The look must survive on a slow computer | Low |
+| D33 | Everything that moves shares one parcel to the graphics chip | Many small lists cost a third of every picture | Medium |
+| D34 | People on a pavement go round in one loop and mind the person in front | In a full bazaar 12 in 100 stood inside somebody else. Now it is 1 in 100 | Low |
 
 ## Overturned
 
@@ -58,6 +65,6 @@ The owner can overturn any of these.
 |---|---|
 | Release builds fail when drive C: is full | `build.sh` keeps temporary files on E:. Free space on C: first |
 | New places slow the game down | `check-drawings.mjs` counts triangles. Measure the frame rate after every new place |
-| The first start stops for about 3 seconds while shaders load | Warm up the second group of shaders in the garage |
+| The first start loads all shaders in one go, about 3 seconds | The loading page covers it. The first picture shows only when everything is ready |
 | Developers object to appearing | Ship the opt-out before launch |
 | Urdu mistakes on signs | A native speaker reads every sign before release |

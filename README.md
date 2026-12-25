@@ -1,186 +1,85 @@
 # Git City
 
-Git City is a data-driven 3D web experience that visualizes GitHub users as an explorable city world.
-The project combines a frontend game-like renderer, runtime CSV datasets, and a notebook-based data pipeline.
+An illustrated South Asian city you can drive, walk and fly through. Real GitHub developers live in its buildings.
 
-## Vision
+![The city from the air in the late afternoon](qa/production/gallery/ink/city-air.jpg)
 
-- Convert GitHub profile/activity data into city entities and interactive scene content.
-- Keep runtime assets optimized for browser loading.
-- Keep source data and generated app data clearly separated.
+Everything you see is drawn by code while the game runs, in ink lines and flat printed colour. There are no downloaded 3D models.
 
-## System Architecture
+| | |
+|---|---|
+| ![The avenue](qa/production/gallery/ink/avenue.jpg) | ![The food street at night](qa/production/gallery/ink/food-street-night.jpg) |
+| ![Saffron harbour](qa/production/gallery/ink/harbour.jpg) | ![The palace on Genesis Heights](qa/production/gallery/ink/palace.jpg) |
 
-### 1) Application Layer (`web/`)
+## What you can do
 
-The web application is built with Next.js + React + TypeScript and runs fully client-side for 3D rendering.
+| Do this | How |
+|---|---|
+| Visit a developer | Type a GitHub name on the title screen or in the map search. Stop at a building and press Z to see who lives there |
+| Drive | Seven cars of our own design. Repair, repaint or swap them in eight garages |
+| Walk | F to step out. Go into the market, the old quarter, the station, the observatory |
+| Fly | H for the helicopter, K for a kite |
+| Take pictures | N for photo mode |
+| Find your way | M for the island map |
 
-- `web/src/app/page.tsx` orchestrates the app lifecycle:
-  - boot phase (load CSV + compute layout + preload assets)
-  - car selection/showroom
-  - transition and gameplay phase
-- `web/src/components/CityCanvas.tsx` owns scene rendering and simulation coordination.
-- `web/src/components/` contains rendering and UI pieces such as city scene, selectors, building primitives, loading UI, and showroom.
+Press Esc in the game for all keys.
 
-### 2) Simulation + Gameplay Layer (`web/src/game/`)
+## Run it
 
-Core simulation modules live under `web/src/game/`:
-
-- Input management (`input/`)
-- Vehicle movement/physics (`physics/VehicleController.ts`)
-- Road graph + routing (`world/RoadGraph.ts`, `routing/aStar.ts`)
-- NPC traffic behavior (`ai/NpcTraffic.ts`)
-- In-game state and game loop integration (`Game.ts`, `state.ts`)
-- UI overlays like minimap (`ui/Minimap.tsx`)
-
-### 3) Data Mapping + Layout Layer (`web/src/lib/`)
-
-Data and procedural layout helpers convert CSV records to renderable city structures:
-
-- CSV loading/parsing (`lib/data/csvClient.ts`)
-- Building scaling/feature mapping (`lib/city/scaling.ts`)
-- City layout generation (`lib/city/layout.ts`)
-- Window/light texture atlas generation (`lib/city/windowAtlas.ts`)
-- Asset preloading (`lib/loadAssets.ts`)
-
-### 4) Real-time Multiplayer Layer (`web/server/`)
-
-An optional WebSocket service (`web/server/multiplayer-server.mjs`) supports shared sessions:
-
-- city-partitioned sessions
-- join/welcome/state update message flow
-- max player guardrails
-- continuously simulated NPC per city
-
-### 5) Data Pipeline Layer (Repository Root + `docs/`)
-
-- `fetch_user_data.ipynb` gathers and enriches source GitHub data.
-- source/full datasets are stored in `docs/*.csv`
-- runtime/curated datasets consumed by the app are stored in `web/public/data/*.csv`
-
-## End-to-End Workflows
-
-## A) Runtime Startup Workflow
-
-1. App starts in boot phase.
-2. City CSV is loaded from `web/public/data`.
-3. Rows are mapped to buildings/entities.
-4. Road/building layout is computed.
-5. 3D models/textures are preloaded.
-6. User enters showroom, then gameplay scene mounts with loaded state.
-
-## B) Data Update Workflow
-
-1. Run `fetch_user_data.ipynb` to refresh source records.
-2. Save full outputs into `docs/` (source-of-truth CSVs).
-3. Generate/refresh app-facing curated files in `web/public/data/`.
-4. Verify schema compatibility in app (no missing required columns).
-5. Launch app and smoke test city load + navigation + rendering.
-
-## C) Feature Development Workflow
-
-1. Implement game/render logic in `web/src`.
-2. If schema assumptions change, update mapping/layout logic in `web/src/lib`.
-3. Validate in local runtime with `npm run dev`.
-4. Run lint checks with `npm run lint`.
-5. Commit code and dataset updates together when behavior depends on both.
-
-## Repository Structure
-
-```text
-git-city/
-  README.md
-  docs/
-    README.md
-    architecture.md
-    data-workflow.md
-    github_users_islamabad_full.csv
-    github_users_karachi_full.csv
-    github_users_lahore_full.csv
-    github_users_pakistan_full.csv
-  fetch_user_data.ipynb
-  web/
-    package.json
-    public/
-      data/
-      models/
-      audios/
-    server/
-      multiplayer-server.mjs
-    src/
-      app/
-      components/
-      game/
-      lib/
-```
-
-## Tech Stack
-
-- Next.js 16
-- React 19
-- TypeScript 5
-- Three.js + React Three Fiber + Drei
-- WebSockets (`ws`) for multiplayer server
-- ESLint
-
-## Local Setup
-
-### Prerequisites
-
-- Node.js 20+ recommended
-- npm 10+ recommended
-
-### Install
+You need Node.js 20 or newer to play. The checks below need Node.js 24.
 
 ```bash
 cd web
 npm install
-```
-
-### Run Frontend
-
-```bash
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Run Multiplayer Server (Optional)
+| Setting in `web/.env.local` | What happens without it |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The game reads the developer lists from `web/public/data/` instead of the database |
 
-From `web/`:
+Driving with other players needs a second program:
 
 ```bash
-npm run multiplayer:server
+npm run multiplayer:server     # ws://localhost:8787
 ```
 
-Server default: `ws://localhost:8787`
+## Where things are
 
-## Scripts
+| Folder | Holds |
+|---|---|
+| `web/src/ink/` | The drawing: colours, ink lines, houses, places, plants, land |
+| `web/src/game/` | Cars, physics, traffic, flight, walking |
+| `web/src/lib/city/` | The plan of the city: streets, plots, places, garages, Genesis Heights |
+| `web/src/components/` | The 3D scene and the screens |
+| `web/scripts/` | Checks, and the tools that build the world files |
+| `web/server/` | Multiplayer server |
+| `docs/` | Plans, how-to pages and the source data |
+| `qa/production/gallery/` | Pictures of each stage, and the tools that take them |
 
-From `web/`:
+## Before you commit
+
+Run these in `web/`:
 
 ```bash
-npm run dev
-npm run build
-npm run start
+npx tsc --noEmit
 npm run lint
-npm run multiplayer:server
+node scripts/check-collisions.mjs
+node scripts/check-road-edges.mjs
+node scripts/physics-lab.mjs
+node --experimental-strip-types scripts/check-multiplayer.mjs
+node --import ./scripts/map/hook.mjs scripts/check-drawings.mjs
+node --import ./scripts/map/hook.mjs scripts/check-crowd.mjs
+node --import ./scripts/map/hook.mjs scripts/check-genesis.mjs
+npm run build
 ```
 
-## Data Contracts and Conventions
+## Read more
 
-- Treat `docs/*.csv` as source/full datasets for analysis and regeneration.
-- Treat `web/public/data/*.csv` as runtime-optimized datasets for the client.
-- Keep column names/types stable for loader + mapper compatibility.
-- If notebook paths still use root-level CSV locations, migrate them to `docs/<filename>.csv`.
+Start with [docs/production/00-START-HERE.md](docs/production/00-START-HERE.md). It links to the look, the architecture, how to draw a new place, the roadmap and what is still weak.
 
-## Documentation Index
+To refresh the developers from GitHub, read [docs/data-workflow.md](docs/data-workflow.md).
 
-- `docs/README.md` - docs folder scope and inventory
-- `docs/architecture.md` - architecture summary
-- `docs/data-workflow.md` - dataset lifecycle and update process
-
-## Operational Notes
-
-- Large model/data files can grow repository size; consider Git LFS if asset volume increases.
-- Keep heavy source artifacts outside runtime paths to reduce client load costs.
+**This version is not ready for a public release.** The privacy notice, the opt-out, the licences and the database locks are missing. See M0 in the [roadmap](docs/production/04-ROADMAP.md).

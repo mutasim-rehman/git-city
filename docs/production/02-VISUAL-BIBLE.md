@@ -59,9 +59,10 @@ Each hour is a page of the same book. The values live in `web/src/ink/chapters.t
 | Weather | What changes |
 |---|---|
 | Rain | Steel-blue air, drawn white strokes, wet mirror streets, lamps on |
-| Fog | Pale stone air. Near things keep their full ink |
+| Fog | Pale stone air that lies low, like water in a bowl. It fills the streets. Roofs, hills and the palace stand out of it. Near things keep their full ink |
 | Snow | Lilac-grey air, drawn dots, white on the ground |
 | Overcast | Sandy paper sky, soft shade |
+| Any weather after dark | Ink blue, each in its own shade. The moon and the lamps stay the light |
 
 ## Places and what makes each one itself
 

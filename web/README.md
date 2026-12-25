@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Git City: the game
 
-## Getting Started
+This folder is the whole game: Next.js, React Three Fiber and three.js.
 
-First, run the development server:
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the game at [http://localhost:3000](http://localhost:3000) |
+| `npm run build`, then `npm start` | Builds and runs the real version |
+| `npm run lint` | Checks the code style |
+| `npm run multiplayer:server` | Starts the server for driving together, on port 8787 |
+
+For quick work on the look, use the test loop. It starts in seconds, needs no build and keeps the live database switched off:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+node ../qa/production/gallery/tools/loop.mjs
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3100](http://localhost:3100).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| You want to | Read |
+|---|---|
+| Understand how it is built, and run every check | [../docs/production/03-ARCHITECTURE.md](../docs/production/03-ARCHITECTURE.md) |
+| Draw a new place, home or garage | [../docs/production/07-HOW-TO-DRAW.md](../docs/production/07-HOW-TO-DRAW.md) |
+| Take pictures of your work | [../qa/production/gallery/README.md](../qa/production/gallery/README.md) |

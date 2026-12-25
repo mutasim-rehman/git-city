@@ -9,6 +9,7 @@ Updated 2026-12-25. Read [02-VISUAL-BIBLE.md](02-VISUAL-BIBLE.md) first.
 | A special place | `web/src/lib/city/layouts/<name>.ts` | `web/src/ink/build/places/<name>.ts` | the `index.ts` beside the drawing, `lib/city/places.ts`, `lib/city/landUse.ts` |
 | A home on the hill | `web/src/lib/city/genesis/<key>.ts` | `web/src/ink/build/genesis/<key>.ts` | see [08-GENESIS-HEIGHTS.md](08-GENESIS-HEIGHTS.md) |
 | A garage | `web/src/lib/city/garageWalls.ts` | `web/src/ink/build/garages/street/<id>.ts` | the `index.ts` beside the drawing |
+| A square beside a garage | `web/src/lib/city/yards/<id>.ts` | `web/src/ink/build/garages/yards/<id>.ts` | both `index.ts` files |
 
 Good files to copy from: `places/civic.ts`, `places/cinema.ts`, `genesis/noor.ts`, `garages/street/northstar.ts`.
 
@@ -53,6 +54,7 @@ Cars are twice life size, so everything else follows.
 | Mansion | 26,000 | 9,000 | 1,200 |
 | Villa | 16,000 | 6,500 | 850 |
 | Garage | 14,000 | 5,000 | 700 |
+| Square beside a garage | 14,000 | 5,000 | 900 |
 
 `check-drawings.mjs` counts them and marks everything above its limit.
 

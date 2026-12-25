@@ -18,17 +18,21 @@ Update this page at the end of every work session. Updated 2026-12-25.
 
 | Asked for | Done |
 |---|---|
-| Its own way of drawing | Printed tones, pen strokes, ink outlines, wet mirrors, drawn rain and snow, 12 hours and 4 kinds of weather |
-| City | Drawn houses, signs, murals, streets and people. An old quarter with 320 family houses. Crown Park with four gardens |
+| Its own way of drawing | Printed tones, pen strokes, ink outlines, wet mirrors, drawn rain and snow. 12 hours and 4 kinds of weather, each with its own day and night. Fog lies low over the land |
+| City | Drawn houses, roofs with their own floor and things, signs, murals, streets and people. An old quarter with 320 family houses. Crown Park with four gardens and a cricket match you can watch |
+| People | They shop, sit, queue, work and stroll in clothes from here, and carry umbrellas in the rain. The bazaars are full. They keep their distance and step aside for you |
 | Places to visit | Cinema, food street, station with a train, market square, civic square, hospital, motor works, petrol oasis, building site, Anarkali gate, cricket club, mountain lodge, village, farm |
 | Finds in the park | Observatory, museum and vault, inside and outside |
-| Country | Banded mountains, cedar forest, streams, waterfalls, lake, terraces |
+| Country | Banded mountains, cedar forest, streams, waterfalls, lake, terraces, and fields and meadows on the flat land |
 | Waterfront | Saffron harbour with boats, jetties and a lighthouse |
-| Cars | Our own designs, drawn like car illustrations. Eight garages, inside and outside |
+| Cars | Our own designs, drawn like car illustrations, with a drawn driver's seat. Eight garages, inside and outside, four of them with a square or yard beside them |
+| Flight | A rescue helicopter in truck-art paint with a working cockpit. The kite flight is Basant: bamboo gates, simurghs and a paper lantern |
+| Pictures | Photo mode with printed frames |
 | Developer houses | A cutaway house with one furnished room per project |
 | Genesis Heights | The palace, five mansions and ten villas along Founder's Drive. See [08-GENESIS-HEIGHTS.md](08-GENESIS-HEIGHTS.md) |
 | Screens | Title, loading, driver page, garage, driving, map, pause, radio, drawn island map |
-| Speed | About three times the frame rate on the main streets. First start 8 seconds instead of more than 60 |
+| Speed | A complete picture on the main streets takes 12 to 14 ms, enough for more than 70 frames a second. It was 21 frames a second before. First start 9 seconds instead of more than 60 |
+| Low quality | Shows the whole world, without shadows. Before, choosing it during play made mountains, trees, people and your car vanish |
 
 ## Data
 
@@ -46,17 +50,21 @@ Update this page at the end of every work session. Updated 2026-12-25.
 |---|---|
 | City from the air | Many small roofs of the same size |
 | Mountains | Some steep slopes are plain |
-| Food street | 78,000 triangles, the heaviest place |
-| Palace | Heavy. The guest wing can show less detail for a moment up close |
-| Garages | A car drives through pots and small hedges |
+| Heavy places | The food street has 78,000 triangles of its own and the palace 82,000. Both are over the budget |
+| Garages | A car drives through pots, benches and small hedges. The front of Corniche Boathouse lies in shade in the afternoon |
+| Cricket | The scoreboard does not count, and the match makes no sound |
+| Boat garden | Sails, nets and oars do not move |
+| Fields | Only two tractors. A few long dark marks lie on the palace lawn |
+| Helicopter | Hard to see against the houses at dawn |
+| Kite flight | Your own kite can hide the middle of the next gate |
+| Driver's seat | The mirror shows a drawn street, not the real one. The hands cover some numbers on the dials |
+| Photo mode | Rain and snow take about 15 seconds to arrive. The camera passes through trees and people |
 | Light | Jumps a little at 05:24 and 18:54, when sun and moon change places |
-| Traffic | Keeps to the right. Pakistan drives on the left |
-| Start | Stops for about 3 seconds while the last shaders load |
+| Traffic | Keeps to the right. Pakistan drives on the left. A blocked lane stays blocked until you move |
 
 ## Not tested yet
 
 - Two real players on the live service. Only scripted players on one computer.
-- Medium and Low quality with the new places.
 - A phone or a gamepad.
 - Urdu signs, read by a native speaker.
 
