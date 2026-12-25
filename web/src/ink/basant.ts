@@ -210,7 +210,8 @@ export function flock(count: number) {
       // A duel every 46 seconds: they circle, one string is cut, and the loser drifts off over the roofs.
       const s = t % 46, close = T.MathUtils.smoothstep(s, 3, 9), lost = Math.max(0, s - 24), back = T.MathUtils.smoothstep(s, 38, 46);
       for (let i = 0; i < 2; i++) {
-        const turn = t * (1.1 + 0.5 * Math.sin(t * 0.31)) * 0.9 + i * Math.PI, wide = 34 - 25 * close * (1 - T.MathUtils.smoothstep(s, 24, 30));
+        // They circle now faster, now slower: between 0.54 and 1.44 radians a second, however long you play.
+        const turn = 0.99 * t - 1.45 * Math.cos(0.31 * t) + i * Math.PI, wide = 34 - 25 * close * (1 - T.MathUtils.smoothstep(s, 24, 30));
         let x: number = HOME[0] + Math.cos(turn) * wide, y: number = HOME[1] + Math.sin(turn * 1.3) * wide * 0.55, z: number = HOME[2] + Math.sin(turn) * wide * 0.4, roll = 0.5 * Math.cos(turn), size = 3.6;
         if (i && lost > 0) {
           const f = Math.min(14, lost);
