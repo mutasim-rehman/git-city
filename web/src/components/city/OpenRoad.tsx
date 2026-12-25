@@ -8,7 +8,7 @@ import { distance, type Pad } from "@/game/airspace";
 import { type RoadGraph } from "@/game/world/RoadGraph";
 import { stops } from "@/game/post";
 import { GARAGES, garageExit } from "@/lib/city/garages";
-import { Atlas } from "./Atlas";
+import { Atlas, type LivePlayer } from "./Atlas";
 import type { Life } from "./Post";
 import "./road.css";
 import { address, lookUp, plain, type Place } from "@/game/directions";
@@ -42,6 +42,7 @@ export function RoadMap({
   route,
   air,
   airGoal,
+  otherPlayers = [],
   go,
   warp,
   inspect,
@@ -57,6 +58,7 @@ export function RoadMap({
   route: string[];
   air: boolean;
   airGoal: Pad;
+  otherPlayers?: LivePlayer[];
   go: (p: Place | null) => void;
   warp: (p: Place) => void;
   inspect: (b: Building) => void;
@@ -65,7 +67,8 @@ export function RoadMap({
   const [browse, setBrowse] = useState(false);
   const [q, query] = useState(""),
     [filter, show] = useState("All"),
-    [pick, select] = useState<Place | null>(target),
+    [pick, select] = useState<(Place & { peerId?: string }) | null>(target),
+    [activeIdx, setActiveIdx] = useState(0),
     [repos, results] = useState<[string, string][]>([]),
     [error, fail] = useState(false);
   const [names, setNames] = useState<Place[]>([]),
@@ -147,8 +150,19 @@ export function RoadMap({
       ac.abort();
     };
   }, [q, city, filter]);
+  const livePick = useMemo(() => {
+    if (!pick?.peerId) return pick;
+    const peer = otherPlayers.find((p) => p.id === pick.peerId);
+    return peer ? { ...pick, x: peer.x, z: peer.z, name: peer.name } : pick;
+  }, [pick, otherPlayers]);
   const hits = useMemo(() => {
-    const rows: Place[] = [];
+    const rows: (Place & { peerId?: string })[] = [];
+    if (filter === "All" || filter === "People") {
+      for (const p of otherPlayers) {
+        if (!needle || plain(p.name).includes(needle))
+          rows.push({ x: p.x, z: p.z, name: p.name + " · Live player", peerId: p.id });
+      }
+    }
     if (filter === "All" || filter === "Places")
       rows.push(...places.filter((s) => plain(s.name).includes(needle)));
     if (filter === "People" || (filter === "All" && needle))
@@ -158,10 +172,33 @@ export function RoadMap({
       if (b) rows.push({ ...address(b), name: title + " / @" + b.username });
     }
     return rows;
-  }, [filter, needle, addresses, lookup, places, repos]);
-  const b = pick?.building,
+  }, [filter, needle, addresses, lookup, places, repos, otherPlayers]);
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [q, filter]);
+  const b = livePick?.building,
     home = residenceAt(b),
-    close = () => l.menu("");
+    close = () => l.menu(""),
+    startNavigation = (dest: Place) => {
+      go(dest);
+      close();
+    };
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select")) return;
+      if (el?.closest("[data-map-action]")) return;
+      const dest = livePick ?? (browse ? hits[activeIdx] ?? hits[0] ?? names[0] ?? null : null);
+      if (!dest) return;
+      e.preventDefault();
+      e.stopPropagation();
+      go(dest);
+      l.menu("");
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [livePick, browse, hits, activeIdx, names, go, l]);
   return (
     <div className="roadmap">
       <Atlas
@@ -170,7 +207,8 @@ export function RoadMap({
           l,
           buildings,
           homes,
-          pick,
+          otherPlayers,
+          pick: livePick,
           select,
           target: air ? airGoal : target,
           route,
@@ -180,6 +218,7 @@ export function RoadMap({
       />
       <aside className={browse ? "browse" : "compact"}>
         <button
+          data-map-action="1"
           className="primary"
           onClick={() => {
             l.openJournal(false);
@@ -192,6 +231,7 @@ export function RoadMap({
           <>
             <h1>Where to?</h1>
             <input
+              autoFocus
               placeholder="Username, building or repository"
               value={q}
               onChange={(e) => {
@@ -200,9 +240,23 @@ export function RoadMap({
                 setNames([]);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && hits[0]) {
-                  select(hits[0]);
-                  e.currentTarget.blur();
+                if (e.key === "ArrowDown" && hits.length) {
+                  e.preventDefault();
+                  const next = (activeIdx + 1) % hits.length;
+                  setActiveIdx(next);
+                  select(hits[next]!);
+                } else if (e.key === "ArrowUp" && hits.length) {
+                  e.preventDefault();
+                  const next = (activeIdx - 1 + hits.length) % hits.length;
+                  setActiveIdx(next);
+                  select(hits[next]!);
+                } else if (e.key === "Enter") {
+                  const dest = hits[activeIdx] ?? hits[0] ?? names[0] ?? livePick;
+                  if (dest) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    startNavigation(dest);
+                  }
                 }
               }}
             />
@@ -210,6 +264,7 @@ export function RoadMap({
               {["All", "Places", "People", "Repos"].map((f) => (
                 <button
                   key={f}
+                  data-map-action="1"
                   aria-pressed={filter === f}
                   onClick={() => show(f)}
                 >
@@ -221,6 +276,7 @@ export function RoadMap({
               {filter === "People" && needle.length >= 2 && (
                 <>
                   <button
+                    data-map-action="1"
                     disabled={message.includes("…")}
                     onClick={searchNames}
                   >
@@ -235,7 +291,7 @@ export function RoadMap({
                 </>
               )}
               {hits.map((p, i) => (
-                <button key={i} onClick={() => select(p)}>
+                <button key={i} aria-pressed={i === activeIdx && !!needle} onClick={() => { setActiveIdx(i); select(p); }}>
                   {p.building?.home ? (
                     <span>
                       {p.name}
@@ -259,14 +315,31 @@ export function RoadMap({
             </section>
           </>
         )}
-        {pick && (
+        {!browse && otherPlayers.length > 0 && (
+          <div className="live-peers">
+            <small>Live players ({otherPlayers.length})</small>
+            <div>
+              {otherPlayers.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => select({ x: p.x, z: p.z, name: p.name, peerId: p.id })}
+                >
+                  <i style={{ background: p.color }} /> {p.name} · {away(distance(l.p, p))}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {livePick && (
           <article>
             <small>
-              {b?.communityName ||
-                b?.sectorLabel ||
-                (pick.pad ? "Helipad" : pick.garage ? "Garage" : "Waypoint")}
+              {livePick.peerId
+                ? "Live player"
+                : b?.communityName ||
+                  b?.sectorLabel ||
+                  (livePick.pad ? "Helipad" : livePick.garage ? "Garage" : "Waypoint")}
             </small>
-            <h2>{pick.name}</h2>
+            <h2>{livePick.name}</h2>
             {home && <p>{aboutHome(home)}</p>}
             {b && !home && (
               <div>
@@ -284,17 +357,15 @@ export function RoadMap({
             )}
             <button
               className="primary"
-              onClick={() => {
-                go(pick);
-                close();
-              }}
+              onClick={() => startNavigation(livePick)}
             >
-              Navigate
+              Navigate <kbd>Enter</kbd>
             </button>
             {!l.foot && !air && (
               <button
+                data-map-action="1"
                 onClick={() => {
-                  warp(pick);
+                  warp(livePick);
                   close();
                 }}
               >
@@ -303,6 +374,7 @@ export function RoadMap({
             )}
             {b && (
               <button
+                data-map-action="1"
                 onClick={() => {
                   close();
                   inspect(b);
@@ -313,6 +385,7 @@ export function RoadMap({
             )}
             {b && !home && !air && !l.foot && (
               <button
+                data-map-action="1"
                 onClick={() => {
                   close();
                   fly(b);
@@ -325,6 +398,7 @@ export function RoadMap({
         )}
         {target && (
           <button
+            data-map-action="1"
             onClick={() => {
               go(null);
               select(null);
@@ -336,6 +410,7 @@ export function RoadMap({
         {!air && (
           <>
             <button
+              data-map-action="1"
               onClick={() => {
                 setBrowse(false);
                 l.openJournal(!l.journal);
@@ -364,6 +439,7 @@ export function RoadMap({
                 ))}
                 {!l.foot && approachCue(l.index) && (
                   <button
+                    data-map-action="1"
                     onClick={() => {
                       warp({
                         ...approachCue(l.index)!,
@@ -377,6 +453,7 @@ export function RoadMap({
                 )}
                 {cueAt(l.index) ? (
                   <button
+                    data-map-action="1"
                     className="primary"
                     onClick={() => {
                       go(null);
@@ -394,6 +471,7 @@ export function RoadMap({
         )}
         <nav>
           <button
+            data-map-action="1"
             onClick={() => {
               go(null);
               l.switchMode(false);
@@ -402,6 +480,7 @@ export function RoadMap({
             Follow mail
           </button>
           <button
+            data-map-action="1"
             onClick={() => {
               go(null);
               l.switchMode(true);
@@ -409,7 +488,7 @@ export function RoadMap({
           >
             Free roam
           </button>
-          <button onClick={close}>Close</button>
+          <button data-map-action="1" onClick={close}>Close</button>
         </nav>
       </aside>
     </div>

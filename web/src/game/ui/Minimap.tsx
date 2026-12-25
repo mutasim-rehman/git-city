@@ -11,7 +11,7 @@ type Props = {
   graph: RoadGraph;air?:boolean;
   playerXZ: { x: number; z: number } | null;
   playerYaw?: number | null;
-  otherPlayers?: Array<{ id: string; x: number; z: number; color: string; name: string }>;
+  otherPlayers?: Array<{ id: string; x: number; z: number; yaw?: number; mode?: number; color: string; name: string }>;
   speed?:number;
   walking?:boolean;
   destinationXZ: { x: number; z: number } | null;
@@ -283,11 +283,65 @@ export function Minimap({
               d="M 8 0 L -6 -7 L -3 0 L -6 7 Z" fill="#e6a632" stroke="#17181d" strokeWidth={2.2}/>
           </g>
         )}
-        {remotePoints.map((p) => (
-          <g key={`other-${p.id}`}>
-            <circle cx={p.pt.x} cy={p.pt.y} r={6/zoom} fill={p.color} stroke="#17181d" strokeWidth={2.2/zoom} />
-          </g>
-        ))}
+        {remotePoints.map((p) => {
+          const dx = playerP ? p.pt.x - playerP.x : 0;
+          const dy = playerP ? p.pt.y - playerP.y : 0;
+          const distPx = playerP ? Math.hypot(dx, dy) * zoom : 0;
+          const edge = size / 2 - 12;
+          const offscreen = follow && playerP && distPx >= edge;
+          if (offscreen && playerP) {
+            const angle = Math.atan2(dy, dx);
+            return (
+              <g key={`other-${p.id}`} transform={`translate(${playerP.x} ${playerP.y}) rotate(${(angle * 180) / Math.PI}) scale(${1 / zoom})`}>
+                <path
+                  transform={`translate(${edge} 0)`}
+                  d="M 8 0 L -5 -6 L -2.5 0 L -5 6 Z"
+                  fill={p.color}
+                  stroke="#fcf4e2"
+                  strokeWidth={4.5}
+                  strokeLinejoin="round"
+                />
+                <path
+                  transform={`translate(${edge} 0)`}
+                  d="M 8 0 L -5 -6 L -2.5 0 L -5 6 Z"
+                  fill={p.color}
+                  stroke="#17181d"
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                />
+              </g>
+            );
+          }
+          const tag = p.name.length > 10 ? p.name.slice(0, 9) + "…" : p.name;
+          const heading = p.yaw != null ? (-(p.yaw * 180) / Math.PI) : null;
+          return (
+            <g key={`other-${p.id}`} transform={`translate(${p.pt.x} ${p.pt.y}) scale(${1 / zoom})`}>
+              {heading !== null && p.mode !== 1 ? (
+                <g transform={`rotate(${heading})`}>
+                  <polygon points="0,-10 7,8 0,4 -7,8" fill="#17181d" stroke="#fcf4e2" strokeWidth={5.5} strokeLinejoin="round" />
+                  <polygon points="0,-10 7,8 0,4 -7,8" fill={p.color} stroke="#17181d" strokeWidth={2.2} strokeLinejoin="round" />
+                </g>
+              ) : (
+                <>
+                  <circle cx={0} cy={0} r={7.5} fill="#fcf4e2" />
+                  <circle cx={0} cy={0} r={6} fill={p.color} stroke="#17181d" strokeWidth={2.2} />
+                </>
+              )}
+              <text
+                y={-13}
+                textAnchor="middle"
+                fontSize={10.5}
+                fontWeight={800}
+                fill="#17181d"
+                stroke="#fcf4e2"
+                strokeWidth={3.6}
+                paintOrder="stroke"
+              >
+                {tag}
+              </text>
+            </g>
+          );
+        })}
         </g>
       </svg>
     </div>

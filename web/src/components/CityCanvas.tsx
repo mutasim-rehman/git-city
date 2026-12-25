@@ -779,7 +779,7 @@ export function CityCanvas({
   useEffect(() => pool.remove(OWN), [trip]);
   const room = useRoom(city, cityActive, playerName, carVariant, outing, borrowed?.ride);
   const { peers: drivers } = usePeers(room);
-  const [dots, setDots] = useState<{ id: string; x: number; z: number; color: string; name: string }[]>([]);
+  const [dots, setDots] = useState<{ id: string; x: number; z: number; yaw: number; mode: number; color: string; name: string }[]>([]);
   // Say who arrived and who left.
   const company = useRef(new Map<string, string>()), bell = useRef(0);
   useEffect(() => {
@@ -807,20 +807,22 @@ export function CityCanvas({
   }, []);
 
   useEffect(() => {
-    if (!streetMode) return;
+    if (!cityActive && !streetMode) return;
     const id = window.setInterval(() => {
-      setUiPose({ ...playerPoseRef.current });
-      if (ship) setInstruments({ ...ship });
-      setDots((old) => drivers.length ? drivers.filter((p) => p.track.shown.ready).map((p) => ({ id: p.id, x: p.track.shown.x, z: p.track.shown.z, color: p.paint, name: p.name })) : old.length ? [] : old);
+      if (streetMode) {
+        setUiPose({ ...playerPoseRef.current });
+        if (ship) setInstruments({ ...ship });
+      }
+      setDots((old) => drivers.length ? drivers.filter((p) => p.track.shown.ready).map((p) => ({ id: p.id, x: p.track.shown.x, z: p.track.shown.z, yaw: p.track.shown.yaw, mode: p.track.shown.mode, color: p.paint, name: p.name })) : old.length ? [] : old);
 
-      if (goal && (!ship || ship.landed) && arrival && (distance(goal, playerPoseRef.current) < (navTarget?.workspaces && !navTarget.home ? 37 : 16) || (!ship && distance(arrival, playerPoseRef.current) < 14 && distance(arrival, goal) < 50))) {
+      if (streetMode && goal && (!ship || ship.landed) && arrival && (distance(goal, playerPoseRef.current) < (navTarget?.workspaces && !navTarget.home ? 37 : 16) || (!ship && distance(arrival, playerPoseRef.current) < 14 && distance(arrival, goal) < 50))) {
         if (navTarget && !navTarget.guest) { gameAnalytics.trackBuildingVisit(navTarget.username, navTarget.sectorId); gameAnalytics.trackAction("arrived_at_building") }
         setToast("Arrived at " + (residenceAt(navTarget)?.title ?? goal.name)); setPin(null); setNavTarget(null); setNavQuery(""); setNavRoute([])
         window.setTimeout(() => setToast(null), 2200)
       }
     }, 120)
     return () => window.clearInterval(id)
-  }, [streetMode, goal, navTarget, ship, arrival, drivers])
+  }, [cityActive, streetMode, goal, navTarget, ship, arrival, drivers])
   const destinationXZ = goal
   const pulseBuildingId = navTarget?.id ?? focusBuilding?.id ?? null;
   // A home on the hill has a kite and a chalk ring at its gate instead of a glowing box.
@@ -977,7 +979,7 @@ export function CityCanvas({
     if (resumed.current) return;
     resumed.current = true;
     if (legacy || destinationUsername) return;
-    if (start && !life.profile.carrying) return relay.setWarp({ ...start });
+    if (start) return relay.setWarp({ ...start });
     if (life.sandbox) return;
     if (life.cue) { if (life.index) relay.setWarp(approachCue(life.index)) }
     else if (life.profile.done || life.profile.carrying) relay.setWarp({ x: checkpoint.x - 11, z: checkpoint.z, yaw: 0 });
@@ -1440,7 +1442,7 @@ export function CityCanvas({
         <kbd>G</kbd><span><strong>{doorway.name}</strong><small>Swap, repair or repaint your car</small></span>
       </button>}
       {cityActive && !legacy && <Radio l={life} air={!!ship} hour={climate.hour} hidden={clean} />}
-      {life.page === "map" && <RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} homes={homes} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal ? navRoute : relayRoute} go={navigate} warp={travel} inspect={inspect} fly={launch} />}
+      {life.page === "map" && <RoadMap graph={roadGraph} addresses={addresses} buildings={buildings} homes={homes} l={life} pads={space.pads} air={!!ship} airGoal={airGoal} target={goal} route={goal ? navRoute : relayRoute} otherPlayers={dots} go={navigate} warp={travel} inspect={inspect} fly={launch} />}
       {live && !clean && !paused && goal && !ship && uiPose && navHint && <div className="roadtip"><strong>{navHint.turn} in {Math.round(navHint.dist)} m</strong><span>{goal.name}, {Math.round(navMetrics?.remaining ?? distance(goal, uiPose))} m to go</span></div>}
       {!legacy && <DistrictName pose={streetMode ? uiPose : null} hidden={!live || clean || paused || !!inspection || exploring || !!life.page} />}
       {ship && !clean && !inspection && <Panel s={instruments ?? ship} view={view} muted={muted} goal={airGoal} light={light ?? night} space={space} select={choosePad} handle={airControl} />}
