@@ -1,0 +1,503 @@
+{
+ "fps": 30,
+ "frames": 900,
+ "size": [
+  1920,
+  1080
+ ],
+ "picture": [
+  1920,
+  804
+ ],
+ "shots": [
+  {
+   "take": "c-arrow",
+   "start": 0,
+   "frames": 56,
+   "from": 4,
+   "moments": 48
+  },
+  {
+   "take": "s03",
+   "start": 56,
+   "frames": 38,
+   "from": 0
+  },
+  {
+   "take": "s04",
+   "start": 94,
+   "frames": 19,
+   "from": 0
+  },
+  {
+   "take": "s05",
+   "start": 113,
+   "frames": 37,
+   "from": 4
+  },
+  {
+   "take": "c-comet",
+   "start": 150,
+   "frames": 56,
+   "from": 6,
+   "moments": 32
+  },
+  {
+   "take": "c-taxi",
+   "start": 206,
+   "frames": 50,
+   "from": 6
+  },
+  {
+   "take": "c-pip",
+   "start": 256,
+   "frames": 50,
+   "from": 4,
+   "moments": 32
+  },
+  {
+   "take": "c-summit",
+   "start": 306,
+   "frames": 40,
+   "from": 6,
+   "moments": 32
+  },
+  {
+   "take": "c-regent",
+   "start": 346,
+   "frames": 104,
+   "from": 9
+  },
+  {
+   "take": "s09",
+   "start": 450,
+   "frames": 56,
+   "from": 4,
+   "clean": "s09-clean"
+  },
+  {
+   "take": "s16",
+   "start": 506,
+   "frames": 44,
+   "from": 2
+  },
+  {
+   "take": "h2",
+   "start": 550,
+   "frames": 50,
+   "from": 9
+  },
+  {
+   "take": "c-line",
+   "start": 600,
+   "frames": 150,
+   "from": 0
+  },
+  {
+   "take": "title",
+   "start": 750,
+   "frames": 75,
+   "from": 0
+  },
+  {
+   "take": "credit",
+   "start": 825,
+   "frames": 75,
+   "from": 0
+  }
+ ],
+ "cards": [
+  {
+   "text": "ARROW RS. Fastest thing in town.",
+   "start": 3,
+   "frames": 51,
+   "y": 0.82,
+   "size": 46
+  },
+  {
+   "text": "COMET GT. Holds a drift.",
+   "start": 153,
+   "frames": 51,
+   "y": 0.82,
+   "size": 46
+  },
+  {
+   "text": "CROSSTOWN TAXI. Built to be bumped.",
+   "start": 209,
+   "frames": 45,
+   "y": 0.82,
+   "size": 46
+  },
+  {
+   "text": "PIP HATCH. Tiny and flickable.",
+   "start": 259,
+   "frames": 45,
+   "y": 0.82,
+   "size": 46
+  },
+  {
+   "text": "SUMMIT 4x4. Climbs what others slide down.",
+   "start": 306,
+   "frames": 40,
+   "y": 0.82,
+   "size": 46
+  },
+  {
+   "text": "REGENT 58. A floating sofa.",
+   "start": 354,
+   "frames": 90,
+   "y": 0.82,
+   "size": 46
+  },
+  {
+   "text": "SIX CARS. PICK YOURS.",
+   "start": 650,
+   "frames": 90,
+   "y": 0.82,
+   "size": 46
+  }
+ ],
+ "sound": {
+  "score": {
+   "file": "film/out/sound/score/score.wav",
+   "gain": 0
+  },
+  "quiet": [
+   [
+    29.2,
+    30
+   ]
+  ],
+  "effects": [
+   {
+    "file": "slide_bend.wav",
+    "at": 0,
+    "gain": -1,
+    "to": 1.75,
+    "out": 0.25,
+    "duck": 3
+   },
+   {
+    "file": "riser_long.wav",
+    "at": 0,
+    "gain": -14
+   },
+   {
+    "file": "lamps_on.wav",
+    "at": 1.867,
+    "gain": -2
+   },
+   {
+    "file": "engine_start.wav",
+    "at": 2.067,
+    "gain": -3,
+    "to": 2.1,
+    "out": 0.5,
+    "duck": 2
+   },
+   {
+    "file": "pull_away.wav",
+    "at": 3.767,
+    "gain": -3,
+    "to": 1.7,
+    "out": 0.6,
+    "duck": 2
+   },
+   {
+    "file": "rain_street.wav",
+    "at": 3.967,
+    "gain": -8,
+    "to": 6.03,
+    "out": 0.3,
+    "in": 0.2
+   },
+   {
+    "file": "thunder_far.wav",
+    "at": 5.0,
+    "gain": -8,
+    "out": 1.2
+   },
+   {
+    "file": "pass_wet_2.wav",
+    "at": 5.7,
+    "gain": -4,
+    "to": 1.6,
+    "out": 0.5
+   },
+   {
+    "file": "pass_wet_1.wav",
+    "at": 7.467,
+    "gain": -4,
+    "out": 0.8
+   },
+   {
+    "file": "rain_cloth.wav",
+    "at": 6.867,
+    "gain": -10,
+    "to": 1.5,
+    "out": 0.25
+   },
+   {
+    "file": "market_night.wav",
+    "at": 8.533,
+    "gain": -7,
+    "from": 5.2,
+    "to": 6.9,
+    "in": 0.12,
+    "out": 0.3
+   },
+   {
+    "file": "pass_wet_2.wav",
+    "at": 8.733,
+    "gain": -7,
+    "to": 1.4,
+    "out": 0.4
+   },
+   {
+    "file": "pass_forest.wav",
+    "at": 10.2,
+    "gain": -5,
+    "from": 0.72,
+    "out": 0.6,
+    "in": 0.1,
+    "to": 2.1
+   },
+   {
+    "file": "waterfall_lake.wav",
+    "at": 11.533,
+    "gain": -9,
+    "to": 1.85,
+    "out": 0.6,
+    "in": 0.3
+   },
+   {
+    "file": "pass_forest.wav",
+    "at": 11.833,
+    "gain": -10,
+    "out": 0.9
+   },
+   {
+    "file": "pass_wet_1.wav",
+    "at": 15.2,
+    "gain": -7,
+    "out": 0.8
+   },
+   {
+    "file": "riser_short.wav",
+    "at": 15.0,
+    "gain": -11
+   },
+   {
+    "file": "rotor_pass.wav",
+    "at": 18.333,
+    "gain": -6,
+    "from": 0.75,
+    "to": 2.4,
+    "in": 0.2,
+    "out": 0.4
+   },
+   {
+    "file": "dusk_terrace.wav",
+    "at": 20.0,
+    "gain": -13,
+    "to": 5,
+    "out": 0.8,
+    "in": 0.3
+   },
+   {
+    "file": "big_lamp_1.wav",
+    "at": 20.3,
+    "gain": -8,
+    "pan": -0.6,
+    "to": 1.2,
+    "out": 0.5
+   },
+   {
+    "file": "big_lamp_2.wav",
+    "at": 20.613,
+    "gain": -8,
+    "pan": -0.36,
+    "to": 1.2,
+    "out": 0.5
+   },
+   {
+    "file": "big_lamp_3.wav",
+    "at": 20.925,
+    "gain": -8,
+    "pan": -0.12,
+    "to": 1.2,
+    "out": 0.5
+   },
+   {
+    "file": "big_lamp_4.wav",
+    "at": 21.238,
+    "gain": -8,
+    "pan": 0.12,
+    "to": 1.2,
+    "out": 0.5
+   },
+   {
+    "file": "big_lamp_5.wav",
+    "at": 21.55,
+    "gain": -8,
+    "pan": 0.36,
+    "to": 1.2,
+    "out": 0.5
+   },
+   {
+    "file": "big_lamp_6.wav",
+    "at": 21.863,
+    "gain": -8,
+    "pan": 0.6,
+    "to": 1.2,
+    "out": 0.5
+   },
+   {
+    "file": "swoosh_2.wav",
+    "at": 1.617,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_3.wav",
+    "at": 3.517,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_4.wav",
+    "at": 4.75,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_1.wav",
+    "at": 6.617,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_2.wav",
+    "at": 8.283,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_3.wav",
+    "at": 9.95,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_4.wav",
+    "at": 11.283,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_1.wav",
+    "at": 14.75,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_2.wav",
+    "at": 16.617,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_3.wav",
+    "at": 18.083,
+    "gain": -13
+   },
+   {
+    "file": "swoosh_4.wav",
+    "at": 19.75,
+    "gain": -13
+   },
+   {
+    "file": "star_glint_1.wav",
+    "at": 24.4,
+    "gain": -10
+   },
+   {
+    "file": "sub_drop_2.wav",
+    "at": 24.94,
+    "gain": -9
+   },
+   {
+    "file": "impact_2.wav",
+    "at": 24.96,
+    "gain": -5
+   },
+   {
+    "file": "big_lamp_7.wav",
+    "at": 24.973,
+    "gain": -7
+   },
+   {
+    "file": "big_lamp_3.wav",
+    "at": 25.073,
+    "gain": -9,
+    "pan": -0.2
+   },
+   {
+    "file": "big_lamp_6.wav",
+    "at": 25.08,
+    "gain": -10,
+    "pan": 0.2
+   },
+   {
+    "file": "big_lamp_4.wav",
+    "at": 25.173,
+    "gain": -10,
+    "pan": -0.4
+   },
+   {
+    "file": "big_lamp_2.wav",
+    "at": 25.18,
+    "gain": -10,
+    "pan": 0.4
+   },
+   {
+    "file": "big_lamp_9.wav",
+    "at": 25.273,
+    "gain": -11,
+    "pan": -0.6
+   },
+   {
+    "file": "big_lamp_1.wav",
+    "at": 25.28,
+    "gain": -11,
+    "pan": 0.6
+   },
+   {
+    "file": "big_lamp_8.wav",
+    "at": 25.373,
+    "gain": -12,
+    "pan": -0.8
+   },
+   {
+    "file": "big_lamp_5.wav",
+    "at": 25.38,
+    "gain": -12,
+    "pan": 0.8
+   },
+   {
+    "file": "star_glint_1.wav",
+    "at": 27.48,
+    "gain": -9
+   }
+  ]
+ },
+ "thumbs": [
+  {
+   "take": "c-line",
+   "frame": 140,
+   "name": "thumb-lineup"
+  },
+  {
+   "take": "c-arrow",
+   "frame": 30,
+   "name": "thumb-drift"
+  },
+  {
+   "take": "c-comet",
+   "frame": 35,
+   "name": "thumb-comet"
+  }
+ ],
+ "most_cards": 7
+}
