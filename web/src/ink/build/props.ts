@@ -165,15 +165,15 @@ export const shelter = (p: Press) => {
 export const barrel = (p: Press, c = s("#3d6f8c")) => {
   ([[0, 0]] as const).forEach(([x, z]) => p.ink(c).lathe([[0.38, 0], [0.4, 0.05], [0.38, 0.4], [0.41, 0.44], [0.38, 0.48], [0.38, 0.88], [0.41, 0.92], [0.38, 0.96], [0.38, 1.25], [0.34, 1.27], [0.01, 1.24]], x, 0, z, 11, true));
 };
-/** Hand cart with fruit under a patched awning. */
+/** Hand cart with fruit under a patched awning. The awning hangs above the umbrellas of the people who stop at it: they reach up to 3.1. */
 export const cart = (p: Press, c = [mustard, red, teal], shift = 0) => {
   wheel(p, -0.85, 0.5, 0.75, 0.5, 0.06, 4); wheel(p, 0.85, 0.5, 0.75, 0.5, 0.06, 4); wheel(p, -0.85, 0.5, -0.75, 0.5, 0.06, 4); wheel(p, 0.85, 0.5, -0.75, 0.5, 0.06, 4);
   p.ink(teal, M.plank).box(-1.0, 1.0, 0.92, 1.18, -1.4, 1.4, "");
   p.ink(red).box(-1.04, 1.04, 1.18, 1.3, -1.44, 1.44, "ud");
   for (let i = 0; i < 6; i++) p.ink(PAINTS.goods[(i * (1 + (shift % 2)) + shift) % 7]!, M.goods, { phase: i * 13 }).lathe([[0.42, 0], [0.36, 0.2], [0.18, 0.38], [0.02, 0.44]], (i % 2) * 0.9 - 0.45, 1.2, -0.95 + Math.floor(i / 2) * 0.95, 9, true);
-  p.ink(wood); for (const x of [-0.95, 0.95]) for (const z of [-1.35, 1.35]) p.rod(x, 1.2, z, x, 2.95, z, 0.045);
-  for (let i = 0; i < 6; i++) { const z = -1.7 + i * 0.567; p.ink(c[i % 3]!, M.cloth).quad(1.35, 2.78, z + 0.567, 1.35, 2.78, z, 0, 3.25, z, 0, 3.25, z + 0.567).quad(-1.35, 2.78, z, -1.35, 2.78, z + 0.567, 0, 3.25, z + 0.567, 0, 3.25, z).quad(1.35, 2.78, z, 1.35, 2.78, z + 0.567, 0, 3.24, z + 0.567, 0, 3.24, z).quad(-1.35, 2.78, z + 0.567, -1.35, 2.78, z, 0, 3.24, z, 0, 3.24, z + 0.567); }
-  lantern(p, 0, 2.2, 1.2, 0.8, glow, 0.5);
+  p.ink(wood); for (const x of [-0.95, 0.95]) for (const z of [-1.35, 1.35]) p.rod(x, 1.2, z, x, 3.38, z, 0.045);
+  for (let i = 0; i < 6; i++) { const z = -1.7 + i * 0.567, e = 3.24, t = 3.72; p.ink(c[i % 3]!, M.cloth).quad(1.35, e, z + 0.567, 1.35, e, z, 0, t, z, 0, t, z + 0.567).quad(-1.35, e, z, -1.35, e, z + 0.567, 0, t, z + 0.567, 0, t, z).quad(1.35, e, z, 1.35, e, z + 0.567, 0, t - 0.01, z + 0.567, 0, t - 0.01, z).quad(-1.35, e, z + 0.567, -1.35, e, z, 0, t - 0.01, z, 0, t - 0.01, z + 0.567); }
+  lantern(p, 0, 2.62, 1.2, 0.8, glow, 0.5);
 };
 /** Cafe table with three stools and glasses of tea. */
 export const tables = (p: Press) => {
@@ -269,16 +269,16 @@ export const carpets = (p: Press) => {
   for (let i = 0; i < 3; i++) { const y = 0.95 + i * 0.52; p.ink(i % 2 ? mustard : teal).plate([[-0.36, y], [0, y - 0.24], [0.36, y], [0, y + 0.24]], -0.3, -0.28); p.ink(cream2).plate([[-0.16, y], [0, y - 0.11], [0.16, y], [0, y + 0.11]], -0.28, -0.265); }
   ([[-0.8, 0.2, red], [-0.25, 0.3, indigo], [0.3, 0.2, s("#a9543f")], [0.85, 0.3, green], [0.02, 0.62, mustard]] as const).forEach(([x, y, c]) => p.ink(c, M.cloth, { phase: 1 }).rod(x, y, -0.2, x, y, 1.1, 0.2));
 };
-/** Sugar cane press on wheels. */
+/** Sugar cane press on wheels. The press stands at one end, the cane lies along one side of the counter and the glasses along the other. Nothing sticks out over the edge, and the awning is as high as on the fruit cart. */
 export const juice = (p: Press) => {
   wheel(p, -0.95, 0.5, 0, 0.5, 0.06, 5); wheel(p, 0.95, 0.5, 0, 0.5, 0.06, 5);
   p.ink(green, M.plank).box(-0.85, 0.85, 0.55, 1.2, -1.3, 1.3, "d"); p.ink(steel, M.iron).box(-0.9, 0.9, 1.2, 1.27, -1.36, 1.36, "");
   p.ink(dark, M.iron).box(-0.4, 0.4, 1.27, 2.1, -0.9, -0.5, ""); for (const y of [1.6, 1.86]) p.ink(steel, M.iron).rod(-0.5, y, -0.7, 0.62, y, -0.7, 0.12);
   wheel(p, 0.78, 1.74, -0.7, 0.62, 0.05, 4);
-  for (let i = 0; i < 9; i++) p.ink(i % 2 ? s("#93994a") : s("#b7a24c"), M.plank).rod(-0.7 + (i % 5) * 0.12, 1.34 + (i > 4 ? 0.12 : 0), 0.1, -0.74 + (i % 5) * 0.13, 1.42 + (i > 4 ? 0.12 : 0), 2.0, 0.055);
+  for (let i = 0; i < 9; i++) p.ink(i % 2 ? s("#93994a") : s("#b7a24c"), M.plank).rod(-0.72 + (i % 5) * 0.12 + (i > 4 ? 0.06 : 0), 1.325 + (i > 4 ? 0.1 : 0), -0.36 + (i % 3) * 0.05, -0.72 + (i % 5) * 0.12 + (i > 4 ? 0.06 : 0), 1.325 + (i > 4 ? 0.1 : 0), 1.12 + ((i * 2) % 3) * 0.07, 0.055);
   for (let i = 0; i < 5; i++) p.ink(s("#b9b95a")).lathe([[0.08, 0], [0.11, 0.3]], 0.3 + (i % 3) * 0.24, 1.27, 0.2 + (i > 2 ? 0.3 : 0), 7, true);
-  p.ink(wood); for (const x of [-0.8, 0.8]) p.rod(x, 1.2, -1.25, x, 3.0, -1.25, 0.045).rod(x, 1.2, 1.25, x, 2.8, 1.25, 0.045);
-  for (let i = 0; i < 6; i++) { const z = -1.6 + i * 0.54; p.ink(i % 2 ? cream2 : s("#6f8a3a"), M.cloth).quad(1.2, 2.72, z + 0.54, 1.2, 2.72, z, 0, 3.2, z, 0, 3.2, z + 0.54).quad(-1.2, 2.72, z, -1.2, 2.72, z + 0.54, 0, 3.2, z + 0.54, 0, 3.2, z).quad(1.2, 2.7, z, 1.2, 2.7, z + 0.54, 0, 3.18, z + 0.54, 0, 3.18, z).quad(-1.2, 2.7, z + 0.54, -1.2, 2.7, z, 0, 3.18, z, 0, 3.18, z + 0.54); }
+  p.ink(wood); for (const x of [-0.8, 0.8]) p.rod(x, 1.2, -1.25, x, 3.38, -1.25, 0.045).rod(x, 1.2, 1.25, x, 3.38, 1.25, 0.045);
+  for (let i = 0; i < 6; i++) { const z = -1.6 + i * 0.54, e = 3.22, t = 3.7; p.ink(i % 2 ? cream2 : s("#6f8a3a"), M.cloth).quad(1.2, e, z + 0.54, 1.2, e, z, 0, t, z, 0, t, z + 0.54).quad(-1.2, e, z, -1.2, e, z + 0.54, 0, t, z + 0.54, 0, t, z).quad(1.2, e - 0.02, z, 1.2, e - 0.02, z + 0.54, 0, t - 0.02, z + 0.54, 0, t - 0.02, z).quad(-1.2, e - 0.02, z + 0.54, -1.2, e - 0.02, z, 0, t - 0.02, z, 0, t - 0.02, z + 0.54); }
 };
 /** Clay water pots on a stand, with a cup for anyone who is thirsty. */
 export const matkas = (p: Press) => {
