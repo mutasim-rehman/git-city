@@ -98,7 +98,9 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
         for (const b of streets.get(k) ?? []) found.add(b);
         n.souls.push(...(n.props.get(k) ?? []));
       }
-      n.beats = [...found];
+      // The nearest first: they get their people before the others, on a slow computer too.
+      const away = (b: Beat) => (b.x - e.x) ** 2 + (b.z - e.z) ** 2;
+      n.beats = [...found].sort((a, b) => away(a) - away(b));
     }
     const wet = Math.max(rain, rainfall.value), day = citySchedule(hour, wet, snow), out = Math.min(1, 0.12 + day.pedestrianDensity * 0.95), covered = wet > 0.12;
     // A full street draws fewer people in the distance, never fewer beside you. Nobody behind the camera is drawn.
@@ -127,10 +129,10 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
         people.put(p.x, p.y, p.z, p.yaw, height(o, id), o, { phase: t * 1.3 + id, stride: 0, pose: p.pose !== undefined ? (p.pose as Pose) : p.seated ? 1 : ([7, 2, 0, 4] as const)[id & 3] });
       }
     for (const b of n.beats) {
-      // Working out a pavement takes a moment, so do a few of them a frame.
+      // Working out a pavement takes a moment, so do what fits in two milliseconds of a frame.
       if (!b.ready) {
-        if (fresh >= 3) continue;
-        fresh++;
+        if (fresh && performance.now() > fresh) continue;
+        fresh ||= performance.now() + 2;
         prepare(b, (x, z, r) => n.stood.has(stepOf(x, z)) || space.block(x, z, r, 2.2) > 0.45);
       }
       const { walkers, souls } = b.ready!;
