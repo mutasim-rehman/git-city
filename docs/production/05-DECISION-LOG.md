@@ -47,6 +47,7 @@ The owner can overturn any of these.
 | D32 | Low quality keeps every drawing and line, and leaves out shadows | The look must survive on a slow computer | Low |
 | D33 | Everything that moves shares one parcel to the graphics chip | Many small lists cost a third of every picture | Medium |
 | D34 | People on a pavement go round in one loop and mind the person in front | In a full bazaar 12 in 100 stood inside somebody else. Now it is 1 in 100 | Low |
+| D35 | A computer starts on Medium, and the game remembers what you pick | Medium looks almost like High and keeps 60 frames a second at full screen. High drops to 50 | Low |
 
 ## Overturned
 

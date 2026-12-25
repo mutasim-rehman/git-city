@@ -83,6 +83,16 @@ Measured in the release build on AMD integrated graphics, 1280 x 800, High, with
 
 A screen shows at most what it can, often 60. Low and Medium need 10 to 13 ms at the same places: on this computer the number of shapes sets the pace, not the number of pixels.
 
+At full screen, 1920 x 1080, the same laptop needs more time:
+
+| Place | Medium, the start setting | High |
+|---|---|---|
+| Main avenue | 15.2 ms | 18.5 ms |
+| Bazaar | 14.5 ms | 16.6 ms |
+| Food street | 16.9 ms | 20.2 ms |
+
+A computer starts on Medium, a phone on Low. Side by side, Medium and High look almost the same, because the last pass smooths the lines on both. Medium keeps about 60 frames a second at full screen. The game remembers the level a player picks (`lib/quality.ts`).
+
 First start took 60 to 80 seconds. It now takes about 9, or 17 if the page loads in a hidden tab.
 
 What made it fast:

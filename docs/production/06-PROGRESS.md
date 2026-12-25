@@ -31,7 +31,8 @@ Update this page at the end of every work session. Updated 2026-12-25.
 | Developer houses | A cutaway house with one furnished room per project |
 | Genesis Heights | The palace, five mansions and ten villas along Founder's Drive. See [08-GENESIS-HEIGHTS.md](08-GENESIS-HEIGHTS.md) |
 | Screens | Title, loading, driver page, garage, driving, map, pause, radio, drawn island map |
-| Speed | A complete picture on the main streets takes 12 to 14 ms, enough for more than 70 frames a second. It was 21 frames a second before. First start 9 seconds instead of more than 60 |
+| Speed | In the test window (1280 x 800, High) a picture of the main streets takes 12 to 14 ms, enough for more than 70 frames a second. It was 21. At full screen it is about 60. First start 9 seconds instead of more than 60 |
+| Quality | Starts on Medium, which looks almost like High. The game remembers the level you pick |
 | Low quality | Shows the whole world, without shadows. Before, choosing it during play made mountains, trees, people and your car vanish |
 
 ## Data

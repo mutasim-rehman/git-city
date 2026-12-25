@@ -14,7 +14,7 @@ An illustrated South Asian city you can drive, walk and fly through, where the b
 | World | City, old quarter, harbour, lake, forest, mountain road, fields, village, farm and the hill district Genesis Heights |
 | Things to visit | 14 special places, 3 finds in the park, 8 garages, 16 homes on the hill, a cutaway house for every developer with projects |
 | Play | Driving, walking, helicopter, kite, map, photo mode, driving with other players |
-| Speed | Enough for more than 70 frames a second on the main streets with a laptop's built-in graphics. It was 21 |
+| Speed | About 60 frames a second at full screen on the main streets with a laptop's built-in graphics. In a small window more than 70, where it was 21 |
 | Public release | **Blocked.** Privacy notice, opt-out, licences and database locks are missing. See M0 in [04-ROADMAP.md](04-ROADMAP.md) |
 
 [06-PROGRESS.md](06-PROGRESS.md) says what is finished, what is weak and what nobody has tested.
@@ -56,4 +56,4 @@ This starts the game without a build. The live database is switched off. For the
 | `genesis-heights` | The hill district. Joined into `project-ink` |
 | `master` | The game before Project Ink |
 
-All three are local. Nobody has pushed them.
+`project-ink` and `genesis-heights` exist only on this computer. `master` is also on GitHub.
