@@ -74,7 +74,7 @@ function dial(c: C, id: CarVariant, kind: 0 | 1) {
   c.strokeStyle = f.hot;
   c.stroke();
   for (let i = 0; i <= many * 2; i++) {
-    const a = angle((i / 2) * step), big = i % 2 === 0, r = big ? 86 : 95;
+    const a = angle((i / 2) * step), big = i % 2 === 0, r = big ? 91 : 97;
     c.beginPath();
     c.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r);
     c.lineTo(128 + Math.cos(a) * 107, 128 + Math.sin(a) * 107);
@@ -82,11 +82,19 @@ function dial(c: C, id: CarVariant, kind: 0 | 1) {
     c.strokeStyle = f.ink;
     c.stroke();
     const every = kind ? 2 : 4;
-    if (i % every === 0) words(c, String((i / 2) * step), 128 + Math.cos(a) * 64, 128 + Math.sin(a) * 66, `${f.font} ${kind ? 36 : 31}px ${SANS}`, f.ink);
+    if (i % every === 0) {
+      // Every figure keeps the same distance to its stroke, wide or narrow: the shape of the word decides how far in it stands.
+      const text = String((i / 2) * step), font = `${f.font} ${kind ? 34 : 28}px ${SANS}`;
+      c.font = font;
+      const w = Math.abs(Math.cos(a)) * c.measureText(text).width * 0.5, h = Math.abs(Math.sin(a)) * (kind ? 12.5 : 10.5), far = 80 - (Math.hypot(w, h) + w + h) * 0.5;
+      words(c, text, 128 + Math.cos(a) * far, 129 + Math.sin(a) * far, font, f.ink);
+    }
   }
-  words(c, kind ? "x1000" : "km/h", 128, kind ? 176 : 97, `${f.font} 18px ${SANS}`, f.ink);
+  // The unit stands where no figure comes near it: at the foot of the dial, or under the top figure where the foot is taken.
+  // The narrow letters of the first car also fit between 0 and 8, where the film looks at them.
+  words(c, kind ? "x1000" : "km/h", 128, kind && id === "cm1" ? 176 : id === "cm5" && !kind ? 84 : 208, `${f.font} 18px ${SANS}`, f.ink);
   if (id === "cm5" && !kind) { disc(c, 128, 212, 12, f.hot); disc(c, 128, 212, 5, f.ground); }
-  if (id === "cm1") disc(c, 128, 128, 40, null, 2, f.ring);
+  if (id === "cm1") disc(c, 128, 128, 34, null, 2, f.ring);
 }
 function gauge(c: C, i: number) {
   const [text, left, right] = ([["FUEL", "E", "F"], ["TEMP", "C", "H"], ["OIL", "0", "9"], ["AMP", "-", "+"]] as const)[i]!;
