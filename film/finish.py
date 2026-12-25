@@ -273,12 +273,13 @@ def planes(frame):
 
 
 def take_frames(path, first, count):
-    """Frames of a take by their number. Time stamps are not used: Matroska rounds them to a millisecond."""
+    """Frames of a take by their number. Time stamps are not used: Matroska rounds them to a millisecond.
+    A 4K take that is two rows short (1606, a rounding slip of the first ones) gets its first and last row twice."""
     with av.open(path) as c:
         s = c.streams.video[0]; s.thread_type = "AUTO"; s.thread_count = 6 if s.height > 804 else 0
         for i, f in enumerate(c.decode(s)):
             if i >= first + count: return
-            if i >= first: yield planes(f)
+            if i >= first: yield [np.pad(p, ((1, 1), (0, 0)), mode="edge") for p in planes(f)] if f.height == 1606 else planes(f)
 
 
 def still_planes(path, w, h):
@@ -326,7 +327,7 @@ def need_takes(cut, big):
         if not os.path.exists(path): bad.append(f"{path} is missing"); continue
         with av.open(path) as c: v = c.streams.video[0]; size, form = (v.width, v.height), v.format.name
         want = tuple(v * (2 if big else 1) for v in cut["picture"])
-        if size != want: bad.append(f"{name} is {size[0]} x {size[1]}, not {want[0]} x {want[1]}")
+        if size != want and size != (3840, 1606): bad.append(f"{name} is {size[0]} x {size[1]}, not {want[0]} x {want[1]}")
         if form != "yuv444p10le": bad.append(f"{name} is {form}, not yuv444p10le")
         n = take_length(path)
         for s in cut["shots"]:

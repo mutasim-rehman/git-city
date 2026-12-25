@@ -26,7 +26,7 @@ if (kind === "open") {
 if (kind === "reload" || kind === "close") { await fetch(base + "/film/" + kind); process.exit(0); }
 // The shot list is read again whenever one of its files changed.
 const files = fs.readdirSync(path.join(FILM, "shots")).filter((f) => f.endsWith(".js") && f !== "index.js").sort(), stamp = files.map((f) => f.slice(0, -3) + "." + Math.round(fs.statSync(path.join(FILM, "shots", f)).mtimeMs)).join(",");
-const w = opt("w", kind === "take" ? 1920 : 960), h = opt("h", 2 * Math.round(w / 2.39 / 2));
+const w = opt("w", kind === "take" ? 1920 : 960), h = opt("h", 2 * Math.round((w * 804) / 1920 / 2));
 const order = { kind, shot, w, h, fps: opt("fps", 30), moments: opt("m", undefined), points: opt("p", undefined), fresh: process.argv.includes("--fresh"), draft: process.argv.includes("--draft"), name: text("name"), book: `/repo/film/shots/index.js?v=${stamp}` };
 if (kind === "still") order.at = rest[0] && !rest[0].startsWith("--") ? rest[0].split(",").map(Number) : [0];
 if (kind === "ask") order.code = shot;
