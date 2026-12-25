@@ -72,7 +72,7 @@ function Sheet({ board }: { board: Board }) {
   );
 }
 
-function Inside({ place }: { place: Place }) {
+export function Inside({ place }: { place: Place }) {
   const made = useMemo(() => {
     const group = new T.Group(), sunny = place.inlet[0] > 0, parts = [solid(place.shell, true, sunny), solid(place.things, true, true)];
     if (place.outside) parts.push(solid(place.outside, false, false));

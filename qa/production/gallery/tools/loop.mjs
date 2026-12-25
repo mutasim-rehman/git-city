@@ -74,6 +74,7 @@ g("Edges",()=>require("@react-three/drei/core/Edges.cjs.js").Edges);g("Stars",()
   "entry:game": `const R=require("react");const{createRoot}=require("react-dom/client");const P=require("@/app/page").default;
 createRoot(document.getElementById("root")).render(R.createElement(P));`,
   "entry:lab": `require("@lab/main");`,
+  "entry:film": `require("@/film/main");`,
 };
 
 const STDLIB = path.join(web, "node_modules/three-stdlib");
@@ -222,7 +223,7 @@ const variables = [...new Set(base().match(/__variable_[a-z0-9]+/g) || [])].join
 const html = (entry, title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/style.css">${GUARD}${CLOCK}</head>
 <body class="${variables} antialiased"><div id="root" style="display:contents"></div><script src="/js/${entry}/vendor.js"></script><script src="/js/${entry}/app.js"></script></body></html>`;
 
-const TYPES = { ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".csv": "text/csv", ".txt": "text/plain", ".bin": "application/octet-stream" };
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".mjs": "text/javascript", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".csv": "text/csv", ".txt": "text/plain", ".bin": "application/octet-stream" };
 function sendFile(req, res, file) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
   const size = fs.statSync(file).size, range = /bytes=(\d+)-(\d*)/.exec(req.headers.range || "");
@@ -312,6 +313,8 @@ http
     if (/^http:\/\/localhost:\d+$/.test(from)) { res.setHeader("access-control-allow-origin", from); res.setHeader("access-control-allow-headers", "content-type"); }
     if (req.method === "OPTIONS") return res.writeHead(204).end();
     try {
+      // The film studio (film/studio.mjs) runs inside this server and answers for its own pages.
+      if (globalThis.__studio?.(req, res, url)) return;
       if (req.method === "POST" && p === "/save") {
         const name = (url.searchParams.get("name") || "shot.jpg").replace(/[^a-z0-9._-]/gi, "_");
         const dir = (url.searchParams.get("dir") || "").replace(/[^a-z0-9_-]/gi, "");
@@ -335,9 +338,10 @@ http
       // Empties the browser cache for this address only, so test pages never fill the system drive.
       if (p === "/clear") return res.writeHead(200, { "content-type": "text/html", "clear-site-data": "\"cache\"" }).end("<title>Cleared</title>Test cache cleared");
       if (p === "/stopped") return res.writeHead(200, { "content-type": "text/html" }).end("<title>Stopped</title>Stopped to protect the computer's memory. Spare: " + spare + " MB");
+      if (p === "/film") return res.writeHead(200, { "content-type": "text/html" }).end(html("film", "Film"));
       if (p === "/lab") return res.writeHead(200, { "content-type": "text/html", "document-policy": "js-profiling" }).end(html("lab", "Ink lab"));
       if (p === "/style.css") return res.writeHead(200, { "content-type": "text/css", "cache-control": "no-store" }).end(base() + "\n" + sheets.map((f) => fs.readFileSync(path.join(src, f), "utf8")).join("\n"));
-      const part = /^\/js\/(game|lab)\/(vendor|app)\.js$/.exec(p);
+      const part = /^\/js\/(game|lab|film)\/(vendor|app)\.js$/.exec(p);
       if (part) return js(bundle("virtual:entry:" + part[1], part[2]));
       if (p === "/worker.js") return js(bundle(inside(root, "/" + url.searchParams.get("entry")), "all"));
       if (p === "/mod.js") return js(wrap(compile(inside(root, "/" + url.searchParams.get("f")))));

@@ -44,9 +44,12 @@ export function onAnchor(f: (camera: T.Camera) => void) {
   return () => void listeners.delete(f);
 }
 
-/** Anchor the bend to this camera. Amount 0 is the plain grid, 1 the full bend. `before` runs once it is set. */
-export function anchorBend(camera: T.Camera, amount: number, before?: () => void) {
-  const { elements: e } = camera.matrixWorld,
+/**
+ * Anchor the bend to this camera. Amount 0 is the plain grid, 1 the full bend. `before` runs once it is set.
+ * A film camera moves freely through a set, so there the bend is pinned to a fixed spot, `pin`, and the world holds still.
+ */
+export function anchorBend(camera: T.Camera, amount: number, before?: () => void, pin: { matrixWorld: T.Matrix4 } = camera) {
+  const { elements: e } = pin.matrixWorld,
     x = e[12],
     z = e[14];
   forward.set(-e[8], 0, -e[10]);

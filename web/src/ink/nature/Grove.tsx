@@ -15,7 +15,9 @@ const { floor, hypot, max, min } = Math;
 /** Side of a square used to find what is near, and of one used for distant plants. */
 const CELL = 96, REGION = 1152;
 const REACH = { near: 110, middle: 480 }, MOST = { near: 130, middle: 800, close: 260, low: 2400 };
-const reachOf = (kind: Species) => (kind === "bush" ? 300 : kind === "fern" ? 120 : LOW.has(kind) ? 170 : REACH.middle);
+/** A film has time to draw more plants with care: how many times further, and how many times as many. Set it before the plants are laid out. */
+export const lush = { reach: 1, most: 1 };
+const reachOf = (kind: Species) => (kind === "bush" ? 300 : kind === "fern" ? 120 : LOW.has(kind) ? 170 : REACH.middle) * lush.reach;
 const key = (x: number, z: number) => floor(x / CELL) * 8192 + floor(z / CELL);
 
 type Bed = { kind: Species; low: boolean; place: Float32Array; paint: Float32Array; cells: Map<number, number[]>; near: T.InstancedMesh; middle: T.InstancedMesh; from: T.Vector4; seen: T.Vector3; look: T.Vector3 };
@@ -37,7 +39,7 @@ function lay(kind: Species, rows: ArrayLike<number>, root: T.Group): Bed {
   }
   const shape = plantShape(kind), kit = foliage(low, GIANTS.has(kind)), from = new T.Vector4(0, 0, 0, 0);
   const sheet = (g: T.BufferGeometry, m: T.Material, most: number) => {
-    const mesh = new T.InstancedMesh(g, m, max(1, min(n, most)));
+    const mesh = new T.InstancedMesh(g, m, max(1, min(n, most * lush.most)));
     mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count * 3), 3);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.instanceColor.setUsage(T.DynamicDrawUsage);
@@ -66,10 +68,10 @@ function lay(kind: Species, rows: ArrayLike<number>, root: T.Group): Bed {
   return { kind, low, place, paint, cells, near, middle, from, seen: new T.Vector3(Infinity, 0, 0), look: new T.Vector3() };
 }
 
-const pick = new Uint32Array(1 << 14), away = new Float32Array(1 << 14), bins = new Uint16Array(64);
+const pick = new Uint32Array(1 << 15), away = new Float32Array(1 << 15), bins = new Uint16Array(64);
 /** Chooses which plants are drawn with care from here. */
 function tend(b: Bed, eye: T.Vector3, look: T.Vector3) {
-  const reach = reachOf(b.kind), first = b.low ? 40 : REACH.near, level = hypot(look.x, look.z), fx = look.x / (level || 1), fz = look.z / (level || 1), ahead = level > 0.72;
+  const reach = reachOf(b.kind), first = (b.low ? 40 : REACH.near) * lush.reach, level = hypot(look.x, look.z), fx = look.x / (level || 1), fz = look.z / (level || 1), ahead = level > 0.72;
   let n = 0;
   bins.fill(0);
   for (let i = floor((eye.x - reach) / CELL); i <= floor((eye.x + reach) / CELL); i++)

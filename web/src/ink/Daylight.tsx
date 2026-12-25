@@ -20,6 +20,7 @@ export function Daylight({
   shadow = 2048,
   reach = 76,
   strokes = 1,
+  centre,
 }: {
   air: Air;
   wet?: number | { value: number };
@@ -28,6 +29,8 @@ export function Daylight({
   /** Half the width of the ground covered by shadows. */
   reach?: number;
   strokes?: number;
+  /** A film says itself where its shadows are needed. The shadow map then keeps its size, however slowly pictures are made. */
+  centre?: { x: number; y: number; z: number };
 }) {
   const light = useRef<T.DirectionalLight>(null);
   const target = useMemo(() => new T.Object3D(), []);
@@ -59,7 +62,7 @@ export function Daylight({
     b.time += Math.min(dt, 0.1);
     b.frames++;
     // Hold a size for six seconds. One missed frame cannot force a new shadow map.
-    if (b.time >= 6 && shadow) {
+    if (b.time >= 6 && shadow && !centre) {
       const mean = b.time / b.frames;
       const size = mean > 0.026 ? shadow / 2 : mean < 0.017 ? shadow : s.mapSize.x;
       if (size !== s.mapSize.x) {
@@ -71,8 +74,8 @@ export function Daylight({
       b.time = b.frames = 0;
     }
     const step = (reach * 2) / s.mapSize.x;
-    const x = Math.round(camera.position.x / step) * step, z = Math.round(camera.position.z / step) * step;
-    const y = Math.max(0, Math.round((camera.position.y - 16) / step) * step);
+    const at = centre ?? camera.position, x = Math.round(at.x / step) * step, z = Math.round(at.z / step) * step;
+    const y = centre ? Math.round(at.y / step) * step : Math.max(0, Math.round((at.y - 16) / step) * step);
     target.position.set(x, y, z);
     sun.position.copy(target.position).addScaledVector(page.toSun, 640);
     sunBox.at.copy(target.position);

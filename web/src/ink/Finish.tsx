@@ -190,6 +190,30 @@ void main(){
 }`;
 const FLAT = "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
 
+/** What has to be remembered between two pictures to draw the rain. */
+export const dryAir = () => ({ eye: new T.Vector3(), drift: new T.Vector3(), way: new T.Vector3(), side: new T.Vector3(), run: 0 });
+/** Rain leans towards you as you drive, because you run into it. */
+export function leanRain(f: ReturnType<typeof dryAir>, u: { fallWay: { value: T.Vector3 }; fallAhead: { value: T.Vector3 }; fallAt: { value: T.Vector2 } }, cam: T.Camera, dt: number) {
+  const { x: rain, y: snow } = inkUniforms.inkFall.value;
+  if (rain + snow <= 0.01) return;
+  const step = Math.max(dt, 1 / 240), white = snow > rain;
+  f.way.setFromMatrixPosition(cam.matrixWorld).sub(f.eye).divideScalar(step);
+  f.eye.setFromMatrixPosition(cam.matrixWorld);
+  // A jump is a cut to another place, not a movement.
+  if (f.way.lengthSq() < 160 ** 2) f.drift.lerp(f.way, 1 - Math.exp(-dt * 4));
+  const way = u.fallWay.value.set(white ? 1.1 : 11, white ? -4.2 : -44, white ? 0.7 : 9).addScaledVector(f.drift, white ? -0.35 : -0.6);
+  f.run = (f.run + way.length() * Math.min(dt, 0.1)) % 5000;
+  way.normalize();
+  const ahead = u.fallAhead.value.set(0, 0, -1).transformDirection(cam.matrixWorld);
+  ahead.addScaledVector(way, -ahead.dot(way));
+  if (ahead.lengthSq() < 1e-4) ahead.set(1, 0, 0).addScaledVector(way, -way.x);
+  ahead.normalize();
+  // Angles are counted from a fixed direction in the world, so turning your head leaves the rain where it is.
+  f.side.set(1, 0, 0).addScaledVector(way, -way.x).normalize();
+  const along = ahead.dot(f.side);
+  u.fallAt.value.set(Math.atan2(ahead.dot(f.side.crossVectors(way, f.side)), along), f.run);
+}
+
 type Live = Window & { __sharp?: boolean; __view?: number[]; __scene?: T.Scene; __camera?: T.Camera; __finish?: string; __width?: number };
 
 /**
@@ -204,7 +228,7 @@ export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality;
   const gl = useThree((s) => s.gl);
   const warm = useRef<{ step: "cold" | "busy" | "done"; since: number; left: Set<T.Material>; plain: boolean; rest: number }>({ step: "cold", since: 0, left: new Set(), plain: false, rest: 0 });
   const budget = useRef({ age: 0, average: 16, scale: 1, before: 0, rest: 0 });
-  const fall = useRef({ eye: new T.Vector3(), drift: new T.Vector3(), way: new T.Vector3(), side: new T.Vector3(), run: 0 });
+  const fall = useRef(dryAir());
   const pass = useMemo(() => {
     const buffer = new T.WebGLRenderTarget(1, 1, {
       type: T.HalfFloatType,
@@ -320,26 +344,7 @@ export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality;
     }
     u.cameraWorld.value.copy(cam.matrixWorld);
     u.planes.value.set(cam.near, cam.far);
-    // Rain leans towards you as you drive, because you run into it.
-    const f = fall.current, { x: rain, y: snow } = inkUniforms.inkFall.value;
-    if (rain + snow > 0.01) {
-      const step = Math.max(dt, 1 / 240), white = snow > rain;
-      f.way.setFromMatrixPosition(cam.matrixWorld).sub(f.eye).divideScalar(step);
-      f.eye.setFromMatrixPosition(cam.matrixWorld);
-      // A jump is a cut to another place, not a movement.
-      if (f.way.lengthSq() < 160 ** 2) f.drift.lerp(f.way, 1 - Math.exp(-dt * 4));
-      const way = u.fallWay.value.set(white ? 1.1 : 11, white ? -4.2 : -44, white ? 0.7 : 9).addScaledVector(f.drift, white ? -0.35 : -0.6);
-      f.run = (f.run + way.length() * Math.min(dt, 0.1)) % 5000;
-      way.normalize();
-      const ahead = u.fallAhead.value.set(0, 0, -1).transformDirection(cam.matrixWorld);
-      ahead.addScaledVector(way, -ahead.dot(way));
-      if (ahead.lengthSq() < 1e-4) ahead.set(1, 0, 0).addScaledVector(way, -way.x);
-      ahead.normalize();
-      // Angles are counted from a fixed direction in the world, so turning your head leaves the rain where it is.
-      f.side.set(1, 0, 0).addScaledVector(way, -way.x).normalize();
-      const along = ahead.dot(f.side);
-      u.fallAt.value.set(Math.atan2(ahead.dot(f.side.crossVectors(way, f.side)), along), f.run);
-    }
+    leanRain(fall.current, u, cam, dt);
     const draw = (w: number, h: number, out: T.WebGLRenderTarget | null) => {
       buffer.setSize(w, h);
       stage.setSize(w, h);

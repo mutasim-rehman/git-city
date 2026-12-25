@@ -61,14 +61,16 @@ function Footing({ id }: { id: CarVariant }) {
   );
 }
 
-export function Workshop({ garage, near, slot, colorOf, finish, lights, turn, shown, pick }: {
+export function Workshop({ garage, near, slot, colorOf, finish, lights, turn, shown, pick, empty = false }: {
   garage: Garage;
   /** The reader has stepped inside. */
   near: boolean;
   slot: number;
   colorOf: (car: CarVariant) => string;
   finish: PaintFinishMode;
-  lights: boolean;
+  lights: boolean | (() => number);
+  /** Leaves the disc free. */
+  empty?: boolean;
   /** Which way the disc should turn to, and which way it stands now. */
   turn: React.RefObject<number>;
   shown: React.RefObject<number>;
@@ -200,8 +202,8 @@ export function Workshop({ garage, near, slot, colorOf, finish, lights, turn, sh
       <group ref={disc} position={[STAGE.x, 0, STAGE.z]}>
         <primitive object={made.disc} />
         <group position-y={0.095}>
-          <Footing id={star} />
-          <Motor key={star} id={star} color={paint} finishMode={finish} lightsOn={lights} indoors />
+          {!empty && <Footing id={star} />}
+          {!empty && <Motor key={star} id={star} color={paint} finishMode={finish} lightsOn={lights} indoors />}
         </group>
       </group>
       {rest.map((i, k) => {

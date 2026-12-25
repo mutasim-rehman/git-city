@@ -64,7 +64,8 @@ export function Motor({
   color?: string;
   finishMode?: PaintFinishMode;
   brake?: React.RefObject<boolean>;
-  lightsOn?: boolean;
+  /** On or off, or read every frame: 0 dark, 1 full. */
+  lightsOn?: boolean | (() => number);
 }) {
   const paint = color ?? paintOf(id);
   const coach = useMemo(() => movingCoach(indoors, seat ? { value: WHOLE } : undefined), [indoors, seat]);
@@ -97,7 +98,7 @@ export function Motor({
   const turned = useRef(0), glass = useRef<T.Mesh>(null);
   useFrame((_, delta) => {
     const state = coach.state.value;
-    state.set(lightsOn ? 1 : 0, brake?.current ? 1 : 0, damage / 100, state.w);
+    state.set(typeof lightsOn === "function" ? lightsOn() : lightsOn ? 1 : 0, brake?.current ? 1 : 0, damage / 100, state.w);
     if (seat) {
       if (glass.current) glass.current.visible = !seat.current;
       coach.show(seat.current === 0 ? WHOLE : seat.current === 1 ? profiles[id][4]! - 0.02 : -WHOLE);

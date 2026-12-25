@@ -41,13 +41,15 @@ type Props = {
   city: CityId; buildings: PositionedBuilding[]; space: Space;
   detailAt: Pose | null; air: boolean; route: Point[]; target: Point | null;
   progress?: (percent: number) => void; arrive: () => void;
+  /** How many times further away fine detail is wanted. A film looks at things for longer than a driver does. */
+  fine?: number;
 };
 /**
  * Every building in the city. The whole skyline is always there in a simple form.
  * Squares near the player, on the route or ahead of the car are rebuilt with
  * more detail by a helper thread, then swapped in.
  */
-export default function WorldBuildings({ buildings, space, detailAt, air, route, target, progress, arrive }: Props) {
+export default function WorldBuildings({ buildings, space, detailAt, air, route, target, progress, arrive, fine = 1 }: Props) {
   const root = useMemo(() => new T.Group(), []);
   const squares = useMemo(() => cells(buildings, space.pads), [buildings, space]);
   const work = useMemo(() => ({ live: new Map<string, Shown>(), pieces: new Set<Piece>(), ready: [] as Built[], asked: new Map<string, Detail>(), worker: null as Worker | null, busy: false, percent: -1, calm: 0, next: 0 }), [squares]);
@@ -128,11 +130,11 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
     for (const c of squares) {
       const have = s.live.get(c.key)?.detail ?? -1, here = Math.min(range(c, focus), range(c, p)), soon = Math.min(here, range(c, ahead) + 6);
       const gps = here < 600 && route.some((r) => range(c, r) < 20), look = range(c, { x: p.x + view.x * 120, z: p.z + view.z * 120 });
-      const full = air ? 0.4 : 1;
-      let want: Detail = soon < NEAR * full ? 2 : soon < MID || gps || look < 60 ? 1 : 0;
+      const full = (air ? 0.4 : 1) * fine;
+      let want: Detail = soon < NEAR * full ? 2 : soon < MID * fine || gps || look < 60 ? 1 : 0;
       // Keep what is there for a while, so nothing flickers between levels.
       if (have === 2 && soon < NEAR_OUT * full) want = 2;
-      else if (have >= 1 && want === 0 && soon < MID_OUT) want = 1;
+      else if (have >= 1 && want === 0 && soon < MID_OUT * fine) want = 1;
       if (have >= want && have >= 0) done++;
       if (have !== want && s.asked.get(c.key) !== want) jobs.push({ cell: c, detail: want, order: (have < 0 ? -2000 : want < have ? 3000 : 0) + soon - want * 60 });
     }
