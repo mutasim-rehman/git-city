@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { Space } from "@/game/airspace";
-import { plough } from "@/game/world/plough";
+import { plough, stroller } from "@/game/world/plough";
 import { spot } from "@/lib/city/junctions";
 import { citySchedule } from "@/lib/city/schedule";
 import { beats, gather, laneAt, prepare, stage, type Beat, type Soul, type Walker } from "@/lib/city/streetlife";
@@ -27,8 +27,8 @@ function dressed(seed: number, look?: Soul["look"]) {
 }
 const height = (o: Outfit, seed: number) => (o.look === "child" ? 0.66 + chance(seed + 3) * 0.1 : o.look === "dupatta" || o.look === "braid" ? 0.92 + chance(seed + 3) * 0.08 : 0.96 + chance(seed + 3) * 0.1);
 
-/** Step out of the way of the car. Returns how hard this person is moving. */
-function dodge(p: { dx: number; dz: number }, x: number, z: number, dt: number) {
+/** Step out of the way of the car, or aside for the player on foot. Returns how hard this person is moving. */
+function dodge(p: { dx: number; dz: number }, x: number, z: number, dt: number, seated = false) {
   let wantX = 0, wantZ = 0, hurry = 1.3;
   if (plough.live) {
     const rx = x - plough.x, rz = z - plough.z;
@@ -38,6 +38,16 @@ function dodge(p: { dx: number; dz: number }, x: number, z: number, dt: number) 
       if (Math.abs(side) < room && ahead > -plough.halfL - 1.4 && ahead < plough.halfL + 1.6 + speed * 0.75) {
         const out = (side < 0 ? -1 : 1) * (room - Math.abs(side));
         wantX = out * c; wantZ = -out * s; hurry = 7;
+      }
+    }
+  }
+  if (stroller.live && !seated) {
+    const rx = x - stroller.x, rz = z - stroller.z, d = rx * rx + rz * rz;
+    if (d < (stroller.moving ? 7 : 1)) {
+      const s = Math.sin(stroller.yaw), c = Math.cos(stroller.yaw), side = rx * c - rz * s, ahead = -(rx * s + rz * c), room = 1.25;
+      if (Math.abs(side) < room && ahead > -1) {
+        const out = (side < 0 ? -1 : 1) * (room - Math.abs(side));
+        wantX = out * c; wantZ = -out * s; hurry = 4;
       }
     }
   }
@@ -95,7 +105,7 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
       if (unseen(s.x - e.x, s.z - e.z) || drawn >= most) return;
       const keen = chance(s.seed * 1.7);
       if (keen > (covered && !s.dry ? out * 0.45 : out)) return;
-      const push = dodge(s, s.x, s.z, dt), o = dressed(s.seed, s.look), running = push > 0.8;
+      const push = dodge(s, s.x, s.z, dt, s.pose === 1), o = dressed(s.seed, s.look), running = push > 0.8;
       drawn++;
       people.put(s.x + s.dx, s.y, s.z + s.dz, running ? Math.atan2(s.dx, s.dz) : s.yaw, height(o, s.seed), o, {
         phase: t * (running ? 11 : 1.15 + chance(s.seed) * 0.5) + s.seed, stride: running ? 1.1 : 0, pose: running ? 0 : s.pose, umbrella: covered && !s.dry && s.pose !== 7 && s.pose !== 1,

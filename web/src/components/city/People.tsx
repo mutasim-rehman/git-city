@@ -6,6 +6,7 @@ import * as T from "three";
 import { figure, LOOKS, type Look, type Player } from "@/ink/build/figures";
 import { inked } from "@/ink/language";
 import { seen } from "@/ink/palette";
+import { stroller } from "@/game/world/plough";
 import { inView, look, view } from "./view";
 
 /**
@@ -549,6 +550,8 @@ export class Company {
     const away = this.indoors ? 0 : Math.hypot(x - this.eye.x, y - this.eye.y, z - this.eye.z);
     // Behind the reader only those whose shadow may show.
     if (away > 26 && !inView(this.view, x, z, 0)) return;
+    // Nobody fills the picture with the back of their head.
+    if (away < 5 && !this.indoors && Math.hypot(x - this.eye.x, z - this.eye.z) < (stroller.live && Math.hypot(stroller.x - this.eye.x, stroller.z - this.eye.z) > 1 ? 1.8 : 0.7)) return;
     let s = this.set(f.look, away < SWITCH ? 2 : away < SMALL ? 1 : 0);
     if (s.n >= s.room) { if (away >= SWITCH) return; s = this.set(f.look, 1); if (s.n >= s.room) return; }
     const i = s.n++, o = this.o, k = size * PERSON_SCALE, wide = f.build ?? 1;
