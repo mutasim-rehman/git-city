@@ -111,3 +111,19 @@ window.__go = async (tag, names = [], shots = []) => {
   if (names.length) await window.__run(tag, names);
   if (shots.length) await window.__free(tag, shots);
 };
+// The preview browser rests and hands out one to ten frames a second when nobody looks at it. __steady() hands out 60 instead,
+// so a drive is fair and a street has its people in time. It lasts until the page is loaded again.
+window.__steady = () => {
+  if (window.__steadyOn) return;
+  window.__steadyOn = true;
+  let waiting = [], id = 0;
+  window.requestAnimationFrame = (f) => { waiting.push([++id, f]); return id; };
+  window.cancelAnimationFrame = (i) => { waiting = waiting.filter(([n]) => n !== i); };
+  const turn = () => {
+    const t = performance.now(), now = waiting;
+    waiting = [];
+    for (const [, f] of now) try { f(t); } catch (e) { console.error(e); }
+    setTimeout(turn, Math.max(0, 16 - (performance.now() - t)));
+  };
+  turn();
+};
