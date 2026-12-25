@@ -864,13 +864,80 @@ function buildRimBarrelLathe(
   return computeCreasedNormals(g.toNonIndexed(), 35);
 }
 
+/** How the rim of each design looks from the pavement: how many spokes, how far their pairs spread, and half their width at the hub and at the edge. */
+const SPOKES: Record<WheelDesign, [many: number, spread: number, hub: number, edge: number] | null> = {
+  jdm5: [5, 0, 0.12, 0.17], supercarY: [5, 0.2, 0.055, 0.075], sedanMulti: [10, 0, 0.055, 0.075], rallyDish: [8, 0, 0.09, 0.2], offroad6: [6, 0, 0.12, 0.17], classicWhitewall: null,
+};
+
+/**
+ * The wheel of a parked car or of the traffic: a round tyre, a rim with spokes, and
+ * a dark bowl behind them that closes it, so nobody looks through to the road.
+ * It turns its face to +x. Fewer triangles than the plain rings it replaced.
+ */
+function buildFarWheel(p: WheelParams) {
+  const hw = p.width * 0.5, R = p.tireR, rimR = p.tireR * p.rimRatio, segs = 20, middle = lerp(rimR, R, 0.4), spokes = SPOKES[p.design];
+  const turned = (pts: [number, number][], crease = 40) => {
+    const g = new T.LatheGeometry(pts.map(([r, x]) => new T.Vector2(r, x * hw)), segs);
+    g.rotateZ(-Math.PI / 2);
+    return computeCreasedNormals(g.toNonIndexed(), crease);
+  };
+  const parts: [T.BufferGeometry, string, MatSlot][] = [
+    [turned([[rimR * 0.98, -0.84], [middle, -1], [R * 0.964, -0.92], [R, -0.74], [R, 0.74], [R * 0.964, 0.92], [middle, 1], [rimR * 0.98, 0.84]], 44), "#1a1c20", MAT.RUBBER],
+    [turned([[0, -0.6], [rimR, -0.6]]), "#14171d", MAT.PANEL_GAP],
+  ];
+  const metal = spokes ? MAT.ALUMINUM : MAT.CHROME;
+  parts.push([turned([[rimR * 1.02, 0.84], [rimR * 0.95, 0.9], [rimR * 0.88, 0.5]]), p.rimColor, metal]);
+  if (!spokes) {
+    // The classic wears a full chrome cap.
+    parts.push([turned([[rimR * 0.9, 0.5], [rimR * 0.78, 0.7], [rimR * 0.42, 0.86], [0.001, 0.9]]), p.rimColor, metal]);
+    return parts;
+  }
+  parts.push([turned([[rimR * 0.9, 0.52], [rimR * 0.7, 0.14], [0.001, 0.14]]), "#14171d", MAT.PANEL_GAP]);
+  const [many, spread, hub, edge] = spokes, at: number[] = [];
+  for (let i = 0; i < many; i++) for (const side of spread ? [-1, 1] : [0]) {
+    const a = (i / many) * Math.PI * 2;
+    const point = (x: number, r: number, w: number): Vec3 => { const b = a + side * spread * (r > 0.5 ? 1 : 0.45), c = Math.cos(b), s = Math.sin(b); return [x * hw, rimR * (s * r + c * w), rimR * (c * r - s * w)]; };
+    const face = (x0: number, x1: number, w: number) => [point(x0, 0.1, w * hub), point(x1, 0.91, w * edge)] as const;
+    const [a0, a1] = face(0.52, 0.66, -1), [b0, b1] = face(0.52, 0.66, 1), [c0, c1] = face(0.14, 0.4, 1), [d0, d1] = face(0.14, 0.4, -1);
+    for (const [q, r, s, t] of [[a0, b0, b1, a1], [b0, c0, c1, b1], [d0, a0, a1, d1]] as const) at.push(...q, ...r, ...s, ...q, ...s, ...t);
+  }
+  const arms = new T.BufferGeometry();
+  arms.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+  arms.computeVertexNormals();
+  parts.push([arms, p.rimColor, metal]);
+  const cap = new T.CylinderGeometry(rimR * 0.19, rimR * 0.21, hw * 0.4, 10);
+  cap.rotateZ(-Math.PI / 2);
+  cap.translate(hw * 0.52, 0, 0);
+  parts.push([cap, p.centerCapColor, MAT.PLASTIC]);
+  return parts;
+}
+
 /**
  * Adds a symmetric pair (left & right) of sculpted multi-piece automotive wheels.
  * Uses true cast/forged 3D tapered spoke geometry instead of thin floating tubes.
  */
 export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
-  const segs = p.lod === 0 ? 28 : 14;
+  const segs = 28;
   const rimR = p.tireR * p.rimRatio;
+  if (p.lod > 0) {
+    const parts = buildFarWheel(p);
+    for (const s of [1, -1]) {
+      asm.hub = [s * p.x, p.y, p.z, p.z < 0 ? 1 : 2];
+      for (const [g, color, slot] of parts) {
+        asm.add(g, color, slot, s * p.x, p.y, p.z);
+        g.rotateY(Math.PI);
+      }
+      if (p.design === "classicWhitewall") {
+        const white = new T.RingGeometry(rimR * 1.04, lerp(rimR, p.tireR, 0.56), 20);
+        white.rotateY((s * Math.PI) / 2);
+        asm.add(white, "#ddd6c6", MAT.PAINT_MATTE, s * (p.x + p.width * 0.508), p.y, p.z);
+        white.dispose();
+      }
+    }
+    asm.hub = null;
+    for (const [g] of parts) g.dispose();
+    return;
+  }
   const chunky = p.design === "offroad6";
   const deepDish = p.design === "jdm5" || p.design === "rallyDish";
   const rimSlot = p.design === "classicWhitewall" ? MAT.CHROME : MAT.ALUMINUM;
@@ -879,7 +946,7 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
   const barrelGeo = buildRimBarrelLathe(
     rimR,
     p.width,
-    p.lod === 0 ? 24 : 12,
+    24,
     deepDish,
   );
 
@@ -892,14 +959,14 @@ export function addAutomotiveWheelPair(asm: CarAssembler, p: WheelParams) {
 
     // 1. Matte grooved rubber tire + raised sidewall ring & optional 3D off-road tread lugs
     asm.add(tireGeo, "#1a1c20", MAT.RUBBER, wx, wy, wz);
-    if (p.lod === 0 && p.design !== "classicWhitewall") {
+    if (p.design !== "classicWhitewall") {
       // Subtle molded sidewall rib ring
       const swRing = new T.TorusGeometry(lerp(rimR, p.tireR, 0.54), 0.012, 6, segs);
       swRing.rotateY(Math.PI / 2);
       asm.add(swRing, "#22252b", MAT.RUBBER, wx + s * (p.width * 0.48), wy, wz);
       swRing.dispose();
     }
-    if (p.lod === 0 && chunky) {
+    if (chunky) {
       // Chunky 3D shoulder tread lug blocks for all-terrain off-road tires!
       const lugCount = 18;
       for (let k = 0; k < lugCount; k++) {
@@ -1275,7 +1342,8 @@ export function addCockpitInterior(asm: CarAssembler, p: InteriorParams) {
   );
 
   // Hooded driver instrument binnacle
-  const driverX = -p.w * 0.34;
+  // The wheel is on the right, as in the driver's own view.
+  const driverX = p.w * 0.34;
   asm.chamferBox(
     driverX,
     dashTopY + 0.13,
@@ -1331,7 +1399,7 @@ export function addCockpitInterior(asm: CarAssembler, p: InteriorParams) {
     asm.box(vx, dashTopY - 0.12, p.dashZ + 0.33, 0.15, 0.015, 0.02, "#8b939c", MAT.ALUMINUM);
   }
   // Passenger-side glovebox seam & brushed latch
-  const passX = p.w * 0.34;
+  const passX = -p.w * 0.34;
   asm.box(passX, dashTopY - 0.22, p.dashZ + 0.295, 0.68, 0.18, 0.02, "#1e2228", MAT.PLASTIC);
   asm.box(passX - 0.16, dashTopY - 0.15, p.dashZ + 0.31, 0.12, 0.024, 0.02, "#9ca4ac", MAT.ALUMINUM);
   // Driver aluminum sport pedals in footwell
