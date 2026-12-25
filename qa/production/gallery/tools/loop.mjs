@@ -307,6 +307,10 @@ http
   .createServer((req, res) => {
     const url = new URL(req.url, "http://localhost"), p = decodeURIComponent(url.pathname);
     const js = (text) => res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" }).end(text);
+    // A release build on another port of this computer may load the tools and save its pictures here.
+    const from = req.headers.origin ?? "";
+    if (/^http:\/\/localhost:\d+$/.test(from)) { res.setHeader("access-control-allow-origin", from); res.setHeader("access-control-allow-headers", "content-type"); }
+    if (req.method === "OPTIONS") return res.writeHead(204).end();
     try {
       if (req.method === "POST" && p === "/save") {
         const name = (url.searchParams.get("name") || "shot.jpg").replace(/[^a-z0-9._-]/gi, "_");

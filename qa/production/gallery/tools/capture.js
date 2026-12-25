@@ -35,6 +35,9 @@
     noon: [0, -200, 12, 0, 0], bazaar: [55, -1155, 16.75, 0, -1.5708], cafe: [315, -1155, 10, 0, -1.5708],
     mountain: [0, -1580, 16, 0, 0], pass: [-535, -2210, 16.75, 0, 0], marina: [1548, -840, 9, 0, 0],
     quay: [432, -1110, 17.6, 0, 0], west: [-700, -200, 16, 0, 0],
+    food: [374, 1264, 20.4, 0, 0.3], station: [694, -1626, 16.4, 0, 0.4], markaz: [-1432, 40, 16.4, 0, 1.6], civic: [-352, 1276, 16.4, 0, 0.1],
+    lodge: [-1528, -1826, 16.4, 0, 2.5], forest: [-1500, -1700, 16.4, 0, 1.2], quarter: [950, -207, 16.4, 0, -1.6], village: [1825, 557, 16.4, 0, -0.97],
+    hill: [1300, 0, 16.4, 0, -1.6], fields: [860, 868, 16.4, 0, 1.6], harbour: [1820, -790, 10, 0, 0], square: [-60, -880, 16.4, 0, 1.4],
   };
   window.__run = async (tag, names, looks = [1]) => {
     window.__log = [];
@@ -55,7 +58,10 @@
   window.__V = {};
   window.__free = async (tag, shots) => {
     window.__log = [];
-    for (const [name, hour, weather, view] of shots) {
+    window.__sharp = true;
+    for (const [asked, hour, weather, view] of shots) {
+      // The warm-up picture is called "avenue", so a view with that name gets another one.
+      const name = /^avenue/.test(asked) ? "the-" + asked : asked;
       // The car waits 34 units behind the camera, out of the picture.
       const dx = view[3] - view[0], dz = view[5] - view[2], l = Math.hypot(dx, dz) || 1;
       window.northstarSet(view[0] - (dx / l) * 34, view[2] - (dz / l) * 34, hour, weather, "high", Math.atan2(-dx, -dz));
@@ -78,6 +84,9 @@
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, "Tester");
         i.dispatchEvent(new Event("input", { bubbles: true }));
       }
+      // ?city=lahore in the address picks another city.
+      const town = new URLSearchParams(location.search).get("city");
+      if (town) await click(new RegExp("^" + town + "$", "i"));
       await click(/^Free roam/i);
       await sleep(300);
       document.querySelector("form").requestSubmit();
