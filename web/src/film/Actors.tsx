@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/immutability -- actors are moved in place on every frame, as three.js wants it */
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -18,35 +19,32 @@ import { InkLamp } from "@/ink/Lamp";
 import type { RoadGraph } from "@/game/world/RoadGraph";
 import type { PositionedBuilding } from "@/lib/types";
 import type { LayoutRect } from "@/lib/city/layout";
+import { lie } from "./road";
 import type { Actor, Shot } from "./shot";
 
 /** The time inside the shot, shared by everything that acts in it. */
 export type Reel = { t: number; hour: number; rain: number };
 type Of<K extends Actor["kind"]> = Extract<Actor, { kind: K }>;
 
-/** How the ground tips a car: nose up or down, and sideways. */
-function lie(x: number, z: number, yaw: number) {
-  const s = Math.sin(yaw), c = Math.cos(yaw);
-  return { slope: Math.atan2(ground(x - 3 * s, z - 3 * c) - ground(x + 3 * s, z + 3 * c), 6), bank: Math.atan2(ground(x + 1.6 * c, z - 1.6 * s) - ground(x - 1.6 * c, z + 1.6 * s), 3.2) };
-}
-
 /** The car with the leading part. The film says where it goes, the car knows how to turn its wheels. */
 function Star({ a, reel }: { a: Of<"car">; reel: Reel }) {
   const id = a.id ?? "cm1", body = useRef<T.Group>(null), lamps = useRef<T.Group>(null), brake = useRef(false), seat = useRef<0 | 1 | 2>(a.seat ? 1 : 0);
   const motion = useRef<WheelsInput>({ speed: 0, steer: 0, spinning: 0, locked: false }), power = () => (typeof a.lights === "function" ? a.lights(reel.t) : (a.lights ?? 0));
   const inside = useRef({ speed: 0, top: 60, steer: 0, sway: 0, surge: 0, heave: 0, shake: 0 });
-  useEffect(() => { inside.current.top = streetTuning(id).maxSpeed; }, [id]);
+  const top = streetTuning(id).maxSpeed;
   // What the tyres need to know to throw up spray or dust. In play the game itself tells them.
-  const tyres = useRef({ state: { player: { vehicle: { position: { x: 0, z: 0 }, velocity: { x: 0, z: 0 }, yaw: 0 } } }, vehicle: { traction: 0.9, airborne: false, slide: 0, spinning: 0 } });
+  const tyres = useMemo(() => ({ state: { player: { vehicle: { position: { x: 0, z: 0 }, velocity: { x: 0, z: 0 }, yaw: 0 } } }, vehicle: { traction: 0.9, airborne: false, slide: 0, spinning: 0 } }), []);
   useFrame(() => {
-    const r = a.ride(reel.t), y = ground(r.x, r.z), { slope, bank } = lie(r.x, r.z, r.yaw);
+    const r = a.ride(reel.t), { y, slope, bank } = lie(r.x, r.z, r.yaw, a.soft);
     Object.assign(motion.current, { speed: r.speed, steer: r.steer });
-    Object.assign(inside.current, { speed: r.speed, steer: r.steer, sway: -r.roll * 160, surge: r.pitch * 200 });
+    // The dials know only speed. A small speed against a tiny top speed moves the engine needle and leaves the other one down.
+    const revs = a.revs?.(reel.t) ?? 0;
+    Object.assign(inside.current, { speed: a.revs ? 0.8 * revs : r.speed, top: a.revs ? 4 : top, steer: r.steer, sway: -r.roll * 160, surge: r.pitch * 200 });
     brake.current = a.brake?.(reel.t) ?? false;
-    const v = tyres.current.state.player.vehicle;
+    const v = tyres.state.player.vehicle;
     v.position.x = r.x; v.position.z = r.z; v.yaw = r.yaw;
     v.velocity.x = -Math.sin(r.yaw) * r.speed; v.velocity.z = -Math.cos(r.yaw) * r.speed;
-    tyres.current.vehicle.slide = typeof a.trail === "function" ? a.trail(reel.t) : 0;
+    tyres.vehicle.slide = typeof a.trail === "function" ? a.trail(reel.t) : 0;
     body.current!.position.set(r.x, y + 0.1 + (a.lift ?? 0), r.z);
     body.current!.rotation.set(slope + r.pitch, r.yaw, bank + r.roll, "YXZ");
     lamps.current!.position.set(r.x, y + 1.5 + (a.lift ?? 0), r.z);
@@ -62,7 +60,7 @@ function Star({ a, reel }: { a: Of<"car">; reel: Reel }) {
         <Motor id={id} color={a.color} motion={motion} brake={brake} lightsOn={power} seat={a.seat ? seat : undefined} />
         {a.seat && <Cabin id={id} seat={seat} drive={inside} />}
       </group>
-      {!!a.trail && <TyreTrail game={tyres.current as unknown as Game} />}
+      {!!a.trail && <TyreTrail game={tyres as unknown as Game} />}
     </>
   );
 }
@@ -75,7 +73,7 @@ function Extras({ a, reel }: { a: Of<"cars">; reel: Reel }) {
   }, [a]);
   useFrame(() => {
     a.list.forEach(({ ride }, i) => {
-      const c = cars.list[i]!, r = ride(reel.t), y = ground(r.x, r.z), { slope, bank } = lie(r.x, r.z, r.yaw);
+      const c = cars.list[i]!, r = ride(reel.t), { y, slope, bank } = lie(r.x, r.z, r.yaw);
       c.vehicle.position.set(r.x, y + 1.5, r.z);
       c.vehicle.yaw = r.yaw; c.vehicle.speed = r.speed;
       Object.assign(c.from, { x: r.x, z: r.z, yaw: r.yaw });

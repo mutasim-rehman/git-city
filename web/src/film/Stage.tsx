@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/immutability -- the set is changed in place on every frame, as three.js wants it */
 import "@/components/city/worldShader";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -120,14 +121,14 @@ function World({ layout, shot, air, reel, pin, heart, settled }: { layout: CityL
 }
 
 function Garage({ shot, reel }: { shot: Shot; reel: Reel }) {
-  const g = shot.garage!, garage = garageById(g.id)!, kit = KITS[g.id]!, turn = useRef(0), shown = useRef(0);
+  const g = shot.garage!, garage = garageById(g.id)!, kit = KITS[g.id]!, mood = { ...kit.air, ...g.air }, turn = useRef(0), shown = useRef(0);
   useEffect(() => releaseBend(), []);
   const lights = useMemo(() => { const l = g.lights; return typeof l === "function" ? () => l(reel.t) : (l ?? true); }, [g, reel]);
   useFrame(() => { turn.current = shown.current = g.turn?.(reel.t) ?? 2.32; }, -1);
   return (
     <>
-      <InkSky radius={640} cover={0.12 + 0.6 * kit.air.cloud} />
-      <RoomLight air={kit.air} dry at={[1, 3, 6]} from={[1 + kit.from[0], 3 + kit.from[1], 6 + kit.from[2]]} reach={26} near={4} far={90} size={4096} />
+      <InkSky radius={640} cover={0.12 + 0.6 * mood.cloud} />
+      <RoomLight air={mood} dry at={[1, 3, 6]} from={[1 + kit.from[0], 3 + kit.from[1], 6 + kit.from[2]]} reach={26} near={4} far={90} size={4096} />
       <Workshop garage={garage} near slot={g.slot ?? 0} colorOf={paintOf} finish="gloss" lights={lights} empty={g.empty} turn={turn} shown={shown} pick={noop} />
       <People />
     </>

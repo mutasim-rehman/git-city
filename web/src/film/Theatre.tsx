@@ -5,7 +5,10 @@ import * as T from "three";
 import { wet } from "@/components/city/Surfaces";
 import { ground } from "@/game/airspace";
 import { lush } from "@/ink/nature/Grove";
+import { birds, flock } from "@/ink/basant";
 import { inkUniforms } from "@/ink/language";
+import { masonry } from "@/ink/build/masonry";
+import { M } from "@/ink/build/press";
 import { sunAt } from "@/ink/chapters";
 import { find as findBall, sceneAt } from "@/ink/build/cricket";
 import { GARAGES, garagePoint } from "@/lib/city/garages";
@@ -14,10 +17,14 @@ import { railAt, trainAt } from "@/lib/city/railway";
 import { pass } from "@/lib/city/relief";
 import { CURVED_CORRIDORS } from "@/lib/city/roadNetwork";
 import { stops } from "@/game/post";
+import { cabinPlan } from "@/game/content/Cabin";
+import { profiles } from "@/game/content/vehicleShapes";
+import type { CarVariant } from "@/game/content/cars";
 import type { CityLayoutResult } from "@/lib/city/layout";
 import * as lens from "./camera";
 import { Stage, airOf, pinned } from "./Stage";
 import type { Reel } from "./Actors";
+import { lie } from "./road";
 import type { Shot } from "./shot";
 import { PLAIN, filmStock, type Grade, type Shutter, type Stock } from "./stock";
 
@@ -31,7 +38,20 @@ type Order = { id: number; kind: "still" | "take" | "ping" | "ask"; shot: string
 /** Everything a shot list can ask for: the camera's own tools, and the plan of the world. */
 const kit = {
   ...lens, T, ground, pinned, pass, railAt, trainAt, sunAt, garagePoint, sceneAt, findBall,
-  places: WORLD_DESTINATIONS, garages: GARAGES, stops,
+  places: WORLD_DESTINATIONS, garages: GARAGES, stops, profiles, birds, flock,
+  /** The material that walls, streets and road paint are made of, and the number of every matter. */
+  masonry, M,
+  /** The driver's eye in a car, in the car's own coordinates. */
+  driver: (id: CarVariant) => cabinPlan(id).eye,
+  /**
+   * From a car's own coordinates (x right, y up, -z ahead) to the world, at one moment of its ride.
+   * A camera fixed to a car uses it, and so does anything that has to meet a car.
+   */
+  body(r: lens.Ride, lift = 0, soft = 0) {
+    const { y, slope, bank } = lie(r.x, r.z, r.yaw, soft);
+    const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(slope + r.pitch, r.yaw, bank + r.roll, "YXZ")).setPosition(r.x, y + 0.1 + lift, r.z);
+    return (p: lens.V3): lens.V3 => { const v = new T.Vector3(...p).applyMatrix4(m); return [v.x, v.y, v.z]; };
+  },
   roads: Object.fromEntries(CURVED_CORRIDORS.map((c) => [c.id, c.points])) as Record<string, { x: number; z: number; y: number }[]>,
   layout: null as CityLayoutResult | null,
   /** A lane of a road as points on the ground, `side` units to the right of the middle, from point `a` to point `b` (backwards when b is smaller). */
@@ -42,7 +62,7 @@ const kit = {
 };
 export type Kit = typeof kit;
 
-const EPOCH = 1_797_000_000;
+const EPOCH = 1_797_000_000, star = inkUniforms.inkGuide.value.clone();
 const real = { now: performance.now.bind(performance), date: Date.now.bind(Date), random: Math.random };
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 let film: number | null = null;
@@ -131,6 +151,7 @@ export function Theatre({ layout }: { layout: CityLayoutResult }) {
         current = "";
         clocks(false);
         deal(hash(s.id));
+        inkUniforms.inkGuide.value.copy(star);
         set(s, 0);
         // Pin the bend before anything is drawn.
         const f = s.camera(s.length / 2), way = Math.atan2(f.eye[0] - f.at[0], f.eye[2] - f.at[2]);

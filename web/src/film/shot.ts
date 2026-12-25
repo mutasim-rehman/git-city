@@ -14,7 +14,11 @@ export type Flight = { x: number; y: number; z: number; yaw: number; pitch?: num
 
 /** What a shot brings to the set besides the world that is already there. Times are seconds from the first frame. */
 export type Actor =
-  | { kind: "car"; id?: CarVariant; color?: string; ride: (t: number) => Ride; lights?: number | ((t: number) => number); brake?: (t: number) => boolean; seat?: boolean; lift?: number;
+  | { kind: "car"; id?: CarVariant; color?: string; ride: (t: number) => Ride; lights?: number | ((t: number) => number);
+      /** The engine needle of a car that stands still: 0 idles, 1 is a hard rev. */
+      revs?: (t: number) => number; brake?: (t: number) => boolean; seat?: boolean; lift?: number;
+      /** Evens out the road over this many units, for a camera inside the car. */
+      soft?: number;
       /** Spray on a wet road, dust on a dry one. As a function it says how hard the tyres slide, 0 to 1. */
       trail?: boolean | ((t: number) => number) }
   | { kind: "cars"; list: { role: TrafficRole; id: number; ride: (t: number) => Ride }[] }
@@ -50,7 +54,7 @@ export type Shot = {
   /** Leaves out parts of the world that would disturb this shot. */
   without?: ("crowds" | "street" | "kites" | "match" | "motes" | "loose" | "post" | "dressing" | "bus")[];
   /** `lights`: the headlamps of the car on the disc. `empty`: no car on the disc, the shot brings its own. */
-  garage?: { id: string; slot?: number; turn?: (t: number) => number; lights?: boolean | ((t: number) => number); empty?: boolean };
+  garage?: { id: string; slot?: number; turn?: (t: number) => number; lights?: boolean | ((t: number) => number); empty?: boolean; /** Another hour or weather outside its windows. */ air?: { hour?: number } & Weather };
   /** The file this shot comes from and its version, filled in by the shot list. */
   from?: string;
   grade?: Partial<Grade> | ((t: number) => Partial<Grade>);
