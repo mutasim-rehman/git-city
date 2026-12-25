@@ -7,6 +7,7 @@ import { Html } from "@react-three/drei";
 import * as T from "three";
 import { supabase } from "@/lib/supabaseClient";
 import { Motor, paintOf, type WheelsInput } from "@/game/content/Coachwork";
+import { Driver } from "@/game/content/Cabin";
 import type { CarVariant } from "@/game/content/cars";
 import { profiles } from "@/game/content/vehicleShapes";
 import { ground } from "@/game/airspace";
@@ -120,7 +121,12 @@ function Avatar({ peer, night }: { peer: Peer; night: boolean }) {
   });
   return (
     <group ref={root} visible={false}>
-      {mode === 0 && <Motor id={peer.car} color={peer.paint} motion={motion} brake={brake} lightsOn={night} />}
+      {mode === 0 && (
+        <>
+          <Motor id={peer.car} color={peer.paint} motion={motion} brake={brake} lightsOn={night} />
+          <Driver id={peer.car} outfit={outfit} />
+        </>
+      )}
       {mode === 1 && (
         <group rotation-y={Math.PI}>
           <Person outfit={outfit} act={act} />

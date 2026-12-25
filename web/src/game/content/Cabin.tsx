@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
-import type { Outfit } from "@/components/city/People";
+import { people, type Act, type Outfit } from "@/components/city/People";
 import { inkUniforms } from "@/ink/language";
 import { DIAL, type CarVariant } from "./cars";
 import { cabin, cabinMaterial, drops, dropsMaterial, MOVE } from "./cabinInk";
 import { planCabin, type CabinPlan } from "./cabinShapes";
 import { TOP } from "./cabinSheet";
+import { profiles } from "./vehicleShapes";
 import type { Seat } from "./Coachwork";
 
 /** What the driver's seat needs to know about the drive. Filled once a frame by StreetView. */
@@ -21,24 +22,51 @@ export type DriveInput = {
 };
 export const restingDrive = (): DriveInput => ({ speed: 0, top: 30, steer: 0, sway: 0, surge: 0, heave: 0, shake: 0 });
 
+let worn: Outfit | null = null;
 /** The hands on the wheel wear what the player wears. */
 export function dressDriver(outfit: Outfit) {
+  worn = outfit;
   cabin.driverTop.value.set(outfit.top);
   cabin.driverSkin.value.set(outfit.skin);
 }
 
-const plans = new Map<CarVariant, CabinPlan>();
+const plans = new Map<string, CabinPlan>();
 /** Cut once per car and kept: every one is a small model. */
-export function cabinPlan(id: CarVariant) {
-  let made = plans.get(id);
-  if (!made) plans.set(id, (made = planCabin(id)));
+export function cabinPlan(id: CarVariant, whole = false) {
+  const key = id + (whole ? " whole" : "");
+  let made = plans.get(key);
+  if (!made) plans.set(key, (made = planCabin(id, whole)));
   return made;
+}
+
+const place = new T.Vector3(), ahead = new T.Vector3();
+/**
+ * Whoever sits behind the wheel, for everybody who looks at the car from outside. Without
+ * an outfit it is the player. From the driver's own seat only the hands are left.
+ */
+export function Driver({ id, seat, outfit }: { id: CarVariant; seat?: Seat; outfit?: Outfit }) {
+  const at = useRef<T.Group>(null), p = profiles[id];
+  useEffect(() => {
+    const act: Act = { phase: 0, stride: 0, pose: 10 };
+    return people.last(() => {
+      const g = at.current, who = outfit ?? worn;
+      if (!g || !who || seat?.current) return;
+      for (let o: T.Object3D | null = g; o; o = o.parent) if (!o.visible) return;
+      g.updateWorldMatrix(true, false);
+      const e = g.matrixWorld.elements;
+      place.set(e[12]!, e[13]!, e[14]!); ahead.set(e[8]!, 0, e[10]!);
+      act.phase = performance.now() * 0.0012;
+      people.put(place.x, place.y, place.z, Math.atan2(-ahead.x, -ahead.z), 1, who, act);
+    });
+  }, [seat, outfit]);
+  // The head is where the eye of the driver is.
+  return <group ref={at} position={[p[0]! * 0.34, p[2]! + 0.54 * (p[3]! - p[2]!) - 1.99, p[4]! + 2.15]} />;
 }
 
 const angles = { face: new T.Vector3(), blade: new T.Vector3(), turn: new T.Matrix3() };
 
-export function Cabin({ id, seat, drive }: { id: CarVariant; seat: Seat; drive: React.RefObject<DriveInput> }) {
-  const plan = useMemo(() => cabinPlan(id), [id]);
+export function Cabin({ id, seat, drive, whole = false }: { id: CarVariant; seat: Seat; drive: React.RefObject<DriveInput>; /** With the driver's own seat. */ whole?: boolean }) {
+  const plan = useMemo(() => cabinPlan(id, whole), [id, whole]);
   const group = useRef<T.Group>(null), pane = useRef<T.Mesh>(null);
   const live = useRef({ pace: 0, rev: 0.1, gear: 0, steer: 0, x: 0, vx: 0, z: 0, vz: 0, nod: 0, vn: 0, wipe: 0, blade: 0, wet: 0, lamp: 0 });
 

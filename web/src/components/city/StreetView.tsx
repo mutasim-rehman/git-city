@@ -6,7 +6,7 @@ import { InkLamp } from "@/ink/Lamp";
 import {sample,useLook} from "@/game/input/FreeLook";
 import type {Space} from "@/game/airspace";
 import {Motor,Fleet,type Seat} from "@/game/content/Coachwork";
-import {Cabin,cabinPlan,restingDrive} from "@/game/content/Cabin";
+import {Cabin,cabinPlan,Driver,restingDrive} from "@/game/content/Cabin";
 import {plough} from "@/game/world/plough";
 import type { InkMode } from "./ink/Mode";
 import {profiles} from "@/game/content/vehicleShapes";
@@ -608,6 +608,7 @@ export function StreetView({
           seat={seat}
         />
         <Cabin id={carVariant} seat={seat} drive={drive} />
+        {!walking&&<Driver id={carVariant} seat={seat} />}
       </group>
       {process.env.NODE_ENV==="development"&&<CollisionView probe={probe} space={space} graph={roadGraph}/>}
       <Fleet traffic={npcTraffic} radius={viewRadius}/>

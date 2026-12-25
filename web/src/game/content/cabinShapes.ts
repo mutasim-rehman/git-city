@@ -52,7 +52,8 @@ export type CabinPlan = {
   pane: T.BufferGeometry; fans: [number, number, number, number];
 };
 
-export function planCabin(id: CarVariant): CabinPlan {
+/** `whole` adds the driver's own seat, for a camera that looks forward from the back. */
+export function planCabin(id: CarVariant, whole = false): CabinPlan {
   const [W, , Bt, Rf, F, H, RH] = profiles[id] as [number, number, number, number, number, number, number];
   const s = STYLE[id], a = new CarAssembler();
   a.livery = 0;
@@ -486,14 +487,28 @@ export function planCabin(id: CarVariant): CabinPlan {
   }
   a.quad([-W * 0.9, 0.43, back + 0.9], [W * 0.9, 0.43, back + 0.9], [W * 0.9, 0.43, F + 0.1], [-W * 0.9, 0.43, F + 0.1], ink(s.low), MAT.FABRIC);
   // Seats: one beside you, a bench behind.
+  /** A padded cushion, fat in the middle and round at every edge. `lean` tips it back. */
+  const cushion = (x: number, y: number, z: number, w: number, h: number, d: number, lean: number, c: string, top = 1) => {
+    const power = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e, grid: Vec3[][] = [], cl = Math.cos(lean), sl = Math.sin(lean);
+    for (let i = 0; i <= 14; i++) {
+      const v = (i / 14 - 0.5) * Math.PI, ring = Math.max(1e-9, Math.cos(v)) ** 0.34, up = (power(Math.sin(v), 0.62) * h) / 2, slim = 1 - (1 - top) * (i / 14) ** 2, row: Vec3[] = [];
+      for (let k = 0; k <= 24; k++) { const u = (k / 24) * Math.PI * 2, px = (power(Math.cos(u), 0.42) * ring * slim * w) / 2, pz = (power(Math.sin(u), 0.7) * ring * d) / 2; row.push([x + px, y + up * cl - pz * sl, z + up * sl + pz * cl]); }
+      grid.push(row);
+    }
+    a.patch(grid, c, MAT.LEATHER, { creaseDeg: 60 });
+  };
   const seat = (x: number, z: number, w: number) => {
     const c = ink(s.seat), pipe = ink(s.inlay);
-    a.chamferBox(x, Bt - 0.78, z - 0.42, w, 0.24, 0.98, 0.07, c, MAT.LEATHER, 0.06);
-    a.chamferBox(x, Bt - 0.32, z + 0.14, w, 1.02, 0.24, 0.08, c, MAT.LEATHER, 0.22);
-    for (let i = 1; i < 6; i++) a.box(x - w / 2 + (i / 6) * w, Bt - 0.32, z + 0.02, 0.014, 0.8, 0.02, pipe, MAT.LEATHER, 0.22);
-    if (w < 1) a.chamferBox(x, Bt + 0.3, z + 0.28, w * 0.6, 0.24, 0.16, 0.06, c, MAT.LEATHER, 0.2);
+    cushion(x, Bt - 0.78, z - 0.42, w, 0.26, 1.0, 0.06, c);
+    cushion(x, Bt - 0.32, z + 0.14, w, 1.04, 0.28, 0.22, c, w < 1 ? 0.86 : 1);
+    for (let i = 1; i < 6; i++) a.box(x - w / 2 + (i / 6) * w, Bt - 0.34, z + 0.0, 0.014, 0.74, 0.02, pipe, MAT.LEATHER, 0.22);
+    if (w > 1) return;
+    // The head rest stands on two posts.
+    for (const k of [-1, 1]) a.tube([x + k * 0.12, Bt + 0.1, z + 0.24], [x + k * 0.12, Bt + 0.26, z + 0.275], 0.013, 0.013, 8, ink("#c9ccc8"), MAT.CHROME);
+    cushion(x, Bt + 0.34, z + 0.29, w * 0.62, 0.25, 0.19, 0.2, c);
   };
   seat(-ex, ez + 0.42, 0.86);
+  if (whole) seat(ex, ez + 0.42, 0.86);
   if (back - mid > 0.7) seat(0, Math.min(back - 0.1, mid + 1.6), W * 1.5);
   a.box(0, Bt - 0.02, back + 0.45, W * 1.76, 0.05, 0.86, ink(s.top), MAT.FABRIC);
   // Hand brake and gear lever between the seats.

@@ -111,7 +111,7 @@ vec3 inkShine(vec3 col,vec3 paint,vec3 P,vec3 N,vec3 V,vec3 L,float lit,float op
     col=mix(col,road*.55,ground*.22);
     col+=amber*win*.9;
     col=mix(col,vec3(1.),glint*.8);
-    coachSee=clamp(.80+sky*(.05+.4*steep)+slash*sky*.10+glint+win*night*.3,0.,.97);
+    coachSee=clamp(.64+sky*(.05+.5*steep)+slash*sky*.10+glint+win*night*.3,0.,.97);
     col=mix(col,inkInk,line*.9);
     coachSee=max(coachSee,line*.9);
   }else if(p==11){
