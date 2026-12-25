@@ -2,6 +2,7 @@
 
 import { approachCue } from "@/game/frequency";
 import { Finish, type Quality } from "@/ink/Finish";
+import { firstQuality, keepQuality } from "@/lib/quality";
 import { Daylight } from "@/ink/Daylight";
 import { InkSky } from "@/ink/Sky";
 import type { InkMode } from "./city/ink/Mode";
@@ -728,11 +729,8 @@ export function CityCanvas({
     return () => window.clearTimeout(timer);
   }, [showStatsBox, statsOpenToken, statsBuilding]);
 
-  const [quality, setQuality] = useState<Quality>(() => {
-    if (typeof window === "undefined") return "medium";
-    const mobile = window.matchMedia("(max-width: 768px)").matches;
-    return mobile ? "low" : "medium";
-  });
+  const [quality, setQuality] = useState<Quality>(firstQuality);
+  const pickQuality = (q: Quality) => { keepQuality(q); setQuality(q); };
 
   // Going to Low or back builds every shader again. The game waits for it.
   const redrawing = drawnPlain !== null && drawnPlain !== (quality === "low");
@@ -1438,7 +1436,7 @@ export function CityCanvas({
             {!legacy && <>
               <Almanac a={climate} />
               <select aria-label="Graphics quality" value={quality}
-                onChange={e => setQuality(e.target.value as Quality)}>
+                onChange={e => pickQuality(e.target.value as Quality)}>
                 {["Low", "Medium", "High", "Ultra"].map(q => <option key={q} value={q.toLowerCase()}>{q}</option>)}
               </select>
             </>}
@@ -1644,7 +1642,7 @@ export function CityCanvas({
                 </button>
                 <select
                   value={quality}
-                  onChange={(e) => setQuality(e.target.value as typeof quality)}
+                  onChange={(e) => pickQuality(e.target.value as Quality)}
                   className="h-8 rounded-xl border border-emerald-900 bg-black px-2 text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-200/90"
                 >
                   <option value="low">Low</option>
