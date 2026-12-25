@@ -479,7 +479,7 @@ export function observatoryRoom(towers: Tower[]): Place {
   for (const [x, z] of [[-E, z0], [E, z0], [-E, z1 - 0.2], [E, z1 - 0.2]] as const) { p.ink(stone, M.block).box(x - 0.3, x + 0.3, 0, 1.36, z - 0.3, z + 0.3, "d"); p.ink(W.brass, M.iron).lathe([[0.2, 1.36], [0.06, 1.5], [0.06, 1.8], [0.22, 1.86]], x, 0, z, 9, true).ink(W.glow, M.lamp, { phase: 9 }); ball(p, x, 2.1, z, 0.28, 0.28, 14); }
   p.at(-3.3, 0, 2.3, PI + 0.3, () => { p.ink(cedar, M.iron); for (let i = 0; i < 3; i++) { const a = (i / 3) * 2 * PI + 0.5; p.rod(0.62 * sin(a), 0, 0.62 * cos(a), 0.06 * sin(a), 1.7, 0.06 * cos(a), 0.05); } tube(p.ink(gold, M.iron), [0, 1.6, -0.7], [0, 2.16, 0.95], 0.13, 0.17, 12); tube(p.ink(W.deep, M.iron), [0, 2.14, 0.9], [0, 2.28, 1.3], 0.2, 0.22, 12); tube(p.ink(W.dark, M.iron), [0, 1.5, -1.0], [0, 1.6, -0.7], 0.07, 0.1, 9); });
   p.ink(cedar2); box(p, 3.6, 0.52, 3.9, 0.7, 0.1, 2.3); for (const e of [-1, 1]) box(p, 3.6, 0, 3.9 + e * 0.9, 0.6, 0.52, 0.12, "ud"); plant(p, 4.7, 0, 1.4, 1.9, "broad", W.clay, 2); plant(p, -4.7, 0, 5.6, 2.2, "palm", W.teal, 4); plant(p, 4.75, 0, 5.8, 1.7, "broad", W.clay, 6);
-  people.push({ x: 1.35, y: 0, z: 1.35, yaw: PI + 0.2, pose: 5, who: 1, look: "dupatta" }, { x: 0.35, y: 0, z: 1.3, yaw: PI - 0.25, pose: 8, who: 2, look: "child" });
+  people.push({ x: 1.35, y: 0, z: 1.35, yaw: PI + 0.2, pose: 5, who: 1, look: "dupatta" }, { x: 0.35, y: 0, z: 1.3, yaw: PI - 0.25, pose: 8, who: 2, look: "child", size: 0.8 });
 
   // The city, six times smaller and six times nearer.
   const eye = { y: 2.4, z: 3 }, ground = eye.y - (ABOVE + eye.y) / SMALL, paints = ["#8f6a52", "#6f6a72", "#4f6f74", "#a0785a", "#75545c", "#5d6b86", "#8a8064"].map(s);
