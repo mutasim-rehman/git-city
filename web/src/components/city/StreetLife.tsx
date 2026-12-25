@@ -7,13 +7,15 @@ import type { Space } from "@/game/airspace";
 import { plough, stroller } from "@/game/world/plough";
 import { spot } from "@/lib/city/junctions";
 import { citySchedule } from "@/lib/city/schedule";
-import { beats, gather, laneAt, prepare, stage, type Beat, type Soul, type Walker } from "@/lib/city/streetlife";
+import { beats, gather, prepare, stage, stroll, type Beat, type Soul, type Walker } from "@/lib/city/streetlife";
 import { bystanders, gait, outfitFor, people, type Outfit, type Pose } from "./People";
 import { rainfall } from "./Surfaces";
 
 /** Everyone on the pavements near the camera: at stalls, in doorways, talking, and walking past. */
 const CELL = 64;
 const cellOf = (x: number, z: number) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
+/** One square step of pavement. */
+const stepOf = (x: number, z: number) => Math.floor(x) * 8192 + Math.floor(z);
 const chance = (n: number) => { const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
 const wardrobe = new Map<string, Outfit>();
 function dressed(seed: number, look?: Soul["look"]) {
@@ -66,7 +68,7 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
     }
     return cells;
   }, []);
-  const near = useRef({ key: "", version: -1, props: new Map<number, Soul[]>(), beats: [] as Beat[], souls: [] as Soul[], reach: 0, ahead: new Vector3() });
+  const near = useRef({ key: "", version: -1, props: new Map<number, Soul[]>(), stood: new Set<number>(), beats: [] as Beat[], souls: [] as Soul[], reach: 0, ahead: new Vector3() });
 
   useFrame(({ camera, clock }, raw) => {
     const n = near.current, dt = paused ? 0 : Math.min(raw, 0.08), t = clock.elapsedTime, e = people.eye;
@@ -74,6 +76,7 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
     if (n.version !== stage.version) {
       n.version = stage.version;
       n.props.clear();
+      n.stood.clear();
       // Parked cars and stalls have moved, so every pavement finds its way again.
       for (const list of streets.values()) for (const b of list) b.ready = undefined;
       n.key = "";
@@ -81,6 +84,8 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
         if (space.block(s.x, s.z, 0.18, s.y + 2.2) > s.y + 0.9 && !s.dry && s.pose !== 1) continue;
         const k = cellOf(s.x, s.z), l = n.props.get(k);
         if (l) l.push(s); else n.props.set(k, [s]);
+        // Whoever walks past goes round them.
+        for (const a of [-0.55, 0.55]) for (const b of [-0.55, 0.55]) n.stood.add(stepOf(s.x + a, s.z + b));
       }
     }
     const key = Math.floor(e.x / 24) + ":" + Math.floor(e.z / 24) + ":" + reach;
@@ -100,6 +105,7 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
     n.reach = Math.min(reach, n.reach || reach);
     const far = n.reach * n.reach, look = camera.getWorldDirection(n.ahead), level = Math.hypot(look.x, look.z), lx = look.x / (level || 1), lz = look.z / (level || 1), steep = level < 0.55;
     const unseen = (ax: number, az: number) => { const d = ax * ax + az * az; return d > far || (!steep && d > 90 && ax * lx + az * lz < Math.sqrt(d) * 0.3); };
+    const about = (w: Walker) => chance(w.seed * 2.3) < (covered ? out * 0.7 : out), free = (x: number, z: number) => !n.stood.has(stepOf(x, z)) && space.block(x, z, 0.3, 2.2) <= 0.45;
     let drawn = 0, fresh = 0;
     const stand = (s: Soul) => {
       if (unseen(s.x - e.x, s.z - e.z) || drawn >= most) return;
@@ -125,42 +131,23 @@ export function StreetLife({ space, hour, rain, snow, paused = false, reach = 13
       if (!b.ready) {
         if (fresh >= 3) continue;
         fresh++;
-        prepare(b, (x, z, r) => space.block(x, z, r, 2.2) > 0.45);
+        prepare(b, (x, z, r) => n.stood.has(stepOf(x, z)) || space.block(x, z, r, 2.2) > 0.45);
       }
-      const { lanes, walkers, souls } = b.ready!;
+      const { walkers, souls } = b.ready!;
       for (const s of souls) stand(s);
-      for (const w of walkers) if (chance(w.seed * 2.3) < (covered ? out * 0.7 : out)) walk(b, lanes[w.lane], w);
+      stroll(b, dt, covered ? 1.25 : 1, about, free);
+      for (const w of walkers) if (w.going || w.pause) { walk(w); if (w.friend) walk(w.friend); }
     }
     if (drawn >= most) n.reach = Math.max(40, n.reach * 0.97);
     else if (drawn < most * 0.9) n.reach = Math.min(reach, n.reach * 1.01);
-    function walk(b: Beat, lane: Float32Array, w: Walker) {
-      if (w.beside && Math.random() < dt * 5) {
-        const [bx, , bz] = spot(b.street, w.s + w.way * 0.6, b.side * (b.street.hw + laneAt(b, lane, w.s + w.way * 0.6) + w.beside * 1.5));
-        w.blocked = space.block(bx, bz, 0.3, 2.2) > 0.45;
-      }
-      // Two people side by side fall into line where a parked car leaves room for one.
-      w.tuck += ((w.blocked ? 1 : 0) - w.tuck) * (1 - Math.exp(-dt * 3));
-      const wide = w.beside * (1 - w.tuck), at = w.s - (w.beside < 0 ? w.way * 1.1 * w.tuck : 0);
-      const o = dressed(w.seed), size = height(o, w.seed), dir = b.side * (b.street.hw + laneAt(b, lane, at) + wide), [x, , z] = spot(b.street, at, dir);
-      w.pause = Math.max(0, w.pause - dt);
-      const want = w.pause ? 0 : w.pace * size * (covered ? 1.25 : 1);
-      w.v += (want - w.v) * (1 - Math.exp(-dt * 5));
-      w.s += w.way * w.v * dt;
-      if (w.s > b.to || w.s < b.from) {
-        w.s = Math.max(b.from, Math.min(b.to, w.s));
-        w.way = w.way === 1 ? -1 : 1;
-        w.lane = w.lane ? 0 : 1;
-        w.pause = 0.4;
-      } else if (!w.pause && !w.beside && Math.random() < dt * 0.022) w.pause = 2 + Math.random() * 4;
-      if (unseen(x - e.x, z - e.z) || drawn >= most) return;
-      const [nx, , nz] = spot(b.street, at + w.way * 0.8, b.side * (b.street.hw + laneAt(b, lane, at + w.way * 0.8) + wide));
-      const [wx, , wz] = spot(b.street, w.s, b.side * (b.street.hw + 9));
-      const aim = w.pause > 0.6 ? Math.atan2(wx - x, wz - z) : Math.atan2(nx - x, nz - z);
-      w.facing += Math.atan2(Math.sin(aim - w.facing), Math.cos(aim - w.facing)) * (1 - Math.exp(-dt * 6));
-      const push = dodge(w, x, z, dt), speed = Math.max(w.v, push), g = gait(speed, size);
+    function walk(w: Walker) {
+      if (unseen(w.x - e.x, w.z - e.z) || drawn >= most) return;
+      if (Number.isNaN(w.facing)) w.facing = w.aim;
+      w.facing += Math.atan2(Math.sin(w.aim - w.facing), Math.cos(w.aim - w.facing)) * (1 - Math.exp(-dt * 6));
+      const o = dressed(w.seed), size = height(o, w.seed), push = dodge(w, w.x, w.z, dt), speed = Math.max(w.speed, push), g = gait(speed, size);
       w.phase += dt * (speed > 0.12 ? g.turn : 1.2);
       drawn++;
-      people.put(x + w.dx, 0.1, z + w.dz, push > 0.8 ? Math.atan2(w.dx, w.dz) : w.facing, size, o, { phase: w.phase, stride: speed > 0.12 ? g.stride : 0, pose: push > 0.8 ? 0 : w.pose === 6 && o.look !== "kameez" ? 0 : w.pose, umbrella: covered && w.pose !== 6 });
+      people.put(w.x + w.dx, 0.1, w.z + w.dz, push > 0.8 ? Math.atan2(w.dx, w.dz) : w.facing, size, o, { phase: w.phase, stride: speed > 0.12 ? g.stride : 0, pose: push > 0.8 ? 0 : w.pose === 6 && o.look !== "kameez" ? 0 : w.pose, umbrella: covered && w.pose !== 6 });
     }
   });
   return null;
