@@ -17,7 +17,7 @@ import { puffs } from "./puffs";
 const PUFFS = 110, MARKS = 360;
 type Run = { puff: number; mark: number; wait: number; last: (T.Vector3 | null)[] };
 
-const DUST = new T.Color("#d3b7a9"), EARTH = new T.Color("#c99a69"), SMOKE = new T.Color("#d2c8c0"), SPRAY = new T.Color("#f1f6fa");
+const DUST = new T.Color("#e6d9c8"), EARTH = new T.Color("#dfbf92"), SMOKE = new T.Color("#ece6de"), SPRAY = new T.Color("#f1f6fa");
 
 function build() {
   const { shape, spot, life, paint } = puffs(PUFFS, DUST), drift = new Float32Array(PUFFS * 4);
@@ -41,14 +41,14 @@ const LIGHT = new T.Vector3();
 
 function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.Camera, delta: number) {
   const dt = Math.min(delta, 0.05), car = game.state.player.vehicle, tyre = game.vehicle, wet = inkUniforms.inkAir.value.y;
-  const pace = Math.hypot(car.velocity.x, car.velocity.z), loose = tyre.traction < 0.72;
-  // Dirt gives clouds and a wet road gives spray. Dry asphalt gives only a wisp, so a big cloud means a slide or a hard start.
-  const dust = loose ? Math.min(0.9, (pace - 7) / 20) * (wet > 0.15 ? 1.5 : 1) : wet > 0.15 ? Math.min(0.75, (pace - 7) / 31) : Math.min(0.12, (pace - 12) / 110),
+  const pace = Math.hypot(car.velocity.x, car.velocity.z), loose = tyre.traction < 0.6;
+  // Dirt gives clouds and a wet road gives spray. A pavement is a little dusty. Dry asphalt gives only a wisp, so a big cloud means a slide or a hard start.
+  const dust = loose ? Math.min(0.9, (pace - 7) / 20) * (wet > 0.15 ? 1.5 : 1) : tyre.traction < 0.71 && wet < 0.15 ? Math.min(0.3, (pace - 7) / 50) : wet > 0.15 ? Math.min(0.75, (pace - 7) / 31) : Math.min(0.12, (pace - 12) / 110),
     amount = tyre.airborne ? 0 : Math.max(0, tyre.slide, dust, pace < 14 ? tyre.spinning * 0.9 : 0), full = Math.min(1, amount * 4);
   const { spot, life, drift } = kit, S = spot.array as Float32Array, L = life.array as Float32Array;
   LIGHT.copy(page.toSun).transformDirection(camera.matrixWorldInverse);
   (kit.cloud.uniforms.lightFrom!.value as T.Vector3).copy(LIGHT);
-  (kit.cloud.uniforms.tint!.value as T.Color).lerp(wet > 0.15 ? SPRAY : loose ? EARTH : tyre.slide > 0.3 ? SMOKE : DUST, 1 - Math.exp(-dt * 3));
+  (kit.cloud.uniforms.tint!.value as T.Color).lerp(wet > 0.15 ? SPRAY : loose ? EARTH : Math.max(tyre.slide, tyre.spinning) > 0.3 ? SMOKE : DUST, 1 - Math.exp(-dt * 3));
   for (let i = 0; i < PUFFS; i++) {
     if (L[i * 4]! <= 0) continue;
     L[i * 4] = Math.max(0, L[i * 4]! - dt * drift[i * 4 + 3]!);

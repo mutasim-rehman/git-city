@@ -5,7 +5,8 @@ import { BEND_GLSL, bendState } from "./bend";
 /**
  * Solid drawn clouds with an ink edge: dust behind a wheel, water thrown up by a
  * tyre, spray at the foot of a waterfall. They change shape eleven times over a
- * life, the way drawn smoke does.
+ * life, the way drawn smoke does. Dust and smoke are one cloud each, froth is a
+ * heap of small balls.
  */
 const CLOUD_V = BEND_GLSL + /* glsl */ `
 attribute vec4 spot;   // place, size
@@ -54,14 +55,39 @@ float splash(vec2 p,float t){
   }
   return d;
 }
-float shape(vec2 p,float t){return own.w>.5?splash(p,t):heap(p,t);}
+float curls=9.;
+// One cloud the way a pen draws it: heads side by side on the ground, more on top. The word curls holds the way to the nearest
+// line inside, where one head lies before another.
+float cloud(vec2 p,float t){
+  float d=9.,up=smoothstep(0.,.30,t),gone=smoothstep(.44,1.,t);vec3 c[8];
+  for(int i=0;i<8;i++){
+    float a=float(i)/7.,arch=sin(a*3.1416);vec2 h=h2(vec2(float(i),4.));
+    float r=(.14+.13*h.y+.15*arch)*(.3+.7*up)*(1.-gone*(.50+.85*h.x));
+    c[i]=vec3((a-.5)*1.36+(h.x-.5)*.18,-.72+max(r,0.)*.75+(.08+.46*h.x)*arch*up+.16*gone,r);
+    if(r>.02)d=min(d,length(p-c[i].xy)-r);
+  }
+  curls=9.;
+  if(d<-.03)for(int i=0;i<8;i++){
+    vec2 q=p-c[i].xy;float l=length(q);
+    if(c[i].z>.09&&dot(q,vec2(-.34,.94))>l*(.50+.30*fract(own.y*31.+float(i)*.37)))curls=min(curls,abs(l-c[i].z));
+  }
+  return d;
+}
+float shape(vec2 p,float t){
+  if(own.w>.5)return splash(p,t);
+#ifdef CLOUD
+  return cloud(p,t);
+#else
+  return heap(p,t);
+#endif
+}
 void main(){
   float t=1.-own.x,water=own.w,beat=floor(t*11.);
   // Redrawn a few times a second, like a hand-made film.
   vec2 p=at+.022*vec2(sin(beat*2.3+own.y*9.),cos(beat*1.7+own.y*5.));
   float d=shape(p,t);
   if(d>0.)discard;
-  float px=fwidth(at.y);
+  float px=fwidth(at.y),line=curls;
   vec2 L=normalize(lightFrom.xy+vec2(1e-4,.35));
   float under=shape(p-L*mix(.15,.07,water),t);
   vec3 lit=tint*inkSun,shade=tint*mix(inkShade,inkBounce,.34);
@@ -73,12 +99,13 @@ void main(){
   col+=tint*inkLamp*.10;
   float press=texture2D(inkNoise,at*.37+own.y).a;
   float rim=(1.-smoothstep(px*.9,px*2.1,-d))*pen*smoothstep(.28,.52,press)*(1.-smoothstep(rimAt*.38,rimAt,vDeep))*(1.-.6*water);
+  rim=max(rim,(1.-smoothstep(px*.7,px*1.6,line))*(1.-smoothstep(.012,.034,px))*pen*.8);
   col=mix(col,mix(inkInk,shade,.30),rim*.8);
   gl_FragColor=vec4(col,inkMark(tint,0.,0.));
 }`;
 
-/** Room for `count` clouds. Fill `spot` and `life`, then mark them for update. */
-export function puffs(count: number, tint: T.ColorRepresentation, rimAt = 80, balls = 3.1, pen = 1) {
+/** Room for `count` clouds. Fill `spot` and `life`, then mark them for update. With `balls` they are froth, more balls to each heap. */
+export function puffs(count: number, tint: T.ColorRepresentation, rimAt = 80, balls = 0, pen = 1) {
   const flat = new T.PlaneGeometry(2, 1.7), shape = new T.InstancedBufferGeometry();
   shape.index = flat.index;
   shape.setAttribute("position", flat.getAttribute("position"));
@@ -87,6 +114,6 @@ export function puffs(count: number, tint: T.ColorRepresentation, rimAt = 80, ba
   shape.setAttribute("spot", spot);
   shape.setAttribute("life", life);
   shape.instanceCount = count;
-  const paint = new T.ShaderMaterial({ uniforms: { ...inkUniforms, bendState, tint: { value: new T.Color(tint) }, lightFrom: { value: new T.Vector3(0.6, 0.8, 0) }, rimAt: { value: rimAt }, balls: { value: balls }, pen: { value: pen } }, vertexShader: CLOUD_V, fragmentShader: CLOUD_F, side: T.DoubleSide, transparent: true, blending: T.NoBlending, depthWrite: false });
+  const paint = new T.ShaderMaterial({ uniforms: { ...inkUniforms, bendState, tint: { value: new T.Color(tint) }, lightFrom: { value: new T.Vector3(0.6, 0.8, 0) }, rimAt: { value: rimAt }, balls: { value: balls || 3.1 }, pen: { value: pen } }, defines: balls ? {} : { CLOUD: 1 }, vertexShader: CLOUD_V, fragmentShader: CLOUD_F, side: T.DoubleSide, transparent: true, blending: T.NoBlending, depthWrite: false });
   return { shape, spot, life, paint };
 }

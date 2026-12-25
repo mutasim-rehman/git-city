@@ -79,7 +79,7 @@ function rise(kit: ReturnType<typeof puffs>, clock: { t: number }, at: { x: numb
 
 /** A column of orange signal smoke. You can see it from the other side of the city. */
 export function SignalSmoke({ x, y, z, shown }: { x: number; y: number; z: number; shown: () => boolean }) {
-  const kit = useMemo(() => puffs(PUFFS, ORANGE, 1400, 2.7, 1), []), mesh = useRef<T.Mesh>(null), clock = useRef({ t: 40 });
+  const kit = useMemo(() => puffs(PUFFS, ORANGE, 1400), []), mesh = useRef<T.Mesh>(null), clock = useRef({ t: 40 });
   useEffect(() => () => { kit.shape.dispose(); kit.paint.dispose(); }, [kit]);
   useFrame(({ camera }, delta) => {
     if (!mesh.current) return;
