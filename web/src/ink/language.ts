@@ -57,6 +57,8 @@ export const inkUniforms = {
   inkWoodCool: { value: page.wood },
   inkWoodWarm: { value: page.glade },
   inkToSun: { value: page.toSun },
+  /** The North Star: the way to it, and how bright it is. It stands over the mountains, due north, 21 degrees up. */
+  inkGuide: { value: new T.Vector4(0, 0.3584, -0.9336, 1) },
   /** Two lamps that move (see Lamp.tsx): place and reach, colour times strength, direction and cone. */
   inkBeamAt: { value: [new T.Vector4(0, 0, 0, 1), new T.Vector4(0, 0, 0, 1)] },
   inkBeamHue: { value: [new T.Vector3(), new T.Vector3()] },

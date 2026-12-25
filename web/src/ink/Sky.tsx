@@ -85,7 +85,7 @@ function cutClouds() {
 export const SKY = /* glsl */ `
 varying vec3 ray;
 uniform vec3 inkTop,inkMid,inkLow,inkInk,inkSun,cloud,cloudShade,toSun;
-uniform vec4 inkAir;
+uniform vec4 inkAir,inkGuide;
 uniform float cover,t,still;
 uniform sampler2D clouds,inkNoise;
 float rand(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
@@ -103,6 +103,18 @@ void main(){
     float size=.035+.13*pow(fract(s*91.),4.),r=length(off),soft=length(fwidth(q))*.55+.004;
     float star=step(.93,s)*(1.-smoothstep(size-soft,size+soft,r));
     col=mix(col,vec3(.93,.90,.78),star*night*clear*smoothstep(.02,.22,h)*(.55+.45*fract(s*37.)));
+  }
+  // The North Star, which gives the game its name. Four thin points, drawn like the rest, in two flat rings of paler air.
+  // It is the first to come out at dusk and the last to go at dawn.
+  float lead=smoothstep(.05,.55,night)*clear*inkGuide.w,near=dot(d,inkGuide.xyz);
+  if(lead>.002&&near>.985){
+    vec3 e=normalize(cross(inkGuide.xyz,vec3(0.,1.,0.)));vec2 p=vec2(dot(d,e),dot(d,cross(e,inkGuide.xyz)))/near,q=abs(p);
+    float l=length(p),w=length(fwidth(p))*.7+1e-5,beat=1.+.07*sin(t*2.3)+.05*sin(t*5.1+1.);
+    float points=max(1.-q.x/.00115-q.y/(.0165*beat),1.-q.y/.00115-q.x/(.0115*beat));
+    float shape=max(smoothstep(0.,w/.00115*.6,points),1.-smoothstep(.0026-w,.0026+w,l));
+    col=mix(col,mix(col,vec3(.86,.88,.90),.10),(1.-smoothstep(.034-w,.034+w,l))*lead);
+    col=mix(col,mix(col,vec3(.96,.93,.82),.17),(1.-smoothstep(.016-w,.016+w,l))*lead);
+    col=mix(col,vec3(1.,.985,.90),min(1.,shape)*lead);
   }
   // The sun is a plain disc in two flat rings of warmer air. The moon is a crescent.
   float arc=acos(clamp(dot(d,toSun),-1.,1.)),aa=fwidth(arc)+.0006;
