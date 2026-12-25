@@ -10,7 +10,7 @@ import sharp from "sharp";
 const [data, out] = process.argv.slice(2);
 const N = 1600, STEP = 4, X0 = -3200, Z0 = -3760, SIDE = 6400, S = 5120, PX = 2560;
 const f32 = (f) => { const b = readFileSync(join(data, f)); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
-const high = f32("high.f32"), wet = f32("wet.f32"), town = f32("town.f32"), fields = readFileSync(join(data, "fields.u8")), read = (n) => JSON.parse(readFileSync(join(data, n), "utf8")), things = read("things.json"), city = read("city.json");
+const high = f32("high.f32"), wet = f32("wet.f32"), town = f32("town.f32"), fields = readFileSync(join(data, "fields.u8")), plots = readFileSync(join(data, "plots.u8")), read = (n) => JSON.parse(readFileSync(join(data, n), "utf8")), things = read("things.json"), city = read("city.json");
 const { abs, sin, cos, min, max, floor, hypot, sqrt, PI, round } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v));
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -51,7 +51,7 @@ const LUMP = 512, lump = (() => { const a = new Float32Array(LUMP * LUMP); for (
 const SEA_HEX = "#20728a", INK = hex("#17181d"), PAPER = hex("#f7ecd2"), NIGHT = hex("#2c2a48");
 const SEA = ["#4da3a9", "#2f8799", "#20728a", "#17627b"].map(hex), LINES = hex("#0c3c53");
 const TONES = [[34, "#cfb35c"], [82, "#b3a247"], [150, "#928c3b"], [235, "#a37a3f"], [345, "#b9694a"], [470, "#965a50"], [600, "#77606c"], [1e9, "#f3ead8"]].map(([h, c]) => [h, hex(c)]);
-const CROPS = ["#d9ad45", "#c9963c", "#a9a748", "#8c9640", "#e3c46a", "#b98a3c"].map(hex), SAND = hex("#efcb92"), STREET = hex("#d9b27e"), WARM = hex("#ffe5ad"), BLUE = hex("#aeb4cd");
+const CROPS = ["#d9ad45", "#c9963c", "#a9a748", "#8c9640", "#e3c46a", "#b98a3c"].map(hex), FLATS = ["#dcb02c", "#cfa040", "#8f9d3c", "#a06242", "#6c8236", "#7f9039", "#c6a95c"].map(hex), SAND = hex("#efcb92"), STREET = hex("#d9b27e"), WARM = hex("#ffe5ad"), BLUE = hex("#aeb4cd");
 const pic = Buffer.alloc(S * S * 3), shaded = new Uint8Array(S * S);
 const t0 = performance.now();
 for (let y = 0; y < S; y++) {
@@ -72,7 +72,12 @@ for (let y = 0; y < S; y++) {
       let b = 0; while (h > TONES[b][0]) b++;
       c = TONES[b][1];
       const snow = b === TONES.length - 1;
-      if (fields[k] && edge > 14) {
+      const plot = plots[y * S + x];
+      if (plot && edge > 14) {
+        // Ploughed land: the plots, banks and lanes of the game.
+        const crop = FLATS[(plot - 1) & 7];
+        c = plot === 17 ? mix(STREET, c, 0.35) : plot === 16 ? mix(c, INK, 0.5) : plot > 8 ? mix(crop, INK, 0.2) : crop;
+      } else if (fields[k] === 1 && edge > 14) {
         // Parcels laid out at a slant, a few to each farm.
         const X = X0 + (x + 0.5) / S * SIDE, Z = Z0 + (y + 0.5) / S * SIDE, a = 0.32, p = (X * cos(a) + Z * sin(a)) / 74, q = (-X * sin(a) + Z * cos(a)) / 47 + 0.37 * floor(p), n = floor(p) * 7349 + floor(q) * 9151, m = abs(sin(n * 0.7131) * 43758.5453) % 1;
         c = CROPS[floor(m * CROPS.length)];
