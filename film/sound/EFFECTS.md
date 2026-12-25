@@ -30,6 +30,7 @@ The seeds are fixed, so the result is always the same.
 | big_lamp_9.wav | 1.90 | 0.06 | clunk, then the hum | -21.8 | -15.3 | both |
 | engine_start.wav | 3.70 | 0.98 | the engine catches; starter from 0.08, top of the rev at 2.1, idle from 3.1 | -16.3 | -10.3 | both |
 | pull_away.wav | 3.20 | 0.45 | tyre chirp; the engine takes the load just before it | -13.1 | -10.9 | both |
+| slide_bend.wav | 2.50 | 0.48 | nearest to the ear, right to left; the tyres cry from 0.26 to 1.8 | -15.5 | -10.7 | both |
 | pass_wet_1.wav | 2.70 | 1.05 | nearest to the ear (1.5 m, 90 km/h), left to right | -18.1 | -12.1 | both |
 | pass_wet_2.wav | 2.70 | 0.50 | nearest to the ear, then away into the distance on the right | -16.9 | -11.3 | both |
 | pass_forest.wav | 2.20 | 0.95 | nearest to the ear (5 m, 110 km/h), left to right | -15.5 | -11.3 | both |
@@ -41,6 +42,7 @@ The seeds are fixed, so the result is always the same.
 | market_night.wav | 10.30 | 6.35 | bicycle bell; pan hisses at 1.75, cups at 1.35, 3.95, 5.6, 7.9, three-wheeler nearest at 6.5 | -13.5 | -9.3 | recordings |
 | dawn_hills.wav | 8.30 | - | steady bed; nearest bird from 1.9 | -12.8 | -7.8 | recordings |
 | waterfall_lake.wav | 10.30 | - | steady bed; small waves about every 1.5 s | -14.4 | -11.3 | recordings |
+| palace_water.wav | 4.40 | 1.10 | over the lip of the falls; fountains before it, the whole wall of water after it | -13.6 | -10.6 | both |
 | train_far.wav | 6.60 | 1.00 | whistle starts; answers at 2.72, 3.55 and 4.5 | -16.9 | -12.2 | both |
 | kite_rush_1.wav | 2.30 | 0.95 | through the paper gate, left to right | -20.5 | -14.2 | both |
 | kite_rush_2.wav | 2.30 | 1.30 | through the paper gate, right to left | -18.8 | -12.7 | both |
@@ -88,8 +90,8 @@ Address of a file: `https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1a
 | 60470 | dev | teasounds_click.04.wav | thumpmonk | CC0 1.0 | engine_off |
 | 96078 | eval | ThunderRoll02.wav | higginsdj | CC0 1.0 | thunder_far |
 | 104002 | dev | Wood_Knocks_Muffled_1.aif | RutgerMuller | CC0 1.0 | bat_and_cheer |
-| 104026 | dev | Tires Squeaking.aif | RutgerMuller | CC0 1.0 | pull_away |
-| 113180 | dev | Aston Exhaust 2.aif | victormalloy | CC0 1.0 | engine_start, pull_away, pass_wet_1, pass_wet_2 and 3 more |
+| 104026 | dev | Tires Squeaking.aif | RutgerMuller | CC0 1.0 | pull_away, slide_bend |
+| 113180 | dev | Aston Exhaust 2.aif | victormalloy | CC0 1.0 | engine_start, pull_away, slide_bend, pass_wet_1 and 4 more |
 | 117556 | dev | Schlonk.aif | kougloff | CC0 1.0 | lamps_on, rotor_inside |
 | 117625 | eval | Tent - int - rain on canvas.wav | soundmary | CC0 1.0 | rain_cloth |
 | 118243 | dev | Column Gear Select Up (mono).wav | E-Audio | CC0 1.0 | telescope_turn, lamps_on, big_lamp_1, big_lamp_3 and 4 more |
@@ -98,7 +100,7 @@ Address of a file: `https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1a
 | 134772 | dev | CricketFallEveningNov2011.wav | kvgarlic | CC0 1.0 | dusk_terrace |
 | 139972 | dev | Crowd.Yay.Applause.25ppl.Short.wav | jessepash | CC0 1.0 | bat_and_cheer |
 | 141440 | dev | rain on a tarp.mp3 | freezound5 | CC0 1.0 | rain_cloth |
-| 152657 | dev | Wheel Spin on Gravel.wav | alexftw123 | CC0 1.0 | pull_away |
+| 152657 | dev | Wheel Spin on Gravel.wav | alexftw123 | CC0 1.0 | pull_away, slide_bend |
 | 152661 | dev | Car Acceleration Inside Car.wav | alexftw123 | CC0 1.0 | cabin_fast |
 | 153362 | dev | 020_emergency_gate_closing.wav | Lau7 | CC0 1.0 | big_lamp_5 |
 | 166717 | dev | Moped driving by | Bradovic | CC0 1.0 | market_night |
@@ -135,7 +137,7 @@ Address of a file: `https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1a
 | 348024 | eval | Rain on Canvas 01.wav | mikala_oidua | CC0 1.0 | rain_cloth |
 | 351416 | dev | SWITCH SWISH(FS).mp3 | tubbers | CC0 1.0 | swoosh_1, swoosh_4 |
 | 360702 | dev | Large_crowd_far_away_stereo.wav | eguobyte | CC0 1.0 | dusk_terrace, market_night |
-| 364694 | eval | Water Waves | alegemaate | CC0 1.0 | waterfall_lake |
+| 364694 | eval | Water Waves | alegemaate | CC0 1.0 | waterfall_lake, palace_water |
 | 369494 | dev | Rain Hitting Puddle | blewis20 | CC0 1.0 | rain_street |
 | 371719 | dev | F8_wind leaves.mp3 | Iamgiorgio | CC0 1.0 | dusk_terrace, pass_forest, engine_off, dawn_hills and 2 more |
 | 372862 | dev | Cello Section - tremolo - E#3 (trem_F2_v2_1.wav) | Samulis | CC0 1.0 | riser_short, riser_long |
@@ -143,19 +145,19 @@ Address of a file: `https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1a
 | 375626 | dev | Windchimes (windchimes_asc1.wav) | Samulis | CC0 1.0 | star_glint_1, star_glint_2 |
 | 382582 | eval | Heavy rain close up | macdaddyno1 | CC0 1.0 | rain_street |
 | 382654 | dev | Paper Fluttering.wav | bbrocer | CC0 1.0 | kite_rush_1, kite_rush_2 |
-| 383732 | eval | Huge Waterfall | deleted_user_7146007 | CC0 1.0 | waterfall_lake |
+| 383732 | eval | Huge Waterfall | deleted_user_7146007 | CC0 1.0 | waterfall_lake, palace_water |
 | 386404 | dev | Tool-case - Big Tool-case close | ldezem | CC0 1.0 | lamps_on, big_lamp_2, big_lamp_4, big_lamp_6 and 2 more |
 | 389170 | eval | Fabric Flap.wav | akennedybrewer | CC0 1.0 | kite_rush_1, kite_rush_2, swoosh_2 |
 | 390287 | eval | 060516 lake biwa.mp3 | pflanigan | CC0 1.0 | waterfall_lake |
 | 392635 | dev | birds.wav | romabelenya | CC0 1.0 | dawn_hills |
 | 395042 | dev | Turn crank_Old_Metal_Machine_Loop.wav | AslakHostaker | CC0 1.0 | telescope_turn |
-| 396488 | eval | Cars driving on a wet road (3).MP3 | macdaddyno1 | CC0 1.0 | pull_away, pass_wet_1, pass_wet_2, pass_forest |
+| 396488 | eval | Cars driving on a wet road (3).MP3 | macdaddyno1 | CC0 1.0 | pull_away, slide_bend, pass_wet_1, pass_wet_2, pass_forest |
 | 397952 | eval | Thunder Clap And Rumble | Kinoton | CC0 1.0 | thunder_far, sub_drop_1, sub_drop_2 |
 | 400866 | dev | metallic thumps.wav | eardeer | CC0 1.0 | big_lamp_1, big_lamp_4, big_lamp_6, big_lamp_9 |
 | 400997 | dev | Deep Thumps.wav | eardeer | CC0 1.0 | big_lamp_2, big_lamp_8 |
 | 405705 | dev | found matress hit.wav | apinasaundi | CC0 1.0 | sub_drop_1, sub_drop_2, impact_1, impact_2 |
 | 405756 | dev | sizzle1-water-into-hot-pan.wav | davidh4976 | CC0 1.0 | market_night |
-| 406065 | dev | Waterfall (Whangarei Falls, New Zealand).mp3 | laughatlantic | CC0 1.0 | waterfall_lake |
+| 406065 | dev | Waterfall (Whangarei Falls, New Zealand).mp3 | laughatlantic | CC0 1.0 | waterfall_lake, palace_water |
 | 406197 | dev | door metal big heavy close kinda slam thud echo offmic.wav | kyles | CC0 1.0 | big_lamp_3, impact_1 |
 | 406273 | dev | hit - wooden 01.wav | Anthousai | CC0 1.0 | bat_and_cheer |
 | 406717 | dev | Tea Cups Clinking_medium.wav | tlcolbe | CC0 1.0 | market_night |

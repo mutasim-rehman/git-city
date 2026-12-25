@@ -921,6 +921,31 @@ def pull_away(rng, v):
     return tame(fades(out, .06, .3), 3), go + .03
 
 
+@sound('engine', 'slide_bend')
+def slide_bend(rng, v):
+    """A hairpin taken sideways: in from the right, close past the ear, away to the left, and the tyres cry all the way."""
+    d, at = 2.5, .48
+    L = d + .8
+    grid = np.linspace(-2, 5, 7001)
+    way = lambda *pts: uniform_filter1d(uniform_filter1d(np.interp(grid, *zip(*pts)), 260, mode='nearest'), 260, mode='nearest')
+    xs = way((-2, 52), (at - .35, 10.5), (at, 1.0), (at + .35, -5.5), (at + .9, -9.5), (at + 1.6, -13), (5, -40))
+    ys = way((-2, -6), (at - .35, 1.4), (at, 2.7), (at + .35, 4.6), (at + .9, 10.5), (at + 1.6, 22), (5, 90))
+    path = lambda up: (lambda t: (np.interp(t, grid, xs), np.interp(t, grid, ys), 0 * t + up))
+    # the revs jump when the rear wheels let go, and settle when they grip again
+    f = curve(L, (0, 156), (at - .1, 168), (at + .15, 212), (at + .55, 234), (at + .95, 214), (at + 1.3, 186), (L, 232), wobble=.016, rng=rng)
+    e = bell(Car().drive(f, np.ones(N(L), np.float32), rng, .5), 100, 3, .8)
+    dry = fly(e, path(-1.0), d, ref=2.4) + fly(wheels(L, rng, wet=False), path(-1.15), d, ref=2.4) * .7
+    long = 1.75
+    cry = src('104026', .08, long, rate=.62, hp=380, lp=7500)              # a real squeal, slowed to the weight of this car
+    cry = np.pad(cry, (0, max(0, N(long) - len(cry))))[:N(long)]
+    cry = mul(cry, env(long, (0, 0), (.05, .75), (.25, 1), (.75, .9), (1.2, .55), (1.5, .2), (long, 0)))
+    grit = mul(np.pad(pk(src('152657', .9, 1.2, hp=250, lp=6500)), (0, N(long)))[:N(long)], env(long, (0, 0), (.1, .7), (.6, 1), (1.1, .4), (long, 0)))
+    go = at - .22
+    put(dry, fly(pk(cry) * .95 + grit * .30, lambda t: path(-1.2)(t + go), long, ref=2.4), go)
+    dust = mul(lev(turb(d, rng, f0=420, slope=1.3, gust=.4, rate=4), -24), env(d, (0, 0), (at, .1), (at + .3, 1), (at + .9, .5), (d, .1), smooth=.08))
+    return tame(fades(rev(dry, 'valley', .22) + dust * .8, .06, .45), 3), at
+
+
 @sound('pass', 'pass_wet_1', 'pass_wet_2')
 def pass_wet(rng, v):
     d, at, speed, side = (2.7, 1.05, 25.0, 1.5) if v == 0 else (2.7, .5, 21.0, 2.3)
@@ -1159,6 +1184,24 @@ def waterfall_lake(rng, v):
     lake = lev(wide('390287', 7, 22, d, rng, hp=200), -20)
     out = f * .5 + deep * .5 + s * .62 + lake * .22
     return tame(fades(out, .35, .45), 4), 0.0
+
+
+@sound('hills', 'palace_water')
+def palace_water(rng, v):
+    """The camera leaves the fountains, glides over the lip of the great falls, and ends far out, where the whole wall of water can be heard."""
+    d, lip = 4.4, 1.1
+    jets = lev(drops(d, 1500, 'puddle', rng, near=1.2), -20)
+    basin = src('364694', 2.0, d, hp=260)
+    basin2 = src('364694', 10.5, d, hp=260)
+    near = (jets + np.stack([lev(limit(basin, 0, .5), -23), lev(limit(basin2, 0, .5), -23)], 1)) * env(d, (0, 1), (.45, .85), (lip, .3), (1.6, .07), (d, .03), smooth=.1)[:, None]
+    big = lev(wide('383732', 1.5, 24, d, rng, hp=45, lp=3600), -20)
+    fall = lev(wide('406065', 1, 12.5, d, rng, hp=140, lp=7500), -20)
+    wall = (big * .8 + fall * .6) * env(d, (0, .10), (.5, .26), (lip, 1), (1.45, .8), (2.1, .4), (d, .26), smooth=.14)[:, None]
+    deep = lev(LP(turb(d, rng, f0=60, slope=2.2, gust=.4, rate=1.5), 140), -20) * env(d, (0, .1), (lip, .7), (2.1, .3), (d, .2), smooth=.14)[:, None]
+    far = env(d, (0, .15), (lip, .3), (2.1, .6), (d, .6), smooth=.1)[:, None]
+    dry = near * .5 + wall * 1.35 + deep * .7
+    out = dry * (1 - .35 * far) + (rev(dry, 'valley', .6, 0) * far)[:N(d)]
+    return tame(fades(out, .03, .8), 3), lip
 
 
 @sound('hills', 'train_far')
@@ -1461,6 +1504,7 @@ NOTES = {
     'lamps_on': ('M', 'left lamp; switch at 0.05, right lamp at 0.16'),
     'engine_start': ('M', 'the engine catches; starter from 0.08, top of the rev at 2.1, idle from 3.1'),
     'pull_away': ('M', 'tyre chirp; the engine takes the load just before it'),
+    'slide_bend': ('M', 'nearest to the ear, right to left; the tyres cry from 0.26 to 1.8'),
     'pass_wet_1': ('M', 'nearest to the ear (1.5 m, 90 km/h), left to right'),
     'pass_wet_2': ('M', 'nearest to the ear, then away into the distance on the right'),
     'pass_forest': ('M', 'nearest to the ear (5 m, 110 km/h), left to right'),
@@ -1472,6 +1516,7 @@ NOTES = {
     'market_night': ('R', 'bicycle bell; pan hisses at 1.75, cups at 1.35, 3.95, 5.6, 7.9, three-wheeler nearest at 6.5'),
     'dawn_hills': ('R', 'steady bed; nearest bird from 1.9'),
     'waterfall_lake': ('R', 'steady bed; small waves about every 1.5 s'),
+    'palace_water': ('M', 'over the lip of the falls; fountains before it, the whole wall of water after it'),
     'train_far': ('M', 'whistle starts; answers at 2.72, 3.55 and 4.5'),
     'kite_rush_1': ('M', 'through the paper gate, left to right'),
     'kite_rush_2': ('M', 'through the paper gate, right to left'),
