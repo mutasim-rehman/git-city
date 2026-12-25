@@ -6,6 +6,7 @@
  * anybody. Plain data only, so it can be tested without a browser.
  */
 import { spot, streets, type Street } from "./junctions";
+import { WORLD_DESTINATIONS } from "./landUse";
 import { mohalla } from "./mohalla";
 import { cityRoads } from "./sound";
 import { urban } from "./relief";
@@ -89,7 +90,10 @@ function atTable(p: Prop): Soul[] {
 }
 
 /** Walkers for every 100 units of pavement. */
-const BUSY: Record<string, number> = { commercial: 44, avenue: 15, arterial: 11, collector: 7, service: 9, residential: 5.5 };
+const BUSY: Record<string, number> = { commercial: 44, avenue: 20, arterial: 11, collector: 7, service: 9, residential: 5.5 };
+/** Where everybody comes: beside the cinema, the markets and the food street, and all along the bazaar street between the avenue and the cinema. */
+const DRAW = WORLD_DESTINATIONS.filter((d) => ["cinema", "markaz", "night_market", "bazaar"].includes(d.archetype));
+const lively = (r: Street, x: number, z: number) => r.id === "1h-3" || DRAW.some((d) => Math.hypot(d.x - x, d.z - z) < d.radius + 45);
 /** Every stretch of pavement in the city. */
 export function beats(): Beat[] {
   const net = streets(), classes = new Map(cityRoads().map((r) => [r.id, r.roadClass])), out: Beat[] = [];
@@ -99,9 +103,9 @@ export function beats(): Beat[] {
     for (const side of [-1, 1] as const)
       net.visible(r, side * (r.hw + 1.2), 1.5).forEach(([from, to], i) => {
         if (to - from < 12) return;
-        const [x, , z] = spot(r, (from + to) / 2, side * (r.hw + 7)), home = mohalla(x, z);
+        const [x, , z] = spot(r, (from + to) / 2, side * (r.hw + 7)), home = mohalla(x, z), full = lively(r, x, z);
         if (urban(x, z) >= -4) return;
-        out.push({ street: r, side, from: from + 1.5, to: to - 1.5, x, z, crowd: (BUSY[road] ?? 4) * (home ? 1.35 : sector === 2 ? 1.5 : sector === 1 ? 1.2 : 1), seed: r.index * 97 + i * 13 + (side > 0 ? 5 : 0), market: road === "commercial" || (sector === 2 && !home), home });
+        out.push({ street: r, side, from: from + 1.5, to: to - 1.5, x, z, crowd: max(full ? 38 : 0, (BUSY[road] ?? 4) * (home ? 1.35 : sector === 2 ? 1.5 : sector === 1 ? 1.2 : 1)), seed: r.index * 97 + i * 13 + (side > 0 ? 5 : 0), market: full || road === "commercial" || (sector === 2 && !home), home });
       });
   }
   return out;
