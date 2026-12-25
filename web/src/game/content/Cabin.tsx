@@ -44,10 +44,10 @@ const place = new T.Vector3(), ahead = new T.Vector3();
  * Whoever sits behind the wheel, for everybody who looks at the car from outside. Without
  * an outfit it is the player. From the driver's own seat only the hands are left.
  */
-export function Driver({ id, seat, outfit }: { id: CarVariant; seat?: Seat; outfit?: Outfit }) {
-  const at = useRef<T.Group>(null), p = profiles[id];
+export function Driver({ id, seat, outfit, rider }: { id: CarVariant; seat?: Seat; outfit?: Outfit; /** Sits in the open instead of behind the wheel of a car: see rides.ts. */ rider?: [number, number, number, number] }) {
+  const at = useRef<T.Group>(null), p = profiles[id], pose = (rider?.[3] ?? 10) as Act["pose"];
   useEffect(() => {
-    const act: Act = { phase: 0, stride: 0, pose: 10 };
+    const act: Act = { phase: 0, stride: 0, pose };
     return people.last(() => {
       const g = at.current, who = outfit ?? worn;
       if (!g || !who || seat?.current) return;
@@ -56,9 +56,10 @@ export function Driver({ id, seat, outfit }: { id: CarVariant; seat?: Seat; outf
       const e = g.matrixWorld.elements;
       place.set(e[12]!, e[13]!, e[14]!); ahead.set(e[8]!, 0, e[10]!);
       act.phase = performance.now() * 0.0012;
-      people.put(place.x, place.y, place.z, Math.atan2(-ahead.x, -ahead.z), 1, who, act);
+      people.put(place.x, place.y, place.z, Math.atan2(-ahead.x, -ahead.z), rider ? 0.92 : 1, who, act);
     });
-  }, [seat, outfit]);
+  }, [seat, outfit, pose, rider]);
+  if (rider) return <group ref={at} position={[rider[0], rider[1], rider[2]]} />;
   // The head is where the eye of the driver is.
   return <group ref={at} position={[p[0]! * 0.34, p[2]! + 0.54 * (p[3]! - p[2]!) - 1.99, p[4]! + 2.15]} />;
 }

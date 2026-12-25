@@ -10,14 +10,15 @@ import * as T from "three";
 import { dressing, LOOSE, SOLID, type Dressing as Plan, type Prop } from "@/lib/city/dressing";
 import { onGaragePlot } from "@/lib/city/garages";
 import { stoops } from "@/lib/city/mohalla";
-import { onPlace, PARKED } from "@/lib/city/places";
+import { onPlace } from "@/lib/city/places";
 import { setStage } from "@/lib/city/streetlife";
 import { ground, type Space } from "@/game/airspace";
 import { box } from "@/game/physics/Footprints";
-import { profiles } from "@/game/content/vehicleShapes";
 import { bodyShadow, coachMaterial } from "@/game/content/coachInk";
 import { parkedModels } from "@/game/content/Coachwork";
 import { plough } from "@/game/world/plough";
+import { pool } from "@/game/world/motorpool";
+import { kerbRide, shapeOf } from "@/game/content/rides";
 import { masonry } from "@/ink/build/masonry";
 import type { Lamp } from "@/ink/build/press";
 import { shine } from "@/ink/lamplight";
@@ -136,15 +137,24 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
       else into.set(k, [v]);
     };
     plan.props.forEach((p) => file(cells, p));
-    plan.cars.forEach((c) => file(lots, c));
+    plan.cars.forEach((c, i) => { if (!pool.taken("kerb " + i)) file(lots, c); });
     const clear: (() => void)[] = [];
     plan.props.forEach((p, i) => {
       const s = SOLID[p.kind];
       if (s) clear.push(space.physical.add(box(s.kind, "street " + p.kind + i, p.x, p.z, s.w, s.d, s.h, p.y, p.yaw)));
     });
     plan.cars.forEach((c, i) => {
-      const [w, d, h] = parkedSize(c.model);
-      clear.push(space.physical.add(box("npc", "parked street " + i, c.x, c.z, w, d, h, c.y ?? 0, c.yaw)));
+      const id = "kerb " + i, ride = kerbRide(c.model), [w, d, h] = shapeOf(ride, "cm1").size;
+      if (pool.taken(id)) return;
+      const solid = space.physical.add(box("npc", "parked street " + i, c.x, c.z, w, d, h, c.y ?? 0, c.yaw));
+      // Somebody drives it away: it is gone from the street, from the picture and from the book.
+      const book = pool.park(id, { x: c.x, z: c.z, yaw: c.yaw, y: c.y ?? ground(c.x, c.z), ride, take: () => {
+        solid();
+        const list = lots.get(cellOf(c.x, c.z)), at = list?.indexOf(c) ?? -1;
+        if (at >= 0) list!.splice(at, 1);
+        last.current.key = "";
+      } });
+      clear.push(solid, book);
     });
     stoops().forEach((o, i) => clear.push(space.physical.add(box("bench", "stoop " + i, o.x, o.z, o.w, o.d, o.h, 0.1))));
     const edges: Kit["edges"] = new Map();
@@ -210,15 +220,6 @@ export function Dressing({ space, reach }: { space: Space; reach: number }) {
     </group>
   );
 }
-function parkedSize(kind: number): [number, number, number] {
-  if (kind === PARKED.motorbike || kind === PARKED.motorbike2) return [0.62, 1.7, 2.4];
-  if (kind === PARKED.van || kind === PARKED.ambulance) return [2.15, 5.2, 4.7];
-  if (kind === PARKED.rickshaw || kind === PARKED.rickshaw2) return [1.32, 2.7, 3.6];
-  if (kind === PARKED.lorry || kind === PARKED.tipper) return [2.2, 6.1, 5.5];
-  const p = profiles[(["cm4", "cm5", "cm6", "cm7", "cm3", "cm1"] as const)[kind === PARKED.police ? 0 : kind >> 1]!];
-  return [p[0], p[1], p[3]];
-}
-
 /** Finds the squares that houses hide now. Close ones always count as seen, because their shadows may show. */
 function veil(k: Kit, eye: T.Vector3, reach: number) {
   const n = Math.ceil((reach * 1.15) / CELL), cx = Math.floor(eye.x / CELL), cz = Math.floor(eye.z / CELL);

@@ -1,9 +1,19 @@
 import { V, type Place } from "../placeLayout";
 
+/** The two sides of the roof, as steps that lean inwards. The rooms between them are in inside/sixteen.ts. */
+function slopes(): Place["solids"] {
+  const out: Place["solids"] = [];
+  for (let i = 0; i < 4; i++) {
+    const z = 5.6 - i * 5.5, t = (8.4 - z) / 22, w = 8.7 + 1.5 * Math.sin(Math.PI * t), h = 20.4 - 9 * t ** 0.85, at = (y: number) => w * (1 - (y - 1.4) / (h - 1.4));
+    for (const s of [-1, 1]) for (let y = 5; y < h - 1; y += 2.4) { const a = at(y), b = Math.max(0, at(y + 2.4)); out.push([-7 + (s * (a + b)) / 2 + s * 0.3, z, (a - b) / 2 + 0.25, 2.75, 2.4, 0, y]); }
+  }
+  return out;
+}
+
 export const sixteen: Place = {
   solids: [
-    // The house between its beams, the deck, and the garage under its turf.
-    [-7, -2.6, 10.4, 11.4, 15], [-7.4, 9.9, 10, 3.5, 1.1], [-7, -2.5, 1.6, 1.4, 20], [12.2, -9.6, 9.6, 7.4, 6.6],
+    // The foot of the roof on both sides, with a gap where the front door leads in. Then the garage and its turf.
+    ...slopes(), [-16.1, -2.6, 1.1, 11.4, 4.4], [2.1, 2, 1.1, 6, 4.4], [2, -10.6, 1.1, 3.3, 4.4], [-7, -13.8, 9, 0.3, 11], [14.2, -9.6, 7.6, 7.4, 6.6], [4.6, -13.4, 2, 3.7, 6.6], [4.4, -9.4, 2.4, 7.2, 1.8, 0, 5], [7.4, -2.5, 0.8, 0.3, 5],
     // Tub, fire bowl, posts.
     [-14.8, 10.7, 1.8, 1.8, 2.3], [5.6, 9.6, 1.1, 1.1, 1], [8.1, -0.8, 0.35, 0.35, 5], [20.6, -0.8, 0.35, 0.35, 5], [14.3, -1.6, 0.4, 0.6, 3.4],
     // The way in from the road, with the wall on both sides of it.
@@ -11,6 +21,8 @@ export const sixteen: Place = {
     // The larger stones.
     [-22.6, 14, 1.2, 1.2, 1.4], [-10.4, 17.6, 0.9, 0.9, 0.9], [0.4, 16.8, 1.1, 1.1, 1.1], [-13.6, 15.5, 0.9, 3.4, 2.1, 1.02], [8, 12.8, 0.25, 0.25, 4.8], [2.5, 14.2, 0.25, 0.25, 4.8], [22.8, 4, 1, 1, 1.2], [-21, -18.8, 3.2, 1.8, 3],
   ],
+  // The deck, and its steps on two sides.
+  floors: [[-7.4, 9.9, 10, 3.5, 0, 1], [-7, 14.1, 2.6, 0.9, 0, 0.5, -1], [3.4, 9.6, 1.7, 0.9, Math.PI / 2, 0.5, -1], [4.95, -1.8, 1.65, 1.3, 0, 0.14]],
   strolls: [[[14, 17], [13.6, 9], [9.4, 4], [5.4, 1.2]], [[9.6, 15.2], [5.6, 15.6], [-3, 15.4], [-7, 14.6]]],
   trees: [["deodar", -20.6, -12.6, 25], ["deodar", -22.6, -0.4, 21], ["deodar", -17.6, -18, 27], ["chir", 23, -13.6, 21], ["deodar", 22.8, 0.8, 18], ["chir", -23, 11.6, 17], ["fern", -19.4, 9, 1.5], ["fern", -22.8, 16.6, 1.6], ["fern", -17.6, 18, 1.4], ["fern", 1.8, 15.4, 1.4], ["bush", -12.8, 17.8, 1.6], ["bush", 4.6, 17.6, 1.5], ["flower", -8.8, 17.4, 1], ["flower", -2.4, 17.2, 1], ["grass", -14.8, 13.6, 1.3], ["fern", 22.6, 6.6, 1.5], ["bush", 22.4, 11, 1.7], ["bush", 4.4, -18.2, 2.2], ["fern", 8.2, -18, 1.8], ["bush", 12.6, -18.3, 2.4], ["fern", 16.4, -18, 1.7], ["bush", 19.6, -18.2, 2]],
   props: [["barrels", 22.6, -0.8, 0.3]],

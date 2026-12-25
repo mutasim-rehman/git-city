@@ -1,0 +1,143 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as T from "three";
+import { INSIDES, SEATS, opened, seatOf } from "@/lib/city/genesis/inside";
+import { RESIDENCES } from "@/lib/city/genesis";
+import { ROWS, furnished, type Furnished } from "@/ink/build/genesis/inside";
+import { masonry, printed, solid } from "@/ink/build/masonry";
+import type { Lamp, Printed } from "@/ink/build/press";
+import { signMesh } from "@/ink/build/signs";
+import { NO_POOLS, inkUniforms } from "@/ink/language";
+import { shine } from "@/ink/lamplight";
+import { visit } from "@/game/world/visit";
+import { LEVEL } from "@/lib/city/genesis/inside/suites";
+import { shelter } from "@/game/world/shelter";
+import { stroller } from "@/game/world/plough";
+import { settle } from "./cull";
+import { register } from "./People";
+
+/**
+ * The rooms of the homes on Genesis Heights. A home is furnished by a helper thread while you
+ * come up the road and is taken apart again when you leave. Its doors swing open for you.
+ */
+const NEAR = 78, FAR = 118;
+type Hung = { hinge: T.Group; x: number; y: number; z: number; side: 1 | -1; w: number; open: number };
+type Shown = { root: T.Group; body: T.Mesh; doors: Hung[]; reach: number; x: number; z: number; off: () => void };
+
+function mesh(p: Printed) {
+  const m = new T.Mesh(printed(p), masonry(false, false, true));
+  m.position.set(...p.centre);
+  m.scale.setScalar(0.01);
+  m.updateMatrix();
+  m.matrixAutoUpdate = false;
+  return settle(m);
+}
+function raise(f: Furnished, sheet: T.DataTexture): Shown {
+  const home = RESIDENCES.find((r) => r.key === f.key)!, open = opened().find((o) => o.r === home)!, root = new T.Group(), body = mesh(f.solid), wide = sheet.image.width as number, data = sheet.image.data as Float32Array;
+  root.add(body);
+  const signs = signMesh(f.extras.signs);
+  if (signs) root.add(signs);
+  // The light of its rooms goes on the sheet all homes share.
+  const lamps: Lamp[] = [];
+  for (let n = 0; n < f.light.length / (ROWS * 4); n++) {
+    for (let row = 0; row < ROWS; row++) data.set(f.light.subarray((n * ROWS + row) * 4, (n * ROWS + row + 1) * 4), (row * wide + f.from + n) * 4);
+    // People and whatever moves take their light from the map of lamps, like in the street.
+    const [x, , z, reach] = f.light.subarray(n * ROWS * 4, n * ROWS * 4 + 4);
+    lamps.push([x!, home.y + open.inside.rooms[n]!.y, z!, Math.min(9, reach! * 0.8), 0.9, 1]);
+  }
+  sheet.needsUpdate = true;
+  const doors = f.leaves.map((l): Hung => {
+    const hinge = new T.Group(), m = solid(l.printed, false);
+    settle(m);
+    hinge.position.set(l.x, l.y, l.z);
+    hinge.rotation.y = l.yaw;
+    hinge.add(m);
+    root.add(hinge);
+    const c = Math.cos(l.yaw), s = Math.sin(l.yaw), half = l.w / 2;
+    return { hinge, x: l.x - c * l.side * half, y: l.y, z: l.z + s * l.side * half, side: l.side, w: l.w, open: 0 };
+  });
+  const offs = [shine("inside " + f.key, lamps), register("inside " + f.key, f.extras.people)];
+  return { root, body, doors, reach: open.reach, x: home.x, z: home.z, off: () => { offs.forEach((g) => g()); root.removeFromParent(); root.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); }); } };
+}
+
+export default function Interiors({ fine = 1 }: { fine?: number }) {
+  const root = useMemo(() => new T.Group(), []);
+  const sheet = useMemo(() => {
+    const t = new T.DataTexture(new Float32Array(RESIDENCES.length * SEATS * ROWS * 4), RESIDENCES.length * SEATS, ROWS, T.RGBAFormat, T.FloatType);
+    t.minFilter = t.magFilter = T.NearestFilter;
+    t.needsUpdate = true;
+    return t;
+  }, []);
+  const work = useRef({ shown: new Map<string, Shown>(), asked: "", next: 0, worker: null as Worker | null, ready: [] as Furnished[] });
+  useEffect(() => {
+    const w = work.current;
+    inkUniforms.inkHomes.value = sheet;
+    try {
+      w.worker = new Worker(new URL("../../ink/build/genesis/inside/inside.worker.ts", import.meta.url));
+      w.worker.onmessage = ({ data }: MessageEvent<Furnished | string>) => { if (typeof data !== "string") w.ready.push(data); else w.asked = ""; };
+      w.worker.onerror = () => { w.worker?.terminate(); w.worker = null; w.asked = ""; };
+    } catch { w.worker = null; }
+    return () => {
+      w.worker?.terminate();
+      w.worker = null;
+      w.shown.forEach((s) => s.off());
+      w.shown.clear();
+      visit.ready.clear();
+      w.ready.length = 0;
+      w.asked = "";
+      if (inkUniforms.inkHomes.value === sheet) inkUniforms.inkHomes.value = NO_POOLS;
+      sheet.dispose();
+    };
+  }, [sheet]);
+  useFrame(({ camera }, dt) => {
+    const w = work.current, now = performance.now(), { x, y, z } = camera.position;
+    const f = w.ready.shift();
+    if (f) { w.asked = ""; if (!w.shown.has(f.key)) { const s = raise(f, sheet); w.shown.set(f.key, s); root.add(s.root); visit.ready.add(f.key); } }
+    for (const [key,s] of w.shown) s.root.visible = visit.active ? visit.active.r.key === key : INSIDES[key]?.rooms[0]?.y !== LEVEL;
+    for (const s of w.shown.values()) for (const d of s.doors) {
+      const near = Math.min(stroller.live && Math.abs(stroller.y - d.y) < 3 ? Math.hypot(stroller.x - d.x, stroller.z - d.z) : 99, Math.abs(y - d.y) < 4 ? Math.hypot(x - d.x, z - d.z) + 1 : 99), want = near < 3.4 + d.w / 2 ? 1 : 0;
+      if (d.open === want) continue;
+      d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.1);
+      const k = d.open * d.open * (3 - 2 * d.open);
+      d.hinge.children[0]!.parent!.rotation.y = (d.hinge.userData.yaw ??= d.hinge.rotation.y) - d.side * k * 1.5;
+    }
+    if (now < w.next) return;
+    w.next = now + 200;
+    let best = "", least = NEAR * fine;
+    for (const o of opened()) {
+      const away = visit.active === o || visit.gate === o ? -1 : Math.max(0, Math.hypot(x - o.r.x, z - o.r.z) - o.reach), have = w.shown.get(o.r.key);
+      if (have && away > FAR * fine) { have.off(); visit.ready.delete(o.r.key); w.shown.delete(o.r.key); }
+      else if (!have && away < least) { least = away; best = o.r.key; }
+    }
+    if (!best || w.asked) return;
+    w.asked = best;
+    if (w.worker) w.worker.postMessage(best);
+    else { const made = furnished(best); if (made) w.ready.push(made); else w.asked = ""; }
+  });
+  return <primitive object={root} />;
+}
+
+/** The name of the room you have just walked into, lettered like a caption in a comic. It goes away by itself. */
+export function RoomCaption() {
+  const [hint, setHint] = useState("");
+  const [now, set] = useState<{ home: string; room: string } | null>(null), [seen, show] = useState(false), last = useRef("");
+  useEffect(() => {
+    let away = 0;
+    const t = window.setInterval(() => {
+      const gate = visit.gate?.r;
+      setHint(!stroller.live ? "" : visit.active ? "I - Leave " + visit.active.r.title : gate ? (visit.ready.has(gate.key) ? "I - Enter " : "Opening ") + gate.title : "");
+      const h = shelter.here, key = h ? h.home.r.key + "/" + h.room.key : "";
+      if (key === last.current) return;
+      last.current = key;
+      window.clearTimeout(away);
+      if (!h) return show(false);
+      set({ home: h.home.r.title, room: h.room.name });
+      show(true);
+      away = window.setTimeout(() => show(false), 3200);
+    }, 180);
+    return () => { window.clearInterval(t); window.clearTimeout(away); };
+  }, []);
+  return <>{hint && <button className="visit-home" onClick={() => { visit.requested = true; }}>{hint}</button>}{now && <div className="room-caption" data-on={seen} aria-live="polite"><b>{now.room}</b><span>{now.home}</span></div>}</>;
+}
+export { INSIDES, seatOf };

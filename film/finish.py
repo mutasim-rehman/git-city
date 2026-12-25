@@ -65,7 +65,7 @@ def load_cut(path, strict=True):
         if c["frames"] < 40: bad.append(f"card '{c['text']}' is on for {c['frames']} frames, it needs 40 or more")
         try: Card(c, 1080, cut["picture"])
         except Stop as e: bad.append(str(e))
-    if len(cut["cards"]) > 3: bad.append("more than three cards")
+    if len(cut["cards"]) > cut.get("most_cards", 3): bad.append("more cards than the cut list allows")
     for t in cut.setdefault("thumbs", []): t.setdefault("x", 0.5); t.setdefault("bars", False)
     sound = cut.setdefault("sound", {}); sound.setdefault("score", None); sound.setdefault("effects", [])
     for e in sound["effects"]:

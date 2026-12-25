@@ -9,10 +9,10 @@ import { supabase } from "@/lib/supabaseClient";
 import { Motor, paintOf, type WheelsInput } from "@/game/content/Coachwork";
 import { Driver } from "@/game/content/Cabin";
 import type { CarVariant } from "@/game/content/cars";
-import { profiles } from "@/game/content/vehicleShapes";
+import { shapeOf, type Ride } from "@/game/content/rides";
 import { ground } from "@/game/airspace";
 import { hash } from "@/lib/district/architecture";
-import { Room, supabaseWire, tabWire, type OpenWire, type Peer, type Place, type Seen } from "@/game/net/room";
+import { rideOf, Room, supabaseWire, wearing, tabWire, type OpenWire, type Peer, type Place, type Seen } from "@/game/net/room";
 import type { Mode } from "@/game/net/track";
 import { bentLabel } from "./bend";
 import { Airframe, Blades } from "./Kestrel";
@@ -27,21 +27,23 @@ function chooseWire(): OpenWire | null {
 }
 
 /** Joins the city's room once the player is out on the street, and stays until they leave the city. */
-export function useRoom(city: string, playing: boolean, name: string, car: CarVariant, outing: number) {
+export function useRoom(city: string, playing: boolean, name: string, car: CarVariant, outing: number, ride: Ride | null = null) {
   const [entered, enter] = useState(false),
     [room, setRoom] = useState<Room | null>(null);
   if (playing && !entered) enter(true);
-  const me = useMemo(() => ({ name, car, paint: paintOf(car), outing }), [name, car, outing]);
+  // The paint may have changed in the garage, so every outing looks again.
+  const me = useMemo(() => ({ name, ...wearing(car, paintOf(car), ride) }), [name, car, outing, ride]);
   const latest = useRef(me);
   useEffect(() => {
     latest.current = me;
-    room?.introduce({ name: me.name, car: me.car, paint: me.paint });
+
+    room?.introduce(me);
   }, [room, me]);
   useEffect(() => {
     const wire = entered ? chooseWire() : null;
     if (!wire) return;
-    const { name, car, paint } = latest.current,
-      next = new Room(city, { name, car, paint }, wire);
+    const who = latest.current,
+      next = new Room(city, who, wire);
     // Closing the tab says goodbye at once instead of leaving a parked ghost.
     const bye = () => next.close();
     window.addEventListener("pagehide", bye);
@@ -71,7 +73,7 @@ function Avatar({ peer, night }: { peer: Peer; night: boolean }) {
     was = useRef({ speed: 0, yaw: 0, slope: 0, bank: 0 });
   const [mode, setMode] = useState<Mode>(0);
   const outfit = useMemo(() => outfitFor(hash(peer.name), hash(peer.name) % 2 ? "courier" : "courierCap"), [peer.name]);
-  const roof = profiles[peer.car][3];
+  const { body, look } = peer, ride = useMemo(() => rideOf({ body, look } as Peer), [body, look]), shape = shapeOf(ride, peer.car), roof = shape.size[2];
   useFrame(({ camera }, delta) => {
     const g = root.current,
       s = peer.track.shown;
@@ -123,8 +125,8 @@ function Avatar({ peer, night }: { peer: Peer; night: boolean }) {
     <group ref={root} visible={false}>
       {mode === 0 && (
         <>
-          <Motor id={peer.car} color={peer.paint} motion={motion} brake={brake} lightsOn={night} />
-          <Driver id={peer.car} outfit={outfit} />
+          <Motor id={peer.car} ride={ride} color={peer.paint} motion={motion} brake={brake} lightsOn={night} />
+          {(shape.base || shape.rider) && <Driver id={peer.car} outfit={outfit} rider={shape.rider} />}
         </>
       )}
       {mode === 1 && (

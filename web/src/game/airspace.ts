@@ -96,7 +96,12 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
   // Last in the list, so the other pads keep their numbers.
   const lawn = landing();
   if (lawn) pads.push({ ...lawn, y: max(lawn.y, ground(lawn.x, lawn.z)) + 0.14, base: lawn.y - 2, garden: true });
-  type Solid = { x: number; z: number; w: number; d: number; y0: number; y: number; ownerId?: string };
+  /** `c` and `s` are there for a block that stands at an angle: the cosine and sine of its turn. */
+  type Solid = { x: number; z: number; w: number; d: number; y0: number; y: number; c?: number; s?: number; ownerId?: string };
+  const meets = (b: Solid, x: number, z: number, r: number) => {
+    const u = x - b.x, v = z - b.z;
+    return b.c === undefined ? abs(u) < b.w + r && abs(v) < b.d + r : abs(u * b.c - v * b.s!) < b.w + r && abs(u * b.s! + v * b.c) < b.d + r;
+  };
   const physical=new GroundIndex();
   const bins = new Map<number, Solid[]>();
   const ownerCleanups = new Map<string, Array<() => void>>();
@@ -143,13 +148,14 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
     ownerCleanups.delete(ownerId);
   };
 
-  /** `foot` is the height a solid begins at, for anything you can pass under. */
-  const add = (x: number, z: number, w: number, d: number, y: number,kind?:Kind,id=kind+':'+x+','+z,foot=0) => {
-    const unregister=kind?physical.add(box(kind,id,x,z,w,d,y)):undefined;
-    const s: Solid = { x, z, w, d, y0: foot, y };
+  /** `foot` is the height a solid begins at, for anything you can pass under. `turn` is for a block that stands at an angle. */
+  const add = (x: number, z: number, w: number, d: number, y: number,kind?:Kind,id=kind+':'+x+','+z,foot=0,turn=0) => {
+    const unregister=kind?physical.add(box(kind,id,x,z,w,d,y,0,turn)):undefined;
+    const c = cos(turn), t = sin(turn), s: Solid = turn ? { x, z, w, d, y0: foot, y, c, s: t } : { x, z, w, d, y0: foot, y };
+    const W = turn ? abs(c) * w + abs(t) * d : w, D = turn ? abs(t) * w + abs(c) * d : d;
     const lists:Solid[][]=[];
-    for (let i = floor((x - w - 7) / 64); i <= floor((x + w + 7) / 64); i++)
-      for (let j = floor((z - d - 7) / 64); j <= floor((z + d + 7) / 64); j++) {
+    for (let i = floor((x - W - 7) / 64); i <= floor((x + W + 7) / 64); i++)
+      for (let j = floor((z - D - 7) / 64); j <= floor((z + D + 7) / 64); j++) {
         const k = i * 10000 + j;
         if (!bins.has(k)) bins.set(k, []);
         const list=bins.get(k)!;
@@ -183,7 +189,7 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
     const list = bins.get(floor(x / 64) * 10000 + floor(z / 64));
     if (list)
       for (const s of list)
-        if (s.y0 < below && abs(s.x - x) < s.w + r && abs(s.z - z) < s.d + r) h = max(h, s.y);
+        if (s.y0 < below && s.y > h && meets(s, x, z, r)) h = s.y;
     return h;
   }
   /** Interval-aware overlap query: true if any registered volume overlaps (x,z,r) AND [minY, maxY]. */
@@ -194,8 +200,7 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
       if (
         s.y > minY &&
         s.y0 < maxY &&
-        abs(s.x - x) < s.w + r &&
-        abs(s.z - z) < s.d + r
+        meets(s, x, z, r)
       ) {
         return true;
       }
@@ -237,18 +242,28 @@ export function airspace(buildings: PositionedBuilding[], siteOverride?: InkSpac
       if (hypot(focus.x + dx * t - c.x, focus.z + dz * t - c.z) < 2.6) eye.y = max(eye.y, ground(eye.x, eye.z) + 3);
     }
   }
+  /** The same inside a house, where walls are thin and ceilings low: the lens stops a hand's width before anything. */
+  function clipIndoors(eye: Vector3, focus: Vector3) {
+    const n = Math.max(1, Math.ceil(eye.distanceTo(focus) / 0.12));
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, x = focus.x + (eye.x - focus.x) * t, z = focus.z + (eye.z - focus.z) * t, y = focus.y + (eye.y - focus.y) * t;
+      if (!hitsInterval(x, z, 0.2, y - 0.2, y + 0.2)) continue;
+      eye.lerp(focus, 1 - max(0, i - 1) / n);
+      return;
+    }
+  }
   const traffic: Point[] = [];
   const poles=new Map<string,{x:number;z:number;fall:()=>void}>();
-  return { pads, block, hitsInterval, clip, traffic, add, addInterval, releaseOwner, poles, physical };
+  return { pads, block, hitsInterval, clip, clipIndoors, traffic, add, addInterval, releaseOwner, poles, physical };
 }
 function padsAt(space: Space, p: Point) {
   return space.pads.some((b) => distance(b, p) < 11);
 }
 export type Space = ReturnType<typeof airspace>;
 /** Is (x, z) on the body of the car that stands at `car`? `room` is kept free round it. */
-export function onCar(car: Point & { yaw?: number }, x: number, z: number, room = 0.35) {
+export function onCar(car: Point & { yaw?: number; /** Half width and half length. */ size?: readonly number[] }, x: number, z: number, room = 0.35) {
   const dx = x - car.x, dz = z - car.z, s = sin(car.yaw ?? 0), c = cos(car.yaw ?? 0);
-  return abs(dx * c - dz * s) < 1.9 + room && abs(dx * s + dz * c) < 4.5 + room;
+  return abs(dx * c - dz * s) < (car.size?.[0] ?? 1.9) + room && abs(dx * s + dz * c) < (car.size?.[1] ?? 4.5) + room;
 }
 export function craft(p: Point & { yaw: number }) {
   return {

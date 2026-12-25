@@ -9,7 +9,8 @@ import {Motor,Fleet,type Seat} from "@/game/content/Coachwork";
 import {Cabin,cabinPlan,Driver,restingDrive} from "@/game/content/Cabin";
 import {plough} from "@/game/world/plough";
 import type { InkMode } from "./ink/Mode";
-import {profiles} from "@/game/content/vehicleShapes";
+import {shapeOf,type Ride} from "@/game/content/rides";
+import {OWN,pool} from "@/game/world/motorpool";
 import {box,moveBody,type Contact} from "@/game/physics/Footprints";
 import {GRAVITY} from "@/game/physics/VehicleController";
 import {route as shuttleRoute} from "@/game/post";
@@ -30,7 +31,7 @@ import { Game } from "@/game/Game";
 import { snapToDrivingLane, type RoadGraph } from "@/game/world/RoadGraph";
 import { NpcTraffic } from "@/game/ai/NpcTraffic";
 import {
-  streetTuning, getGameCarConfig,
+  getGameCarConfig,
   vehicleTuningFromModel,
   type CarVariant,
 } from "@/game/content/cars";
@@ -84,7 +85,7 @@ export function StreetView({
   hour = 13, rain = 0,
   inkMode = "off",
   focusBuilding,
-  carVariant,
+  carVariant,ride=null,rideKey=OWN,rideWear=0,
   onVehiclePose,
   roadGraph,
   npcMaxCars,
@@ -100,6 +101,8 @@ export function StreetView({
   inkMode?: InkMode;
   focusBuilding: PositionedBuilding | null;
   carVariant: CarVariant;
+  /** What you drive when it is not your own car: which one it is, and how worn it was when you got in. */
+  ride?:Ride|null;rideKey?:string;rideWear?:number;
   onVehiclePose: (pose: { x: number; y: number; z: number; yaw: number; speed: number }) => void;
   roadGraph: RoadGraph;
   defaultSpawn: { x: number; z: number };
@@ -145,12 +148,12 @@ export function StreetView({
   // Separate ref for the car group — positioned and rotated every frame
   const carRef = useRef<THREE.Group | null>(null);
 
-  const cfg = getGameCarConfig(carVariant);
+  const cfg = getGameCarConfig(carVariant), shape = shapeOf(ride, carVariant);
   const driveTuning = useMemo(() => {
     const tuning = vehicleTuningFromModel(cfg);
     if (!coastal) return tuning;
-    return streetTuning(carVariant);
-  }, [cfg, coastal, carVariant]);
+    return shape.spec;
+  }, [cfg, coastal, shape]);
 
   const game = useMemo(() => {
     return new Game({
@@ -159,13 +162,14 @@ export function StreetView({
       vehicleTuning: driveTuning,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spawnConfig.pos.x, spawnConfig.pos.z, spawnConfig.yaw, driveTuning.maxSpeed, driveTuning.accel, driveTuning.maxSteerAngle]);
+  }, [spawnConfig.pos.x, spawnConfig.pos.z, spawnConfig.yaw]);
 
   useEffect(() => {
     game.setVehicleTuning(driveTuning);
   }, [game, driveTuning]);
 
   const npcTraffic = useMemo(() => new NpcTraffic(roadGraph, npcMaxCars,spawnConfig.pos), [roadGraph, npcMaxCars,spawnConfig.pos]);
+  useEffect(()=>{pool.traffic=npcTraffic;return ()=>{if(pool.traffic===npcTraffic)pool.traffic=null}},[npcTraffic]);
   const braking=useRef(false);
   useEffect(() => {
     if(inspecting)return;
@@ -175,7 +179,7 @@ export function StreetView({
 
   // The camera hangs off the drawn car. Only its height, angle and distance ease,
   // so the car never slides back and forth in the frame when frame times vary.
-  const rig = useRef({ yaw: spawnConfig.yaw, y: spawnConfig.pos.y, reach: 0, room: 1, shake: 0, phase: 0, tilt: 0 });
+  const rig = useRef({ yaw: spawnConfig.yaw, y: spawnConfig.pos.y, reach: 0, room: 1, shake: 0, phase: 0, tilt: 0, over: 0 });
 
   // Orbit-style driving camera: faster response and a wider vertical arc.
   const baseOrbitPitch = coastal?.036:.18;
@@ -186,7 +190,7 @@ export function StreetView({
   const pivot=useRef(new THREE.Vector3());
   // The driver's seat: where the eye is, and what the head is doing.
   const seat=useRef<0|1|2>(0) as Seat,inside=useRef(false),drive=useRef(restingDrive());
-  const eye=useMemo(()=>new THREE.Vector3(...cabinPlan(carVariant).eye),[carVariant]);
+  const eye=useMemo(()=>new THREE.Vector3(...(shape.base?cabinPlan(shape.base).eye:shape.eye!)),[shape]);
   const head=useRef({lean:0,nod:0,turn:0,was:0,at:new THREE.Vector3(),body:new THREE.Quaternion(),gaze:new THREE.Quaternion(),e:new THREE.Euler()});
   // Classic driving-camera distance cycle (V key).
   // 0: low behind the car (default), 1: wide, 2: close, 3: the driver's seat.
@@ -224,8 +228,8 @@ export function StreetView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [inspecting,look]);
 
-  const [halfW,halfL,,roof]=profiles[carVariant];
-  const street=streetTuning(carVariant);
+  const [halfW,halfL,roof]=shape.size;
+  const street=shape.spec;
   const mass=street.mass;
   const probe=useRef<Probe>({hits:0,statics:0,others:[]});
   const checkpoint=useRef(-1);
@@ -235,23 +239,26 @@ export function StreetView({
   const dry=useRef<{under:number;since:number;old:Spot|null;next:Spot|null}>({under:0,since:0,old:null,next:null});
   const rear=useRef(false);
   const [lights, toggleLights]=React.useState<boolean|null>(null);
-  const [damage, setDamage]=React.useState(()=>{
-    try {return Math.min(100,Math.max(0,Number(localStorage.getItem("wear."+carVariant))||0))} catch{return 0}
+  // Every vehicle carries its own scars. Only those of your own car are kept for next time.
+  const [worn, wearOut]=React.useState<Record<string,number>>(():Record<string,number>=>{
+    try {return {[OWN]:Math.min(100,Math.max(0,Number(localStorage.getItem("wear."+carVariant))||0))}} catch{return {}}
   });
+  const damage=worn[rideKey]??rideWear;
+  const setDamage=(next:number|((old:number)=>number))=>wearOut(all=>({...all,[rideKey]:typeof next==="number"?next:next(all[rideKey]??rideWear)}));
   // Body on springs: roll, pitch and ride height, each with its own velocity.
   const suspension=useRef({roll:0,rollV:0,pitch:0,pitchV:0,heave:0,heaveV:0,slope:0,bank:0});
   const air=useRef({y:0,vy:0,ground:0,ready:false});
   const lastHit=useRef(0);
   useEffect(()=>{
     onWear(damage);
-    try{localStorage.setItem("wear."+carVariant,String(damage))}catch{}
-  },[damage,carVariant,onWear]);
+    if(rideKey===OWN)try{localStorage.setItem("wear."+carVariant,String(damage))}catch{}
+  },[damage,carVariant,rideKey,onWear]);
   useEffect(()=>()=>{eyeLine.value=0},[]);
   useEffect(() => {
-    const onService = () => setDamage(0);
+    const onService = () => wearOut(all => ({ ...all, [rideKey]: 0 }));
     window.addEventListener("northstar-service", onService);
     return () => window.removeEventListener("northstar-service", onService);
-  }, []);
+  }, [rideKey]);
   useEffect(()=>{
     if(inspecting)return;
     const down=(e:KeyboardEvent)=>{
@@ -280,12 +287,12 @@ export function StreetView({
       }
       if(e.code==="KeyC")rear.current=true;
       if(e.code==="KeyJ")toggleLights(v=>!(v??headlights));
-      if(e.code==="KeyY"&&Math.abs(game.state.player.vehicle.speed)<.5)setDamage(0);
+      if(e.code==="KeyY"&&Math.abs(game.state.player.vehicle.speed)<.5)wearOut(all=>({...all,[rideKey]:0}));
     };
     const up=(e:KeyboardEvent)=>{if(e.code==="KeyC")rear.current=false};
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);
     return ()=>{rear.current=false;window.removeEventListener("keydown",down);window.removeEventListener("keyup",up)};
-  },[inspecting,headlights,game]);
+  },[inspecting,headlights,game,rideKey]);
   const motionOut=useRef({speed:0,steer:0,spinning:0,locked:false});
   const lamps=useRef<THREE.Group>(null);
   const warped=useRef<typeof warp>(null);
@@ -504,11 +511,13 @@ export function StreetView({
       const pace=Math.abs(v.speed),rough=Math.max(0,.9-wheel.traction)*Math.min(1,pace/9);
       const jolt=wheel.airborne?0:rough*(Math.sin(x*2.7+z*1.9)+Math.sin(x*1.1-z*3.3))*2.2;
       const h=dt/2,firm=street.spring,damp=Math.sqrt(firm)*1.05;
+      // A car rolls out of the bend. Two wheels lie down into it.
+      const lean=shape.tilt?THREE.MathUtils.clamp(wheel.sway*-.036,-shape.tilt,shape.tilt):THREE.MathUtils.clamp(wheel.sway*.0058*street.lean,-.17,.17),most=Math.max(.3,shape.tilt??0);
       for(let i=0;i<2;i++){
-        spring.rollV+=((THREE.MathUtils.clamp(wheel.sway*.0058*street.lean,-.17,.17)-spring.roll)*firm-spring.rollV*damp)*h;
+        spring.rollV+=((lean-spring.roll)*firm-spring.rollV*damp)*h;
         spring.pitchV+=((THREE.MathUtils.clamp(wheel.surge*.0034*street.lean,-.1,.085)-spring.pitch)*firm-spring.pitchV*damp)*h;
         spring.heaveV+=((wheel.airborne?.09:0)-spring.heave)*130*h+(jolt-spring.heaveV*12)*h;
-        spring.roll=THREE.MathUtils.clamp(spring.roll+spring.rollV*h,-.3,.3);
+        spring.roll=THREE.MathUtils.clamp(spring.roll+spring.rollV*h,-most,most);
         spring.pitch=THREE.MathUtils.clamp(spring.pitch+spring.pitchV*h,-.2,.2);
         spring.heave=THREE.MathUtils.clamp(spring.heave+spring.heaveV*h,-.17,.16);
       }
@@ -527,11 +536,11 @@ export function StreetView({
 
     const a=sample(look.current,delta,!inspecting&&Math.abs(v.speed)>1.5);
     zoom.current+=(a.zoom-zoom.current)*(1-Math.exp(-delta*18));
-    const distance=(coastal?14.4:18)*zoom.current+view.reach;
+    const distance=(coastal?shape.reach:18)*zoom.current+view.reach;
     const orbitYaw=view.yaw+a.yaw+(rear.current?Math.PI:0);
     const orbitPitch=THREE.MathUtils.clamp(baseOrbitPitch+a.pitch,minOrbitPitch,maxOrbitPitch);
     const level=Math.cos(orbitPitch)*distance;
-    const focusY=view.y+(coastal?1.8:cfg.eyeOffset*.42+2.4);
+    const focusY=view.y+(coastal?shape.high:cfg.eyeOffset*.42+2.4);
     // Uphill the camera sinks and looks at the summit. Downhill it rises and looks into the valley.
     view.tilt+=((coastal&&!wheel.airborne?spring.slope:0)-view.tilt)*(1-Math.exp(-dt*2));
     const above=coastal?1.0*zoom.current*zoom.current-Math.sin(view.tilt)*level*.5*Math.cos(a.yaw+(rear.current?Math.PI:0)):3.5;
@@ -571,6 +580,9 @@ export function StreetView({
       const eased=Math.min(room,view.room+dt*1.5);
       if(eased<room&&room>.01)camera.position.lerpVectors(anchor,camera.position,eased/room);
       view.room=eased;
+      // Over the roof of a car that stands where the camera wants to be.
+      view.over+=(Math.max(0,pool.roof(camera.position.x,camera.position.z)+.75-camera.position.y)-view.over)*(1-Math.exp(-dt*9));
+      if(view.over>.01)camera.position.y+=view.over;
       eyeLine.value=camera.position.distanceTo(anchor);
       if(carRef.current)carRef.current.visible=eyeLine.value>4.8;
       if(view.shake>.004){
@@ -596,23 +608,24 @@ export function StreetView({
   return (
     <group>
       {!airborne&&(lights??headlights)&&damage<80&&<group ref={lamps}>
-        <group position={[0,-.3,-4.7]}><InkLamp slot={0} color="#ffd38c" reach={70} power={3.4} to={[0,-.05,-1]} spread={.46} /></group>
-        <group position={[0,-.2,4.9]}><InkLamp slot={1} color="#ff3414" reach={5.2} power={.40} to={[0,-.62,.78]} spread={1.2} dim={()=>braking.current?2.4:1} /></group>
+        <group position={[0,-.3,.15-halfL]}><InkLamp slot={0} color="#ffd38c" reach={70} power={3.4} to={[0,-.05,-1]} spread={.46} /></group>
+        <group position={[0,-.2,halfL-.05]}><InkLamp slot={1} color="#ff3414" reach={5.2} power={.40} to={[0,-.62,.78]} spread={1.2} dim={()=>braking.current?2.4:1} /></group>
       </group>}
       <group visible={!airborne} ref={carRef}>
         <Motor
-          id={carVariant}
+          id={shape.base??carVariant}
+          ride={ride}
           damage={damage}
           brake={braking}
           motion={motionOut}
           seat={seat}
         />
-        <Cabin id={carVariant} seat={seat} drive={drive} />
-        {!walking&&<Driver id={carVariant} seat={seat} />}
+        {shape.base&&<Cabin id={shape.base} seat={seat} drive={drive} />}
+        {!walking&&(shape.base||shape.rider)&&<Driver id={shape.base??carVariant} seat={seat} rider={shape.rider} />}
       </group>
       {process.env.NODE_ENV==="development"&&<CollisionView probe={probe} space={space} graph={roadGraph}/>}
       <Fleet traffic={npcTraffic} radius={viewRadius}/>
-      {coastal&&!airborne&&<TyreTrail game={game} />}
+      {coastal&&!airborne&&<TyreTrail game={game} size={shape.size} />}
     </group>
   );
 }

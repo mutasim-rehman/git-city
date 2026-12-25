@@ -457,19 +457,26 @@ const made: (T.MeshLambertMaterial | undefined)[] = [];
  * The shared material for walls, trim, shutters, cloth, shop goods and the ground.
  * Railings use a second copy, because cutting holes slows down everything drawn with it.
  */
-export function masonry(rail = false, indoors = false) {
-  const kind = +rail + 2 * +indoors;
+export function masonry(rail = false, indoors = false, home = false) {
+  const kind = +rail + 2 * +indoors + 4 * +home;
   if (made[kind]) return made[kind]!;
-  const m = inked(new T.MeshLambertMaterial({ side: rail ? T.DoubleSide : T.FrontSide }), { true: true, indoors });
+  const m = inked(new T.MeshLambertMaterial({ side: rail ? T.DoubleSide : T.FrontSide }), { true: true, indoors: indoors || home });
+  if (home) m.defines!.INK_HOME = "";
   if (rail) m.defines!.INK_RAIL = "";
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
 attribute vec4 tint;attribute vec4 pen;
-flat varying vec3 inkMat;varying vec4 inkTone;varying vec4 inkAux;varying vec3 inkFace;`)
+flat varying vec3 inkMat;varying vec4 inkTone;varying vec4 inkAux;varying vec3 inkFace;
+#ifdef INK_HOME
+attribute vec2 cell;flat varying float inkCell;
+#endif`)
       .replace("#include <project_vertex>", `#include <project_vertex>
 inkMat=pen.xzw;inkTone=vec4(pow(tint.rgb,vec3(2.2)),pen.y/255.);
 inkAux=vec4(uv/256.,tint.a,inkSite.y);
+#ifdef INK_HOME
+inkCell=cell.x;
+#endif
 #ifdef USE_INSTANCING
 inkFace=mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal;
 #else
@@ -483,7 +490,7 @@ inkFace=mat3(modelMatrix)*objectNormal;
       .replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
 if(inkSet>.01)reflectedLight.directDiffuse=mix(reflectedLight.directDiffuse,diffuseColor.rgb*mix(mix(vec3(1.),inkShade+.45,.5),vec3(1.),max(inkAir.x,inkOn)),inkSet);`);
   };
-  m.customProgramCacheKey = () => (rail ? "ink-railing" : "ink-masonry") + (indoors ? "-indoors" : "");
+  m.customProgramCacheKey = () => (rail ? "ink-railing" : "ink-masonry") + (indoors ? "-indoors" : "") + (home ? "-home" : "");
   return (made[kind] = m);
 }
 
@@ -496,6 +503,7 @@ export function printed(p: Printed) {
   g.setAttribute("tint", new T.BufferAttribute(p.tint, 4, true));
   g.setAttribute("pen", new T.BufferAttribute(p.pen, 4));
   g.setAttribute("uv", new T.BufferAttribute(p.uv, 2));
+  if (p.cell) g.setAttribute("cell", new T.BufferAttribute(p.cell, 2));
   g.setIndex(new T.BufferAttribute(p.index, 1));
   g.computeBoundingSphere();
   return g;

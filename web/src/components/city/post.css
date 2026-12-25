@@ -670,6 +670,41 @@
     transform: translateX(-50%);
   }
 }
+/* The name of a room you walk into: a caption box in the corner of the panel. */
+.room-caption {
+  position: absolute;
+  left: 50%;
+  top: 92px;
+  z-index: 38;
+  display: grid;
+  gap: 1px;
+  padding: 7px 18px 9px;
+  background: #f6e7c6;
+  color: #1b1c22;
+  border: 3px solid #17181d;
+  box-shadow: 5px 5px 0 #17181d;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -10px) rotate(-0.6deg);
+  transition: opacity 0.28s, transform 0.28s;
+}
+.room-caption[data-on="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0) rotate(-0.6deg);
+}
+.room-caption b {
+  font: 900 22px/1.15 var(--serif);
+}
+.room-caption span {
+  font: 700 13px/1.2 var(--text);
+  color: #a3342f;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-caption {
+    transition: none;
+  }
+}
 .place-card {
   position: absolute;
   left: 50%;
@@ -1016,4 +1051,20 @@
   .photo-panel p {
     display: none;
   }
+}
+
+.visit-home {
+  position: fixed;
+  z-index: 45;
+  bottom: 19%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #211d29;
+  color: #fff1cc;
+  border: 2px solid #eac481;
+  border-radius: 6px;
+  padding: .55rem 1rem;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
 }

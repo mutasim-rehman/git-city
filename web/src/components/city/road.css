@@ -235,6 +235,73 @@
 .roadmap button.dot.palace:hover {
   background: var(--ochre);
 }
+.roadmap .dot.peer {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--paper);
+  box-shadow: 0 0 0 2.5px var(--ink), 0 3px 8px #0000004d;
+  color: var(--ink);
+  z-index: 2;
+}
+.roadmap .dot.peer:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--ochre), 0 0 0 5px var(--ink);
+}
+.roadmap .dot.peer i {
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-block;
+  text-shadow: 0 0 2px #fffaf0;
+}
+.roadmap .dot.peer em {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%);
+  padding: 2px 7px 3px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 800 12.5px/1.1 var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.roadmap .live-peers {
+  border-top: 2px solid #17181d2e;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.roadmap .live-peers > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.roadmap .live-peers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 5px;
+  font-size: 13.5px;
+}
+.roadmap .live-peers i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  display: inline-block;
+}
+.roadmap article kbd {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px 2px;
+  border: 1.5px solid currentColor;
+  font: 700 12px/1 var(--text);
+  opacity: 0.9;
+}
 .dot.palace svg {
   width: 34px;
   stroke: var(--ink);

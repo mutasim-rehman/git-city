@@ -1,4 +1,4 @@
-import { C, M, PI, box, circle, cos, disc2, doors, festoon, fire, hypot, lantern, max, min, paved, person, rail, rnd, seen, sin, spread, steps, tube, wall, woodpile, type Draw, type Pt, type V3 } from "../places/kit";
+import { C, M, PI, box, circle, cos, disc2, doors, festoon, fire, hole, hypot, lantern, max, min, paved, person, rail, rnd, seen, sin, spread, steps, tube, wall, woodpile, type Draw, type Pt, type V3 } from "../places/kit";
 import { LIT_PANES, WATER, boulder, fall, garage, gateway, picture, pottedPlant, sofa, timber } from "./kit";
 
 /**
@@ -10,16 +10,16 @@ const CEDAR = seen("#b06c3c"), DARK = seen("#6b4430"), HONEY = seen("#dba666"), 
 /** Middle of the house, height of its floor, and the height at which the beams leave their stones. */
 const CX = -7, FLOOR = 1, FOOT = 1.4;
 /** The pair of beams at t, from the front (0) to the back (1): where it stands, how wide, how high it crosses and how far it leans out. */
-function pair(t: number) { return { z: 8.4 - 22 * t, w: 8.7 + 1.5 * sin(PI * t), h: 20.4 - 9 * max(0, t) ** 0.85, lean: 3.6 * max(0, 1 - t) ** 1.4, ax: CX + 1.3 * cos(PI * t) }; }
+export function pair(t: number) { return { z: 8.4 - 22 * t, w: 8.7 + 1.5 * sin(PI * t), h: 20.4 - 9 * max(0, t) ** 0.85, lean: 3.6 * max(0, 1 - t) ** 1.4, ax: CX + 1.3 * cos(PI * t) }; }
 /** A point on the roof: v runs from the foot (0) to the crossing (1), s is the side, o lifts the point off the slates. */
-function on(t: number, v: number, s: number, o = 0): V3 {
+export function on(t: number, v: number, s: number, o = 0): V3 {
   const f = pair(t), H = f.h - FOOT, l = hypot(f.w, H), x = CX + s * f.w;
   return [x + (f.ax - x) * v + (s * o * H) / l, FOOT + H * v + (o * f.w) / l, f.z + f.lean * v];
 }
 
 export const sixteen: Draw = (p, _high, d, out) => {
   const near = d > 0, fine = d > 1;
-  lights(); grounds(); base(); roof(); front(); if (near) hall(); back(); wing(); terrace(); if (near) brook();
+  lights(); grounds(); base(); roof(); front(); back(); wing(); terrace(); if (near) brook();
   gateway(p, out, d, { x: 14, z: 19, name: "home_sixteen", style: "timber", wall: STONE, trim: PALE, metal: DARK, cap: "tiles", roof: SLATE, h: 3.9, low: 1.1, left: -23.4, right: 23.4, hue: 0 });
 
   /** Every lamp of the house, the same at each level of detail. */
@@ -33,12 +33,13 @@ export const sixteen: Draw = (p, _high, d, out) => {
   }
 
   /* ---- the house ---- */
-  /** Sixteen stones for sixteen beams, and a low wall between them. */
+  /** Sixteen stones for sixteen beams, and a low wall between them. Up close the way from the front door into the house runs between two of them. */
   function base() {
     p.ink(PALE, M.block);
-    for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { const f = pair(i / 7); p.lathe(near ? [[1.62, 0], [1.22, 1.5], [1.22, 1.9], [0.02, 1.9]] : [[1.5, 0], [1.2, 1.9], [0.02, 1.9]], CX + s * (f.w + 0.25), 0, f.z, 4, false, PI / 4); }
+    for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { if (fine && s > 0 && (i === 4 || i === 5)) continue; const f = pair(i / 7); p.lathe(near ? [[1.62, 0], [1.22, 1.5], [1.22, 1.9], [0.02, 1.9]] : [[1.5, 0], [1.2, 1.9], [0.02, 1.9]], CX + s * (f.w + 0.25), 0, f.z, 4, false, PI / 4); }
     p.ink(STONE, M.block);
     for (let i = 0; i < 7; i++) for (const s of [-1, 1]) {
+      if (fine && s > 0 && i === 4) continue;
       const a = pair(i / 7), b = pair((i + 1) / 7), A: Pt = [CX + s * a.w, a.z], B: Pt = [CX + s * b.w, b.z];
       if (s > 0) p.quad(A[0], 0, A[1], B[0], 0, B[1], B[0], 1.7, B[1], A[0], 1.7, A[1]); else p.quad(B[0], 0, B[1], A[0], 0, A[1], A[0], 1.7, A[1], B[0], 1.7, B[1]);
     }
@@ -49,8 +50,11 @@ export const sixteen: Draw = (p, _high, d, out) => {
     const patch = (t0: number, t1: number, v0: number, v1: number, s: number, o: number, inner = false, uv?: number[]) => { const a = on(t0, v0, s, o), b = on(t1, v0, s, o), c = on(t1, v1, s, o), e = on(t0, v1, s, o); if (s > 0 !== inner) p.quad(...a, ...b, ...c, ...e, uv); else p.quad(...b, ...a, ...e, ...c, uv); };
     const slit = (i: number, s: number) => near && (s > 0 ? i === 1 || i === 3 || i === 5 : i === 2 || i === 4);
     for (const s of [-1, 1]) for (let i = 0; i < T.length - 1; i++) for (let k = 0; k < rows.length - 1; k++) {
-      const [a, b, u, v] = [T[i]!, T[i + 1]!, rows[k]!, rows[k + 1]!];
-      if (k === 1 && slit(i, s)) {
+      const [a, b, v] = [T[i]!, T[i + 1]!, rows[k + 1]!], way = fine && s > 0 && i === 4 && k < 2;
+      let u = rows[k]!;
+      // The passage from the front door goes in here, under the turf.
+      if (way && k === 0) continue; if (way) u = 0.37;
+      if (k === 1 && slit(i, s) && !way) {
         // A slit of glass the length of the bay. It shines on the pines at night.
         p.ink(DARK, M.glass, { phase: LIT_PANES[(i + (s > 0 ? 0 : 3)) % 7]! }); patch(a, b, u, v, s, 0.02, false, [0, 0, 2, 0, 2, 3, 0, 3]);
         p.ink(CEDAR); for (const q of [u, (u + v) / 2, v]) timber(p, on(a, q, s, 0.08), on(b, q, s, 0.08), [0, 0.09, 0], [0.09, 0, 0], false);
@@ -79,7 +83,7 @@ export const sixteen: Draw = (p, _high, d, out) => {
 
   /** Where the glass front meets the roof: a height gives you its left and right end and its place in depth. */
   function edge(y: number, t = 0.045): [number, number, number] { const v = (y - FOOT) / (pair(t).h - FOOT), a = on(t, v, -1, -0.14), b = on(t, v, 1, -0.14); return [a[0], b[0], a[2]]; }
-  /** The great triangle of glass. The middle stands open to the eye, so you look into the hall. */
+  /** The great triangle of glass. Up close the lower part stands open, and you walk from the deck into the hall (see inside/sixteen.ts). */
   function front() {
     const top = 19.6, L = FLOOR + 0.02, bars = [L, 4.8, 8.6, 12.4, top], X = [-6.9, -4.14, -1.38, 1.38, 4.14, 6.9].map((x) => CX + x);
     const cut = (x: number, y: number): V3 => { const [a, b, z] = edge(y); return [min(max(x, a), b), y, z]; };
@@ -87,6 +91,7 @@ export const sixteen: Draw = (p, _high, d, out) => {
     pane(-99, 99, bars[3]!, top, 241);
     if (!near) return void pane(-99, 99, L, bars[3]!, 66);
     pane(-99, X[2]!, bars[2]!, bars[3]!, 66); pane(X[3]!, 99, bars[2]!, bars[3]!, 101); pane(-99, X[1]!, bars[1]!, bars[2]!, 101); pane(X[4]!, 99, bars[1]!, bars[2]!, 241); pane(-99, X[0]!, L, bars[1]!, 241); pane(X[5]!, 99, L, bars[1]!, 66);
+    if (!fine) { pane(X[0]!, X[5]!, L, bars[1]!, 66); pane(X[1]!, X[4]!, bars[1]!, bars[2]!, 101); pane(X[2]!, X[3]!, bars[2]!, bars[3]!, 241); }
     // Transoms, then uprights that run up until they meet the roof.
     p.ink(CEDAR, M.plank);
     for (const y of bars.slice(1, 4)) { const [a, b, z] = edge(y); timber(p, [a, y, z], [b, y, z], [0, 0.15, 0], [0, 0, 0.18], false); }
@@ -94,39 +99,6 @@ export const sixteen: Draw = (p, _high, d, out) => {
       let hi = L; for (let y = L; y < top; y += 0.2) { const [a, b] = edge(y); if (x > a + 0.1 && x < b - 0.1) hi = y; }
       timber(p, [x, L, edge(L)[2]], [x, hi, edge(hi)[2]], [0.13, 0, 0], [0, 0, 0.16], false);
     }
-  }
-  /** The hall behind it: boards that rise to the ridge, a hearth as wide as a door, a gallery and a ring of lamps. */
-  function hall() {
-    const t0 = 0.045, t1 = 0.4, zb = pair(t1).z, inner = (y: number, t: number): [Pt, Pt] => { const v = max(0, (y - FOOT) / (pair(t).h - FOOT)), a = on(t, v, -1, -0.16), b = on(t, v, 1, -0.16); return [[a[0], a[2]], [b[0], b[2]]]; };
-    // The slopes of the roof from inside.
-    const H = [FLOOR, 5, 9, 13, 16.2], T = [t0, 0.2, t1];
-    for (let i = 0; i < T.length - 1; i++) for (let k = 0; k < H.length - 1; k++) {
-      const [a0, b0] = inner(H[k]!, T[i]!), [a1, b1] = inner(H[k]!, T[i + 1]!), [a2, b2] = inner(H[k + 1]!, T[i + 1]!), [a3, b3] = inner(H[k + 1]!, T[i]!);
-      p.ink(HONEY, M.plank, { hollow: 0.03 + k * 0.05 }).quad(a0[0], H[k]!, a0[1], a1[0], H[k]!, a1[1], a2[0], H[k + 1]!, a2[1], a3[0], H[k + 1]!, a3[1]);
-      p.quad(b1[0], H[k]!, b1[1], b0[0], H[k]!, b0[1], b3[0], H[k + 1]!, b3[1], b2[0], H[k + 1]!, b2[1]);
-    }
-    p.ink(CEDAR, M.plank); for (const t of [1 / 7, 2 / 7]) for (const s of [-1, 1]) timber(p, on(t, 0, s, -0.36), on(t, 0.84, s, -0.36), [0, 0, 0.24], [0.2 * s, 0.09, 0], false);
-    // The wall at the back, boards again, with the stone of the hearth in the middle of it.
-    for (let k = 0; k < H.length - 1; k++) { const [a, b] = inner(H[k]!, t1), [u, v] = inner(H[k + 1]!, t1); p.ink(seen("#c98f58"), M.plank, { hollow: 0.03 + 0.05 * k }).quad(a[0], H[k]!, zb, b[0], H[k]!, zb, v[0], H[k + 1]!, zb, u[0], H[k + 1]!, zb); }
-    p.ink(seen("#c08a58"), M.plank).slab(CX - 9, CX + 9, zb, 8, FLOOR + 0.03);
-    p.ink(STONE, M.block).box(CX - 1.9, CX + 1.9, FLOOR, 15, zb, zb + 0.9, "bd");
-    p.ink(C.ink, M.paint, { hollow: 0.6 }).face(CX - 1.05, CX + 1.05, FLOOR + 0.4, FLOOR + 2.1, zb + 0.93); p.ink(PALE, M.block).box(CX - 1.5, CX + 1.5, FLOOR + 2.1, FLOOR + 2.5, zb + 0.9, zb + 1.2, "b").box(CX - 1.7, CX + 1.7, FLOOR, FLOOR + 0.4, zb + 0.9, zb + 1.6, "bd");
-    fire(p, CX, FLOOR + 0.42, zb + 1.1, 1.5, 1.25, fine ? 5 : 3);
-    // The gallery, with a rail and somebody on it.
-    const G = 6.6, [ga, gb] = inner(G, t1), g0 = ga[0] + 0.4, g1 = gb[0] - 0.4, zg = zb + 3.4;
-    for (const [a, b] of [[g0, CX - 1.95], [CX + 1.95, g1]] as const) { p.ink(DECK, M.plank).box(a, b, G - 0.4, G, zb, zg, "bd"); p.ink(HONEY, M.lamp, { phase: 8, line: 1 }).slab(a, b, zb, zg, G - 0.4, true); rail(p, a, zg - 0.1, b, zg - 0.1, G, 1.2, CEDAR, d, "log"); }
-    if (!fine) { sofa(p, CX + 3.9, FLOOR, zb + 2.3, 3.4, d, C.crimson, C.cream); return; }
-    p.ink(C.wood, M.room, { phase: 21, hollow: 0.04 }).face(g0 + 0.5, CX - 2.3, G, G + 2.6, zb + 0.06).face(CX + 2.3, g1 - 0.5, G, G + 2.6, zb + 0.06);
-    // A ring of lamps on three chains.
-    p.ink(C.ink, M.iron).lathe([[2.3, 0], [2.3, 0.16], [2.16, 0.16], [2.16, 0]], CX + 0.3, 9.6, 5.2, 14, false); p.ink(C.ink, M.iron, { line: 1 }); for (let i = 0; i < 3; i++) p.rod(CX + 0.3 + sin(i * 2.1) * 2.2, 9.7, 5.2 + cos(i * 2.1) * 2.2, CX + 0.3, 14.6, 5.2, 0.03);
-    p.ink(C.glow, M.lamp, { phase: 9 }); for (let i = 0; i < 8; i++) p.lathe([[0.02, -0.4], [0.17, -0.28], [0.14, 0]], CX + 0.3 + sin((i * PI) / 4) * 2.23, 9.6, 5.2 + cos((i * PI) / 4) * 2.23, 5, true);
-    // Somewhere to sit: two sofas and a rug before the fire, and a long table by the glass.
-    p.ink(C.crimson, M.cloth, { line: 1 }).slab(CX - 3.2, CX + 3.2, zb + 1.8, zb + 5.6, FLOOR + 0.06).ink(C.cream, M.cloth, { line: 1 }).slab(CX - 2.8, CX + 2.8, zb + 2.1, zb + 5.3, FLOOR + 0.08).ink(C.crimson, M.cloth, { line: 1 }).slab(CX - 2.4, CX + 2.4, zb + 2.4, zb + 5, FLOOR + 0.1);
-    for (const s of [-1, 1]) p.at(CX + s * 4.4, FLOOR, zb + 3.7, -s * PI / 2, () => sofa(p, 0, 0, -0.7, 3.4, d, s > 0 ? C.deep : C.rust, C.cream));
-    p.ink(C.wood, M.plank); box(p, CX, FLOOR + 0.34, zb + 3.8, 1.5, 0.14, 1.1, ""); p.ink(C.brass).lathe([[0.1, 0], [0.22, 0.14], [0.06, 0.34], [0.09, 0.4]], CX + 0.2, FLOOR + 0.48, zb + 3.8, 7, true);
-    picture(p, CX - 5.2, FLOOR + 2.6, zb, 1.9, 1.3, 3); picture(p, CX + 5.2, FLOOR + 2.6, zb, 1.9, 1.3, 7);
-    pottedPlant(p, CX - 6.9, FLOOR, zb + 1.2, 2.8, d, C.clay, C.dark, 2); pottedPlant(p, CX + 6.9, FLOOR, 5.6, 2.6, d, C.deep, C.dark, 6);
-    person(p, out, CX + 3.9, FLOOR + 0.03, zb + 3.2, -PI / 2, 511, 1, "kameez"); person(p, out, CX - 1.9, FLOOR + 0.03, 5.2, -0.4, 523, 4, "sadri"); person(p, out, CX + 3.6, G, zg - 0.8, -0.3, 541, 0, "youth");
   }
   /** The end towards the hill: boards on a stone foot, with a round window. */
   function back() {
@@ -167,10 +139,10 @@ export const sixteen: Draw = (p, _high, d, out) => {
     for (const x of [8.1, 20.6]) { p.ink(CEDAR, M.plank).box(x - 0.18, x + 0.18, 0.4, a - 0.7, zf - 0.5, zf - 0.14, "ud"); p.ink(PALE, M.block); box(p, x, 0, zf - 0.32, 0.7, 0.4, 0.7); }
     // The front door: a wide leaf of cedar between a strip of glass and a stack of firewood.
     const q = z - 0.6;
-    p.ink(DARK, M.plank).face(x0, 6.6, 0, y0 + 0.2, q); p.ink(STONE, M.block).quad(6.6, 0, z, 6.6, 0, q, 6.6, y0, q, 6.6, y0, z);
-    p.ink(CEDAR, M.plank).box(3.7, 5.7, 0.12, 4, q, q + 0.12, "bd"); p.ink(DARK, M.glass, { phase: 66 }).quad(5.8, 0.12, q + 0.03, 6.4, 0.12, q + 0.03, 6.4, 4, q + 0.03, 5.8, 4, q + 0.03, [0, 0, 1, 0, 1, 5, 0, 5]);
-    p.ink(PALE, M.block).box(3.3, 6.6, 0, 0.14, q, z + 1.5, "bd"); p.ink(C.brass, M.iron).box(5.28, 5.38, 1, 3.1, q + 0.2, q + 0.28, "");
-    if (fine) { p.ink(DARK, M.paint, { line: 1 }); for (const y of [1.1, 2.1, 3.1]) p.box(3.8, 5.6, y, y + 0.05, q + 0.12, q + 0.14, "blr"); lantern(p, 4.9, 3.6, -0.9, 1.1, C.glow, 0.6); p.ink(C.crimson, M.cloth).box(3.9, 5.5, 0.14, 0.18, -2, -1, "d"); pottedPlant(p, 7.4, 0, -1.2, 2.2, d, C.deep, C.dark, 4); }
+    p.ink(DARK, M.plank); wall(p, x0, 6.6, 0, y0 + 0.2, fine ? [hole("flat", 4.7, 2, 0.12, 4, 0)] : [], q); p.ink(STONE, M.block).quad(6.6, 0, z, 6.6, 0, q, 6.6, y0, q, 6.6, y0, z);
+    if (!fine) p.ink(CEDAR, M.plank).box(3.7, 5.7, 0.12, 4, q, q + 0.12, "bd"); p.ink(DARK, M.glass, { phase: 66 }).quad(5.8, 0.12, q + 0.03, 6.4, 0.12, q + 0.03, 6.4, 4, q + 0.03, 5.8, 4, q + 0.03, [0, 0, 1, 0, 1, 5, 0, 5]);
+    p.ink(PALE, M.block).box(3.3, 6.6, 0, 0.14, q, z + 1.5, "bd"); if (fine) p.ink(CEDAR).box(3.5, 3.7, 0.12, 4.2, q, q + 0.16, "bd").box(5.7, 5.86, 0.12, 4.2, q, q + 0.16, "bd").box(3.5, 5.86, 4, 4.2, q, q + 0.16, "b");
+    if (fine) { lantern(p, 6.2, 3.6, -0.9, 1.1, C.glow, 0.6); p.ink(C.crimson, M.cloth).box(3.9, 5.5, 0.14, 0.18, -2, -1, "d"); pottedPlant(p, 7.4, 0, -1.2, 2.2, d, C.deep, C.dark, 4); }
     woodpile(p, 14.0, 14.6, 0, z + 0.7, 3.4, d, 6);
   }
 

@@ -9,8 +9,10 @@ import { seconds } from "@/components/city/Surfaces";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as T from "three";
 import { seen } from "@/ink/palette";
-import { inked } from "@/ink/language";
-import { masonry, solid } from "@/ink/build/masonry";
+import { inked, inkUniforms } from "@/ink/language";
+import { INSIDES } from "@/lib/city/genesis/inside";
+import { ROWS, draw as drawInside, lightOf } from "@/ink/build/genesis/inside";
+import { masonry, printed, solid } from "@/ink/build/masonry";
 import { cutShapes, propNames } from "@/components/city/propModels";
 import { M, Press } from "@/ink/build/press";
 import { extras, facade, look, type Named } from "@/ink/build/facade";
@@ -333,7 +335,16 @@ function One() {
     const body = p.done(), ms = performance.now() - t;
     g.add(solid(floor.done(), false), solid(body, true));
     if (high.n) g.add(solid(high.done(), false));
-    const signs = signMesh(out.signs); if (signs) g.add(signs);
+    // A home you can walk into is furnished here as well. Its doors are left out, so you can look through. ?empty=1 leaves the rooms out.
+    const inner = extras(); let within = 0;
+    if (home && INSIDES[is] && d === 2 && !q.has("empty")) {
+      const r = new Press(), n = INSIDES[is]!.rooms.length, light = lightOf(INSIDES[is]!, { ...own!, x: 0, y: 0, z: 0, yaw: 0 }), data = new Float32Array(32 * ROWS * 4), sheet = new T.DataTexture(data, 32, ROWS, T.RGBAFormat, T.FloatType);
+      r.piece = 6; drawInside(r, inner, is, 0); within = r.f;
+      for (let i = 0; i < n; i++) for (let k = 0; k < ROWS; k++) data.set(light.subarray((i * ROWS + k) * 4, (i * ROWS + k + 1) * 4), (k * 32 + i) * 4);
+      sheet.needsUpdate = true; inkUniforms.inkHomes.value = sheet;
+      const made = r.done(), m = new T.Mesh(printed(made), masonry(false, false, true)); m.position.set(...made.centre); m.scale.setScalar(0.01); m.frustumCulled = false; g.add(m);
+    }
+    const signs = signMesh([...out.signs, ...inner.signs]); if (signs) g.add(signs); out.people.push(...inner.people);
     shine("one", body.lamps);
     for (const [kind, x, z, h, wide] of place?.trees ?? []) sow(garden, kind, x, lift(x, z), z, h, wide);
     const cut = cutShapes(), m = masonry(), cars = parkedModels();
@@ -342,7 +353,7 @@ function One() {
     }
     for (const [model, x, z, yaw, y = 0] of place?.cars ?? []) { const o = new T.Mesh(cars[model % cars.length]!, coachMaterial()); o.position.set(x, y + 0.05 + lift(x, z), z); o.rotation.y = yaw; o.castShadow = o.receiveShadow = true; g.add(o); }
     register("one", out.people);
-    Object.assign(window, { __count: { points: p.n, faces: p.f, high: high.f, signs: out.signs.length, people: out.people.length, ms: Math.round(ms) }, __ready: true });
+    Object.assign(window, { __count: { points: p.n, faces: p.f, high: high.f, inside: within, signs: out.signs.length, people: out.people.length, ms: Math.round(ms) }, __ready: true });
     return { g, garden };
   }, []);
   useFrame(({ clock }) => { seconds.value = clock.elapsedTime; });

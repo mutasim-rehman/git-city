@@ -63,6 +63,8 @@ export type Printed = {
   position: Int16Array; normal: Int8Array; tint: Uint8Array; pen: Uint8Array; uv: Int16Array; index: Uint32Array | Uint16Array;
   centre: [number, number, number];
   lamps: Lamp[];
+  /** For the inside of a home: the room each point belongs to, counted from 1 over all homes. */
+  cell?: Uint16Array;
 };
 /**
  * The game bends the city a little, point by point, so a long flat piece cuts the corner while a finely
@@ -76,6 +78,9 @@ export class Press {
   f = 0;
   /** Longest piece before it is cut in two. */
   piece: number = PIECE[0];
+  /** Room of whatever is drawn next (see Printed.cell). It is only kept if it was ever set. */
+  cell = 0;
+  private cells: Uint16Array | null = null;
   /** Lamps that belong to this piece. They light the ground after dark. */
   readonly lamps: Lamp[] = [];
   private position = new Float32Array(3 << 13);
@@ -151,6 +156,10 @@ export class Press {
     this.tint[b] = rgb >> 16; this.tint[b + 1] = (rgb >> 8) & 255; this.tint[b + 2] = rgb & 255; this.tint[b + 3] = this.glow;
     this.pen[b] = this.mat; this.pen[b + 1] = hollow; this.pen[b + 2] = this.phase; this.pen[b + 3] = this.line;
     this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
+    if (this.cell) {
+      if (!this.cells || i >= this.cells.length) { const b = new Uint16Array(this.position.length / 3); if (this.cells) b.set(this.cells); this.cells = b; }
+      this.cells[i] = this.cell;
+    }
     return i;
   }
   private tri(a: number, b: number, c: number) {
@@ -347,7 +356,7 @@ export class Press {
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) position[i * 4 + k] = Math.round((a[i * 3 + k]! - centre[k]!) * 100);
     for (let i = 0; i < n * 2; i++) uv[i] = Math.max(-32767, Math.min(32767, Math.round(this.uv[i]! * 256)));
     const index = this.index.subarray(0, this.f * 3);
-    return { position, uv, centre, lamps: this.lamps, normal: this.normal.slice(0, n * 4), tint: this.tint.slice(0, n * 4), pen: this.pen.slice(0, n * 4), index: n < 65536 ? Uint16Array.from(index) : index.slice() };
+    return { position, uv, centre, lamps: this.lamps, normal: this.normal.slice(0, n * 4), tint: this.tint.slice(0, n * 4), pen: this.pen.slice(0, n * 4), index: n < 65536 ? Uint16Array.from(index) : index.slice(), ...(this.cells ? { cell: Uint16Array.from({ length: n * 2 }, (_, i) => (i % 2 ? 0 : this.cells![i / 2] ?? 0)) } : {}) };
   }
 }
 

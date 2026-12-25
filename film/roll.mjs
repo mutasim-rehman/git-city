@@ -11,8 +11,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { FILM } from "./tools.mjs";
-const args = process.argv.slice(2), draft = args.includes("--draft"), big = args.includes("--4k"), only = args.filter((a) => !a.startsWith("--"));
-const cut = JSON.parse(fs.readFileSync(path.join(FILM, "cut.json"), "utf8")), extra = draft ? 0 : 4;
+const all = process.argv.slice(2), ci = all.indexOf("--cut"), list = ci < 0 ? path.join(FILM, "cut.json") : path.resolve(all[ci + 1]), args = all.filter((_, i) => ci < 0 || (i !== ci && i !== ci + 1)), draft = args.includes("--draft"), big = args.includes("--4k"), only = args.filter((a) => !a.startsWith("--"));
+const cut = JSON.parse(fs.readFileSync(list, "utf8")), extra = draft ? 0 : 4;
 const wide = draft ? 960 : big ? 3840 : 1920, slices = (s) => (draft ? 4 : Math.round((s.moments ?? 16) * (big ? 0.75 : 1))), spots = (s) => (draft ? 2 : (s.points ?? 3));
 // Other programs need memory too. A take waits up to ten minutes until there is room for it.
 const need = (big ? 3 : 1.5) * 2 ** 30, rest = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);

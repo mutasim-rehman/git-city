@@ -10,6 +10,9 @@ import { citySchedule } from "@/lib/city/schedule";
 import { pavement } from "@/lib/city/relief";
 import { box, moveBody, type GroundIndex, type Moving } from "../physics/Footprints";
 import { trafficSize } from "../content/vehicleShapes";
+import { roadRide, shapeOf, type Ride } from "../content/rides";
+import { pool } from "../world/motorpool";
+import { stroller } from "../world/plough";
 
 export type TrafficRole =
   | "private"
@@ -25,6 +28,10 @@ export type TrafficRole =
 export type NpcCar = {
   id: number;
   role: TrafficRole;
+  /** What it is, for somebody who takes it over. */
+  ride: Ride;
+  /** Goes up whenever it comes back as another car. */
+  life: number;
   vehicle: VehicleState;
   wait: number;
   dwell: number;
@@ -204,6 +211,8 @@ export class NpcTraffic {
       nextCars.push({
         id: i,
         role,
+        ride: roadRide(role, i),
+        life: 0,
         vehicle: createDefaultVehicleState(startPos, yaw),
         wait: 0,
         dwell: 0,
@@ -243,6 +252,20 @@ export class NpcTraffic {
     car.spin = 0;
     car.from = { x: pos.x, z: pos.z, yaw: car.vehicle.yaw };
     return true;
+  }
+
+  /** Somebody has taken it. The next car like it drives up somewhere else. */
+  release(car: NpcCar) {
+    const seed = 3000 + car.id * 41 + ++car.life * 7;
+    if (!this.bring(car, seed, car.vehicle)) {
+      const p = nodeWorldPosition(this.graph, this.randomNode(seed));
+      car.vehicle.position.set(p.x, 1.5 + pavement(p.x, p.z), p.z);
+      car.vehicle.speed = 0;
+      car.vehicle.velocity.setScalar(0);
+      car.from = { x: p.x, z: p.z, yaw: car.vehicle.yaw };
+    }
+    car.wait = car.dwell = car.lost = car.pitch = car.roll = 0;
+    this.reroute(car, seed);
   }
 
   private reroute(car: NpcCar, seed: number) {
@@ -547,6 +570,13 @@ export class NpcTraffic {
         const crossing = Math.abs(Math.sin(o.vehicle.yaw - v.yaw)) > 0.5;
         const dim = trafficSize(o.role, o.id);
         heed(q.x, q.z, crossing ? dim[0] : dim[1], crossing ? dim[1] : dim[0], crossing && o.id < car.id && o.vehicle.speed > 1);
+      }
+      // Somebody on foot in the road, and cars that were left standing in it.
+      if (stroller.live) heed(stroller.x, stroller.z, 0.5, 0.9, false);
+      for (const o of pool.left) {
+        if (Math.abs(o.x - v.position.x) > 46 || Math.abs(o.z - v.position.z) > 46) continue;
+        const across = Math.abs(Math.sin(o.yaw - v.yaw)) > 0.5, [w, l] = shapeOf(o.ride, "cm1").size;
+        heed(o.x, o.z, across ? w : l, across ? l : w, false);
       }
       if (player) {
         const crossing = Math.abs(Math.sin(player.yaw - v.yaw)) > 0.5;

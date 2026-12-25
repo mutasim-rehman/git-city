@@ -111,12 +111,23 @@ const Survey = memo(function Survey({ buildings }: { buildings: PositionedBuildi
   );
 });
 
+export type LivePlayer = {
+  id: string;
+  x: number;
+  z: number;
+  yaw?: number;
+  mode?: number;
+  color: string;
+  name: string;
+};
+
 export function Atlas({
   graph,
   l,
   buildings,
   homes,
   places,
+  otherPlayers = [],
   pick,
   select,
   target,
@@ -128,8 +139,9 @@ export function Atlas({
   buildings: PositionedBuilding[];
   homes: PositionedBuilding[];
   places: Place[];
+  otherPlayers?: LivePlayer[];
   pick: Place | null;
-  select: (p: Place) => void;
+  select: (p: Place & { peerId?: string }) => void;
   target: Place | null;
   route: string[];
   air: boolean;
@@ -340,6 +352,20 @@ export function Atlas({
             ◎
           </strong>
         )}
+        {otherPlayers.map((p) => (
+          <button
+            key={"peer-" + p.id}
+            className="dot peer"
+            style={{ ...pos(p), background: p.color }}
+            title={`${p.name} (live player)`}
+            onClick={() => select({ x: p.x, z: p.z, name: p.name, peerId: p.id })}
+          >
+            <i style={p.yaw != null && p.mode !== 1 ? { rotate: -p.yaw + "rad" } : undefined}>
+              {p.mode === 1 ? "●" : p.mode === 2 ? "✦" : "▲"}
+            </i>
+            <em>{p.name}</em>
+          </button>
+        ))}
         <span className="dot" style={{ ...pos(l.p), rotate: -l.p.yaw + "rad" }}>
           ▲
         </span>
@@ -350,10 +376,11 @@ export function Atlas({
         )}
       </div>
       <footer>
-        <button aria-label="Zoom out" onClick={() => change(zoom / 1.5)}>
+        <button data-map-action="1" aria-label="Zoom out" onClick={() => change(zoom / 1.5)}>
           −
         </button>
         <button
+          data-map-action="1"
           onClick={() => {
             set(1);
             move([0, 0]);
@@ -361,11 +388,11 @@ export function Atlas({
         >
           Whole map
         </button>
-        <button aria-label="Zoom in" onClick={() => change(zoom * 1.5)}>
+        <button data-map-action="1" aria-label="Zoom in" onClick={() => change(zoom * 1.5)}>
           +
         </button>
-        <button onClick={() => focus(l.p, 6)}>Find me</button>
-        <span>Click a building, or drop a pin on a road</span>
+        <button data-map-action="1" onClick={() => focus(l.p, 6)}>Find me</button>
+        <span>Click a building or road, then press Enter to navigate</span>
       </footer>
     </main>
   );

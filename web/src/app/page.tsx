@@ -108,7 +108,7 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
 export default function Home() {
   const [phase, set] = useState<Phase>("title"),
     [name, identify] = useState(""),
-    [returning, remember] = useState(false);
+    [lastDriver, setLastDriver] = useState("");
   const [city, select] = useState<CityId>("islamabad"),
     [car, choose] = useState(DEFAULT_CAR_VARIANT);
   const [data, receive] = useState<{
@@ -167,8 +167,7 @@ export default function Home() {
           city: selected,
           free: mode,
         };
-        identify(saved.current.name);
-        remember(CAR_VARIANTS.includes(v.car));
+        setLastDriver(saved.current.name);
       }
     } catch {}
     if (q.has("garage") || q.has("destination") || q.get("version") === "2")
@@ -380,7 +379,7 @@ export default function Home() {
             <div className="ns-shade" />
             {phase === "garage" && (
               <>
-                <Garage initialCar={car} initialGarage={garage} inkMode={inkMode} onStart={enter} back={() => set(returning ? "title" : "license")} />
+                <Garage initialCar={car} initialGarage={garage} inkMode={inkMode} onStart={enter} back={() => set("license")} />
               </>
             )}
             {phase === "flat" && <Flat city={city} onCity={select} back={() => set("title")} />}
@@ -398,40 +397,23 @@ export default function Home() {
                       </h1>
                       <div className="ns-band">The Lost Frequency</div>
                       <p>
-                        {returning
-                          ? "Welcome back, " + name + ". The car is where you left it."
-                          : "A silent radio station is back on air. Follow the sound into the mountains."}
+                        {lastDriver
+                          ? "Welcome back, " + lastDriver + ". Choose your driver name and pick a garage to roll out."
+                          : "A silent radio station is back on air. Choose your name and garage to head into the city."}
                       </p>
                       <div className="ns-menu">
                         <button
                           className="pp-btn go"
                           onClick={() => {
                             if (!muted.current) musicOn(true);
-                            if (returning) enter(car);
-                            else set("license");
+                            set("license");
                           }}
                         >
-                          {returning ? "Continue" : "Start driving"} <small>{returning ? garageById(garage).name : "New driver"}</small>
+                          Start driving <small>Name &amp; garage</small>
                         </button>
-                        {returning && (
-                          <button
-                            className="pp-btn"
-                            onClick={() => {
-                              if (!muted.current) musicOn(true);
-                              set("garage");
-                            }}
-                          >
-                            Garages <small>Change car</small>
-                          </button>
-                        )}
                         <button className="pp-btn" onClick={() => set("flat")}>
                           Visit a house <small>See anyone’s projects</small>
                         </button>
-                        {returning && (
-                          <button className="pp-btn" onClick={() => set("license")}>
-                            Driver <small>Name, city, mode</small>
-                          </button>
-                        )}
                       </div>
                     </>
                   ) : (
@@ -445,8 +427,17 @@ export default function Home() {
                       <h2>Who’s driving?</h2>
                       <label>
                         Your name
-                        <input autoFocus required placeholder="Type a name" value={name} maxLength={24} onChange={(e) => identify(e.target.value)} />
+                        <input autoFocus required placeholder={lastDriver ? `Type a name (last: ${lastDriver})` : "Type a name"} value={name} maxLength={24} onChange={(e) => identify(e.target.value)} />
                       </label>
+                      {lastDriver && name.trim() !== lastDriver && (
+                        <button
+                          type="button"
+                          className="pp-btn small"
+                          onClick={() => identify(lastDriver)}
+                        >
+                          Use {lastDriver}
+                        </button>
+                      )}
                       <legend>City</legend>
                       <div className="ns-options">
                         {cities.map((c) => (
@@ -479,7 +470,6 @@ export default function Home() {
                           onClick={() => {
                             const previous = saved.current;
                             if (previous) {
-                              identify(previous.name);
                               select(previous.city);
                               roam(previous.free);
                             }

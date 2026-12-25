@@ -29,6 +29,7 @@ import { PostScene } from "@/components/city/PostScene";
 import { StreetLife } from "@/components/city/StreetLife";
 import { eyeLine, wet } from "@/components/city/Surfaces";
 import WorldBuildings from "@/components/city/WorldBuildings";
+import Interiors from "@/components/city/Interiors";
 import { cityExtentFromBounds } from "@/components/city/cityExtent";
 import { Inside } from "@/components/DiscoveryScreen";
 import { Workshop } from "@/components/Workshop";
@@ -105,6 +106,7 @@ function World({ layout, shot, air, reel, pin, heart, settled }: { layout: CityL
       {!out.has("kites") && <Festival park={layout.park} />}
       <Archipelago cinematic space={space} layout={layout} stages={[9, 9, 9, 9, 9, 9, 9]} mask={127} target={-1} />
       <Harbour mended who={who} />
+      <Interiors fine={2.2} />
       <WorldBuildings city="islamabad" buildings={buildings} space={space} detailAt={heart} air={false} route={[]} target={null} arrive={noop} progress={settled} fine={2.2} />
       {!out.has("ports") && <Ports space={space} />}
       {!out.has("post") && <PostScene space={space} l={life} />}
