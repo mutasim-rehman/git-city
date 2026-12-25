@@ -59,26 +59,7 @@ npm run multiplayer:server     # ws://localhost:8787
 | `docs/` | Plans, how-to pages and the source data |
 | `qa/production/gallery/` | Pictures of each stage, and the tools that take them |
 
-## Before you commit
 
-Run these in `web/`:
-
-```bash
-npx tsc --noEmit
-npm run lint
-node scripts/check-collisions.mjs
-node scripts/check-road-edges.mjs
-node scripts/physics-lab.mjs
-node --experimental-strip-types scripts/check-multiplayer.mjs
-node --import ./scripts/map/hook.mjs scripts/check-drawings.mjs
-node --import ./scripts/map/hook.mjs scripts/check-crowd.mjs
-node --import ./scripts/map/hook.mjs scripts/check-genesis.mjs
-npm run build
-```
-
-## Read more
-
-Start with [docs/production/00-START-HERE.md](docs/production/00-START-HERE.md). It links to the look, the architecture, how to draw a new place, the roadmap and what is still weak.
 
 To refresh the developers from GitHub, read [docs/data-workflow.md](docs/data-workflow.md).
 
