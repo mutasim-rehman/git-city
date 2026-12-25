@@ -21,18 +21,20 @@ const orders = new Map(); let count = 0, page = 0;
 const body = (req, then) => { const parts = []; req.on("data", (c) => parts.push(c)); req.on("end", () => then(Buffer.concat(parts))); };
 const json = (res, v) => res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(v ?? null));
 
-/** Frames may arrive out of turn. They go into the file in order. */
+/** Frames may arrive out of turn. They go into the file in order. The file gets its name when it is whole, so a take that fails leaves the one before it alone. */
 function reel(o) {
-  const file = path.join(takes, (o.name ?? o.shot) + ".mkv");
+  const file = path.join(takes, (o.name ?? o.shot) + ".mkv"), part = file.slice(0, -4) + ".part.mkv";
   // Ten bits a colour, no colour thinning, and so little loss that nobody can see or measure it on a screen.
-  const p = spawn(FFMPEG, ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "x2bgr10le", "-s", `${o.w}x${o.h}`, "-r", String(o.fps ?? 30), "-i", "-", "-vf", "vflip", "-c:v", "libx264", "-preset", "veryfast", "-crf", o.draft ? "14" : "5", "-pix_fmt", "yuv444p10le", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-g", "15", file], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
+  // Four threads keep up with the camera easily. Left to itself the encoder takes one and a half gigabytes, and the browser needs them.
+  const p = spawn(FFMPEG, ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "x2bgr10le", "-s", `${o.w}x${o.h}`, "-r", String(o.fps ?? 30), "-i", "-", "-vf", "vflip", "-c:v", "libx264", "-preset", "veryfast", "-crf", o.draft ? "14" : "5", "-pix_fmt", "yuv444p10le", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-g", "15", "-threads", "4", part], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
   let next = 0, wrong = ""; const waiting = new Map();
   p.stderr.on("data", (d) => (wrong += d));
   p.stdin.on("error", () => {});
   return {
     file,
     put(i, data) { waiting.set(i, data); let ok = true; while (waiting.has(next)) { ok = p.stdin.write(waiting.get(next)); waiting.delete(next++); } return ok ? Promise.resolve() : new Promise((r) => p.stdin.once("drain", r)); },
-    close: () => new Promise((r) => { p.on("close", () => r({ frames: next, wrong: wrong.slice(0, 600) })); p.stdin.end(); }),
+    close: (good) => new Promise((r) => { p.on("close", () => { if (good && !wrong) fs.renameSync(part, file); else fs.rmSync(part, { force: true }); r({ frames: next, wrong: wrong.slice(0, 600) }); }); p.stdin.end(); }),
+    drop() { p.on("close", () => fs.rmSync(part, { force: true })); p.kill(); },
   };
 }
 
@@ -47,7 +49,7 @@ globalThis.__studio = (req, res, url) => {
     json(res, n && { ...n, reel: undefined, state: undefined });
   } else if (p === "/film/frame") body(req, async (data) => { page = Date.now(); if (!o?.reel) return res.writeHead(409).end(); await o.reel.put(Number(url.searchParams.get("i")), data); o.frames = (o.frames ?? 0) + 1; res.writeHead(200).end(); });
   else if (p === "/film/still") body(req, (data) => { page = Date.now(); fs.writeFileSync(path.join(stills, path.basename(url.searchParams.get("name")).replace(/[^\w.-]/g, "_")), data); res.writeHead(200).end(); });
-  else if (p === "/film/done") body(req, async (data) => { const out = JSON.parse(data.toString() || "{}"); if (o) { if (o.reel) { out.file = o.reel.file; Object.assign(out, await o.reel.close()); } Object.assign(o, { state: out.ok ? "done" : "failed", out, reel: null }); } res.writeHead(200).end(); });
+  else if (p === "/film/done") body(req, async (data) => { const out = JSON.parse(data.toString() || "{}"); if (o) { if (o.reel) { out.file = o.reel.file; Object.assign(out, await o.reel.close(out.ok)); if (out.ok && out.wrong) Object.assign(out, { ok: false, why: "the encoder complained" }); } Object.assign(o, { state: out.ok ? "done" : "failed", out, reel: null }); } res.writeHead(200).end(); });
   else if (p === "/film/ask") body(req, (data) => { const n = { ...JSON.parse(data.toString()), id: ++count, state: "waiting" }; orders.set(n.id, n); json(res, { id: n.id }); });
   else if (p === "/film/job") json(res, o && { state: o.state, out: o.out, frames: o.frames ?? 0, ahead: [...orders.values()].filter((x) => x.id < id && (x.state === "waiting" || x.state === "running")).length, page: Date.now() - page });
   else if (p === "/film/say") body(req, (data) => { console.log("page:", data.toString().slice(0, 1500)); res.writeHead(200).end(); });
@@ -60,7 +62,7 @@ globalThis.__studio = (req, res, url) => {
 let browser = null;
 const CHROME = [process.env.FILM_BROWSER, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((f) => f && fs.existsSync(f));
 function launch() {
-  for (const o of orders.values()) if (o.state === "running") Object.assign(o, { state: "failed", out: { ok: false, why: "the browser was started again" } });
+  for (const o of orders.values()) if (o.state === "running") { o.reel?.drop(); Object.assign(o, { state: "failed", out: { ok: false, why: "the browser was started again" }, reel: null }); }
   if (browser) { const old = browser; browser = null; if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(old.pid), "/t", "/f"], { windowsHide: true }); else old.kill(); }
   // The old browser may still hold its files for a moment. An old cache does no harm.
   try { fs.rmSync(path.join(profile, "Default", "Cache"), { recursive: true, force: true }); } catch {}

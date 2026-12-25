@@ -265,6 +265,7 @@ def check(path, cut_path=None, sheets=False):
     began = time.time(); r = Report(); path = os.path.abspath(path).replace("\\", "/"); film = path.endswith(".mp4"); folder, stem = os.path.dirname(path), os.path.splitext(os.path.basename(path))[0]
     r.say(path); cut = None
     if film: cut = load_cut(cut_path or (folder + "/cut.json" if os.path.exists(folder + "/cut.json") else FILM + "/cut.json"))
+    if film and "-clean" in stem: cut["cards"] = []; [s.update(take=s.get("clean", s["take"])) for s in cut["shots"]]  # the film without the lines is made from other takes
     n = check_file(r, path, film, cut)
     if film: check_sound(r, path, cut)
     pages = None
