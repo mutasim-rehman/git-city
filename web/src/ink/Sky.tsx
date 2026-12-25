@@ -104,16 +104,18 @@ void main(){
     float star=step(.93,s)*(1.-smoothstep(size-soft,size+soft,r));
     col=mix(col,vec3(.93,.90,.78),star*night*clear*smoothstep(.02,.22,h)*(.55+.45*fract(s*37.)));
   }
-  // The North Star, which gives the game its name. Four thin points, drawn like the rest, in two flat rings of paler air.
-  // It is the first to come out at dusk and the last to go at dawn.
-  float lead=smoothstep(.05,.55,night)*clear*inkGuide.w,near=dot(d,inkGuide.xyz);
+  // The North Star, which gives the game its name: a compass star of eight thin points in rings of slightly paler air.
+  // It is the first to come out at dusk and the last to go at dawn. The length of its direction is its size, 1 in play.
+  float big=length(inkGuide.xyz);vec3 to=inkGuide.xyz/big;
+  float lead=smoothstep(.05,.55,night)*clear*min(1.,inkGuide.w),near=dot(d,to);
   if(lead>.002&&near>.985){
-    vec3 e=normalize(cross(inkGuide.xyz,vec3(0.,1.,0.)));vec2 p=vec2(dot(d,e),dot(d,cross(e,inkGuide.xyz)))/near,q=abs(p);
-    float l=length(p),w=length(fwidth(p))*.7+1e-5,beat=1.+.07*sin(t*2.3)+.05*sin(t*5.1+1.);
-    float points=max(1.-q.x/.00115-q.y/(.0165*beat),1.-q.y/.00115-q.x/(.0115*beat));
-    float shape=max(smoothstep(0.,w/.00115*.6,points),1.-smoothstep(.0026-w,.0026+w,l));
-    col=mix(col,mix(col,vec3(.86,.88,.90),.10),(1.-smoothstep(.034-w,.034+w,l))*lead);
-    col=mix(col,mix(col,vec3(.96,.93,.82),.17),(1.-smoothstep(.016-w,.016+w,l))*lead);
+    vec3 e=normalize(cross(to,vec3(0.,1.,0.)));vec2 p=vec2(dot(d,e),dot(d,cross(e,to)))/(near*big),q=abs(p),r=abs(vec2(p.x+p.y,p.x-p.y))*.7071;
+    float l=length(p),w=length(fwidth(p))*.7+1e-5,beat=(1.+.06*sin(t*2.3)+.04*sin(t*5.1+1.))*max(1.,inkGuide.w);
+    float points=max(max(1.-q.x/.0016-q.y/(.034*beat),1.-q.y/.0016-q.x/(.022*beat)),max(1.-r.x/.0013-r.y/(.0088*beat),1.-r.y/.0013-r.x/(.0088*beat)));
+    float shape=max(smoothstep(0.,w/.0016*.6,points),1.-smoothstep(.0030-w,.0030+w,l));
+    // The rings lighten the sky by a share of its own tone, so they stay faint in the darkest night as well.
+    float air=.16*(1.-smoothstep(.058-w,.058+w,l))+.30*(1.-smoothstep(.034-w,.034+w,l)),core=1.-smoothstep(.0145-w,.0145+w,l);
+    col+=(col*(air+.7*core)+vec3(.030,.034,.034)*core+vec3(.10,.11,.10)*exp(-l*l*9000.))*beat*lead;
     col=mix(col,vec3(1.,.985,.90),min(1.,shape)*lead);
   }
   // The sun is a plain disc in two flat rings of warmer air. The moon is a crescent.
