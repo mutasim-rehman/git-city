@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { CarVariant } from "./cars";
 import type { NpcTraffic } from "../ai/NpcTraffic";
+import { kerbPaint, roadPaint, service, shapeOf, type Ride } from "./rides";
 
 export const paints = [...PALETTE.carPaints];
 export type { PaintFinishMode };
@@ -53,7 +54,10 @@ export function Motor({
   motion,
   indoors = false,
   seat,
+  ride = null,
 }: {
+  /** Set when it is not the car `id` with your own paint, but something you found in the street. */
+  ride?: Ride | null;
   /** Set for the car you drive, so it can show only its bonnet. */
   seat?: Seat;
   /** Standing in a hall with its own lamps. */
@@ -67,15 +71,15 @@ export function Motor({
   /** On or off, or read every frame: 0 dark, 1 full. */
   lightsOn?: boolean | (() => number);
 }) {
-  const paint = color ?? paintOf(id);
+  const paint = color ?? ride?.paint ?? paintOf(id), shape = shapeOf(ride, id), kind = ride && service(ride), look = ride?.look ?? 0;
   const coach = useMemo(() => movingCoach(indoors, seat ? { value: WHOLE } : undefined), [indoors, seat]);
   useEffect(() => () => coach.dispose(), [coach]);
 
   const body = useMemo(() => {
-    const geometry = buildVehicleCoach(id, paint, 0, finishMode);
+    const geometry = kind ? buildService(kind, look, 0) : buildVehicleCoach(id, paint, 0, finishMode);
     if (damage > 0) {
       const vertices = geometry.getAttribute("position");
-      const length = profiles[id][1];
+      const length = shape.size[1];
       for (let i = 0; i < vertices.count; i++) {
         const z = vertices.getZ(i);
         if (z < -length * 0.74) {
@@ -90,10 +94,10 @@ export function Motor({
       creaseLines(geometry);
     }
     return geometry;
-  }, [id, paint, finishMode, damage]);
-  const windows = useMemo(() => buildGreenhouseGlass(id), [id]);
+  }, [id, paint, finishMode, damage, kind, look, shape]);
+  const windows = useMemo(() => (shape.base ? buildGreenhouseGlass(shape.base) : null), [shape]);
   useEffect(() => () => body.dispose(), [body]);
-  useEffect(() => () => windows.dispose(), [windows]);
+  useEffect(() => () => windows?.dispose(), [windows]);
 
   const turned = useRef(0), glass = useRef<T.Mesh>(null);
   useFrame((_, delta) => {
@@ -101,19 +105,19 @@ export function Motor({
     state.set(typeof lightsOn === "function" ? lightsOn() : lightsOn ? 1 : 0, brake?.current ? 1 : 0, damage / 100, state.w);
     if (seat) {
       if (glass.current) glass.current.visible = !seat.current;
-      coach.show(seat.current === 0 ? WHOLE : seat.current === 1 ? profiles[id][4]! - 0.02 : -WHOLE);
+      coach.show(seat.current === 0 ? WHOLE : seat.current === 1 ? (shape.base ? profiles[shape.base][4]! - 0.02 : shape.cut ?? WHOLE) : -WHOLE);
     }
     if (!motion?.current) return;
     const { speed, steer, spinning, locked } = motion.current;
     const rolling = locked ? speed * 0.15 : speed + spinning * 16;
-    turned.current = (turned.current + (rolling / profiles[id][8]!) * Math.min(delta, 0.1)) % (Math.PI * 200);
+    turned.current = (turned.current + (rolling / shape.tyre) * Math.min(delta, 0.1)) % (Math.PI * 200);
     coach.wheel.value.set(turned.current, T.MathUtils.clamp(steer * 0.62, -0.6, 0.6));
     state.w = T.MathUtils.smoothstep(Math.abs(rolling), 11, 24);
   });
 
   return (
     <group>
-      <mesh ref={glass} geometry={windows} material={glassMaterial(indoors)} renderOrder={2} />
+      {windows && <mesh ref={glass} geometry={windows} material={glassMaterial(indoors)} renderOrder={2} />}
       <mesh geometry={body} material={coach.material} customDepthMaterial={bodyShadow} castShadow receiveShadow />
     </group>
   );
@@ -124,11 +128,22 @@ const VANS = {
   delivery: { paint: "#e8d3a8", box: "#efe0c0", stripe: "#1d6f6c" },
 } as const;
 
+/** Any vehicle that is not one of the six cars. At level 0 you can look in through its windows. */
+export function buildService(kind: NonNullable<ReturnType<typeof service>>, look = 0, lod = 1): T.BufferGeometry {
+  switch (kind) {
+    case "motorbike": return buildMotorbike(look);
+    case "rickshaw": return buildRickshaw(look);
+    case "lorry": return buildLorry(look);
+    case "tipper": return buildLorry(2, 1);
+    case "van": return buildServiceVehicle("delivery", lod);
+    default: return buildServiceVehicle(kind, lod);
+  }
+}
 /** Working vehicles start from the same coachwork the player drives. */
-function buildServiceVehicle(kind: "ambulance" | "police" | "delivery"): T.BufferGeometry {
+function buildServiceVehicle(kind: "ambulance" | "police" | "delivery", lod = 1): T.BufferGeometry {
   const asm = new CarAssembler();
   if (kind === "police") {
-    const base = buildVehicleCoach("cm4", "#f3efe6", 1, "gloss", 0);
+    const base = buildVehicleCoach("cm4", "#f3efe6", lod, "gloss", 0);
     asm.absorb(base);
     base.dispose();
     // Deep blue doors and a light bar that covers the taxi sign.
@@ -138,7 +153,7 @@ function buildServiceVehicle(kind: "ambulance" | "police" | "delivery"): T.Buffe
     asm.chamferBox(0.62, 3.1, -0.18, 0.7, 0.4, 0.56, 0.06, "#5f9fd0", MAT.LAMP_LENS);
     return asm.build();
   }
-  const look = VANS[kind], base = buildVehicleCoach("cm6", look.paint, 1, "gloss", 0), box = seen(look.box), stripe = seen(look.stripe);
+  const look = VANS[kind], base = buildVehicleCoach("cm6", look.paint, lod, "gloss", 0), box = seen(look.box), stripe = seen(look.stripe);
   asm.absorb(base);
   base.dispose();
   const top = 4.6, back = 5.1, front = -0.95, mid = (front + back) / 2, deep = back - front;
@@ -173,7 +188,7 @@ function buildServiceVehicle(kind: "ambulance" | "police" | "delivery"): T.Buffe
 /** Every body style in two paint jobs, then the working vehicles, for the kerb. Their numbers are PARKED in lib/city/places.ts. */
 export function parkedModels() {
   return [
-    ...fleet.flatMap((id) => [0, 2].map((i) => sharedCoach(id, paints[(profiles[id][9] + (i ? 4 : 1)) % paints.length]!))),
+    ...fleet.flatMap((id) => [0, 2].map((i) => sharedCoach(id, kerbPaint(id, i > 0)))),
     buildMotorbike(0),
     buildServiceVehicle("delivery"),
     buildRickshaw(0),
@@ -217,8 +232,8 @@ export function Fleet({
   const models = useMemo(() => {
     // Two paint jobs per body, so a busy street never looks cloned.
     const cars = fleet.flatMap((id) => [
-      sharedCoach(id, paints[profiles[id][9]]!),
-      sharedCoach(id, id === "cm4" ? paints[profiles[id][9]]! : paints[(profiles[id][9] + 3) % paints.length]!),
+      sharedCoach(id, roadPaint(id, false)),
+      sharedCoach(id, roadPaint(id, true)),
     ]);
     const service = {
       ambulance: buildServiceVehicle("ambulance"),

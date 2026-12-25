@@ -59,7 +59,7 @@ function flow({ water, stream }: ReturnType<typeof build>, dt: number) {
   return live;
 }
 
-function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.Camera, delta: number) {
+function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.Camera, delta: number, [halfW, halfL]: readonly number[]) {
   const dt = Math.min(delta, 0.05), car = game.state.player.vehicle, tyre = game.vehicle, wet = inkUniforms.inkAir.value.y;
   const pace = Math.hypot(car.velocity.x, car.velocity.z), loose = tyre.traction < 0.6;
   // Dirt gives clouds and a wet road gives spray. A pavement is a little dusty. Dry asphalt gives only a wisp, so a big cloud means a slide or a hard start.
@@ -84,8 +84,10 @@ function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.
   }
   const sin = Math.sin(car.yaw), cos = Math.cos(car.yaw);
   run.wait -= dt;
+  // Where the rear wheels are. A motorbike has them on one line and stirs up little.
+  const track = Math.max(0.04, halfW! < 1 ? 0.04 : halfW! - 0.36), axle = halfL! * 0.61, small = Math.min(1, 0.35 + halfW! * 0.34);
   [-1, 1].forEach((side, k) => {
-    const x = car.position.x + side * 1.66 * cos + 2.9 * sin, z = car.position.z - side * 1.66 * sin + 2.9 * cos, y = ground(x, z);
+    const x = car.position.x + side * track * cos + axle * sin, z = car.position.z - side * track * sin + axle * cos, y = ground(x, z);
     if (run.wait <= 0 && amount > 0.06 && wet > 0.15) {
       // Water leaves low and flat. The faster the car, the longer the veil, but it hardly ever rises above the wheel.
       const i = run.wake++ % WAKES, long = 1.5 + Math.min(5.2, pace * 0.115) + Math.random() * 0.8, out = side * (0.5 + Math.random() * 0.9), bx = pace > 1 ? -car.velocity.x / pace : sin, bz = pace > 1 ? -car.velocity.z / pace : cos;
@@ -98,7 +100,7 @@ function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.
       wetAir = true;
     } else if (run.wait <= 0 && amount > 0.06) {
       const i = run.puff++ % PUFFS, out = side * (1.1 + Math.random() * 1.7), back = 0.12;
-      S.set([x + out * 0.12 * cos + sin * 0.7, y + 0.03, z - out * 0.12 * sin + cos * 0.7, 0.2 + 0.3 * full + 0.75 * amount + Math.random() * (0.08 + 0.22 * full)], i * 4);
+      S.set([x + out * 0.12 * cos + sin * 0.7, y + 0.03, z - out * 0.12 * sin + cos * 0.7, small * (0.2 + 0.3 * full + 0.75 * amount + Math.random() * (0.08 + 0.22 * full))], i * 4);
       L.set([1, Math.random(), out, 0], i * 4);
       live = true;
       drift.set([car.velocity.x * back + out * cos, 0.12 + Math.random() * 0.35, car.velocity.z * back - out * sin, 2.1 - Math.min(1, amount * 1.4)], i * 4);
@@ -138,12 +140,14 @@ function advance(kit: ReturnType<typeof build>, run: Run, game: Game, camera: T.
 }
 
 /** Dust, spray and tyre marks behind the player's car. */
-export function TyreTrail({ game }: { game: Game }) {
+const CAR = [2.02, 4.75] as const;
+/** `size`: half width and half length of what you drive. */
+export function TyreTrail({ game, size = CAR }: { game: Game; size?: readonly number[] }) {
   const kit = useMemo(() => build(), []);
   const state = useRef<Run>({ puff: 0, wake: 0, mark: 0, wait: 0, last: [null, null], age: 0, worn: 0 }), road = useRef<T.Mesh>(null), air = useRef<T.Mesh>(null), spray = useRef<T.Mesh>(null);
   useEffect(() => () => [kit.shape, kit.cloud, kit.water.shape, kit.water.paint, kit.marks, kit.rubber].forEach((o) => o.dispose()), [kit]);
   useFrame(({ camera }, delta) => {
-    const show = advance(kit, state.current, game, camera, delta);
+    const show = advance(kit, state.current, game, camera, delta, size);
     if (road.current) road.current.visible = show.marks;
     if (air.current) air.current.visible = show.dust;
     if (spray.current) spray.current.visible = show.spray;

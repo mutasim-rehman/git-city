@@ -5,8 +5,9 @@ import { piece, useCulling, type Piece } from "./cull";
 import { useFrame } from "@react-three/fiber";
 import { model } from "@/ink/build/stamp";
 import { shine } from "@/ink/lamplight";
-import {parked,profiles} from "@/game/content/vehicleShapes";
-import {Motor} from "@/game/content/Coachwork";
+import {parked} from "@/game/content/vehicleShapes";
+import {kerbPaint} from "@/game/content/rides";
+import {pool} from "@/game/world/motorpool";
 import {design} from "@/lib/city/design";
 import { useCallback, useState, useMemo, useLayoutEffect, useEffect } from "react";
 import * as T from "three";
@@ -76,10 +77,8 @@ export function Boulevard({space}:{space:import("@/game/airspace").Space}) {
       space.poles.set(id,{x,z,fall:()=>setFallen(old=>new Set(old).add(id))});
       return ()=>{remove();space.poles.delete(id)};
     });
-    for(const {x,z,id} of parked){
-      const [w,d,,h]=profiles[id];
-      clear.push(space.add(x,z,w,d,h,"npc","parked "+id));
-    }
+    // The two cars in the bays. Anyone may take them: LeftCars draws them.
+    parked.forEach(({x,z,id},i)=>pool.stand({key:"bay "+i,ride:{body:id,paint:kerbPaint(id,false)},x,z,yaw:Math.PI,y:.09,wear:0}));
     for(const [x,z,sign] of signals)clear.push(space.add(x-sign*1.2,z,.24,.24,8,"pole"));
     return ()=>clear.forEach(fn=>fn());
   },[space,poles,signals]);
@@ -87,9 +86,6 @@ export function Boulevard({space}:{space:import("@/game/airspace").Space}) {
     <>
       <Posts at={posts.all} draw={lamppost} far={lampFar} />
       <Posts at={posts.signals} draw={signal} far={signalFar} />
-      {parked.map(({x,z,id})=><group key={id} position={[x,.11,z]} rotation-y={Math.PI}>
-        <Motor id={id} lightsOn={false}/>
-      </group>)}
     </>
   );
 }

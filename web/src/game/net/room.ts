@@ -4,11 +4,15 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { box, type Moving } from "@/game/physics/Footprints";
-import { profiles } from "@/game/content/vehicleShapes";
+import { BODIES, baseOf, isCar, service, shapeOf, type Ride, type Service } from "@/game/content/rides";
 import { CAR_VARIANTS, DEFAULT_CAR_VARIANT, type CarVariant } from "@/game/content/cars";
 import { Track, type Mode, type Packet } from "./track";
 
-export interface Me { name: string; car: CarVariant; paint: string }
+export interface Me { name: string; car: CarVariant; paint: string; /** Set when they drive something that is not a car of the garage. */ body?: Service; look?: number }
+/** How to tell the others what you drive. */
+export const wearing = (car: CarVariant, paint: string, ride: Ride | null): Omit<Me, "name"> => (!ride ? { car, paint } : { car: baseOf(ride), paint: ride.paint ?? paint, ...(service(ride) ? { body: service(ride)!, look: ride.look ?? 0 } : {}) });
+/** What somebody else drives. */
+export const rideOf = (m: Me): Ride | null => (m.body ? { body: m.body, look: m.look } : null);
 export interface Peer extends Me { id: string; track: Track; solid: Moving; apart: boolean; left: number }
 export type Status = "joining" | "online" | "offline";
 export interface Wire { send(p: Packet): void; tell(me: Me): void; close(): void }
@@ -24,7 +28,9 @@ export const clean = (m: Partial<Me> | undefined): Me => ({
   name: String(m?.name ?? "").trim().slice(0, 24) || "Driver",
   car: CAR_VARIANTS.includes(m?.car as CarVariant) ? (m!.car as CarVariant) : DEFAULT_CAR_VARIANT,
   paint: /^#[0-9a-f]{6}$/i.test(String(m?.paint)) ? String(m!.paint) : "#e9ac58",
+  ...(m?.body && BODIES.includes(m.body) && !isCar(m.body) ? { body: m.body, look: Math.min(3, Math.max(0, Math.floor(Number(m.look)) || 0)) } : {}),
 });
+const same = (a: Me, b: Me) => a.car === b.car && a.name === b.name && a.paint === b.paint && a.body === b.body && a.look === b.look;
 
 export interface Seen { peers: Peer[]; status: Status }
 
@@ -65,8 +71,8 @@ export class Room {
             continue;
           }
           old.left = 0;
-          if (old.car === m.car && old.name === m.name && old.paint === m.paint) continue;
-          this.peers.set(id, { ...old, ...m, solid: this.body(id, m) });
+          if (same(old, m)) continue;
+          this.peers.set(id, { ...old, body: undefined, look: undefined, ...m, solid: this.body(id, m) });
           news = true;
         }
         for (const p of this.peers.values()) if (!who.has(p.id) && !p.left) p.left = now();
@@ -75,7 +81,7 @@ export class Room {
     });
   }
   private body(id: string, m: Me): Moving {
-    const [w, l, , h] = profiles[m.car];
+    const [w, l, h] = shapeOf(rideOf(m), m.car).size;
     return { body: box("npc", "player " + id, 0, 0, w, l, h), vx: 0, vz: 0, mass: 1500, push() {} };
   }
   private tell() {
@@ -87,7 +93,7 @@ export class Room {
     return () => void this.hear.delete(fn);
   };
   introduce(me: Me) {
-    if (me.name === this.me.name && me.car === this.me.car && me.paint === this.me.paint) return;
+    if (same(me, this.me)) return;
     this.me = me;
     this.wire.tell(me);
   }

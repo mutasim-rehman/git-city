@@ -246,9 +246,9 @@ function padsAt(space: Space, p: Point) {
 }
 export type Space = ReturnType<typeof airspace>;
 /** Is (x, z) on the body of the car that stands at `car`? `room` is kept free round it. */
-export function onCar(car: Point & { yaw?: number }, x: number, z: number, room = 0.35) {
+export function onCar(car: Point & { yaw?: number; /** Half width and half length. */ size?: readonly number[] }, x: number, z: number, room = 0.35) {
   const dx = x - car.x, dz = z - car.z, s = sin(car.yaw ?? 0), c = cos(car.yaw ?? 0);
-  return abs(dx * c - dz * s) < 1.9 + room && abs(dx * s + dz * c) < 4.5 + room;
+  return abs(dx * c - dz * s) < (car.size?.[0] ?? 1.9) + room && abs(dx * s + dz * c) < (car.size?.[1] ?? 4.5) + room;
 }
 export function craft(p: Point & { yaw: number }) {
   return {

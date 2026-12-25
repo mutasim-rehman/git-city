@@ -20,11 +20,21 @@ import {
   type Profile,
 } from "@/game/post";
 import { distance, ground, onCar, type Point } from "@/game/airspace";
+import { shapeOf } from "@/game/content/rides";
+import { gapTo, pool, type Found } from "@/game/world/motorpool";
 import { typing, release } from "@/game/input/FreeLook";
 
 import type { Walker } from "./PostScene";
 import "./post.css";
 type Pose = Point & { speed: number; yaw: number };
+/** The car the player came in, and how to change it for another. */
+export interface Wheels {
+  size: readonly number[];
+  /** It is not the player's own. */
+  borrowed: boolean;
+  enter: (car: Found, from: Point & { yaw: number }) => void;
+  own: () => Found | null;
+}
 export function usePost(
   city: string,
   pose: Pose | null,
@@ -34,6 +44,7 @@ export function usePost(
   sandbox: boolean,
   setSandbox: (free: boolean) => void,
   canStand?: (x: number, z: number) => boolean,
+  wheels?: Wheels,
 ) {
   const [profile, set] = useState(() => readPost(city)),
     [page, panel] = useState(""),
@@ -152,7 +163,7 @@ export function usePost(
     track(!free);
     menu("");
   }
-  const [park, setPark] = useState({ x: 0, z: 0, yaw: 0 });
+  const [park, setPark] = useState<Point & { yaw: number; size?: readonly number[] }>({ x: 0, z: 0, yaw: 0 });
   const [seconds, setSeconds] = useState(0);
   const time = useRef(0),
     timer = useRef(0);
@@ -180,6 +191,19 @@ export function usePost(
   }
   const byCar = distance(park, p) < 8.6,
     canBus = bus.open && distance(bus, p) < (bus.at === 3 ? 19 : 12);
+  /** Another vehicle that stands closer than the one you came in. */
+  function within(): Found | null {
+    if (!foot || riding || !wheels) return null;
+    const found = pool.near(p.x, p.z);
+    return found && (!byCar || found.gap < gapTo(park, park.size ?? wheels.size, p.x, p.z)) ? found : null;
+  }
+  const other = within();
+  function change(car: Found) {
+    wheels!.enter(car, foot ? park : p);
+    walk(null);
+    view(false);
+    toast(car.label + ". " + shapeOf(car.ride, "cm1").spec.character);
+  }
   function save(next: Profile) {
     set(next);
     try {
@@ -199,7 +223,11 @@ export function usePost(
   function toggle(returnTrip = false) {
     if (riding) return;
     if (foot) {
-      if (byCar || returnTrip) {
+      const car = returnTrip ? null : within();
+      if (car) {
+        if (car.busy) toast("Stand in front of it. It stops for you.");
+        else change(car);
+      } else if (byCar || returnTrip) {
         walk(null);
         view(false);
       } else
@@ -212,7 +240,8 @@ export function usePost(
       toast("Stop the car first");
       return;
     }
-    setPark({ x: p.x, z: p.z, yaw: p.yaw });
+    const size = wheels?.size ?? [2, 4.8];
+    setPark({ x: p.x, z: p.z, yaw: p.yaw, size });
     // Exit toward the counter regardless of the vehicle's heading.
     const stop = stops.find(
       (s) => Math.abs(s.z - p.z) <= 5 && Math.abs(s.x - p.x) <= 15,
@@ -220,7 +249,7 @@ export function usePost(
     if (stop) {
       const x = stop.x - 2.9;
       const z = stop.z + (p.z < stop.z ? -1.8 : 1.8);
-      if (!onCar(p, x, z) && distance(p, { x, z }) < 8.6) {
+      if (!onCar({ ...p, size }, x, z) && distance(p, { x, z }) < 8.6) {
         walk({
           x,
           z,
@@ -232,7 +261,7 @@ export function usePost(
       }
     }
     // Validate exit candidates on both sides before walking (INK-08)
-    const candidates = [3.6, -3.6, 2.8, -2.8, 4.4, -4.4];
+    const beside = size[0]! + 1.55, candidates = [beside, -beside, beside - 0.7, 0.7 - beside, beside + 0.8, -beside - 0.8];
     for (const offset of candidates) {
       const cx = p.x + Math.cos(p.yaw) * offset,
         cz = p.z - Math.sin(p.yaw) * offset;
@@ -241,8 +270,8 @@ export function usePost(
         return;
       }
     }
-    const x = p.x + Math.cos(p.yaw) * 3.6,
-      z = p.z - Math.sin(p.yaw) * 3.6;
+    const x = p.x + Math.cos(p.yaw) * beside,
+      z = p.z - Math.sin(p.yaw) * beside;
     walk({ x, z, y: ground(x, z), yaw: p.yaw, speed: 0 });
   }
   function talk() {
@@ -390,6 +419,12 @@ export function usePost(
     setSeconds,
     park,
     byCar,
+    other,
+    borrowed: !!wheels?.borrowed,
+    home() {
+      const car = wheels?.own();
+      if (car) change(car);
+    },
     arrival,
     canBus,
     bus,
@@ -530,14 +565,15 @@ export function PostHUD({
                     </span>
                   )}
                   {l.canBus && <button onClick={l.board}>B　Board 01</button>}
-                  {l.byCar && (
+                  {(l.other || l.byCar) && (
                     <button onClick={() => l.toggle()}>
-                      {label("KeyF")}　Drive
+                      {label("KeyF")}　Drive{l.other ? "　" + l.other.label : ""}
                     </button>
                   )}
                   {!here &&
                     !l.canBus &&
                     !l.byCar &&
+                    !l.other &&
                     label("ShiftLeft") +
                       " run · " +
                       label("Space") +
@@ -645,6 +681,17 @@ export function PostHUD({
                     Bring my car here
                   </button>
                 )}
+                {l.borrowed && (
+                  <button
+                    className="pp-btn"
+                    onClick={() => {
+                      l.home();
+                      l.menu("");
+                    }}
+                  >
+                    Back to my own car
+                  </button>
+                )}
                 <button className="pp-btn" onClick={() => location.assign("/")}>
                   Main menu
                 </button>
@@ -705,7 +752,7 @@ export function PostHUD({
                       [label("KeyW") + " " + label("KeyS"), "Go, reverse"],
                       [label("KeyA") + " " + label("KeyD"), "Steer"],
                       [label("Space"), "Brake"],
-                      [label("KeyF"), "Walk or drive"],
+                      [label("KeyF"), "Get out, or drive any car you stand beside"],
                       [label("KeyE"), "Horn or talk"],
                       [label("KeyV"), "Change view, or sit inside the car"],
                       ["G", "Open a garage door"],

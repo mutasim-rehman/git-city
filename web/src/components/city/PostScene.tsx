@@ -8,6 +8,7 @@ import { rainfall } from "./Surfaces";
 import { ground, onCar, type Space, type Point } from "@/game/airspace";
 import { surface } from "@/lib/city/relief";
 import { stroller } from "@/game/world/plough";
+import { pool } from "@/game/world/motorpool";
 import { useLook, sample, typing } from "@/game/input/FreeLook";
 import type { Life } from "./Post";
 import { drawStop } from "@/ink/build/booths";
@@ -54,7 +55,7 @@ export function WalkerRig({
   walker: Walker;
   l: Life;
   space: Space;
-  park: Point & { yaw: number };
+  park: Point & { yaw: number; size?: readonly number[] };
   pose: (p: Walker) => void;
   active: boolean;
 }) {
@@ -137,6 +138,7 @@ export function WalkerRig({
               Math.abs(z - bus.z) <= Math.abs(w.z - bus.z)
             ) &&
             (!onCar(park, x, z) || onCar(park, w.x, w.z)) &&
+            (!pool.blocks(x, z) || pool.blocks(w.x, w.z)) &&
             !stops.some(
               (s,i) => (Math.abs(x - s.x - 3) < 2.5 && Math.abs(z - s.z) < 2.85) ||
                 (i < 4 && Math.hypot(x-s.x+.45,z-s.z-4.85) < .55) ||

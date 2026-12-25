@@ -77,6 +77,9 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { OrbitCityCamera } from "@/components/city/CameraView";
 import { StreetView } from "@/components/city/StreetView";
 import { Company, Peers, usePeers, useRoom } from "@/components/city/Peers";
+import { LeftCars } from "@/components/city/LeftCars";
+import { shapeOf, type Ride } from "@/game/content/rides";
+import { OWN, pool } from "@/game/world/motorpool";
 import { supabase } from "@/lib/supabaseClient";
 import { CityDiscoveries } from "./city/WorldExtras";
 import { PhotoDesk, PhotoRig } from "./city/PhotoMode";
@@ -767,7 +770,13 @@ export function CityCanvas({
   // Lightweight performance sampling for debug overlay (toggled with F3)
   const [perfSample, setPerfSample] = useState<PerfSample | null>(null);
   const [showPerf, setShowPerf] = useState(false);
-  const room = useRoom(city, cityActive, playerName, carVariant, outing);
+  // What you sit in: your own car, or something you found in the street. Every outing from a garage starts in your own.
+  useState(() => pool.open());
+  const [wear, showWear] = useState(0);
+  const [seated, sit] = useState<{ key: string; ride: Ride | null; wear: number; trip: string }>({ key: OWN, ride: null, wear: 0, trip: "" });
+  const trip = carVariant + outing, borrowed = seated.trip === trip && seated.key !== OWN ? seated : null;
+  useEffect(() => pool.remove(OWN), [trip]);
+  const room = useRoom(city, cityActive, playerName, carVariant, outing, borrowed?.ride);
   const { peers: drivers } = usePeers(room);
   const [dots, setDots] = useState<{ id: string; x: number; z: number; color: string; name: string }[]>([]);
   // Say who arrived and who left.
@@ -937,11 +946,21 @@ export function CityCanvas({
   const canStand = useCallback(
     (x: number, z: number) => {
       const h = ground(x, z);
-      return !space.hitsInterval(x, z, 0.45, h + 0.2, h + 1.85);
+      return !space.hitsInterval(x, z, 0.45, h + 0.2, h + 1.85) && !pool.blocks(x, z);
     },
     [space],
   );
-  const life = usePost(city, uiPose, live && !navigation && !mouse, !!ship, !!goal, freeDrive, setFreeDrive, canStand);
+  const life = usePost(city, uiPose, live && !navigation && !mouse, !!ship, !!goal, freeDrive, setFreeDrive, canStand, {
+    size: shapeOf(borrowed?.ride ?? null, carVariant).size,
+    borrowed: !!borrowed,
+    own: () => pool.find(OWN),
+    enter: (car, from) => {
+      pool.leave({ key: borrowed?.key ?? OWN, ride: borrowed?.ride ?? { body: carVariant }, x: from.x, z: from.z, yaw: from.yaw, wear });
+      pool.take(car);
+      sit({ key: car.key, ride: car.key === OWN ? null : car.ride, wear: car.wear, trip });
+      relay.setWarp({ x: car.x, z: car.z, yaw: car.yaw });
+    },
+  });
   const foot = life.foot, paused = !!life.page;
   const mail = live && !ship && !goal ? life.cue?.point ?? stops[life.target] : null;
   const objective = life.sandbox ? 0 : relay.target;
@@ -1093,7 +1112,6 @@ export function CityCanvas({
     setNavRoute(curb ? aStar(roadGraph, nearestRoadNode(roadGraph, p.x, p.z), nearestRoadNode(roadGraph, curb.x, curb.z)) : [])
   }
   const [travelTarget, setTravelTarget] = useState<Place | null>(null);
-  const [wear, showWear] = useState(0);
   const [prepared, setPrepared] = useState(false);
   const probeStateRef = useRef({
     ship,
@@ -1266,6 +1284,7 @@ export function CityCanvas({
             {!legacy && <PlaceLife hour={climate.hour} rain={climate.rain} />}
             {!legacy && <Match hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}
             {!legacy && <Dressing space={space} reach={quality === "low" ? 120 : quality === "medium" ? 190 : quality === "high" ? 260 : 330} />}
+            {!legacy && <LeftCars space={space} />}
             {!legacy && <GarageHouses space={space} />}
             {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}
             {!legacy && <StreetLife space={space} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} reach={quality === "low" ? 70 : quality === "medium" ? 100 : 135} most={quality === "low" ? 90 : quality === "medium" ? 170 : 280} />}
@@ -1281,7 +1300,7 @@ export function CityCanvas({
               onExit={() => setStreetMode(false)}
               warp={legacy ? null : relay.warp} coastal={!legacy} headlights={!legacy && dim} inspecting={!cityActive || paused || !!foot || !!ship || mouse || (!legacy && navigation) || showReviewModal || (!legacy && relay.chart) || !!flight || !!inspection || !streetMode || exploring || photo}
               focusBuilding={focusBuilding}
-              carVariant={carVariant}
+              carVariant={carVariant} ride={borrowed?.ride ?? null} rideKey={borrowed?.key ?? OWN} rideWear={borrowed?.wear ?? 0}
               onVehiclePose={(pose) => { playerPoseRef.current = pose }}
               roadGraph={roadGraph}
               defaultSpawn={defaultSpawn}
@@ -1306,6 +1325,7 @@ export function CityCanvas({
         {photo && <PhotoRig space={space} car={playerPoseRef} solid={stage.car} />}
         {process.env.NEXT_PUBLIC_RENDER_TEST === "1" && <CameraFixture configure={() => {
           Object.assign(window, {
+            northstarPool: pool,
             northstarResetWarpCount: () => {
               testWarpCountRef.current = 0;
             },
@@ -1335,6 +1355,9 @@ export function CityCanvas({
                 warpCount: testWarpCountRef.current,
                 firstPerson: !!life.first,
                 walking: !!st.foot,
+                ride: borrowed?.ride ?? null,
+                beside: life.other,
+                left: pool.left,
                 mode: s ? "ship" : st.foot ? "walk" : st.streetMode === false ? "aerial" : "drive",
                 hour: st.climateHour ?? null,
                 rain: st.climateRain ?? null,
