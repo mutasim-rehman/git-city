@@ -83,7 +83,8 @@ vec4 arms(float side,float g,float z,float seed,float umbrella){
   else if(z<5.5)a=vec4(-.30,.08,2.35,.80);
   else if(z<6.5){if(side<0.)a=vec4(2.62,.26,.9,.72);}
   else if(z<7.5)a=vec4(.42+.10*sin(t*1.9+side),.10,.30,1.25+.22*sin(t*1.9+side*1.3));
-  else if(z<8.5){if(side<0.)a=vec4(2.55,.30+.28*sin(t*3.),0.,.45);}
+  else if(z<8.03){if(side<0.)a=vec4(2.55,.30+.28*sin(t*3.),0.,.45);}
+  else if(z<8.5){if(side<0.)a=mix(a,vec4(2.08,.24,.05,.12),clamp((z-8.05)*2.5,0.,1.));}
   else a=z<9.5?vec4(.98,.16,.12,.34):vec4(.78,.08,.20,.72);
   return side>0.?mix(a,vec4(.36,.06,.42,1.95),umbrella):a;
 }
