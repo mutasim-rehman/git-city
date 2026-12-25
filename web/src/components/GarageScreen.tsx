@@ -153,7 +153,8 @@ export function GarageScreen({
   const [look, setLook] = useState<Look>(() => ({ step: visiting ? "car" : "garage", slot: Math.max(0, cars.indexOf(initialCar)), view: 0 }));
   const [colors, setColors] = useState<Partial<Record<CarVariant, string>>>({});
   const [finish, setFinish] = useState<PaintFinishMode>("gloss"),
-    [lights, setLights] = useState(true);
+    [lights, setLights] = useState(true),
+    [drawn, setDrawn] = useState(false);
   const angle = useRef({ x: SWING, y: LIFT }),
     turn = useRef(TURNS[0]!),
     shown = useRef(TURNS[0]!),
@@ -249,9 +250,10 @@ export function GarageScreen({
           <RoomLight air={kit.air} dry={look.step === "car"} at={[1, 3, 6]} from={[1 + kit.from[0], 3 + kit.from[1], 6 + kit.from[2]]} reach={26} near={4} far={90} />
           <Workshop garage={garage} near={look.step === "car"} slot={look.slot} colorOf={colorOf} finish={finish} lights={lights} turn={turn} shown={shown} pick={(slot) => setLook({ step: "car", slot, view: 0 })} />
           <Shot look={look} garage={garage} angle={angle} shown={shown} id={id} />
-          <Finish tier="high" />
+          <Finish tier="high" onDrawn={() => setDrawn(true)} />
         </Canvas>
       </div>
+      {!drawn && <p className="gr-wait">Drawing the garage</p>}
       {wipe && <div className={"gr-wipe " + wipe} onAnimationEnd={() => wipe === "out" && setWipe("")} />}
 
       <header className="gr-top">

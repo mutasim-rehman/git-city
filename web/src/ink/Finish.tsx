@@ -190,14 +190,15 @@ void main(){
 }`;
 const FLAT = "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
 
-type Live = Window & { __view?: number[]; __scene?: T.Scene; __camera?: T.Camera; __finish?: string; __width?: number };
+type Live = Window & { __sharp?: boolean; __view?: number[]; __scene?: T.Scene; __camera?: T.Camera; __finish?: string; __width?: number };
 
 /**
  * `ready` tells it that the world is in place. The first picture waits until every
  * shader has been built. The browser builds them side by side while a loading page
  * is up, which is several times faster than one after another on first sight.
+ * `onDrawn` is called once, with that first picture.
  */
-export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?: () => void; ready?: boolean }) {
+export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality; onView?: () => void; onDrawn?: () => void; ready?: boolean }) {
   const gl = useThree((s) => s.gl);
   const warm = useRef<{ step: "cold" | "busy" | "done"; since: number; left: Set<T.Material> }>({ step: "cold", since: 0, left: new Set() });
   const budget = useRef({ age: 0, average: 16, scale: 1, before: 0, rest: 0 });
@@ -264,6 +265,8 @@ export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?:
       } else if (b.average < 17.5) b.scale = Math.min(1, b.scale + 0.1);
       b.age = 0;
     }
+    // Test pictures are always taken at full size.
+    if (process.env.NEXT_PUBLIC_RENDER_TEST === "1" && (window as Live).__sharp) b.scale = 1;
     const w = Math.round(gl.domElement.width * b.scale),
       h = Math.round(gl.domElement.height * b.scale);
     const start = warm.current;
@@ -286,6 +289,7 @@ export function Finish({ tier, onView, ready = true }: { tier: Quality; onView?:
       if (start.left.size && performance.now() - start.since < 40000) return;
       start.left.clear();
       start.step = "done";
+      onDrawn?.();
     }
     camera.updateMatrixWorld();
     if (process.env.NEXT_PUBLIC_RENDER_TEST === "1") {

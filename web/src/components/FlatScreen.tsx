@@ -126,7 +126,8 @@ function Shot({ made, chosen, angle }: { made: Plan; chosen: number | null; angl
 export function FlatScreen({ city, onCity, person = "", project = null, back }: { city: CityId; onCity?: (c: CityId) => void; person?: string; project?: number | null; back: () => void }) {
   const [name, setName] = useState(person),
     [find, setFind] = useState(""),
-    [picked, setPicked] = useState<number | null>(project);
+    [picked, setPicked] = useState<number | null>(project),
+    [drawn, setDrawn] = useState(false);
   const angle = useRef({ x: SWING, y: LIFT }),
     grab = useRef<[number, number] | null>(null);
   const book = useBook(city);
@@ -229,9 +230,10 @@ export function FlatScreen({ city, onCity, person = "", project = null, back }: 
               <Shot made={home.made} chosen={picked} angle={angle} />
             </>
           )}
-          <Finish tier="high" ready={!!home} />
+          <Finish tier="high" ready={!!home} onDrawn={() => setDrawn(true)} />
         </Canvas>
       </div>
+      {!drawn && <p className="gr-wait">Drawing the house</p>}
 
       <header className="gr-top">
         <button className="pp-btn small" onClick={leave}>

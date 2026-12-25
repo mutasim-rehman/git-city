@@ -164,7 +164,7 @@ function Visitor({ place, near, leave }: { place: Place; near: (i: number | null
 const NONE: Tower[] = [];
 export function DiscoveryScreen({ city, kind, title, towers = NONE, back }: { city: CityId; kind: number; title: string; towers?: Tower[]; back: () => void }) {
   const place = useMemo(() => ROOMS_BELOW[kind]!(city, towers), [kind, city, towers]);
-  const [beside, setBeside] = useState<number | null>(null), [picked, setPicked] = useState<number | null>(null), [names, setNames] = useState("");
+  const [beside, setBeside] = useState<number | null>(null), [picked, setPicked] = useState<number | null>(null), [names, setNames] = useState(""), [drawn, setDrawn] = useState(false);
   useEffect(() => releaseBend(), []);
   const near = useCallback((i: number | null, inSight: string) => { setBeside(i); setPicked(null); setNames(inSight); }, []);
   const leave = useCallback(() => { release(); back(); }, [back]);
@@ -185,9 +185,10 @@ export function DiscoveryScreen({ city, kind, title, towers = NONE, back }: { ci
               </button>
             </Html>
           ))}
-          <Finish tier="high" />
+          <Finish tier="high" onDrawn={() => setDrawn(true)} />
         </Canvas>
       </div>
+      {!drawn && <p className="gr-wait">Lighting the lamps</p>}
       <header className="gr-top">
         <button className="pp-btn small" onClick={leave}>
           ← Back to the park

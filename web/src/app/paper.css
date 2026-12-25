@@ -164,6 +164,36 @@ body {
 .gr-stage:active {
   cursor: grabbing;
 }
+/* Until the first picture is there, a pen draws the same line again and again. */
+.gr-wait {
+  pointer-events: none;
+  position: absolute;
+  left: 66%;
+  top: 46%;
+  transform: translateX(-50%);
+  font: 900 27px/1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.gr-wait::after {
+  content: "";
+  display: block;
+  height: 5px;
+  margin-top: 11px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: ink-line 1.7s steps(14) infinite;
+}
+@keyframes ink-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 740px) {
+  .gr-wait {
+    left: 50%;
+    top: 26%;
+  }
+}
 /* Black ink swept over the page and off again, eight drawings to a sweep. */
 .gr-wipe {
   position: absolute;
