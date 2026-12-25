@@ -19,7 +19,7 @@ import {
   route,
   type Profile,
 } from "@/game/post";
-import { distance, ground, type Point } from "@/game/airspace";
+import { distance, ground, onCar, type Point } from "@/game/airspace";
 import { typing, release } from "@/game/input/FreeLook";
 
 import type { Walker } from "./PostScene";
@@ -152,7 +152,7 @@ export function usePost(
     track(!free);
     menu("");
   }
-  const [park, setPark] = useState({ x: 0, z: 0 });
+  const [park, setPark] = useState({ x: 0, z: 0, yaw: 0 });
   const [seconds, setSeconds] = useState(0);
   const time = useRef(0),
     timer = useRef(0);
@@ -212,7 +212,7 @@ export function usePost(
       toast("Stop the car first");
       return;
     }
-    setPark({ x: p.x, z: p.z });
+    setPark({ x: p.x, z: p.z, yaw: p.yaw });
     // Exit toward the counter regardless of the vehicle's heading.
     const stop = stops.find(
       (s) => Math.abs(s.z - p.z) <= 5 && Math.abs(s.x - p.x) <= 15,
@@ -220,7 +220,7 @@ export function usePost(
     if (stop) {
       const x = stop.x - 2.9;
       const z = stop.z + (p.z < stop.z ? -1.8 : 1.8);
-      if (distance(p, { x, z }) > 2.3 && distance(p, { x, z }) < 8.6) {
+      if (!onCar(p, x, z) && distance(p, { x, z }) < 8.6) {
         walk({
           x,
           z,
@@ -409,7 +409,15 @@ export function PostHUD({
   l,
   navigating,
   ship,
+  garages,
+  flats,
+  company,
 }: {
+  /** Open the garage list, or the page for visiting someone's flat. */
+  garages?: () => void;
+  flats?: () => void;
+  /** Who else is driving in the city. */
+  company?: React.ReactNode;
   l: Life;
   navigating: boolean;
   ship: boolean;
@@ -427,10 +435,10 @@ export function PostHUD({
           {l.cue ? (
             <button className="post-card" onClick={() => l.menu("map")}>
               <small>
-                88.4 FM　 /　 {l.cue.i + 1} of {tapes.length}　 ·　 M map
+                88.4 FM, tape {l.cue.i + 1} of {tapes.length}
               </small>
               <strong>
-                {l.cue.tape.title}　{l.cue.step + 1}/{l.cue.tape.path.length}
+                {l.cue.tape.title} <span>{l.cue.step + 1}/{l.cue.tape.path.length}</span>
               </strong>
               {l.cue.point.name} · {Math.round(distance(p, l.cue.point))} m
             </button>
@@ -439,12 +447,11 @@ export function PostHUD({
               <button className="post-card" onClick={() => l.menu("map")}>
                 <small>
                   {l.sandbox
-                    ? "NORTHSTAR · FREE ROAM"
-                    : "NORTHSTAR POST · " + profile.done}
-                  　 ·　 M MAP　 R FM
+                    ? "Free roam"
+                    : "Mail round, " + profile.done + " done"}
                 </small>
                 <strong>
-                  {s ? s.name : "Free roam"}{" "}
+                  {s ? s.name : "Go anywhere"}{" "}
                   {s && (
                     <span
                       style={{
@@ -465,7 +472,7 @@ export function PostHUD({
                     (!l.sandbox && l.target === j.goal
                       ? (profile.carrying ? "Deliver to " : "Meet ") + s.person
                       : "Waypoint")
-                  : "Open city map"}
+                  : "Press M for the map"}
               </button>
             )
           )}
@@ -475,7 +482,7 @@ export function PostHUD({
               onClick={() => (l.foot ? l.menu("listen") : l.toggle())}
             >
               <small>
-                {l.echoes & (1 << l.site) ? "✓ RECORDED" : "♫ LOCAL SIGNAL"}
+                {l.echoes & (1 << l.site) ? "Recorded" : "Local signal"}
               </small>
               　{echoes[l.site].name} ·{" "}
               {l.foot ? "T　Listen" : label("KeyF") + "　Step out"}
@@ -483,7 +490,7 @@ export function PostHUD({
           )}
           {l.voice && (
             <div className="ns-voice">
-              <small>MINA　 /　 88.4 FM</small>
+              <small>Mina, 88.4 FM</small>
               <br />
               {l.voice}
             </div>
@@ -518,7 +525,7 @@ export function PostHUD({
                     </button>
                   )}
                   {l.arrival > 0 && !l.canBus && (
-                    <span style={{ color: "#8df2d6", padding: "0 10px" }}>
+                    <span className="soon">
                       Bus · {l.arrival}s
                     </span>
                   )}
@@ -569,9 +576,9 @@ export function PostHUD({
             <Listening l={l} />
           ) : page === "letter" && here ? (
             <article>
-              <small>
-                LETTER {profile.done + 1}　 /　 {here.name}
-              </small>
+              <span className="pp-tag">
+                Letter {profile.done + 1}, {here.name}
+              </span>
               <h1>{here.person}</h1>
               <p>
                 {profile.carrying
@@ -605,101 +612,144 @@ export function PostHUD({
               <button onClick={() => l.menu("")}>Later</button>
             </article>
           ) : (
-            <>
-              <article>
-                <small>NORTHSTAR　 /　 {profile.credits} STAMPS</small>
-                <h1>Off duty</h1>
-                <p>
-                  ♫　{l.archive.length} / 7 tapes　·　
-                  {echoes.filter((_, i) => l.echoes & (1 << i)).length} / 5
-                  field recordings
-                </p>
-                <button onClick={() => location.assign("/?garage=1")}>
-                  Driver & garage
+            <div className="pause">
+              <section className="pp pause-menu">
+                <h1>Paused</h1>
+                <button className="pp-btn go" onClick={() => l.menu("")}>
+                  Resume <kbd>P</kbd>
                 </button>
-                <button onClick={() => l.switchMode(!l.sandbox)}>
-                  {l.sandbox ? "Follow mail" : "Free roam"}
+                <button className="pp-btn" onClick={() => l.menu("map")}>
+                  Map <kbd>{label("KeyM")}</kbd>
                 </button>
-                <p>
-                  {profile.done}{" "}
-                  {profile.done === 1 ? "delivery" : "deliveries"} ·{" "}
-                  {j.finished
-                    ? "New mail tomorrow"
-                    : profile.carrying
-                      ? "In transit to " + to.name
-                      : "Collect at " + stops[j.from].name}
-                </p>
+                {garages && (
+                  <button className="pp-btn" onClick={garages}>
+                    Garages
+                  </button>
+                )}
+                {flats && (
+                  <button className="pp-btn" onClick={flats}>
+                    Visit a house
+                  </button>
+                )}
+                <button className="pp-btn" onClick={() => l.switchMode(!l.sandbox)}>
+                  {l.sandbox ? "Follow the mail round" : "Switch to free roam"}
+                </button>
                 {l.foot && !l.riding && !l.byCar && (
                   <button
+                    className="pp-btn"
                     onClick={() => {
                       l.toggle(true);
                       l.menu("");
                     }}
                   >
-                    Return to car · Free
+                    Bring my car here
                   </button>
                 )}
-                <small style={{ display: "block", marginTop: 12 }}>
-                  COURIER JACKET · DELIVERIES TO UNLOCK
-                </small>
-                <div>
+                <button className="pp-btn" onClick={() => location.assign("/")}>
+                  Main menu
+                </button>
+              </section>
+              <section className="pp">
+                <h2>
+                  {j.finished
+                    ? "All done. New mail tomorrow."
+                    : profile.carrying
+                      ? "Letter on board for " + to.name
+                      : "Letter waiting at " + stops[j.from].name}
+                </h2>
+                <div className="pause-score">
+                  <div>
+                    <b>{profile.credits}</b> stamps
+                  </div>
+                  <div>
+                    <b>{profile.done}</b> letters delivered
+                  </div>
+                  <div>
+                    <b>{l.archive.length}/7</b> tapes found
+                  </div>
+                  <div>
+                    <b>{echoes.filter((_, i) => l.echoes & (1 << i)).length}/5</b> recordings
+                  </div>
+                </div>
+              </section>
+              <section className="pp">
+                <h2>Your driver</h2>
+                <div className="pause-coats">
                   {coats.map((color, i) => (
                     <button
                       key={i}
+                      className="coat"
                       disabled={profile.done < unlock[i]}
+                      aria-pressed={profile.coat === i}
+                      title={profile.done < unlock[i] ? "Unlocks after " + unlock[i] + " letters" : "Jacket"}
                       style={{ background: color }}
                       onClick={() => l.save({ ...profile, coat: i })}
                     >
-                      {profile.coat === i
-                        ? "✓"
-                        : profile.done >= unlock[i]
-                          ? "○"
-                          : unlock[i]}
+                      {profile.done < unlock[i] ? unlock[i] : ""}
                     </button>
                   ))}
+                  <button className="pp-btn small" onClick={() => l.save({ ...profile, skin: (profile.skin + 1) % 3 })}>
+                    Skin tone
+                  </button>
+                  <button className="pp-btn small" onClick={() => l.save({ ...profile, hat: !profile.hat })}>
+                    Cap {profile.hat ? "on" : "off"}
+                  </button>
                 </div>
-                <button
-                  onClick={() =>
-                    l.save({ ...profile, skin: (profile.skin + 1) % 3 })
-                  }
-                >
-                  Skin tone
-                </button>
-                <button
-                  onClick={() => l.save({ ...profile, hat: !profile.hat })}
-                >
-                  Cap {profile.hat ? "on" : "off"}
-                </button>
-                <p>
-                  {label("KeyF")} walk / drive · {label("KeyE")} horn or talk ·
-                  C rear view · O hide HUD · J lights · B shuttle · H helicopter from car · K
-                  kite · {label("KeyV")} view · {label("KeyM")} map · Q radio
-                </p>
-                <details>
-                  <summary>Controls · swap keys</summary>
-                  {actions.map((action, i) => (
-                    <label key={action} style={{ display: "block" }}>
-                      {action}{" "}
-                      <select
-                        value={bindings[i]}
-                        onChange={(e) => {
-                          bind(i, e.target.value);
-                          refresh((v) => v + 1);
-                        }}
-                      >
-                        {bindings.map((c) => (
-                          <option key={c} value={c}>
-                            {c.replace("Key", "")}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+              </section>
+              {company}
+              <section className="pp" style={{ gridColumn: "1 / -1" }}>
+                <h2>Keys</h2>
+                <div className="pause-keys">
+                  {(
+                    [
+                      [label("KeyW") + " " + label("KeyS"), "Go, reverse"],
+                      [label("KeyA") + " " + label("KeyD"), "Steer"],
+                      [label("Space"), "Brake"],
+                      [label("KeyF"), "Walk or drive"],
+                      [label("KeyE"), "Horn or talk"],
+                      [label("KeyV"), "Change view, or sit inside the car"],
+                      ["G", "Open a garage door"],
+                      ["Z", "See who lives here"],
+                      ["Y", "Repair, when stopped"],
+                      ["C", "Look behind"],
+                      ["J", "Lights"],
+                      ["Q", "Radio"],
+                      ["O", "Hide the screen text"],
+                      ["H", "Helicopter"],
+                      ["K", "Kite"],
+                      ["B", "Bus"],
+                    ] as const
+                  ).map(([key, what]) => (
+                    <span key={what}>
+                      <kbd>{key}</kbd> {what}
+                    </span>
                   ))}
+                </div>
+                <details>
+                  <summary>Change the driving keys</summary>
+                  <div>
+                    {actions.map((action, i) => (
+                      <label key={action}>
+                        {action}
+                        <select
+                          value={bindings[i]}
+                          onChange={(e) => {
+                            bind(i, e.target.value);
+                            refresh((v) => v + 1);
+                          }}
+                        >
+                          {bindings.map((c) => (
+                            <option key={c} value={c}>
+                              {c.replace("Key", "")}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
                 </details>
-                <button onClick={() => l.menu("map")}>World map</button>
-                <button onClick={() => l.menu("")}>Resume</button>
-              </article>
-            </>
+              </section>
+            </div>
           )}
         </div>
       )}

@@ -1,67 +1,67 @@
 import type { RoadGraph, RoadNodeId } from "../world/RoadGraph";
 
-type NodeScore = {
-  id: RoadNodeId;
-  f: number;
-};
-
-function heuristic(graph: RoadGraph, a: RoadNodeId, b: RoadNodeId) {
-  const na = graph.nodes.get(a);
-  const nb = graph.nodes.get(b);
-  if (!na || !nb) return 0;
-  const dx = na.x - nb.x;
-  const dz = na.z - nb.z;
-  return Math.sqrt(dx * dx + dz * dz);
-}
-
+/** The cheapest way from one junction to another. The open list is a heap: the best candidate is always at the top. */
 export function aStar(graph: RoadGraph, start: RoadNodeId, goal: RoadNodeId): RoadNodeId[] {
   if (start === goal) return [start];
-
-  const open: NodeScore[] = [{ id: start, f: heuristic(graph, start, goal) }];
-  const inOpen = new Set<RoadNodeId>([start]);
-
-  const cameFrom = new Map<RoadNodeId, RoadNodeId>();
-  const gScore = new Map<RoadNodeId, number>();
-  gScore.set(start, 0);
-
-  while (open.length > 0) {
-    // pop node with smallest f
-    open.sort((a, b) => a.f - b.f);
-    const current = open.shift()!.id;
-    inOpen.delete(current);
-
-    if (current === goal) {
-      const path: RoadNodeId[] = [current];
-      let cur = current;
-      while (cameFrom.has(cur)) {
-        cur = cameFrom.get(cur)!;
-        path.push(cur);
-      }
-      path.reverse();
-      return path;
+  const end = graph.nodes.get(goal);
+  const left = (id: RoadNodeId) => {
+    const n = graph.nodes.get(id);
+    return n && end ? Math.hypot(n.x - end.x, n.z - end.z) : 0;
+  };
+  const ids: RoadNodeId[] = [], cost: number[] = [];
+  const push = (id: RoadNodeId, f: number) => {
+    let i = ids.length;
+    ids.push(id);
+    cost.push(f);
+    while (i > 0) {
+      const up = (i - 1) >> 1;
+      if (cost[up]! <= f) break;
+      ids[i] = ids[up]!;
+      cost[i] = cost[up]!;
+      i = up;
     }
-
-    const neighbors = graph.edges.get(current) ?? [];
-    const currentG = gScore.get(current) ?? Infinity;
-
-    for (const e of neighbors) {
-      const tentative = currentG + e.cost;
-      const prev = gScore.get(e.to);
-      if (prev == null || tentative < prev) {
-        cameFrom.set(e.to, current);
-        gScore.set(e.to, tentative);
-        const f = tentative + heuristic(graph, e.to, goal);
-        if (inOpen.has(e.to)) {
-        const entry=open.find(entry=>entry.id===e.to);
-        if(entry)entry.f=f;
-      }else{
-          open.push({ id: e.to, f });
-          inOpen.add(e.to);
-        }
+    ids[i] = id;
+    cost[i] = f;
+  };
+  const pop = () => {
+    const best = ids[0]!, id = ids.pop()!, f = cost.pop()!, n = ids.length;
+    if (n) {
+      let i = 0;
+      for (;;) {
+        let kid = i * 2 + 1;
+        if (kid >= n) break;
+        if (kid + 1 < n && cost[kid + 1]! < cost[kid]!) kid++;
+        if (cost[kid]! >= f) break;
+        ids[i] = ids[kid]!;
+        cost[i] = cost[kid]!;
+        i = kid;
       }
+      ids[i] = id;
+      cost[i] = f;
+    }
+    return best;
+  };
+  const from = new Map<RoadNodeId, RoadNodeId>(), spent = new Map<RoadNodeId, number>([[start, 0]]), closed = new Set<RoadNodeId>();
+  push(start, left(start));
+  while (ids.length) {
+    const here = pop();
+    if (here === goal) {
+      const path = [here];
+      for (let at = here; from.has(at); ) path.push((at = from.get(at)!));
+      return path.reverse();
+    }
+    // A place can be listed twice when a cheaper way turned up. The first one out is the cheap one.
+    if (closed.has(here)) continue;
+    closed.add(here);
+    const sofar = spent.get(here)!;
+    for (const e of graph.edges.get(here) ?? []) {
+      const total = sofar + e.cost, known = spent.get(e.to);
+      if (known !== undefined && total >= known) continue;
+      closed.delete(e.to);
+      from.set(e.to, here);
+      spent.set(e.to, total);
+      push(e.to, total + left(e.to));
     }
   }
-
   return [];
 }
-

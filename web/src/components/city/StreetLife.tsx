@@ -1,0 +1,152 @@
+"use client";
+
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Vector3 } from "three";
+import type { Space } from "@/game/airspace";
+import { beside, company, solids } from "@/game/world/obstacles";
+import { plough, stroller } from "@/game/world/plough";
+import { spot } from "@/lib/city/junctions";
+import { citySchedule } from "@/lib/city/schedule";
+import { beats, gather, prepare, stage, stroll, type Beat, type Soul, type Walker } from "@/lib/city/streetlife";
+import { bystanders, gait, outfitFor, people, type Outfit, type Pose } from "./People";
+import { rainfall } from "./Surfaces";
+
+/** Everyone on the pavements near the camera: at stalls, in doorways, talking, and walking past. */
+const CELL = 64;
+const cellOf = (x: number, z: number) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
+const chance = (n: number) => { const v = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+const wardrobe = new Map<string, Outfit>();
+function dressed(seed: number, look?: Soul["look"]) {
+  const key = seed + (look ?? "");
+  let o = wardrobe.get(key);
+  if (!o) {
+    if (wardrobe.size > 3000) wardrobe.clear();
+    wardrobe.set(key, (o = outfitFor(seed, look)));
+  }
+  return o;
+}
+const height = (o: Outfit, seed: number) => (o.look === "child" ? 0.66 + chance(seed + 3) * 0.1 : o.look === "dupatta" || o.look === "braid" ? 0.92 + chance(seed + 3) * 0.08 : 0.96 + chance(seed + 3) * 0.1);
+
+/** Step out of the way of the car, or aside for the player on foot. Returns how hard this person is moving. */
+function dodge(p: { dx: number; dz: number }, x: number, z: number, dt: number, seated = false) {
+  let wantX = 0, wantZ = 0, hurry = 1.3;
+  if (plough.live) {
+    const rx = x - plough.x, rz = z - plough.z;
+    if (rx * rx + rz * rz < 500) {
+      const s = Math.sin(plough.yaw), c = Math.cos(plough.yaw), side = rx * c - rz * s, ahead = -(rx * s + rz * c), speed = Math.hypot(plough.vx, plough.vz);
+      const room = plough.halfW + 1.5;
+      if (Math.abs(side) < room && ahead > -plough.halfL - 1.4 && ahead < plough.halfL + 1.6 + speed * 0.75) {
+        const out = (side < 0 ? -1 : 1) * (room - Math.abs(side));
+        wantX = out * c; wantZ = -out * s; hurry = 7;
+      }
+    }
+  }
+  if (stroller.live && !seated) {
+    const rx = x - stroller.x, rz = z - stroller.z, d = rx * rx + rz * rz;
+    if (d < (stroller.moving ? 7 : 1)) {
+      const s = Math.sin(stroller.yaw), c = Math.cos(stroller.yaw), side = rx * c - rz * s, ahead = -(rx * s + rz * c), room = 1.25;
+      if (Math.abs(side) < room && ahead > -1) {
+        const out = (side < 0 ? -1 : 1) * (room - Math.abs(side));
+        wantX = out * c; wantZ = -out * s; hurry = 4;
+      }
+    }
+  }
+  const k = 1 - Math.exp(-dt * hurry), mx = (wantX - p.dx) * k, mz = (wantZ - p.dz) * k;
+  p.dx += mx; p.dz += mz;
+  return dt > 0 ? Math.hypot(mx, mz) / dt : 0;
+}
+
+export function StreetLife({ space, hour, rain, snow, paused = false, reach = 130, most = 260 }: { space: Space; hour: number; rain: number; snow: number; paused?: boolean; /** How far people are drawn, and how many at once. */ reach?: number; most?: number }) {
+  const streets = useMemo(() => {
+    const cells = new Map<number, Beat[]>();
+    for (const b of beats()) {
+      const seen = new Set<number>();
+      for (let s = b.from; s <= b.to; s += 20) { const [x, , z] = spot(b.street, s, b.side * b.street.hw); seen.add(cellOf(x, z)); }
+      for (const k of seen) { const l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); }
+    }
+    return cells;
+  }, []);
+  const near = useRef({ key: "", version: -1, props: new Map<number, Soul[]>(), beats: [] as Beat[], souls: [] as Soul[], reach: 0, ahead: new Vector3(), young: 0, turn: 0 }), built = useRef(new WeakMap<Beat, number>());
+
+  useFrame(({ camera, clock }, raw) => {
+    const n = near.current, dt = paused ? 0 : Math.min(raw, 0.08), t = clock.elapsedTime, e = people.eye;
+    if (Math.abs(e.y) > 220) return;
+    if (n.version !== stage.version) {
+      n.version = stage.version;
+      // Parked cars and stalls have moved, so every pavement finds its way again.
+      for (const list of streets.values()) for (const b of list) b.ready = undefined;
+      n.key = "";
+      n.young = t + 60;
+      n.props = company(space, stage.props, gather, CELL);
+    }
+    const key = Math.floor(e.x / 24) + ":" + Math.floor(e.z / 24) + ":" + reach;
+    if (key !== n.key) {
+      n.key = key;
+      const found = new Set<Beat>(), r = Math.ceil(reach / CELL), cx = Math.floor(e.x / CELL), cz = Math.floor(e.z / CELL);
+      n.souls = [];
+      for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+        const k = (cx + i) * 4096 + cz + j;
+        for (const b of streets.get(k) ?? []) found.add(b);
+        n.souls.push(...(n.props.get(k) ?? []));
+      }
+      // The nearest first: they get their people before the others, on a slow computer too.
+      const away = (b: Beat) => (b.x - e.x) ** 2 + (b.z - e.z) ** 2;
+      n.beats = [...found].sort((a, b) => away(a) - away(b));
+    }
+    // While the city loads, railings and walls arrive after the people. Look at one pavement a frame, and lay it out again if something has come.
+    const old = t < n.young ? n.beats[n.turn++ % (n.beats.length || 1)] : undefined;
+    if (old?.ready && solids(space, old) > built.current.get(old)!) old.ready = undefined;
+    const wet = Math.max(rain, rainfall.value), day = citySchedule(hour, wet, snow), out = Math.min(1, 0.12 + day.pedestrianDensity * 0.95), covered = wet > 0.12;
+    // A full street draws fewer people in the distance, never fewer beside you. Nobody behind the camera is drawn.
+    n.reach = Math.min(reach, n.reach || reach);
+    const far = n.reach * n.reach, look = camera.getWorldDirection(n.ahead), level = Math.hypot(look.x, look.z), lx = look.x / (level || 1), lz = look.z / (level || 1), steep = level < 0.55;
+    const unseen = (ax: number, az: number) => { const d = ax * ax + az * az; return d > far || (!steep && d > 90 && ax * lx + az * lz < Math.sqrt(d) * 0.3); };
+    const about = (w: Walker) => chance(w.seed * 2.3) < (covered ? out * 0.7 : out);
+    let drawn = 0, fresh = 0;
+    const stand = (s: Soul) => {
+      if (unseen(s.x - e.x, s.z - e.z) || drawn >= most) return;
+      const keen = chance(s.seed * 1.7);
+      if (keen > (covered && !s.dry ? out * 0.45 : out)) return;
+      const push = dodge(s, s.x, s.z, dt, s.pose === 1), o = dressed(s.seed, s.look), running = push > 0.8;
+      drawn++;
+      people.put(s.x + s.dx, s.y, s.z + s.dz, running ? Math.atan2(s.dx, s.dz) : s.yaw, height(o, s.seed), o, {
+        phase: t * (running ? 11 : 1.15 + chance(s.seed) * 0.5) + s.seed, stride: running ? 1.1 : 0, pose: running ? 0 : s.pose, umbrella: covered && !s.dry && s.pose !== 7 && s.pose !== 1,
+      });
+    };
+    for (const s of n.souls) stand(s);
+    // Shopkeepers and café guests belong to their building.
+    for (const list of bystanders().values())
+      for (const p of list) {
+        if (unseen((p.x - e.x) * 1.2, (p.z - e.z) * 1.2) || drawn >= most) continue;
+        const id = p.seed * 977 + Math.round(p.x * 7 + p.z * 13), o = dressed(id, p.look ?? (id % 5 === 0 && !p.seated ? "sadri" : undefined));
+        drawn++;
+        people.put(p.x, p.y, p.z, p.yaw, height(o, id), o, { phase: t * 1.3 + id, stride: 0, pose: p.pose !== undefined ? (p.pose as Pose) : p.seated ? 1 : ([7, 2, 0, 4] as const)[id & 3] });
+      }
+    for (const b of n.beats) {
+      // Working out a pavement takes a moment, so do what fits in two milliseconds of a frame.
+      if (!b.ready) {
+        if (fresh && performance.now() > fresh) continue;
+        fresh ||= performance.now() + 2;
+        prepare(b, (x, z, r) => space.block(x, z, r, 2.2) > 0.45, beside(space, b, n.props, CELL));
+        built.current.set(b, solids(space, b));
+      }
+      const { walkers, souls } = b.ready!;
+      for (const s of souls) stand(s);
+      stroll(b, dt, covered ? 1.25 : 1, about);
+      for (const w of walkers) if (w.going || w.pause) { walk(w); if (w.friend) walk(w.friend); }
+    }
+    if (drawn >= most) n.reach = Math.max(40, n.reach * 0.97);
+    else if (drawn < most * 0.9) n.reach = Math.min(reach, n.reach * 1.01);
+    function walk(w: Walker) {
+      if (unseen(w.x - e.x, w.z - e.z) || drawn >= most) return;
+      if (Number.isNaN(w.facing)) w.facing = w.aim;
+      w.facing += Math.atan2(Math.sin(w.aim - w.facing), Math.cos(w.aim - w.facing)) * (1 - Math.exp(-dt * 6));
+      const o = dressed(w.seed), size = height(o, w.seed), push = dodge(w, w.x, w.z, dt), speed = Math.max(w.speed, push), g = gait(speed, size);
+      w.phase += dt * (speed > 0.12 ? g.turn : 1.2);
+      drawn++;
+      people.put(w.x + w.dx, 0.1, w.z + w.dz, push > 0.8 ? Math.atan2(w.dx, w.dz) : w.facing, size, o, { phase: w.phase, stride: speed > 0.12 ? g.stride : 0, pose: push > 0.8 ? 0 : w.pose === 6 && o.look !== "kameez" ? 0 : w.pose, umbrella: covered && w.pose !== 6 });
+    }
+  });
+  return null;
+}

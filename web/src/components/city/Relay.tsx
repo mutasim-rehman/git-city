@@ -1,32 +1,13 @@
 "use client";
 import { pass, nearestPass } from "@/lib/city/relief";
 import { useEffectEvent, useCallback, useEffect, useState } from "react";
+import { jobs } from "@/lib/city/jobs";
 import { crossings, shores } from "@/lib/city/sound";
+import { HILL, onHill } from "@/lib/city/genesis/homes";
+import { ground } from "@/game/airspace";
 import "./relay.css";
 
-// Each approach takes the driver through the places that depend on the relay.
-export const jobs: [string, number, number][][] = [
-  [],
-  [],
-  [["Collect the market lanterns", -2, -1]],
-  [
-    ["Restart the terrace pump", 2, -2],
-    ["Open the sluice", -1, -2],
-  ],
-  [
-    ["Guide the fleet in", -3, 2],
-    ["Light the eastern pier", 3, 2],
-  ],
-  [
-    ["Tune the roof aerial", -2, 1],
-    ["Carry the broadcast", 1, -2],
-  ],
-  [
-    ["Collect the clay", 2, -2],
-    ["Fire the west kiln", -2, -2],
-    ["Deliver the tiles", -2, 2],
-  ],
-];
+export { jobs };
 type Pose = { x: number; z: number; yaw: number; speed: number };
 export function useRelay(city: string, pose: Pose | null, active: boolean) {
   const key = "lights.v1." + city;
@@ -215,6 +196,7 @@ export function RelayHUD({
     onPass.index > 0 &&
     onPass.index < pass.length - 3 &&
     !r.tour;
+  const up = !r.tour && !!pose && onHill(pose.x, pose.z);
   const turn = Math.atan2(dx, -dz) + (pose?.yaw ?? 0);
   return (
     <div className="shore">
@@ -229,7 +211,9 @@ export function RelayHUD({
           　＋
         </small>
         <strong>
-          {climbing
+          {up
+            ? HILL.name
+            : climbing
             ? onPass.index < 56
               ? "Juniper Rise"
               : onPass.index < 104
@@ -243,7 +227,9 @@ export function RelayHUD({
           <span style={{ transform: "rotate(" + turn + "rad)" }}>↑</span>
         </strong>
         <div>
-          {climbing
+          {up
+            ? HILL.drive + " · " + Math.round(ground(pose.x, pose.z) + 7) + " m ASL"
+            : climbing
             ? "Calder Scenic Drive · " + Math.round(onPass.y + 7) + " m ASL"
             : n === 7 && !r.tour
               ? "Open the weekly circuit"
@@ -322,7 +308,7 @@ export function RelayHUD({
             className="garage"
             onClick={() => location.assign("/?garage=1")}
           >
-            Garage & city selection
+            Change driver or city
           </button>
         </section>
       )}

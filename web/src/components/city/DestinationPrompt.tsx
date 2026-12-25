@@ -50,14 +50,14 @@ export function DestinationPrompt({
     if (d.interaction === "refuel") {
       window.dispatchEvent(new CustomEvent("northstar-service", { detail: { kind: "refuel" } }));
       setToast({
-        title: `${d.shortName} · Full Tank & Wash`,
-        body: "Vehicle refueled, washed, and bodywork restored to 0% damage.",
+        title: `${d.shortName}: full tank and a wash`,
+        body: "Filled up, washed, and every dent is out.",
       });
     } else if (d.interaction === "repair") {
       window.dispatchEvent(new CustomEvent("northstar-service", { detail: { kind: "repair" } }));
       setToast({
-        title: `${d.shortName} · Coachwork Restored`,
-        body: "Master mechanics straightened the panels, tuned the engine, and reset wear to 0%.",
+        title: `${d.shortName}: good as new`,
+        body: "Panels straightened, engine tuned. No damage left.",
       });
     } else {
       setToast({
@@ -85,28 +85,26 @@ export function DestinationPrompt({
   return (
     <>
       {near && (
-        <div className="pointer-events-auto absolute bottom-16 left-1/2 z-40 -translate-x-1/2 flex items-center gap-3 rounded-2xl border border-amber-300/35 bg-slate-950/88 px-4 py-2.5 text-slate-100 shadow-2xl backdrop-blur-md">
-          <div className="flex flex-col">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300/90">
-              {near.district} · {isOpen ? "Open" : "Quiet Hours"}
-            </span>
-            <strong className="text-sm font-semibold">{near.name}</strong>
+        <div className="pp place-card">
+          <div>
+            <small>
+              {near.district}, {isOpen ? "open now" : "closed for the night"}
+            </small>
+            <strong>{near.name}</strong>
           </div>
           <button
             type="button"
             onClick={() => interact(near)}
-            className="rounded-xl bg-amber-300 px-3 py-1.5 font-mono text-xs font-bold text-slate-950 transition hover:bg-amber-200"
+            className="pp-btn small"
           >
-            [E] {near.promptLabel}
+            <kbd>E</kbd> {near.promptLabel}
           </button>
         </div>
       )}
       {toast && (
-        <div className="pointer-events-none absolute top-20 left-1/2 z-50 w-[min(28rem,90vw)] -translate-x-1/2 rounded-2xl border border-amber-300/40 bg-slate-950/92 px-5 py-3.5 text-slate-100 shadow-2xl backdrop-blur-md">
-          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-amber-300">
-            {toast.title}
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-200">{toast.body}</p>
+        <div className="pp toast-strip">
+          <strong>{toast.title}</strong>
+          {toast.body}
         </div>
       )}
     </>

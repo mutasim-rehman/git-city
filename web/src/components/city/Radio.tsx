@@ -573,7 +573,7 @@ export function Radio({ l, air, hour = 13, hidden = false }: { l: Life; air: boo
               <path
                 fill="none"
                 stroke={
-                  ["#ff8559", "#8ccdf7", "#d5a048", "#ce6dec", "#69c4b5"][i]
+                  ["#b5362a", "#24395f", "#a9661d", "#b63d6b", "#1f646c"][i]
                 }
                 strokeWidth="2.6"
                 strokeLinecap="round"
@@ -603,7 +603,8 @@ export function Radio({ l, air, hour = 13, hidden = false }: { l: Life; air: boo
           }}
           disabled={!unlocked}
         >
-          {unlocked ? "88.4 FM" : "88.4 🔒"}
+          {!unlocked && <small>Locked</small>}
+          88.4 FM
         </button>
         <div>
           <small>{preview?.genre || "NORTHSTAR FM"}</small>

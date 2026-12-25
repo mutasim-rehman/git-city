@@ -17,7 +17,8 @@ gitcity/
 
 #local crash arifact
 .hs_err_pid*.log
-docs/
+docs/*
+!docs/production/
 *.csv
 
 islamabad.csv
@@ -30,3 +31,7 @@ checkpoint_unified.json
 
 # Required public city snapshots
 !web/public/world/*/roster.csv
+
+# Test pictures and scratch work
+qa/ink/tmp/
+__pycache__/

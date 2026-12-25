@@ -49,7 +49,25 @@ export const grain = { value: surfaceAtlas() };
 export const rainfall={value:0},windStrength={value:0},wet = { value: 0 },
   seconds = { value: 0 },
   daylight = { value: 1 };
+export const skyLow = { value: new T.Color("#DDE8E0") },
+  skyHigh = { value: new T.Color("#3F86BE") },
+  sunGlow = { value: new T.Color("#FFF1D6") };
+// The painted clouds, shared with anything that mirrors the sky.
+const clear = new T.DataTexture(new Uint8Array(4), 1, 1);
+clear.needsUpdate = true;
+export const cloudMap: { value: T.Texture } = { value: clear },
+  cloudLit = { value: new T.Color(2, 2, 2) },
+  cloudShade = { value: new T.Color(0.6, 0.8, 1.2) };
 export const sunVector = { value: new T.Vector3(1, 1, -1).normalize() };
+/** How far the car is from the camera. Leaves in between are left out. 0 draws them all. */
+export const eyeLine = { value: 0 };
+export const CLEAR_VIEW = `uniform float eyeLine;
+void clearView(vec3 v,float rough){
+  if(eyeLine<=0.||v.z>eyeLine-1.)return;
+  // Wide at the lens, so no loose leaf hangs in the corner, and car-sized at the car.
+  if(length(v.xy*vec2(.7,1.))<mix(7.5,3.3,clamp(v.z/eyeLine,0.,1.))+2.*rough)discard;
+}
+`;
 
 type Shader = T.WebGLProgramParametersWithUniforms;
 export function groundFinish(shader: Shader) {
@@ -71,8 +89,11 @@ export function groundFinish(shader: Shader) {
    stripInfo=vec3(uv.x,20.,1.);
  #endif`,
     );
+  // Three only defines USE_INSTANCING for vertex shaders. Without this line every
+  // city lawn and square was painted as the pale verge of a country road.
+  const city = shader.instancing || shader.defines?.CITY !== undefined ? "#define USE_INSTANCING\n" : "";
   shader.fragmentShader =
-    `uniform sampler2D grain;
+    `${city}uniform sampler2D grain;
  uniform float wet,seconds,rainfall;
  varying vec3 site; varying vec3 stripInfo;
 ` +
@@ -95,7 +116,7 @@ export function groundFinish(shader: Shader) {
    float repairs=smoothstep(.09,.13,wear+.29*patchy.a);
    float puddle=smoothstep(.015,.14,patchy.a+.55*wear+.13*fleck.a+.105*edge-.045*tire);
    coat=wet*(.21+.78*puddle);
-   diffuseColor.rgb=mix(vec3(.149,.196,.227),vec3(.227,.255,.247),edge);
+   diffuseColor.rgb=mix(vec3(.272,.266,.288),vec3(.345,.330,.322),edge);
    diffuseColor.rgb*=1.+fleck.b*.52+fleck.a*.25+patchy.a*.48+wear*.28
                       -tire*(.135+.14*patchy.a)-repairs*.106-.29*edge;
    // Asphalt seams and utility hardware are visual only. Fade the small
@@ -144,16 +165,22 @@ export function groundFinish(shader: Shader) {
  #ifndef USE_INSTANCING
  else if(abs(stripInfo.x)>9.99){
     float verge=smoothstep(10.1,12.2,abs(stripInfo.x)+patchy.a+.45*fleck.a);
-    vec3 gravel=mix(vec3(.757,.549,.380),vec3(.953,.812,.514),.42+wear+patchy.a);
-    diffuseColor.rgb=mix(gravel,vec3(.286,.490,.412),verge*.85);
+    vec3 gravel=mix(vec3(.400,.335,.270),vec3(.600,.520,.400),.42+wear+patchy.a);
+    diffuseColor.rgb=mix(gravel,vec3(.215,.400,.110),verge*.95);
     diffuseColor.rgb*=1.+.72*fleck.b+.66*fleck.a+.39*patchy.a-.28*wet;
     slope=.14*fleck.rg;
  }
  #endif
  else if(site.y<.32){
-   bool turf=diffuseColor.g>diffuseColor.r*1.18;
+   bool turf=diffuseColor.g>diffuseColor.r*1.18&&diffuseColor.b<diffuseColor.g*.84;
    diffuseColor.rgb*=1.+.26*fleck.b+.34*fleck.a+.34*patchy.a;
-   if(turf)diffuseColor.rgb*=vec3(.75,.96,1.08)+vec3(.62,.36,.18)*wear;
+   if(turf){
+     // Lawns: broad soft patches of clover and sunlit grass, mown a little unevenly.
+     float broad=clamp(.5+1.5*wear+.55*patchy.a,0.,1.),mown=texture2D(grain,p*vec2(.31,.09)).a-.5;
+     vec3 lawn=mix(vec3(.088,.275,.105),vec3(.265,.475,.120),smoothstep(.12,.70,broad));
+     lawn=mix(lawn,vec3(.42,.57,.17),smoothstep(.62,1.,broad)*.7);
+     diffuseColor.rgb=mix(diffuseColor.rgb,lawn*(1.+.34*mown+.2*fleck.a),.86);
+   }
    else if(diffuseColor.r<.7) {
      vec2 joint=abs(fract(p*.5+.5)-.5);
      float line=min(joint.x,joint.y);
@@ -172,12 +199,14 @@ export function groundFinish(shader: Shader) {
         `#include <roughnessmap_fragment>
  roughnessFactor=mix(roughnessFactor,.095,coat);`,
       )
+      // A road tells the finish pass that puddles may mirror here (see Print.tsx).
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n if(stripInfo.z>.5&&coat>.01)gl_FragColor.a=.92;")
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
  normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));`,
       );
-  painterlyCompile(shader, 0.12, 0.12);
+  painterlyCompile(shader, 0.12);
 }
 
 export function masonry(shader: Shader) {
@@ -226,7 +255,7 @@ export function masonry(shader: Shader) {
         `#include <metalnessmap_fragment>
     metalnessFactor=trim*.36;`,
       );
-  painterlyCompile(shader, 0.2, 0.16);
+  painterlyCompile(shader, 0.2);
 }
 
 export function terrainFinish(shader: Shader) {
@@ -243,52 +272,67 @@ export function terrainFinish(shader: Shader) {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-    // Domain-warped world-space coordinates — eliminates horizontal repeating strata stripes!
-    vec2 wWarp = texture2D(grain, groundPoint.xz * 0.0028).rg - 0.5;
-    vec2 st = groundPoint.xz + groundPoint.y * vec2(0.38, -0.44) + wWarp * 36.0;
+    // Painted hills: soft light and dark meadows, blue-violet rock with warm lit
+    // faces, moss on the ledges and drifts of small flowers.
+    vec2 at = groundPoint.xz;
+    vec2 bend = vec2(texture2D(grain, at * 0.0016).a, texture2D(grain, at * 0.0016 + 0.37).a) - 0.5;
+    vec2 st = at + groundPoint.y * vec2(0.38, -0.44) + bend * 60.0;
     vec4 fine = texture2D(grain, st * 0.14) - 0.5;
-    float clumps = texture2D(grain, st * 0.019).a - 0.5;
-    float macro = texture2D(grain, groundPoint.xz * 0.0038 + wWarp * 0.45).a - 0.5;
-    float micro = texture2D(grain, (groundPoint.xz + vec2(groundPoint.y * 0.72, -groundPoint.y * 0.51)) * 0.048).b - 0.5;
+    float macro = texture2D(grain, at * 0.0021 + bend * 0.2).a - 0.5;
+    float clumps = texture2D(grain, st * 0.013).a - 0.5;
+    float strokes = texture2D(grain, vec2(st.x * 0.21 + st.y * 0.05, st.y * 0.075 - st.x * 0.02)).a - 0.5;
+    float near = 1.0 - smoothstep(0.05, 0.5, fwidth(st.x));
+    float away = length(cameraPosition.xz - at);
 
-    // Slope-based geological cliff exposure & scree transitions
-    float cliff = smoothstep(0.14, 0.48, steepness + 0.24 * macro + 0.15 * clumps);
-    float scree = smoothstep(0.08, 0.28, steepness) * (1.0 - cliff) * smoothstep(-0.15, 0.35, macro + clumps);
-
-    // Multi-tone Margalla limestone + Himalayan dark shale + fractured rock crevices (ZERO periodic horizontal lines!)
-    float fracture = smoothstep(0.18, 0.62, abs(micro * 1.4 + clumps * 0.6));
-    vec3 shaleDark = vec3(0.115, 0.122, 0.135);
-    vec3 limestoneWarm = vec3(0.34, 0.295, 0.248);
-    vec3 graniteMid = vec3(0.225, 0.218, 0.212);
-    vec3 rockCol = mix(shaleDark, graniteMid, smoothstep(-0.35, 0.35, macro + 0.5 * clumps));
-    rockCol = mix(rockCol, limestoneWarm, smoothstep(0.05, 0.55, worldNormal.y * 0.6 + 0.45 * fracture + 0.35 * macro));
-    // Deepen rock crevices slightly for crisp relief
-    rockCol *= 0.84 + 0.32 * fracture + 0.18 * fine.a;
-
-    // Damp darkened gorge rock surrounding the waterfall plunge pool & cliff chute
-    float gorgeDist = length(groundPoint.xz - vec2(-898.0, -2492.0));
-    float dampGorge = (1.0 - smoothstep(32.0, 128.0, gorgeDist)) * smoothstep(42.0, 165.0, groundPoint.y + 30.0);
-    rockCol = mix(rockCol, rockCol * vec3(0.46, 0.52, 0.55), dampGorge * 0.78);
-
-    // Alpine snowline clinging naturally to gentler high-elevation ledges & ridges
-    float snow = smoothstep(410.0, 540.0, groundPoint.y + macro * 135.0 + clumps * 62.0 - steepness * 175.0);
-
-    // Organic soil & scree patches interrupting uniform grass meadows
     float grass = smoothstep(0.012, 0.085, diffuseColor.g - diffuseColor.r);
-    float earth = grass * smoothstep(0.08, 0.38, clumps + 0.48 * macro);
-    vec3 meadow = mix(vec3(0.204, 0.490, 0.396), vec3(0.514, 0.678, 0.322), 0.45 + 0.4 * macro);
-    meadow = mix(meadow, vec3(0.569, 0.722, 0.424), smoothstep(0.1, 0.7, worldNormal.y));
-    diffuseColor.rgb = mix(diffuseColor.rgb, meadow, grass * 0.78);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.757, 0.549, 0.380), earth * 0.48);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.345, 0.498, 0.522), scree * 0.42);
-    diffuseColor.rgb = mix(diffuseColor.rgb, rockCol, cliff * 0.94);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.910, 0.835, 0.647), snow * 0.72);
-    diffuseColor.rgb *= 1.0 + 0.22 * macro + 0.18 * clumps + 0.16 * fine.a - 0.18 * wet;`,
+    float light = macro * 1.15 + clumps * 0.55;
+    vec3 meadow = mix(vec3(0.082, 0.260, 0.108), vec3(0.235, 0.455, 0.115), smoothstep(-0.26, 0.14, light));
+    meadow = mix(meadow, vec3(0.420, 0.585, 0.165), smoothstep(0.08, 0.36, light + 0.12 * strokes) * 0.8);
+    meadow *= 1.0 + near * (0.42 * strokes + 0.16 * fine.b);
+    // Flowers grow in drifts, not everywhere.
+    float drift = smoothstep(0.10, 0.24, texture2D(grain, at * 0.0074 + 0.53).a - 0.5);
+    vec4 speck = texture2D(grain, at * 0.31);
+    float petal = step(0.86, speck.b) * drift * (1.0 - smoothstep(0.10, 0.42, fwidth(at.x)));
+    vec3 bloom = mix(vec3(0.95, 0.90, 0.86), mix(vec3(0.93, 0.42, 0.60), vec3(0.98, 0.76, 0.22), step(0.5, speck.g)), step(0.4, speck.r));
+    meadow = mix(meadow, bloom, petal * 0.85);
+    meadow = mix(meadow, meadow * vec3(1.24, 1.02, 1.12), drift * 0.35);
+
+    // Beyond the planted land the hills are painted as unbroken forest.
+    float wild = smoothstep(2900.0, 3500.0, max(abs(at.x), abs(at.y)));
+    float canopy = texture2D(grain, st * 0.028).a * 0.6 + texture2D(grain, st * 0.075).a * 0.4;
+    vec3 forest = mix(vec3(0.042, 0.165, 0.128), vec3(0.165, 0.360, 0.130), smoothstep(0.36, 0.66, canopy + 0.25 * (worldNormal.y - 0.75)));
+    meadow = mix(meadow, forest, wild * smoothstep(-0.22, 0.06, clumps + macro));
+
+    // Rock: cool in shade, warm where it faces up, broken by large facets.
+    // The high slopes stay green between the crags instead of turning to brown earth.
+    float high = (1.0 - grass) * step(8.0, groundPoint.y);
+    grass = max(grass, high * smoothstep(0.02, 0.20, worldNormal.y - 0.62 + 0.5 * clumps));
+    float cliff = smoothstep(0.17, 0.42, steepness + 0.20 * macro + 0.14 * clumps);
+    cliff = max(cliff, high * (1.0 - grass));
+    float facet = texture2D(grain, vec2(at.x + at.y, groundPoint.y * 0.7) * 0.0125 + bend).a - 0.5;
+    float crack = texture2D(grain, vec2(at.x - at.y, groundPoint.y * 0.45) * 0.034).a - 0.5;
+    vec3 rockCol = mix(vec3(0.215, 0.250, 0.350), vec3(0.390, 0.390, 0.450), smoothstep(-0.20, 0.14, facet + 0.25 * crack));
+    rockCol = mix(rockCol, vec3(0.620, 0.545, 0.490), smoothstep(0.10, 0.34, facet + 0.5 * macro + 0.35 * (worldNormal.y - 0.55)) * 0.8);
+    rockCol *= 1.0 + 0.30 * crack;
+    float moss = smoothstep(0.50, 0.74, worldNormal.y + 0.5 * clumps) * (1.0 - smoothstep(230.0, 380.0, groundPoint.y));
+
+    // The gorge around the falls is always wet, so it is green with moss.
+    float gorge = (1.0 - smoothstep(60.0, 150.0, length(at - vec2(-898.0, -2492.0)))) * step(40.0, groundPoint.y);
+    moss = max(moss, gorge * smoothstep(-0.16, 0.10, clumps + 0.7 * crack));
+    rockCol = mix(rockCol, rockCol * vec3(0.72, 0.82, 0.90), gorge * 0.7);
+    rockCol = mix(rockCol, mix(vec3(0.085, 0.240, 0.085), vec3(0.260, 0.440, 0.110), smoothstep(-0.2, 0.3, fine.a + strokes)), moss * 0.86);
+
+    float snow = smoothstep(400.0, 520.0, groundPoint.y + macro * 135.0 + clumps * 62.0 - steepness * 175.0);
+    // Pale sand at the waterline.
+    diffuseColor.rgb = mix(mix(diffuseColor.rgb * vec3(1.12, 1.14, 1.20), vec3(0.760, 0.640, 0.470) * (1.0 + 0.3 * fine.a), step(groundPoint.y, 64.0)), meadow, grass * 0.95);
+    diffuseColor.rgb = mix(diffuseColor.rgb, rockCol, cliff * 0.95);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.640, 0.720, 0.900), vec3(0.930, 0.935, 0.950), smoothstep(0.45, 0.8, worldNormal.y + 0.4 * facet)), snow * 0.92);
+    diffuseColor.rgb *= 1.0 + 0.10 * macro - 0.18 * wet;`,
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
-    normal=normalize(normal+mat3(viewMatrix)*vec3(fine.x+micro*0.35,0.,fine.y-micro*0.25)*mix(0.09,0.22,cliff));`,
+    normal=normalize(normal+mat3(viewMatrix)*vec3(facet+0.5*crack,0.,strokes*0.4+0.5*facet)*mix(0.05,0.36,cliff)*(1.0-0.6*smoothstep(500.0,1600.0,away)));`,
       );
-  painterlyCompile(shader, 0.1, 0.1);
+  painterlyCompile(shader, 0.1);
 }

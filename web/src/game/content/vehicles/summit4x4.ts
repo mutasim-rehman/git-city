@@ -182,26 +182,6 @@ export function buildSummit4x4Glass(): T.BufferGeometry {
   return mergeSimple(parts);
 }
 
-/** Transparent optical cover lenses over round off-road headlamps & vertical rear clusters */
-export function buildSummit4x4LampCovers(): T.BufferGeometry {
-  const parts: T.BufferGeometry[] = [];
-  const noseW = planHalfW(Z_NOSE + 0.1);
-  for (const s of [-1, 1]) {
-    const hl = new T.CylinderGeometry(0.18, 0.18, 0.024, 18);
-    hl.rotateX(Math.PI / 2);
-    hl.translate(s * (noseW * 0.68), 1.66, Z_NOSE + 0.056);
-    parts.push(hl.toNonIndexed());
-    hl.dispose();
-  }
-  const tailW = planHalfW(Z_TAIL - 0.1);
-  for (const s of [-1, 1]) {
-    const rl = new T.BoxGeometry(0.26, 0.64, 0.02);
-    rl.translate(s * (tailW * 0.78), 1.64, Z_TAIL - 0.002);
-    parts.push(rl.toNonIndexed());
-    rl.dispose();
-  }
-  return mergeSimple(parts);
-}
 
 export function buildSummit4x4(
   paint: string,

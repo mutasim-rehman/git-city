@@ -1,3 +1,6 @@
+import { RESIDENCES, residenceOf } from "../city/genesis";
+import { HILL, homeLot } from "../city/genesis/homes";
+import { heightOf } from "../city/massing";
 import { parcels, shores } from "../city/sound";
 import { csvParse } from "d3-dsv";
 import { loadCityData } from "../data/csvClient";
@@ -8,7 +11,8 @@ import { hash } from "./architecture";
 interface Manifest {
   groups: string[][];
 }
-export async function loadWorld(city: CityId, legacy: boolean) {
+/** With `hill` off, everyone still lives in town, as if Genesis Heights had never been built. Only scripts/check-genesis.mjs asks for that. */
+export async function loadWorld(city: CityId, legacy: boolean, hill = true) {
   if (legacy) return mapCsvToBuildings(city, await loadCityData(city));
   const [roster, manifest, live] = await Promise.all([
     fetch(`/world/${city}/roster.csv`).then(async (res) => {
@@ -47,7 +51,27 @@ export async function loadWorld(city: CityId, legacy: boolean) {
     if (occupants.length) groups.push(occupants);
   }
   for (const uid of remaining) groups.push([people.get(uid)!]);
-  return house(city, groups);
+  const lots = house(city, groups);
+  return hill ? moveUp(city, lots, people) : lots;
+}
+
+/**
+ * Owners of a home on Genesis Heights leave the building they had in town. The flats are shared
+ * out before this, as if nobody had left, so everyone else keeps their building, floor and number.
+ */
+export function moveUp(city: CityId, lots: Building[], people: Map<string, Building>): Building[] {
+  if (city !== HILL.city) return lots;
+  const town = lots.map((lot) => {
+    const stay = lot.workspaces?.filter((w) => !residenceOf(w.person.username)) ?? [];
+    if (stay.length === lot.workspaces?.length) return lot;
+    const rest = stay.map((w) => w.person), sum = (of: (b: Building) => number) => rest.reduce((n, b) => n + of(b), 0);
+    return {
+      ...(rest[0] ?? { ...lot, username: "", profileUrl: "", githubId: 0 }),
+      id: lot.id, communityName: lot.communityName, floors: lot.floors, height: lot.height,
+      communityMembers: rest, workspaces: stay, publicRepos: sum((b) => b.publicRepos), lifetimeCommits: sum((b) => b.lifetimeCommits),
+    };
+  });
+  return [...town, ...RESIDENCES.map((r) => homeLot(city, r, people.get(r.owner.toLowerCase())))];
 }
 
 export function house(city: CityId, groups: Building[][]) {
@@ -88,7 +112,7 @@ export function house(city: CityId, groups: Building[][]) {
       city==="karachi"&&p.id===4?1:city==="lahore"&&p.id===2?.76:.86;
     const floors=Math.max(Math.min(tenants.length,p.floors),Math.round(p.floors*scale));
     lot.floors = floors;
-    lot.height = 5 + floors * 3.5;
+    lot.height = heightOf(floors);
     lot.workspaces?.forEach((suite, j) => {
       suite.start = suite.end =
         1 + Math.floor((j * floors) / Math.max(tenants.length, floors));
@@ -143,7 +167,7 @@ function makeLot(
     communityMembers: occupants,
     workspaces,
     floors,
-    height: 5 + floors * 3.5,
+    height: heightOf(floors),
     publicRepos,
     lifetimeCommits,
   };

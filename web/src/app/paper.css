@@ -1,0 +1,688 @@
+/*
+ * Page furniture for a graphic novel: uncoated paper, hand-ruled ink frames
+ * whose corners cross, serif captions and a few strong printed colours.
+ * Every menu, map and panel is built from the pieces below.
+ */
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/alegreya-sans-500.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/alegreya-sans-700.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 900;
+  font-display: swap;
+  src: url(/fonts/alegreya-sans-900.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+  src: url(/fonts/alegreya-sans-500i.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans SC";
+  font-weight: 800;
+  font-display: swap;
+  src: url(/fonts/alegreya-sans-sc-800.woff2) format("woff2");
+}
+:root {
+  --ink: #17181d;
+  --paper: #f3e5c8;
+  --paper-2: #e3cda2;
+  --card: #fcf4e2;
+  --soft: #685443;
+  --crimson: #b5362a;
+  --ember: #cf4b32;
+  --teal: #1f646c;
+  --ochre: #e6a632;
+  --indigo: #24395f;
+  --olive: #75782f;
+  --rani: #b63d6b;
+  --text: "Alegreya Sans", "Gill Sans", "Segoe UI", sans-serif;
+  --caps: "Alegreya Sans SC", "Alegreya Sans", "Gill Sans", sans-serif;
+  /* Four ruled lines, no two the same weight, each running a little past the corner. */
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath fill='%2317181d' d='M.4 4.7 60 3.5V6.8L1.4 7.5ZM55.3.4 57.7 0 58.7 60 54.5 59.6ZM0 54.7 59.6 53.4 60 57.7.6 58.3ZM3.4.8 5.8 0 6.9 60 3 59.5Z'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .25 0 0 0 0 .13 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='170' height='170' filter='url(%23f)' opacity='.55'/%3E%3C/svg%3E");
+  /* A dot screen that sinks the drawing behind a panel into ink. */
+  --screen: radial-gradient(circle at 50%, #17181d 32%, #17181d00 36%) 0 0 / 7px 7px, #17181d8a;
+}
+body {
+  --serif: var(--font-display), "Iowan Old Style", Georgia, serif;
+}
+.pp {
+  color: var(--ink);
+  background: var(--grain), var(--paper);
+  border: 3px solid transparent;
+  border-image: var(--frame) 20 / 20px / 4px stretch;
+  box-shadow: 7px 8px 0 var(--ink);
+  font-family: var(--text);
+}
+.pp-btn {
+  color: var(--ink);
+  background: var(--card);
+  border: 3px solid transparent;
+  border-image: var(--frame) 20 / 15px / 3px stretch;
+  padding: 9px 16px;
+  font: 700 17px/1.15 var(--text);
+  box-shadow: 4px 5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s, background 0.12s;
+}
+.pp-btn.small {
+  padding: 5px 12px 6px;
+  font-size: 15.5px;
+  border-image-width: 13px;
+  box-shadow: 3px 4px 0 var(--ink);
+}
+.pp-btn.go {
+  background: var(--crimson);
+  color: #fff3dc;
+  font: 800 19px/1.15 var(--serif);
+  letter-spacing: -0.005em;
+}
+.pp-btn.small.go {
+  font-size: 16px;
+}
+.pp-btn:hover {
+  background: var(--ochre);
+  transform: translate(-1px, -2px);
+  box-shadow: 5px 7px 0 var(--ink);
+}
+.pp-btn.go:hover {
+  background: var(--ember);
+}
+.pp-btn:active {
+  transform: translate(3px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.pp-btn[aria-pressed="true"] {
+  background: var(--ochre);
+}
+.pp-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+/* A caption tab. */
+.pp-tag {
+  display: inline-block;
+  padding: 3px 11px 5px;
+  border: 2.5px solid var(--ink);
+  background: var(--ochre);
+  color: var(--ink);
+  font: 800 15.5px/1.1 var(--caps);
+  letter-spacing: 0.025em;
+}
+.pp kbd,
+.pp-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 6px 1px;
+  border: 2px solid var(--ink);
+  border-bottom-width: 4px;
+  border-radius: 3px;
+  background: var(--card);
+  color: var(--ink);
+  font: 900 14px/1 var(--text);
+}
+:is(.pp, .pp-btn, .ns button, .ns input, .ns select):focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+.pp h1,
+.pp h2 {
+  font: 900 35px/1 var(--serif);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+/* Garage and house pages: a live drawing with captions on top. */
+.gr {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--text);
+  background: var(--paper-2);
+}
+.gr-stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.gr-stage:active {
+  cursor: grabbing;
+}
+/* Until the first picture is there, a pen draws the same line again and again. */
+.gr-wait {
+  pointer-events: none;
+  position: absolute;
+  left: 66%;
+  top: 46%;
+  transform: translateX(-50%);
+  font: 900 27px/1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.gr-wait::after {
+  content: "";
+  display: block;
+  height: 5px;
+  margin-top: 11px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: ink-line 1.7s steps(14) infinite;
+}
+@keyframes ink-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 740px) {
+  .gr-wait {
+    left: 50%;
+    top: 26%;
+  }
+}
+/* The whole city is drawn again after a change of quality. */
+.repaint {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 14px 26px 16px;
+  font: 900 25px/1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+/* Black ink swept over the page and off again, eight drawings to a sweep. */
+.gr-wipe {
+  position: absolute;
+  inset: -6% -34%;
+  z-index: 1;
+  pointer-events: none;
+  background: #14151b;
+  transform: skewX(-16deg);
+}
+.gr-wipe.in {
+  animation: ink-in 0.19s steps(5) both;
+}
+.gr-wipe.out {
+  animation: ink-out 0.26s steps(6) both;
+}
+@keyframes ink-in {
+  from {
+    transform: translateX(-112%) skewX(-16deg);
+  }
+}
+@keyframes ink-out {
+  to {
+    transform: translateX(112%) skewX(-16deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gr-wipe.in,
+  .gr-wipe.out {
+    animation-duration: 0.01s;
+  }
+}
+.gr-top {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  pointer-events: none;
+}
+.gr-top > * {
+  pointer-events: auto;
+}
+.gr-steps {
+  display: flex;
+  list-style: none;
+  counter-reset: n;
+}
+.gr-steps li {
+  counter-increment: n;
+  margin-left: -2.5px;
+  padding: 6px 15px 8px 12px;
+  border: 2.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--soft);
+  font: 800 16px/1 var(--caps);
+  letter-spacing: 0.03em;
+}
+.gr-steps li::before {
+  content: counter(n) ".";
+  margin-right: 6px;
+  color: var(--crimson);
+  font: 900 15px/1 var(--serif);
+}
+.gr-steps li[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.gr-steps li[aria-current]::before {
+  color: var(--ochre);
+}
+.gr-panel {
+  position: absolute;
+  left: 26px;
+  top: 82px;
+  bottom: 30px;
+  width: min(392px, calc(100vw - 52px));
+  max-height: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 21px 20px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+  animation: page-in 0.24s steps(6) both;
+}
+.gr-panel > p {
+  font: 500 17px/1.32 var(--text);
+  color: var(--soft);
+}
+.gr-panel small {
+  font: 500 15px/1.3 var(--text);
+  color: var(--soft);
+}
+.gr-list {
+  display: grid;
+  width: 100%;
+  border-top: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+}
+.gr-list button {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 11px;
+  padding: 5px 9px 5px 6px;
+  text-align: left;
+  cursor: pointer;
+}
+.gr-list button + button {
+  border-top: 1.5px solid #17181d2e;
+}
+.gr-list button:hover {
+  background: #e6a63255;
+}
+.gr-list button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.gr-list span {
+  display: contents;
+}
+.gr-list b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font: 900 16px/1 var(--serif);
+}
+.gr-list strong {
+  font: 700 18px/1.1 var(--text);
+}
+.gr-panel .gr-list small {
+  font: 800 14.5px/1 var(--caps);
+  letter-spacing: 0.02em;
+}
+.gr-panel .gr-list button[aria-pressed="true"] small {
+  color: var(--ochre);
+}
+.gr-about {
+  width: 100%;
+  padding: 1px 0 2px 14px;
+  border-left: 5px solid var(--crimson);
+  font: 500 16.5px/1.32 var(--text);
+}
+.gr-about strong {
+  font: 800 18px/1.2 var(--serif);
+  letter-spacing: -0.01em;
+}
+.gr-about p {
+  margin: 3px 0 6px;
+}
+.gr-panel > .pp-btn.go {
+  width: 100%;
+}
+.gr-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  list-style: none;
+  font: 500 16px/1.2 var(--text);
+  color: var(--soft);
+}
+.gr-facts b {
+  color: var(--ink);
+  font: 900 21px/1.1 var(--serif);
+  letter-spacing: -0.01em;
+}
+.gr-stats {
+  width: 100%;
+  display: grid;
+  gap: 7px;
+  padding: 11px 0 12px;
+  border-block: 2.5px solid var(--ink);
+}
+.gr-stats > div {
+  display: grid;
+  grid-template-columns: 111px 1fr;
+  align-items: center;
+}
+.gr-stats dt {
+  font: 800 16px/1 var(--caps);
+  letter-spacing: 0.02em;
+}
+.gr-stats dd {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+.gr-stats i {
+  height: 13px;
+  border: 1.5px solid var(--ink);
+  transform: skewX(-14deg);
+  background: linear-gradient(90deg, var(--crimson) calc(var(--fill) * 100%), #17181d14 0);
+}
+.gr-stats > div:nth-child(2n) i {
+  background: linear-gradient(90deg, var(--teal) calc(var(--fill) * 100%), #17181d14 0);
+}
+.gr-paint {
+  display: flex;
+  gap: 11px;
+  padding: 4px 3px;
+}
+.gr-paint button {
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.gr-paint button:hover {
+  transform: scale(1.12);
+}
+.gr-paint button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink);
+}
+.gr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+.gr-row.main {
+  flex-wrap: nowrap;
+}
+.gr-row .go {
+  flex: 1;
+}
+/* Where the garage stands. It sits in the sky, clear of the drawing. */
+.gr-side {
+  position: absolute;
+  right: 30px;
+  top: 24px;
+  width: clamp(132px, 12.6vw, 210px);
+  line-height: 0;
+}
+.gr-views {
+  position: absolute;
+  right: 30px;
+  bottom: 30px;
+  display: flex;
+  gap: 11px;
+}
+.gr-map {
+  display: block;
+  width: 100%;
+  background: #1f6d84;
+}
+.gr-map rect {
+  fill: #dcb27c;
+  stroke: var(--ink);
+  stroke-width: 22;
+}
+.gr-map .road {
+  fill: none;
+  stroke-linejoin: round;
+  stroke: var(--ink);
+  stroke-width: 74;
+}
+.gr-map .road.top {
+  stroke: #f6e4bb;
+  stroke-width: 40;
+}
+.gr-map .pin {
+  cursor: pointer;
+}
+.gr-map .pin circle {
+  stroke: var(--ink);
+  stroke-width: 44;
+}
+.gr-map .pin text {
+  text-anchor: middle;
+  font-family: var(--serif);
+  font-weight: 900;
+  fill: var(--ink);
+}
+.gr-map .pin.on text {
+  fill: #fff3dc;
+}
+.gr-map .pin.on circle {
+  stroke-width: 60;
+}
+.garage-door {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  z-index: 46;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 20px 10px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+/* When somebody speaks, the garage sign moves up and leaves the bubble free. */
+main:has(.ns-voice) .garage-door {
+  bottom: 184px;
+}
+.garage-door kbd {
+  min-width: 36px;
+  height: 38px;
+  font-size: 19px;
+  background: var(--ochre);
+}
+.garage-door strong {
+  display: block;
+  font: 900 20px/1.15 var(--serif);
+  letter-spacing: -0.015em;
+}
+.garage-door small {
+  font: 500 15.5px/1.2 var(--text);
+  color: var(--soft);
+}
+
+/* A developer's house. */
+.fl-find {
+  position: relative;
+  width: 100%;
+}
+.fl-find input {
+  width: 100%;
+  padding: 9px 13px 10px;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font: 500 17px/1.2 var(--text);
+}
+.fl-find input::placeholder {
+  color: #8a7663;
+  font-style: italic;
+}
+.fl-city {
+  display: flex;
+  gap: 10px;
+}
+.fl-name {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.gr-panel .fl-name {
+  font-size: clamp(23px, 2.2vw, 32px);
+}
+.gr-panel a {
+  text-decoration: none;
+}
+.fl-hits,
+.fl-rooms {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fl-rooms:not(:empty) {
+  border-block: 2.5px solid var(--ink);
+}
+.fl-hits button,
+.fl-rooms button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px 6px;
+  text-align: left;
+  font: 700 17px/1.2 var(--text);
+  cursor: pointer;
+}
+.fl-hits button + button,
+.fl-rooms button + button {
+  border-top: 1.5px solid #17181d2e;
+}
+.fl-hits button:hover,
+.fl-rooms button:hover {
+  background: #e6a63255;
+}
+.fl-rooms button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.gr-panel .fl-rooms button[aria-pressed="true"] small {
+  color: var(--ochre);
+}
+.fl-rooms i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--ink);
+}
+.fl-rooms span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fl-card {
+  position: absolute;
+  right: 30px;
+  bottom: 32px;
+  width: min(376px, 40vw);
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 10px;
+  animation: page-in 0.22s steps(6) both;
+}
+.fl-card .pp-tag {
+  justify-self: start;
+}
+.fl-card h2 {
+  font-size: 27px;
+  overflow-wrap: anywhere;
+}
+.fl-card p {
+  font: 500 16.5px/1.35 var(--text);
+  max-height: 7.3em;
+  overflow: auto;
+}
+.fl-card a {
+  justify-self: start;
+  text-decoration: none;
+}
+.fl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.fl-tags span {
+  padding: 1px 8px 2px;
+  border: 1.5px solid #17181d66;
+  font: 500 14.5px/1.25 var(--text);
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.garage-door {
+  animation: door-in 0.24s steps(6) both;
+}
+@keyframes door-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+@media (max-width: 739px) {
+  .gr-panel {
+    top: auto;
+    left: 12px;
+    right: 16px;
+    bottom: 16px;
+    width: auto;
+    max-height: 56vh;
+    padding: 14px;
+  }
+  .gr-side,
+  .gr-steps {
+    display: none;
+  }
+  .gr-views {
+    top: 66px;
+    bottom: auto;
+    right: 14px;
+    left: 14px;
+    flex-wrap: wrap;
+  }
+  .fl-card {
+    top: 66px;
+    bottom: auto;
+    right: 16px;
+    width: calc(100vw - 30px);
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import {
@@ -8,11 +8,16 @@ import {
   seconds,
   daylight,
   sunVector,
+  skyLow,
+  skyHigh,
+  sunGlow,
+  cloudLit,
+  cloudShade,
 } from "./Surfaces";
-import { atmosphere } from "@/lib/city/artDirection";
-import { inkSliceLook, weatherStateFromClimate } from "./ink/Palette";
+import { sunAt } from "@/ink/chapters";
+import { page } from "@/ink/language";
 export function useClimate(run: boolean) {
-  const [hour, set] = useState(17.35),
+  const [hour, set] = useState(16.2),
     [auto, play] = useState(true),
     [sky, change] = useState(0);
   useEffect(() => {
@@ -154,96 +159,34 @@ export function Almanac({ a }: { a: Climate }) {
 export function Air({
   a,
   street,
-  inkPreview = false,
-  hideVisibleRain = false,
 }: {
   a: Climate;
   street: boolean;
-  inkPreview?: boolean;
-  hideVisibleRain?: boolean;
 }) {
-  const rain =
-    useRef<T.LineSegments<T.BufferGeometry, T.LineBasicMaterial>>(null);
-  const points = useMemo(() => {
-    const p = [];
-    for (let i = 0; i < 2300; i++) {
-      const x = Math.random() * 76 - 38,
-        y = Math.random() * 52,
-        z = Math.random() * 76 - 38;
-      p.push(x, y, z, x + 0.07, y - 0.84, z + 0.02);
-    }
-    return new Float32Array(p);
-  }, []);
-  const fog = useMemo(() => new T.Color(), []);
   useFrame(({ scene, camera, clock }, dt) => {
-    const m = rain.current!;
     seconds.value = clock.elapsedTime;
     rainfall.value = a.rain;
     windStrength.value = a.cloud;
     daylight.value = a.day;
-    sunVector.value
-      .set(
-        570 * Math.sin(((a.hour - 12) * Math.PI) / 12),
-        245 + 445 * a.high,
-        -280,
-      )
-      .normalize();
-    scene.environmentIntensity = 0.28 + a.day * (0.58 + 0.08 * a.cloud);
+    sunAt(a.hour, sunVector.value);
+    skyLow.value.copy(page.low);
+    skyHigh.value.copy(page.top);
+    sunGlow.value.copy(page.cloud);
+    cloudLit.value.copy(page.cloud);
+    cloudShade.value.copy(page.cloudShade);
     wet.value = T.MathUtils.damp(
       wet.value,
       a.rain + 0.18 * a.snow,
       a.rain > wet.value ? 0.23 : 0.028,
       Math.min(dt, 0.2),
     );
-    m.visible = !hideVisibleRain && a.rain + a.snow > 0.01;
-    m.material.opacity = a.rain * 0.62 + a.snow * 0.8;
-    m.position.copy(camera.position);
-    m.position.y -= 26;
-    if (m.visible) {
-      const pos = m.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i += 2) {
-        const snow = (i % 4 === 0 && a.snow > 0) || a.snow > a.rain;
-        const y =
-          (points[3 * i + 1] +
-            52 -
-            ((clock.elapsedTime * (snow ? 3.4 : 28)) % 52)) %
-          52;
-        const x =
-          points[3 * i] + Math.sin(clock.elapsedTime + i) * (snow ? 1.5 : 0.06);
-        pos.setXYZ(i, x, y, points[3 * i + 2]);
-        pos.setXYZ(
-          i + 1,
-          x + (snow ? 0.06 : 0.16 * a.cloud),
-          y - (snow ? 0.085 : 0.84),
-          points[3 * i + 2],
-        );
-      }
-      pos.needsUpdate = true;
-    }
+    // From the air the haze only needs the right colour.
     if (scene.fog instanceof T.Fog && street) {
-      const look = inkPreview
-        ? inkSliceLook(a.hour, weatherStateFromClimate(a))
-        : atmosphere(a);
-      fog.set(look.fog);
-      scene.fog.color.lerp(fog, Math.min(1, dt * 3));
-      scene.fog.near = T.MathUtils.damp(scene.fog.near, look.fogNear, 3, dt);
-      const altitude = inkPreview
-        ? 2 * Math.max(0, camera.position.y)
-        : Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud);
-      scene.fog.far = T.MathUtils.damp(
-        scene.fog.far,
-        look.fogFar + altitude,
-        2,
-        dt,
-      );
+      const near = 130 - 95 * a.mist - 40 * a.rain - 40 * a.snow,
+        far = Math.max(560, 4200 - 900 * a.cloud - 1500 * a.rain - 2500 * a.mist - 1500 * a.snow);
+      scene.fog.near = T.MathUtils.damp(scene.fog.near, near, 3, dt);
+      scene.fog.far = T.MathUtils.damp(scene.fog.far, far + Math.max(0, camera.position.y) * (5.5 - 3.0 * a.cloud), 2, dt);
     }
   });
-  return (
-    <lineSegments ref={rain} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[points, 3]} />
-      </bufferGeometry>
-      <lineBasicMaterial transparent depthWrite={false} color="#E9D4AD" />
-    </lineSegments>
-  );
+  return null;
 }

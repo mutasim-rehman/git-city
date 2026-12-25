@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CityLayoutResult, LayoutRect, RoadSegment } from "@/lib/city/layout";
 import { LANE_WIDTH, MEDIAN_WIDTH } from "@/lib/city/layout";
+import { privateRoads } from "@/lib/city/genesis/homes";
 
 const ARTERIAL_LANE_OFFSET = MEDIAN_WIDTH / 2 + LANE_WIDTH / 2;
 
@@ -22,6 +23,8 @@ export type RoadGraph = {
   edges: Map<RoadNodeId, RoadEdge[]>;
   bounds: LayoutRect;
   segments: RoadSegment[];
+  /** Places on private drives. A route can lead there, but traffic keeps out. */
+  quiet: Set<RoadNodeId>;
 };
 
 function dist2D(ax: number, az: number, bx: number, bz: number) {
@@ -85,7 +88,10 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     return id;
   };
 
-  const points = layout.roads.map(seg =>
+  // The private drives of Genesis Heights hang on the road that climbs the hill.
+  const roads = layout.roads.some((r) => r.id.startsWith("founders_")) ? [...layout.roads, ...privateRoads()] : layout.roads;
+  const quiet = new Set<RoadNodeId>();
+  const points = roads.map(seg =>
     sampleSegment(
       seg,
       seg.roadClass === "dirt" || seg.roadClass === "rural" || seg.id.startsWith("rb-")
@@ -96,9 +102,9 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     ),
   );
   const connectors: [{ x: number; z: number }, { x: number; z: number }][] = [];
-  const vertical = layout.roads.flatMap((r, i) => (Math.abs(r.x1 - r.x2) < 0.1 ? [{ r, i }] : []));
-  const horizontal = layout.roads.flatMap((r, i) => (Math.abs(r.z1 - r.z2) < 0.1 ? [{ r, i }] : []));
-  const angled = layout.roads.flatMap((r, i) =>
+  const vertical = roads.flatMap((r, i) => (Math.abs(r.x1 - r.x2) < 0.1 ? [{ r, i }] : []));
+  const horizontal = roads.flatMap((r, i) => (Math.abs(r.z1 - r.z2) < 0.1 ? [{ r, i }] : []));
+  const angled = roads.flatMap((r, i) =>
     Math.abs(r.x1 - r.x2) >= 0.1 && Math.abs(r.z1 - r.z2) >= 0.1 ? [{ r, i }] : [],
   );
   const clamp = (v: number, a: number, b: number) =>
@@ -137,9 +143,9 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     return null;
   };
   for (const { r: a, i } of angled) {
-    for (let j = 0; j < layout.roads.length; j++) {
+    for (let j = 0; j < roads.length; j++) {
       if (j === i) continue;
-      const b = layout.roads[j]!;
+      const b = roads[j]!;
       // Fast AABB reject
       if (
         Math.max(a.x1, a.x2) + 2 < Math.min(b.x1, b.x2) ||
@@ -163,13 +169,15 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     const speedFactor = 18 / Math.max(8, speedLimit);
     addUndirectedEdge(edges, a, b, dist2D(from.x, from.z, to.x, to.z) * speedFactor);
   }
-  for (const [i, seg] of layout.roads.entries()) {
+  for (const [i, seg] of roads.entries()) {
     const dx = seg.x2 - seg.x1,
       dz = seg.z2 - seg.z1;
     points[i].sort((a, b) => (a.x - b.x) * dx + (a.z - b.z) * dz);
     let prev: RoadNodeId | undefined;
     for (const { x, z } of points[i]) {
-      const id = ensureNode(x, z);
+      const before = nodeCounter,
+        id = ensureNode(x, z);
+      if (i >= layout.roads.length && nodeCounter > before) quiet.add(id);
       if (prev !== undefined) join(prev, id, seg.speedLimit ?? 18);
       prev = id;
     }
@@ -180,7 +188,8 @@ export function createGridRoadGraph(layout: CityLayoutResult): RoadGraph {
     nodes,
     edges,
     bounds: layout.bounds,
-    segments: layout.roads,
+    segments: roads,
+    quiet,
   };
 }
 

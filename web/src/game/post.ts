@@ -83,12 +83,12 @@ export const stops = [
   },
 ];
 export const coats = [
-  "#f1502e",
-  "#147e92",
-  "#ffbc30",
-  "#9954be",
-  "#2d9962",
-  "#202c49",
+  "#c9402f",
+  "#2f6b6f",
+  "#d99a32",
+  "#6a3f78",
+  "#5f7a3a",
+  "#2b3a5c",
 ];
 export const unlock = [0, 0, 1, 3, 6, 9];
 export const empty = {

@@ -7,16 +7,36 @@ import type { PositionedBuilding as Building } from "@/lib/types";
 import { distance, type Pad } from "@/game/airspace";
 import { type RoadGraph } from "@/game/world/RoadGraph";
 import { stops } from "@/game/post";
+import { GARAGES, garageExit } from "@/lib/city/garages";
 import { Atlas } from "./Atlas";
 import type { Life } from "./Post";
 import "./road.css";
-import { address, type Place } from "@/game/directions";
-const norm = (s: string) => s.toLowerCase().replace(/[\s@_.-]/g, "");
+import { address, lookUp, plain, type Place } from "@/game/directions";
+import { palace } from "@/lib/city/genesis/chart";
+import { HILL, aboutHome, gateOf, residenceAt } from "@/lib/city/genesis/homes";
+import { spot, streets } from "@/lib/city/junctions";
+const away = (m: number) => (m > 950 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m");
+/** Genesis Heights on the list of places: the foot of the drive, and the palace at the top. */
+function hill(homes: Building[]): Place[] {
+  const drive = streets().streets.find((r) => r.id === "founders"),
+    top = palace,
+    list: Place[] = [];
+  if (drive) {
+    const [x, , z] = spot(drive, 12);
+    list.push({ x, z, name: HILL.name + " · " + HILL.drive });
+  }
+  if (top) {
+    const owned = homes.find((h) => h.home === top.key);
+    list.push({ ...(owned ? address(owned) : gateOf(top)), name: top.title + " · " + HILL.name, palace: true });
+  }
+  return list;
+}
 export function RoadMap({
   graph,
   l,
   addresses,
   buildings,
+  homes,
   pads,
   target,
   route,
@@ -31,6 +51,7 @@ export function RoadMap({
   l: Life;
   addresses: Building[];
   buildings: Building[];
+  homes: Building[];
   pads: Pad[];
   target: Place | null;
   route: string[];
@@ -90,15 +111,17 @@ export function RoadMap({
         z: d.z,
         name: d.shortName + " · " + d.district,
       })),
+      ...GARAGES.map((g) => ({ ...garageExit(g), name: g.name, garage: g.id })),
       ...harbors.map((h) => ({ ...h.path[16], name: h.name })),
+      ...hill(homes),
       ...echoes
         .filter((_, i) => l.echoes & (1 << i))
         .map((e) => ({ ...e, name: "♫ " + e.name })),
       ...pads.map((p) => ({ ...p, pad: p })),
     ],
-    [pads, l.echoes],
+    [pads, l.echoes, homes],
   );
-  const needle = norm(q);
+  const needle = plain(q);
   useEffect(() => {
     results([]);
     fail(false);
@@ -111,7 +134,8 @@ export function RoadMap({
             "/api/road-search?city=" + city + "&q=" + encodeURIComponent(q),
             { signal: ac.signal },
           )
-            .then((r) => r.json())
+            // A server in trouble answers with a message, not with a list.
+            .then((r) => (r.ok ? r.json() : Promise.reject(Error("search"))))
             .then(results)
             .catch(() => {
               if (!ac.signal.aborted) fail(true);
@@ -126,23 +150,9 @@ export function RoadMap({
   const hits = useMemo(() => {
     const rows: Place[] = [];
     if (filter === "All" || filter === "Places")
-      rows.push(...places.filter((s) => norm(s.name).includes(needle)));
+      rows.push(...places.filter((s) => plain(s.name).includes(needle)));
     if (filter === "People" || (filter === "All" && needle))
-      rows.push(
-        ...addresses
-          .filter(
-            (b) =>
-              norm(b.username).includes(needle) ||
-              norm(b.communityName || "").includes(needle),
-          )
-          .sort(
-            (a, b) =>
-              Number(norm(b.username) === needle) -
-              Number(norm(a.username) === needle),
-          )
-          .slice(0, 20)
-          .map(address),
-      );
+      rows.push(...lookUp(addresses, needle));
     for (const [user, title] of repos) {
       const b = lookup.get(user);
       if (b) rows.push({ ...address(b), name: title + " / @" + b.username });
@@ -150,6 +160,7 @@ export function RoadMap({
     return rows;
   }, [filter, needle, addresses, lookup, places, repos]);
   const b = pick?.building,
+    home = residenceAt(b),
     close = () => l.menu("");
   return (
     <div className="roadmap">
@@ -158,6 +169,7 @@ export function RoadMap({
           graph,
           l,
           buildings,
+          homes,
           pick,
           select,
           target: air ? airGoal : target,
@@ -174,12 +186,11 @@ export function RoadMap({
             setBrowse(!browse);
           }}
         >
-          {browse ? "Hide search" : "Search places & people"}
+          {browse ? "Hide search" : "Search places and people"}
         </button>
         {browse && (
           <>
-            <small>NORTHSTAR　/　{city?.toUpperCase()}</small>
-            <h1>Open Road</h1>
+            <h1>Where to?</h1>
             <input
               placeholder="Username, building or repository"
               value={q}
@@ -225,8 +236,15 @@ export function RoadMap({
               )}
               {hits.map((p, i) => (
                 <button key={i} onClick={() => select(p)}>
-                  {p.name}
-                  <small>{Math.round(distance(l.p, p))} m</small>
+                  {p.building?.home ? (
+                    <span>
+                      {p.name}
+                      <small>{p.building.communityName}</small>
+                    </span>
+                  ) : (
+                    p.name
+                  )}
+                  <small>{away(distance(l.p, p))}</small>
                 </button>
               ))}
               {!hits.length && !message && (
@@ -246,10 +264,11 @@ export function RoadMap({
             <small>
               {b?.communityName ||
                 b?.sectorLabel ||
-                (pick.pad ? "HELIPAD" : "WAYPOINT")}
+                (pick.pad ? "Helipad" : pick.garage ? "Garage" : "Waypoint")}
             </small>
             <h2>{pick.name}</h2>
-            {b && (
+            {home && <p>{aboutHome(home)}</p>}
+            {b && !home && (
               <div>
                 {(b.communityMembers ?? [b]).map((m) => (
                   <button
@@ -292,7 +311,7 @@ export function RoadMap({
                 Inspect
               </button>
             )}
-            {b && !air && !l.foot && (
+            {b && !home && !air && !l.foot && (
               <button
                 onClick={() => {
                   close();
@@ -322,13 +341,13 @@ export function RoadMap({
                 l.openJournal(!l.journal);
               }}
             >
-              ♫　Field tapes　{l.archive.length} / {tapes.length}
+              Tapes found: {l.archive.length} of {tapes.length}
             </button>
             {l.journal && (
               <section className="ns-journal">
                 <p>
-                  Find local signals on foot near the pass and piers. Each
-                  restores a field recording and earns 35 stamps.
+                  Walk near the pass and the piers to find local signals. Each
+                  one gives you a recording and 35 stamps.
                 </p>
                 {echoes.map((e, i) =>
                   l.echoes & (1 << i) ? (
@@ -367,7 +386,7 @@ export function RoadMap({
                     Follow 88.4 · {cueAt(l.index)?.point.name}
                   </button>
                 ) : (
-                  <p>Station restored · R for 88.4 FM</p>
+                  <p>The station is back. Press R for 88.4 FM.</p>
                 )}
               </section>
             )}

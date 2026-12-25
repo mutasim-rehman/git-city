@@ -2,6 +2,7 @@ import { pass,harbors } from "./relief";
 import { extraRoadSegments, ROUNDABOUTS, type RoadClass } from "./roadNetwork";
 import type { Building, PositionedBuilding } from "../types";
 import type { CityLayoutResult, RoadSegment } from "./layout";
+import { plantHome } from "./genesis/homes";
 
 // Half-block counts, block pitch and residential density define each shore.
 export const shores = [
@@ -203,7 +204,8 @@ export function parcels() {
     return slots;
   });
 }
-export function soundLayout(lots: Building[]): CityLayoutResult {
+/** The straight streets, avenues and bridges of the three city islands. */
+export function cityRoads(): RoadSegment[] {
   const roads: RoadSegment[] = [];
   const road = (
     id: string,
@@ -230,7 +232,7 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
       speedLimit,
       wear,
     });
-  const sectors = shores.map(({ x, z, n, m, w, d, name }, id) => {
+  shores.forEach(({ x, z, n, m, w, d }, id) => {
     const rb = ROUNDABOUTS.find((r) => r.districtId === id);
     const districtWear =
       id === 6 ? 0.62 : id === 2 ? 0.48 : id === 5 ? 0.18 : id === 1 ? 0.24 : 0.34;
@@ -299,7 +301,6 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
     if (!id) {
       road("promenade", 0, -420, 0, 420, 20, "avenue", "arterial", 22, 0.2);
     }
-    return { id, label: name, rect: coast(id), centerX: x, centerZ: z };
   });
   // Reach one block inland on both sides so the bridge is joined by perpendicular roads.
   crossings.forEach(([i, j], k) => {
@@ -321,6 +322,13 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
       0.26,
     );
   });
+  return roads;
+}
+export function soundLayout(lots: Building[]): CityLayoutResult {
+  const roads = cityRoads();
+  const road = (id: string, x1: number, z1: number, x2: number, z2: number, width: number, roadClass: RoadClass, kind: "arterial" | "local", speedLimit: number, wear: number) =>
+    roads.push({ id, x1, z1, x2, z2, width, kind, roadClass, lanes: width >= 20 ? 4 : 2, speedLimit, wear });
+  const sectors = shores.map(({ x, z, name }, id) => ({ id, label: name, rect: coast(id), centerX: x, centerZ: z }));
   pass.slice(1).forEach((b, i) => {
     const a = pass[i];
     road("calder" + i, a.x, a.z, b.x, b.z, 20, "mountain", "arterial", 24, 0.42);
@@ -333,7 +341,8 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
   // Append organic curved ringway, coastal corniche, rural valley roads, dirt tracks, and roundabouts!
   roads.push(...extraRoadSegments());
   const slots = parcels();
-  const buildings: PositionedBuilding[] = lots.map((lot, i) => {
+  // Plots in town are matched to buildings by number. Homes on the hill bring their own place.
+  const buildings: PositionedBuilding[] = lots.filter((lot) => !lot.home).map((lot, i) => {
     const { id, x, z } = slots[i],
       s = shores[id];
 
@@ -353,6 +362,7 @@ export function soundLayout(lots: Building[]): CityLayoutResult {
   const outer = { minX: -2300, maxX: 2300, minZ: -2100, maxZ: 2100 };
   return {
     buildings,
+    homes: lots.flatMap(plantHome),
     roads,
     sectors,
     park: { minX: -144, maxX: 144, minZ: -315, maxZ: 315 },

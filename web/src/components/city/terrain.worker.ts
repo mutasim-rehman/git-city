@@ -1,32 +1,11 @@
-import { generateTerrain } from "./terrain";
-import type { BufferGeometry } from "three";
+import { bundle } from "@/ink/nature/garden";
+import { generateTerrain, type Landscape } from "./terrain";
 
-function pack() {
-  const buffers: Transferable[] = [];
-  const { tiles, heights, route } = generateTerrain((n) => postMessage(n));
-  function geometry(g: BufferGeometry) {
-    const index = g.index!.array;
-    buffers.push(index.buffer as ArrayBuffer);
-    const attributes = Object.entries(g.attributes).map(([name, a]) => {
-      buffers.push(a.array.buffer as ArrayBuffer);
-      return { name, size: a.itemSize, data: a.array };
-    });
-    return { attributes, index };
-  }
-  buffers.push(heights.buffer);
-  const world = {
-    heights,
-    route: { ...route, geo: geometry(route.geo) },
-    tiles: tiles.map(({ g, soil, sea }) => ({
-      g,
-      soil: geometry(soil),
-      sea: sea ? geometry(sea) : null,
-    })),
-  };
-  return { world, buffers };
-}
-export type TerrainPacket = ReturnType<typeof pack>["world"];
+/** Makes the country on a helper thread and hands the finished arrays over without copying them. */
 self.onmessage = () => {
-  const { world, buffers } = pack();
-  postMessage(world, { transfer: buffers });
+  const made = generateTerrain((n) => postMessage(n)), transfer: Transferable[] = [made.heights.buffer];
+  for (const { soil, sea } of made.tiles) for (const part of sea ? [soil, sea] : [soil]) for (const a of Object.values(part)) transfer.push((a as Float32Array).buffer);
+  for (const p of [...made.works.flat, ...made.works.tall, ...made.works.rails]) for (const a of [p.position, p.normal, p.tint, p.pen, p.uv, p.index]) transfer.push(a.buffer as ArrayBuffer);
+  const out: Landscape = { ...made, garden: bundle(made.garden, transfer) };
+  postMessage(out, { transfer });
 };

@@ -1,216 +1,160 @@
 "use client";
-import {useEffect,useMemo,useRef,useState,useLayoutEffect} from "react";
-import {useFrame} from "@react-three/fiber";
+import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
-import type {PositionedBuilding} from "@/lib/types";
-import type {Space} from "@/game/airspace";
-import {FabricCity} from "./Fabric";
-import {HighStreet,lettering} from "./HighStreet";
-import {cell,shops,shell,prepare,buffers,type Block} from "./blocks";
-import {painterlyCompile} from "./painterly";
-import type {InkStreetManifest} from "./ink/Sites";
+import type { CityId, PositionedBuilding } from "@/lib/types";
+import type { Space } from "@/game/airspace";
+import { CELL, build, cells, type Built, type Cell, type Order } from "@/ink/build/city";
+import { landmarks } from "@/ink/build/landmarks";
+import { solid } from "@/ink/build/masonry";
+import { signMesh } from "@/ink/build/signs";
+import { shine } from "@/ink/lamplight";
+import { placeSolids } from "@/game/placeSolids";
+import { boxOf, piece, settle, useCulling, type Piece } from "./cull";
+import { setHouses } from "./horizon";
+import { register } from "./People";
 
-type Point={x:number;z:number};
-type Pose=Point & {speed?:number;yaw?:number;vx?:number;vz?:number};
-type Tile=Point & {key:string;lots:PositionedBuilding[];distance:number;priority:number};
-const stores=shops().map(shell);
-function ShopShells(){
-  const ref=useRef<T.InstancedMesh>(null);
-  useLayoutEffect(()=>{
-    const mesh=ref.current!,matrix=new T.Matrix4(),color=new T.Color();
-    stores.forEach((b,i)=>{
-      mesh.setMatrixAt(i,matrix.makeScale(5.97,b.h,18.97).setPosition(b.x,b.h/2,b.z));
-      mesh.setColorAt(i,color.set(b.color));
-    });
-    mesh.instanceMatrix.needsUpdate=true;
-    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-    mesh.computeBoundingSphere();
-  },[]);
-  return <instancedMesh castShadow receiveShadow ref={ref} args={[undefined,undefined,stores.length]}>
-    <boxGeometry/><meshStandardMaterial roughness={0.88} metalness={0.02} onBeforeCompile={(shader)=>painterlyCompile(shader,0.2,0.16)} customProgramCacheKey={()=>"shop-paint"} />
-  </instancedMesh>
+type Point = { x: number; z: number };
+type Pose = Point & { speed?: number; yaw?: number; vx?: number; vz?: number };
+type Detail = 0 | 1 | 2;
+/** The houses of a square, its towers and its signs. Each part is hidden on its own. */
+type Shown = { detail: Detail; pieces: Piece[]; leave: () => void };
+
+/** How near a square must be for each level of detail, and how far before it is dropped again. */
+const NEAR = 34, NEAR_OUT = 62, MID = 215, MID_OUT = 270;
+
+function raise(b: Built, key: string): Shown {
+  const pieces: Piece[] = [];
+  const add = (m: T.Mesh | null, shade = false) => { if (m) { pieces.push(piece(m, boxOf(m), shade ? m : undefined)); settle(m); } };
+  add(solid(b.solid, false), b.detail > 0);
+  add(b.high && solid(b.high, false));
+  add(signMesh(b.extras.signs));
+  return { detail: b.detail, pieces, leave: register(key, b.extras.people) };
 }
-function manifest(buildings:PositionedBuilding[]){
-  const tiles=new Map<string,Tile>();
-  function at(p:Point){
-    const key=cell(p.x,p.z);
-    if(!tiles.has(key))tiles.set(key,{key,x:Math.floor(p.x/144)*144+72,z:Math.floor(p.z/144)*144+72,lots:[],distance:Infinity,priority:Infinity});
-    return tiles.get(key)!;
-  }
-  buildings.forEach(b=>at(b).lots.push(b));
-  shops().forEach(at);
-  return [...tiles.values()];
+
+function clear(shown: Set<Piece>, s: Shown) {
+  s.leave();
+  for (const p of s.pieces) { shown.delete(p); p.group.removeFromParent(); (p.group as T.Mesh).geometry.dispose(); }
 }
-function bytes(b:Block){return buffers(b).reduce((n,a)=>n+a.byteLength,0)}
-type Props={city:import("@/lib/types").CityId;buildings:PositionedBuilding[];night:boolean;powered:number;space:Space;
-  detailAt:Pose|null;air:boolean;route:Point[];target:Point|null;
-  inkManifest?:InkStreetManifest|null;
-  progress?:(percent:number)=>void;arrive:()=>void};
-export default function WorldBuildings({city,buildings,night,powered,space,detailAt,air,route,target,inkManifest=null,progress,arrive}:Props){
-  const tiles=useMemo(()=>manifest(buildings),[buildings]);
-  const atlas=useMemo(()=>lettering(city),[city]);
-  const ownerRevision=inkManifest?inkManifest.digest:"stock";
-  const skipIdsArray=useMemo(()=>(inkManifest?[...inkManifest.ownedIds]:[]),[inkManifest]);
-  const expectedRef=useRef({city,night,revision:ownerRevision,reqId:0});
-  useLayoutEffect(()=>{
-    expectedRef.current.city=city;
-    expectedRef.current.night=night;
-    expectedRef.current.revision=ownerRevision;
-  },[city,night,ownerRevision]);
-  const [visible,show]=useState<Block[]>([]);
-  const stream=useMemo(()=>({
-    cache:new Map<string,Block>(),worker:null as Worker|null,busy:false,ms:0,bytes:0,
-    integrate:0,start:0,stable:0,percent:-1,frame:16,upload:0,jobs:0,nextScan:0,busyMs:0,since:performance.now()
-  }),[tiles]);
-  const hud=useRef<HTMLPreElement|null>(null);
-  useLayoutEffect(()=>{
-    const clean=stores.map(({x,z,h})=>space.add(x,z,3,9.5,h,"building","shop "+x+","+z));
-    return ()=>clean.forEach(f=>f());
-  },[space]);
-  useLayoutEffect(()=>{
-    if(stream.start){stream.integrate=performance.now()-stream.start;stream.start=0}
-  },[visible,stream]);
-  useEffect(()=>{
-    const s=stream;
-    try{
-      const worker=new Worker(new URL("./blocks.worker.ts",import.meta.url));
-      s.worker=worker;
-      worker.onmessage=({data:b}:{data:Block})=>{
-        s.busy=false;
-        // Reject stale worker replies before cache insertion (06-PERFORMANCE-ARCHITECTURE & INK-11)
-        const exp=expectedRef.current;
-        if(b.city!==exp.city||b.revision!==exp.revision||b.night!==exp.night)return;
-        s.cache.set(b.key,b);s.ms=b.ms;s.busyMs+=b.ms;s.jobs++;
+
+type Props = {
+  city: CityId; buildings: PositionedBuilding[]; space: Space;
+  detailAt: Pose | null; air: boolean; route: Point[]; target: Point | null;
+  progress?: (percent: number) => void; arrive: () => void;
+  /** How many times further away fine detail is wanted. A film looks at things for longer than a driver does. */
+  fine?: number;
+};
+/**
+ * Every building in the city. The whole skyline is always there in a simple form.
+ * Squares near the player, on the route or ahead of the car are rebuilt with
+ * more detail by a helper thread, then swapped in.
+ */
+export default function WorldBuildings({ buildings, space, detailAt, air, route, target, progress, arrive, fine = 1 }: Props) {
+  const root = useMemo(() => new T.Group(), []);
+  const squares = useMemo(() => cells(buildings, space.pads), [buildings, space]);
+  const work = useMemo(() => ({ live: new Map<string, Shown>(), pieces: new Set<Piece>(), ready: [] as Built[], asked: new Map<string, Detail>(), worker: null as Worker | null, busy: false, percent: -1, calm: 0, next: 0 }), [squares]);
+  // A closer drawing of a square may hang more lamps. Once they hang they stay, so no light goes out behind you.
+  const lit = useMemo(() => new Map<string, { lamps: number; off: () => void }>(), [squares]);
+  useEffect(() => () => { lit.forEach((l) => l.off()); lit.clear(); }, [lit]);
+  const gl = useThree((s) => s.gl);
+
+  useCulling(useCallback(() => work.pieces, [work]));
+  useLayoutEffect(() => {
+    setHouses(buildings);
+    return () => setHouses([]);
+  }, [buildings]);
+
+  useLayoutEffect(() => {
+    const off = landmarks().flatMap((l) => l.blocks.map(([x, z, w, d, h], i) => space.add(x, z, w, d, h, "building", l.name + " " + x + "," + z + "," + i)));
+    off.push(...placeSolids(space));
+    return () => off.forEach((f) => f());
+  }, [space]);
+
+  useEffect(() => {
+    const s = work;
+    try {
+      const worker = new Worker(new URL("../../ink/build/city.worker.ts", import.meta.url));
+      worker.onmessage = ({ data }: MessageEvent<Built | null>) => {
+        if (data) s.ready.push(data);
+        else s.busy = false;
       };
-      worker.onerror=()=>{worker.terminate();s.worker=null;s.busy=false};
-    }catch{s.worker=null}
-    return ()=>{s.worker?.terminate();s.busy=false;s.cache.clear();atlas.dispose()};
-  },[stream,atlas]);
-  useEffect(()=>{
-    if(process.env.NODE_ENV!=="development")return;
-    const panel=document.createElement("pre");
-    panel.style.cssText="position:fixed;top:74px;right:16px;background:#061824ed;color:#aeffe5;z-index:9999;padding:14px;font:12px/1.6 monospace;pointer-events:none";
-    function toggle(e:KeyboardEvent){
-      if(e.code!=="F7"||e.repeat)return;
-      e.preventDefault();
-      if(panel.isConnected){panel.remove();hud.current=null}
-      else{document.body.append(panel);hud.current=panel}
+      worker.onerror = () => {
+        worker.terminate();
+        s.worker = null;
+        s.busy = false;
+        s.asked.clear();
+      };
+      s.worker = worker;
+    } catch {
+      s.worker = null;
     }
-    window.addEventListener("keydown",toggle);
-    return ()=>{window.removeEventListener("keydown",toggle);panel.remove();hud.current=null};
-  },[]);
-  useFrame(({camera,gl},dt)=>{
-    const s=stream;
-    if(process.env.NODE_ENV==="development"){
-      if(hud.current)gl.info.autoReset=false;
-      else if(!gl.info.autoReset)gl.info.autoReset=true;
+    // After a lost graphics context nothing is left in memory to send again, so build afresh.
+    const again = () => { s.live.forEach((old) => clear(s.pieces, old)); s.live.clear(); s.asked.clear(); };
+    const canvas = gl.domElement;
+    canvas.addEventListener("webglcontextrestored", again);
+    return () => {
+      canvas.removeEventListener("webglcontextrestored", again);
+      s.worker?.terminate();
+      s.worker = null;
+      s.busy = false;
+      s.ready.length = 0;
+      again();
+    };
+  }, [work, gl]);
+
+  useFrame(({ camera }) => {
+    const s = work, now = performance.now(), waiting = !!target || s.percent < 100;
+    // Put finished squares on stage: one a frame in play, a handful while the player waits.
+    for (let i = 0; i < (waiting ? 8 : 1) && s.ready.length; i++) {
+      const b = s.ready.shift()!, old = s.live.get(b.key), fresh = raise(b, b.key);
+      for (const p of fresh.pieces) { root.add(p.group); s.pieces.add(p); }
+      const { lamps } = b.solid;
+      if (lamps.length > (lit.get(b.key)?.lamps ?? -1)) lit.set(b.key, { lamps: lamps.length, off: shine("square " + b.key, lamps) });
+      if (old) clear(s.pieces, old);
+      s.live.set(b.key, fresh);
+      if (s.asked.get(b.key) === b.detail) s.asked.delete(b.key);
     }
-    s.frame=.92*s.frame+.08*Math.min(100,dt*1000);
-    // Once settled, scan at 12 Hz. Even at 60 m/s this spends only five
-    // metres of the preload margin. Never delay an explicit travel request.
-    const now=performance.now();
-    if(!target&&!hud.current&&now<s.nextScan)return;
-    const p:Pose=detailAt??{x:0,z:-200};
-    const speed=p.speed??0,yaw=p.yaw??0;
-    const lead=Math.min(9,(air?6:4)+s.ms*.01);
-    const x=p.x+(p.vx??-Math.sin(yaw)*speed)*lead,z=p.z+(p.vz??-Math.cos(yaw)*speed)*lead;
-    const view=camera.getWorldDirection(new T.Vector3());
-    const active=new Map(visible.map(b=>[b.key,b]));
-    const range=(t:Tile,a:Point)=>Math.hypot(Math.max(0,Math.abs(t.x-a.x)-72),Math.max(0,Math.abs(t.z-a.z)-72));
-    const focus=target??p;
-    const wanted:Tile[]=[];
-    let total=0,done=0,local=0;
-    for(const t of tiles){
-      const d=t.distance=range(t,p),goal=target?range(t,focus):d;
-      if(d<100)local++;
-      const ahead=range(t,{x,z});
-      const gps=d<700&&route.some(r=>range(t,r)<90);
-      const look=range(t,{x:p.x+view.x*165,z:p.z+view.z*165});
-      t.priority=Math.min(d,ahead+35,look+85,gps?170:Infinity,target?goal-400:Infinity);
-      if(goal<180){total++;const cur=active.get(t.key);if(cur&&cur.revision===ownerRevision&&cur.night===night)done++}
-      if(d<285||goal<245||ahead<(air?310:230)||look<180||gps)wanted.push(t);
+    if (!waiting && now < s.next) return;
+    s.next = now + 80;
+    const p: Pose = detailAt ?? { x: 0, z: -200 }, speed = p.speed ?? 0, yaw = p.yaw ?? 0, lead = air ? 5 : 3.4;
+    const ahead = { x: p.x + (p.vx ?? -Math.sin(yaw) * speed) * lead, z: p.z + (p.vz ?? -Math.cos(yaw) * speed) * lead };
+    const view = camera.getWorldDirection(new T.Vector3());
+    // A square is as near as its nearest edge, or the edge of a landmark that is wider than the square.
+    const range = (c: Cell, a: Point) => {
+      let d = Math.hypot(Math.max(0, Math.abs(c.x - a.x) - CELL / 2), Math.max(0, Math.abs(c.z - a.z) - CELL / 2));
+      for (const [x, z, r] of c.spots) d = Math.min(d, Math.max(0, Math.hypot(x - a.x, z - a.z) - r));
+      return d;
+    };
+    const focus = target ?? p, jobs: { cell: Cell; detail: Detail; order: number }[] = [];
+    let done = 0;
+    for (const c of squares) {
+      const have = s.live.get(c.key)?.detail ?? -1, here = Math.min(range(c, focus), range(c, p)), soon = Math.min(here, range(c, ahead) + 6);
+      const gps = here < 600 && route.some((r) => range(c, r) < 20), look = range(c, { x: p.x + view.x * 120, z: p.z + view.z * 120 });
+      const full = (air ? 0.4 : 1) * fine;
+      let want: Detail = soon < NEAR * full ? 2 : soon < MID * fine || gps || look < 60 ? 1 : 0;
+      // Keep what is there for a while, so nothing flickers between levels.
+      if (have === 2 && soon < NEAR_OUT * full) want = 2;
+      else if (have >= 1 && want === 0 && soon < MID_OUT * fine) want = 1;
+      if (have >= want && have >= 0) done++;
+      if (have !== want && s.asked.get(c.key) !== want) jobs.push({ cell: c, detail: want, order: (have < 0 ? -2000 : want < have ? 3000 : 0) + soon - want * 60 });
     }
-    wanted.sort((a,b)=>a.priority-b.priority);
-    const pending=wanted.filter(t=>{
-      const c=s.cache.get(t.key);
-      return !c||c.night!==night||c.revision!==ownerRevision;
-    });
-    const job=pending[0];
-    if(job&&!s.busy){
-      const reqId=++expectedRef.current.reqId;
-      if(s.worker){
-        s.busy=true;
-        s.worker.postMessage({
-          key:job.key,
-          lots:job.lots,
-          night,
-          city,
-          skipBuildingIds:skipIdsArray,
-          revision:ownerRevision,
-          requestId:reqId,
-        });
-      } else {
-        s.cache.set(
-          job.key,
-          prepare(job.lots,job.key,night,city,{
-            skipBuildingIds:skipIdsArray,
-            revision:ownerRevision,
-            requestId:reqId,
-          }),
-        );
-      }
+    if (!s.busy && jobs.length) {
+      jobs.sort((a, b) => a.order - b.order);
+      const first = jobs[0]!, batch = first.detail ? [first] : jobs.filter((j) => j.detail === 0).slice(0, 14);
+      batch.forEach((j) => s.asked.set(j.cell.key, j.detail));
+      const order: Order = { cells: batch.map((j) => j.cell), detail: first.detail };
+      if (s.worker) {
+        s.busy = true;
+        s.worker.postMessage(order);
+      } else batch.forEach((j) => s.ready.push(build(j.cell, j.detail)));
     }
-    const load=wanted.find(t=>{
-      const b=s.cache.get(t.key);
-      return (t.distance<205||range(t,focus)<190||range(t,{x,z})<155)&&b&&b.night===night&&b.revision===ownerRevision&&active.get(t.key)!==b;
-    });
-    if(!target&&!load&&!pending.length&&s.stable>=4)s.nextScan=now+80;
-    const keep=new Set(wanted.map(t=>t.key));
-    for(const t of tiles)if(t.distance<380)keep.add(t.key);
-    const retained=new Set(tiles.filter(t=>t.distance<265||range(t,focus)<220||range(t,{x,z})<195).map(t=>t.key));
-    const drop=visible.find(b=>!retained.has(b.key));
-    s.upload=0;
-    if(!s.start&&(load||drop)&&(s.frame<20&&dt<.025||target||done<total||gl.info.render.frame%3===0)){
-      if(drop)active.delete(drop.key);
-      if(load){
-        const b=s.cache.get(load.key)!;
-        active.set(load.key,b);s.upload=bytes(b);
-      }
-      s.start=performance.now();
-      show([...active.values()]);
+    s.calm = done === squares.length ? s.calm + 1 : 0;
+    const percent = s.calm >= 2 ? 100 : Math.min(99, Math.floor((100 * done) / Math.max(1, squares.length)));
+    if (percent !== s.percent) {
+      s.percent = percent;
+      progress?.(percent);
     }
-    const limit=((navigator as Navigator & {deviceMemory?:number}).deviceMemory??8)<6?24:56;
-    s.bytes=0;
-    for(const b of s.cache.values())s.bytes+=bytes(b);
-    for(const [key,b] of s.cache){
-      if(s.bytes<=limit*1048576)break;
-      if(!keep.has(key)){s.cache.delete(key);s.bytes-=bytes(b)}
-    }
-    s.stable=done===total?s.stable+1:0;
-    const percent=s.stable>=4?100:Math.min(99,Math.floor(100*done/Math.max(1,total)));
-    if(percent!==s.percent){s.percent=percent;progress?.(percent)}
-    if(target&&s.stable>=4)arrive();
-    if(hud.current){
-      const danger=tiles.some(t=>t.distance<90&&!active.has(t.key));
-      hud.current.style.color=danger?"#ff9272":"#aeffe5";
-      hud.current.textContent=[
-        "F7   WORLD    "+(danger?"DETAIL LATE":"COLLIDERS READY"),
-        "Near "+local+"   L0 "+visible.length+"   shells "+tiles.length,
-        "Cached "+s.cache.size+"   pending "+pending.length,
-        "Next "+(job?.key??"—")+"   priority "+(job?.priority.toFixed(0)??"—"),
-        "Worker "+(s.worker?(100*s.busyMs/(performance.now()-s.since)).toFixed(1)+"%":"fallback")+"   last "+s.ms.toFixed(1)+" ms",
-        "React commit latency "+s.integrate.toFixed(1)+" ms",
-        "Upload queued "+(s.upload/1024).toFixed(0)+" KiB",
-        "Arrays "+(s.bytes/1048576).toFixed(1)+" MiB   GPU geometries "+gl.info.memory.geometries,
-        "Frame "+s.frame.toFixed(1)+" ms   calls "+gl.info.render.calls,
-        "Lookahead "+Math.round(x)+", "+Math.round(z)
-      ].join("\n");
-      gl.info.reset();
-    }
+    if (target && s.calm >= 2) arrive();
   });
-  return <>
-    <FabricCity buildings={buildings} powered={powered} skipBuildingIds={inkManifest?.ownedIds}/>
-    <ShopShells/>
-    {visible.map(block=><HighStreet key={block.key+Number(block.night)+block.revision} block={block} atlas={atlas}/>)}
-  </>;
+  return <primitive object={root} />;
 }

@@ -1,0 +1,6 @@
+// Views of every place where two roads meet. Load after capture.js, then: __free("tag", __joins([...names]))
+window.__joinSpots = { city1: [1140, -1260, 0, -40, -14], north: [0, -1380, 2], corn0: [432, 840, 0], oasis: [1140, 760, 2], corn1: [1140, 420, 0], village: [1820, 540, 14], chin1: [1576, 0, 0], trail0: [-1440, -1305, 32, 40, -34], trail1: [-1570, -210, 0, -44, 40], spur0: [-718, 1050, 0], spur1: [-432, 1050, 0, -40, 44], rbw: [-1150, 0, 0, 30, 30], rbp: [1140, 0, 0, 30, 30], mid: [144, -735, 0, 30, 30], avenue: [0, -735, 0, 26, 34], lahore: [1249, 105, 0, 24, 30] };
+window.__joins = (names) => (names || Object.keys(window.__joinSpots)).map((n) => { const [x, z, y, dx = 46, dz = 46] = window.__joinSpots[n]; return [n, 11, 0, [x + dx, y + 34, z + dz, x, y, z]]; });
+// Street-level views: [camera x, y, z, look x, y, z].
+window.__streetSpots = { bazaar: [1252, 3.4, 92, 1247, 4, 40], lane: [148, 3.2, -800, 143, 4.5, -870], works: [-1040, 3.4, 830, -1000, 4, 836], quay: [1204, 3.4, -790, 1270, 4.5, -735], corner: [156, 5, -722, 120, 4, -745], circle: [1172, 5.5, 32, 1130, 3, -6], country: [1652, 13.5, 668, 1720, 12.5, 612], climb: [40, 12, -1480, -60, 12, -1600], walls: [1790, 16, 575, 1850, 15.5, 500] };
+window.__streetsShots = (names, hour = 10) => (names || Object.keys(window.__streetSpots)).map((n) => [n, hour, 0, window.__streetSpots[n]]);

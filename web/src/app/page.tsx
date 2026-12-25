@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { Component, type ReactNode, useEffect, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CityId } from "@/lib/types";
 import type { CityLayoutResult } from "@/lib/city/layout";
 import {
@@ -17,15 +17,28 @@ import "../components/city/road.css";
 import "../components/city/post.css";
 import "../components/city/relay.css";
 import "../components/city/skyline.css";
+import { DEFAULT_GARAGE, garageById, garageExit } from "@/lib/city/garages";
 import "./northstar.css";
+import "./paper.css";
 
 const Garage = dynamic(
-  () => import("@/components/CarShowroom").then((m) => m.CarShowroom),
+  () => import("@/components/GarageScreen").then((m) => m.GarageScreen),
   {
     ssr: false,
     loading: () => (
       <div className="ns-copy">
-        <small>Preparing the workshop…</small>
+        <span className="pp-tag">Rolling up the doors…</span>
+      </div>
+    ),
+  },
+);
+const Flat = dynamic(
+  () => import("@/components/FlatScreen").then((m) => m.FlatScreen),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="ns-copy">
+        <span className="pp-tag">Ringing the bell…</span>
       </div>
     ),
   },
@@ -46,8 +59,28 @@ const InkLab = dynamic(
   },
 );
 const cities: CityId[] = ["islamabad", "lahore", "karachi"];
-type Phase = "title" | "license" | "garage" | "departure" | "play";
+type Phase = "title" | "license" | "garage" | "flat" | "departure" | "play";
+/** A full-screen page opened on top of the running city. */
+type Over = { garage: string; all?: boolean } | { flat: string; project: number | null } | null;
 const storage = "northstar.garage.v1";
+/** The cover is painted for the hour on the reader's own clock. The server never knows it, so it sends the day. */
+const still = () => () => {},
+  hourOfCover = () => {
+    const h = new Date().getHours();
+    return h < 6 || h >= 20 ? "ns-art night" : h >= 17 ? "ns-art dusk" : "ns-art";
+  };
+const Mast = () => (
+  <div className="ns-mast">
+    <svg viewBox="0 0 50 50" aria-hidden="true">
+      <path d="M14 49 23.6 19h2.8L36 49M18 37h14M20.6 28h8.8M18 37l11.4-9M32 37l-11.4-9M14 49l18-12M36 49 18 37" fill="none" stroke="#17181d" strokeWidth="2.3" strokeLinejoin="round" />
+      <path d="M12.5 18.5a12.5 12.5 0 0 1 0-16.5M37.5 18.5a12.5 12.5 0 0 0 0-16.5M6.5 22a19 19 0 0 1 0-23M43.5 22a19 19 0 0 0 0-23" fill="none" stroke="#17181d" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M25 1l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L25 16.2l-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8Z" fill="#cf4b32" stroke="#17181d" strokeWidth="2.2" strokeLinejoin="round" />
+    </svg>
+    <b>88.4</b>
+    <span>FM</span>
+    <span>No. 1</span>
+  </div>
+);
 class SceneBoundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -60,14 +93,13 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
         <div className="ns-art" />
         <div className="ns-shade" />
         <div className="ns-copy" role="alert">
-          <h2>Signal lost</h2>
-          <p>
-            The 3D scene could not start. Check that WebGL is enabled and
-            reload.
-          </p>
-          <button className="ns-go" onClick={() => location.reload()}>
-            Retry ↻
-          </button>
+          <div className="ns-wait pp">
+            <h2>Signal lost</h2>
+            <p>The 3D scene could not start. Check that WebGL is switched on, then reload.</p>
+            <button className="pp-btn go" onClick={() => location.reload()}>
+              Try again
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -83,6 +115,10 @@ export default function Home() {
     city: CityId;
     layout: CityLayoutResult;
   } | null>(null);
+  const [garage, park] = useState(DEFAULT_GARAGE),
+    [over, open] = useState<Over>(null),
+    [outing, leave] = useState(0);
+  const start = useMemo(() => garageExit(garageById(garage)), [garage]);
   const [status, report] = useState("Opening the city archive"),
     [error, fail] = useState(""),
     [stream, measure] = useState(0);
@@ -99,9 +135,10 @@ export default function Home() {
   const saved = useRef<{ name: string; city: CityId; free: boolean } | null>(
     null,
   );
+  const cover = useSyncExternalStore(still, hourOfCover, () => "ns-art");
   const muted = useRef(false);
   const audio = useRef<HTMLAudioElement>(null);
-  const prepare = phase !== "title" && inkMode !== "lab";
+  const prepare = phase !== "title" && phase !== "flat" && inkMode !== "lab";
   const layout =
     (legacy || terrain) && data?.city === city ? data.layout : null;
   useEffect(() => {
@@ -123,6 +160,7 @@ export default function Home() {
       select(selected);
       roam(mode);
       if (CAR_VARIANTS.includes(v.car)) choose(v.car);
+      if (typeof v.garage === "string") park(garageById(v.garage).id);
       if (typeof v.name === "string" && v.name.trim()) {
         saved.current = {
           name: v.name.slice(0, 24),
@@ -185,7 +223,7 @@ export default function Home() {
     measure(0);
     receive(null);
     report("Reading the city roster");
-    void import("@/components/CarShowroom").catch(() => {
+    void import("@/components/GarageScreen").catch(() => {
       if (!stale && layoutSessionToken.current === token) fail("The garage could not open.");
     });
     async function build() {
@@ -254,14 +292,15 @@ export default function Home() {
       document.removeEventListener("webglcontextlost", lost, true);
     };
   }, [phase]);
-  function enter(id: CarVariant) {
-    if (!name.trim() || error) return;
+  function save(id: CarVariant, from: string) {
     choose(id);
+    park(from);
     try {
       localStorage.setItem(
         storage,
         JSON.stringify({
           car: id,
+          garage: from,
           city,
           free,
           name: name.trim(),
@@ -269,6 +308,19 @@ export default function Home() {
         }),
       );
     } catch {}
+  }
+  /** Out of a garage in the city: the same world, a fresh car. */
+  function driveOut(id: CarVariant, from: string) {
+    try {
+      localStorage.setItem("wear." + id, "0");
+    } catch {}
+    save(id, from);
+    leave((n) => n + 1);
+    open(null);
+  }
+  function enter(id: CarVariant, from = garage) {
+    if (!name.trim() || error) return;
+    save(id, from);
     const q = new URLSearchParams(location.search);
     q.delete("garage");
     if (free) q.set("sandbox", "1");
@@ -301,94 +353,106 @@ export default function Home() {
               fullHeight
               initialBiome="alpine"
               destinationUsername={city === "islamabad" ? destination : null}
-              cityActive={phase === "play"}
+              cityActive={phase === "play" && !over}
+              asleep={!!over}
+              start={start}
+              outing={outing}
+              onGarage={(id) => open({ garage: id ?? garage, all: !id })}
+              onVisit={(user, project = null) => open({ flat: user, project })}
               inkMode={inkMode}
               onStream={measure}
               onPrepared={phase === "departure" ? () => set("play") : undefined}
             />
           </div>
         )}
+        {over && (
+          <div className="ns-front over">
+            {"garage" in over ? (
+              <Garage initialCar={car} initialGarage={over.garage} visiting={!over.all} inkMode={inkMode} onStart={driveOut} back={() => open(null)} />
+            ) : (
+              <Flat city={city} person={over.flat} project={over.project} back={() => open(null)} />
+            )}
+          </div>
+        )}
         {phase !== "play" && (
           <div className={"ns-front " + phase}>
-            <div className="ns-art" />
+            <div className={cover} />
             <div className="ns-shade" />
             {phase === "garage" && (
               <>
-                <Garage
-                  initialCar={car}
-                  driver={name}
-                  cityLabel={city}
-                  inkMode={inkMode}
-                  onStart={enter}
-                  back={() => set("license")}
-                />
+                <Garage initialCar={car} initialGarage={garage} inkMode={inkMode} onStart={enter} back={() => set(returning ? "title" : "license")} />
               </>
             )}
+            {phase === "flat" && <Flat city={city} onCity={select} back={() => set("title")} />}
             {(phase === "title" || phase === "license") && (
               <>
-                <div className="ns-mast">
-                  <b>✦</b> NORTHSTAR　/　FM 88.4
-                </div>
+                <Mast />
                 <div className="ns-copy">
                   {phase === "title" ? (
                     <>
-                      <h1>Northstar</h1>
+                      <h1>
+                        Northstar
+                        <span lang="ur" dir="rtl">
+                          قطبی ستارہ
+                        </span>
+                      </h1>
                       <div className="ns-band">The Lost Frequency</div>
                       <p>
                         {returning
-                          ? "Welcome back, " +
-                            name +
-                            ". Your " +
-                            city[0].toUpperCase() +
-                            city.slice(1) +
-                            " save is ready."
-                          : "A silent station is broadcasting again. Follow the sound into the mountains."}
+                          ? "Welcome back, " + name + ". The car is where you left it."
+                          : "A silent radio station is back on air. Follow the sound into the mountains."}
                       </p>
-                      <button
-                        className="ns-go"
-                        onClick={() => {
-                          if (!muted.current) musicOn(true);
-                          if (returning) enter(car);
-                          else set("license");
-                        }}
-                      >
-                        {returning ? "Continue" : "Start journey"}　→
-                      </button>
-                      {returning && (
+                      <div className="ns-menu">
                         <button
-                          className="ns-link"
+                          className="pp-btn go"
                           onClick={() => {
                             if (!muted.current) musicOn(true);
-                            set("license");
+                            if (returning) enter(car);
+                            else set("license");
                           }}
                         >
-                          Driver & garage
+                          {returning ? "Continue" : "Start driving"} <small>{returning ? garageById(garage).name : "New driver"}</small>
                         </button>
-                      )}
+                        {returning && (
+                          <button
+                            className="pp-btn"
+                            onClick={() => {
+                              if (!muted.current) musicOn(true);
+                              set("garage");
+                            }}
+                          >
+                            Garages <small>Change car</small>
+                          </button>
+                        )}
+                        <button className="pp-btn" onClick={() => set("flat")}>
+                          Visit a house <small>See anyone’s projects</small>
+                        </button>
+                        {returning && (
+                          <button className="pp-btn" onClick={() => set("license")}>
+                            Driver <small>Name, city, mode</small>
+                          </button>
+                        )}
+                      </div>
                     </>
                   ) : (
                     <form
+                      className="ns-form pp"
                       onSubmit={(e) => {
                         e.preventDefault();
                         if (name.trim()) set("garage");
                       }}
                     >
-                      <small>01　 /　 Driver’s licence</small>
                       <h2>Who’s driving?</h2>
-                      <input
-                        autoFocus
-                        required
-                        placeholder="Your name"
-                        aria-label="Driver name"
-                        value={name}
-                        maxLength={24}
-                        onChange={(e) => identify(e.target.value)}
-                      />
-                      <small>Choose your city</small>
+                      <label>
+                        Your name
+                        <input autoFocus required placeholder="Type a name" value={name} maxLength={24} onChange={(e) => identify(e.target.value)} />
+                      </label>
+                      <legend>City</legend>
                       <div className="ns-options">
                         {cities.map((c) => (
                           <button
                             type="button"
+                            className="pp-btn small"
                             key={c}
                             aria-pressed={c === city}
                             onClick={() => {
@@ -400,37 +464,35 @@ export default function Home() {
                           </button>
                         ))}
                       </div>
+                      <legend>How to play</legend>
                       <div className="ns-options">
-                        {["Lost Frequency", "Free roam"].map((m, i) => (
-                          <button
-                            key={m}
-                            type="button"
-                            aria-pressed={free === !!i}
-                            onClick={() => roam(!!i)}
-                          >
+                        {["Follow the story", "Free roam"].map((m, i) => (
+                          <button key={m} type="button" className="pp-btn small" aria-pressed={free === !!i} onClick={() => roam(!!i)}>
                             {m}
                           </button>
                         ))}
                       </div>
-                      <button disabled={!name.trim()} className="ns-go">
-                        Choose your car　→
-                      </button>
-                      <button
-                        type="button"
-                        className="ns-link"
-                        onClick={() => {
-                          const previous = saved.current;
-                          if (previous) {
-                            identify(previous.name);
-                            select(previous.city);
-                            roam(previous.free);
-                          }
-                          fail("");
-                          set("title");
-                        }}
-                      >
-                        Back
-                      </button>
+                      <div className="ns-row">
+                        <button
+                          type="button"
+                          className="pp-btn"
+                          onClick={() => {
+                            const previous = saved.current;
+                            if (previous) {
+                              identify(previous.name);
+                              select(previous.city);
+                              roam(previous.free);
+                            }
+                            fail("");
+                            set("title");
+                          }}
+                        >
+                          Back
+                        </button>
+                        <button disabled={!name.trim()} className="pp-btn go">
+                          Pick a garage →
+                        </button>
+                      </div>
                     </form>
                   )}
                 </div>
@@ -438,47 +500,43 @@ export default function Home() {
             )}
             {phase === "departure" && (
               <div className="ns-copy" role="status">
-                <small>En route　 /　 {name}</small>
-                <h2 style={{ textTransform: "capitalize" }}>{city}</h2>
-                <p>
-                  {free
-                    ? "M opens the atlas. Pick any road to plot a route."
-                    : "Listen for the three notes. Drive through the amber arcs to catch the transmission."}
-                </p>
-                <div className="ns-meter">
-                  <i
-                    style={
-                      stream
-                        ? { width: stream + "%", animation: "none" }
-                        : undefined
-                    }
-                  />
+                <div className="ns-wait pp">
+                  <span className="pp-tag">On the way, {name}</span>
+                  <h2>{city}</h2>
+                  <p>
+                    {free
+                      ? "Press M for the map. Pick any road to plot a route."
+                      : "Listen for three notes, then drive through the amber arcs to catch the signal."}
+                  </p>
+                  <div className="ns-meter">
+                    <i style={stream ? { width: stream + "%", animation: "none" } : undefined} />
+                  </div>
+                  <small>
+                    {stream === 100
+                      ? "Checking the first frames"
+                      : stream
+                        ? "Building nearby blocks, " + stream + "%"
+                        : !terrain && !legacy && tiles
+                          ? "Shaping the hills, " + tiles + " of 36"
+                          : status}
+                  </small>
                 </div>
-                <small>
-                  {stream === 100
-                    ? "Checking the first frames"
-                    : stream
-                      ? "Streaming nearby blocks · " + stream + "%"
-                      : !terrain && !legacy && tiles
-                        ? "Generating terrain · " + tiles + " / 36"
-                        : status}
-                </small>
               </div>
             )}
-            {phase !== "garage" && (
+            {phase !== "garage" && phase !== "flat" && (
               <footer>
-                <a href="/music.txt" target="_blank">
-                  ♫　Music credits
+                <a className="pp-btn small" href="/music.txt" target="_blank">
+                  Music credits
                 </a>
-                <button onClick={() => musicOn(!music)}>
-                  Music　{music ? "on" : "off"}
+                <button className="pp-btn small" onClick={() => musicOn(!music)}>
+                  Music {music ? "on" : "off"}
                 </button>
               </footer>
             )}
             {(error || (slow && phase === "departure")) && (
-              <div className="ns-error" role="alert">
-                {error || "Still preparing the drive. You can keep waiting."}{" "}
-                <button onClick={() => location.reload()}>Retry ↻</button>
+              <div className="ns-error pp" role="alert">
+                {error || "Still getting the road ready. You can keep waiting."}{" "}
+                <button className="pp-btn small" onClick={() => location.reload()}>Try again</button>
               </div>
             )}
           </div>
