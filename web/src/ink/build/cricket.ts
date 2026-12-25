@@ -1,6 +1,6 @@
 import { OVAL } from "@/lib/city/park";
 import { seen } from "../palette";
-import { M, type Press } from "./press";
+import { M, type Press, type Pt } from "./press";
 
 /**
  * The Sunday match at Crown Park. One ball every twenty seconds, and every one of them is
@@ -309,7 +309,14 @@ export function ballAt(s: Scene, u: number, out: { x: number; y: number; z: numb
 
 /* ---- things ---- */
 const paint = seen;
-export const drawBall = (p: Press) => { p.ink(paint("#b3242c")).lathe([[0.02, -1], [0.62, -0.78], [0.98, -0.2], [0.98, 0.2], [0.62, 0.78], [0.02, 1]], 0, 0, 0, 9, true).ink(paint("#f0e2c4"), M.paint, { line: 1 }).lathe([[1.0, -0.09], [1.03, 0], [1.0, 0.09]], 0, 0, 0, 9, true); };
+/** Red leather, a raised seam round the middle and a row of stitches on either side of it. */
+export const drawBall = (p: Press) => {
+  const round: Pt[] = Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * PI; return [max(0.01, cos(a)), sin(a)]; });
+  p.ink(paint("#b3242c")).lathe(round, 0, 0, 0, 26, true).ink(paint("#f0e2c4"), M.paint, { line: 1 }).lathe([[0.996, -0.05], [1.035, -0.018], [1.035, 0.018], [0.996, 0.05]], 0, 0, 0, 26, true);
+  p.ink(paint("#f0e2c4"), M.paint, { line: 0 });
+  const on = (a: number, h: number): [number, number, number] => { const r = sqrt(1 - h * h) * 1.02; return [sin(a) * r, h, cos(a) * r]; };
+  for (const h of [-0.14, 0.14]) for (let i = 0; i < 34; i++) { const a = (i / 34) * PI * 2; p.quad(...on(a - 0.028, h - 0.034), ...on(a + 0.028, h - 0.034), ...on(a + 0.028, h + 0.034), ...on(a - 0.028, h + 0.034)); }
+};
 export const drawBail = (p: Press) => { p.ink(paint("#e8c98c")).rod(-0.15, 0, 0, 0.15, 0, 0, 0.032); };
 /** One stroke of the trail: a sliver one long, thin at the back. */
 export const drawStroke = (p: Press) => { p.ink(paint("#2b2338"), M.paint, { line: 0 }); const w = 1; for (const [ax, ay] of [[w, 0], [0, w]] as const) p.quad(-ax, -ay, 1, ax, ay, 1, ax * 0.8, ay * 0.8, 0, -ax * 0.8, -ay * 0.8, 0).quad(ax, ay, 1, -ax, -ay, 1, -ax * 0.8, -ay * 0.8, 0, ax * 0.8, ay * 0.8, 0); };
