@@ -80,7 +80,8 @@ export function garden(p: Press, d: Level, out: Extras) {
     for (const e of [-1, 1]) for (const z of [-32.4, -55.2]) palaceLamp(p, e * 6, z, 0.05, d);
     if (!near) return;
     p.ink(FOAM, M.paint, { glow: 0.5, line: 0 });
-    const m = fine ? 5 : 3; for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -35.4 - i * 3.3, at = (t: number): V3 => [e * (3.3 - 2.9 * t), y + 6.6 * t * (1 - t), z]; for (let k = 0; k < m; k++) { const a = at(k / m), b = at((k + 1) / m), r = 0.035; if (fine) p.rod(...a, ...b, r); else p.quad(a[0], a[1] - r, a[2] + r, b[0], b[1] - r, b[2] + r, b[0], b[1] + r, b[2] - r, a[0], a[1] + r, a[2] - r); } }
+    // Each thread of water grows thinner on its way, and breaks into drops before it lands.
+    const m = fine ? 18 : 3; for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -35.4 - i * 3.3, at = (t: number): V3 => [e * (3.3 - 2.9 * t), y + 6.6 * t * (1 - t), z]; for (let k = 0; k < m; k++) { const a = at(k / m), b = at((k + (fine && k > 11 ? 0.34 : 1)) / m), r = fine ? 0.032 - 0.0008 * k : 0.035; if (fine) p.rod(...a, ...b, r); else p.quad(a[0], a[1] - r, a[2] + r, b[0], b[1] - r, b[2] + r, b[0], b[1] + r, b[2] - r, a[0], a[1] + r, a[2] - r); } }
     if (fine) for (const e of [-1, 1]) for (const z of [-37, -43.8, -50.6]) for (const [paint, r, h] of [[MARBLE, 1.6, 0.07], [ROSE, 1, 0.09], [HONEY, 0.42, 0.11]] as const) star(p.ink(paint, M.paving), e * 9.4, z, r, h);
   }
 
