@@ -38,13 +38,13 @@ try {
       c = Math.cos(r.yaw),
       s = Math.sin(r.yaw);
     const pt = (x, y, z) => [r.x + c * x + s * z, r.y + y, r.z - s * x + c * z];
-    const [x, , z] = key === "sixteen" ? pt(-10.55, 0, 11) : pt(r.gate, 0, PAD[r.tier][1] - 2);
+    const [x, , z] = key === "sixteen" ? pt(8.3, 0, 4.7) : pt(r.gate, 0, PAD[r.tier][1] - 2);
     await p.evaluate(
       ([x, z, yaw]) => {
         delete window.northstarView;
         window.northstarSet(x, z, 15, 0, "low", yaw);
       },
-      [x, z, r.yaw],
+      [x, z, key === "sixteen" ? r.yaw + Math.PI : r.yaw],
     );
     await p.waitForFunction(
       ([x, z]) => {
@@ -53,19 +53,21 @@ try {
       },
       [x, z],
     );
-    await p.waitForFunction(()=>window.northstarProbe().mode==="drive" && Math.abs(window.northstarProbe().pose.speed)<1);
+    await p.waitForFunction(
+      () => window.northstarProbe().mode === "drive" && Math.abs(window.northstarProbe().pose.speed) < 1,
+    );
     await wait(3000);
-    await snap(key+"-parked");
+    await snap(key + "-parked");
     await p.keyboard.press("KeyF");
     await wait(2000);
-    if(await p.evaluate(()=>window.northstarProbe().mode==="drive"))await p.keyboard.press("KeyF");
+    if (await p.evaluate(() => window.northstarProbe().mode === "drive")) await p.keyboard.press("KeyF");
     await p.waitForFunction(() => window.northstarProbe().mode === "walk");
     await snap(key + "-walk");
     console.log(
       await p.evaluate(() => [window.northstarProbe().mode, document.querySelector(".visit-home")?.textContent]),
     );
     if (key === "sixteen") {
-      // Start beside the deck, then use the real walking controls through the lake-facing door.
+      // Start beside the driveway, then use the real walking controls through the front door.
       const local = async () =>
         p.evaluate(
           ([x, z, c, s]) => {
@@ -75,28 +77,28 @@ try {
           [r.x, r.z, c, s],
         );
       const walk = async (u, v) => {
-        for (let n = 0; n < 70; n++) {
+        for (let n = 0; n < 35; n++) {
           const [a, b] = await local(),
             dx = u - a,
             dz = v - b;
           if (Math.hypot(dx, dz) < 0.55) return;
-          const button = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "KeyD" : "KeyA") : dz > 0 ? "KeyS" : "KeyW";
+          const button = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "KeyA" : "KeyD") : dz > 0 ? "KeyW" : "KeyS";
           await p.keyboard.down(button);
           await p.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
           await p.keyboard.up(button);
           if (n % 6 === 0) console.log(button, await local());
         }
-        throw Error("Stalled on the deck at " + (await local()));
+        throw Error("Stalled beside the entrance at " + (await local()));
       };
       const [a, b] = await local();
       console.log("start", a, b);
-      await walk(a, 8.45);
-      await walk(-7, 8.45);
-      await walk(-7, 5);
-      if ((await local())[3] !== "hall") throw Error("Hall not reached");
+
+      await walk(4.7, 0);
+      await walk(4.7, -5);
+      if ((await local())[3] !== "entry") throw Error("Entrance not reached");
       await snap("sixteen-arrival");
-      await walk(-7, 8.45);
-      await walk(a, 8.45);
+      await walk(4.7, 0);
+
       await walk(a, b);
       await p.keyboard.press("KeyF");
       await p.waitForFunction(() => window.northstarProbe().mode === "drive");

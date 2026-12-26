@@ -80,3 +80,9 @@ Run commands from web. The browser scripts require Edge and playwright-core. The
 Set GENESIS_OFFLINE=1 and GATES_ONLY=1 for the offline control route. Pass the desired residence keys after the script name. The offline harness loads the real client and workers with a React lazy import adapter and local assets. It skips the Next server, hosted services and multiplayer.
 
     node --import ./scripts/map/hook.mjs scripts/genesis-tour.mjs winter palace bougainvillea
+
+### Physical entry test
+
+Sixteen Beams passed the offline gameplay route on the final geometry. The fixture places the car beside the front path at local (8.3, 4.7), facing away from the doorway. F exits the vehicle. Walking through the hinged door reached the entry zone at (4.80, -4.26) at world elevation 65.44. The player walked back outside to (4.80, 4.36) and F returned to driving. A previous deck approach put the car in the walking path. The successful route uses the driveway. See [outside](../../qa/genesis-tour/sixteen-walk.jpg) and [inside](../../qa/genesis-tour/sixteen-arrival.jpg).
+
+The remaining paired gameplay captures use the same key-walk.jpg and key-arrival.jpg convention. HUD and camera position can obscure part of the frame. The proof sheets above are more useful for composition. All sixteen sheets have been inspected. Major visual follow-ups include the repeated stair cores, oversized bathrooms, repeated furnishings and small art relative to the palace walls.
