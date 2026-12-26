@@ -1,4 +1,4 @@
-﻿import { SIZE, type Room, type Thing, type ThingLook } from "@/lib/city/genesis/inside/plan";
+import { SIZE, type Room, type Thing, type ThingLook } from "@/lib/city/genesis/inside/plan";
 import { seen } from "../../../palette";
 import type { Extras } from "../../facade";
 import * as F from "../../fittings";
@@ -219,4 +219,3 @@ export function furnish(p: Press, out: Extras, r: Room, [kind, x, z, turn = 0, o
   if (!draw) throw new Error("No drawing for " + kind);
   p.at(x, r.y + (o.y ?? 0), z, turn, () => draw(p, ask));
 }
-

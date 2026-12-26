@@ -1,4 +1,4 @@
-﻿import type { Place } from "../../placeLayout";
+import type { Place } from "../../placeLayout";
 
 /**
  * The inside of a home, as a plan. One list says where the rooms, doors, stairs and furniture
@@ -217,4 +217,3 @@ export function framework(i: Inside): Built {
 }
 /** How far the plan reaches from the middle of the home. */
 export const reachOf = (i: Inside) => max(...i.rooms.flatMap(({ box: [a, b, c, d] }) => [hypot(a, c), hypot(a, d), hypot(b, c), hypot(b, d)]));
-

@@ -22,7 +22,7 @@ export const sixteen: Inside = {
         ["hearth", CX, -1.85, 0, { h: 12, second: seen("#9b6a50") }], ["rug", CX, 2.3, 0, { w: 6, d: 4.4 }], ["sofa", CX - 3.9, 2.3, PI / 2, { paint: PINE, second: CREAM, w: 4 }], ["sofa", CX + 3.9, 2.3, -PI / 2, { paint: RUST, second: CREAM, w: 4 }], ["coffee", CX, 2.4, 0, { w: 1.8, d: 1.3 }],
         ["wingchair", CX - 2.4, 5.2, PI - 0.5, { paint: MOSS }], ["lamp", CX - 5.6, -0.4], ["lamp", CX + 5.4, 4.9], ["palm", CX - 6.5, 5.9, 0, { h: 3.6 }], ["plant", CX + 6.6, 6.2, 0, { h: 2.6 }],
         ["bookcase", CX + 2.9, -2.05, 0, { w: 1.7, h: 3.4 }], ["logs", CX - 2.4, -1.9, 0.1], ["chandelier", CX, 3, 0, { y: 11.2, h: 4.4, w: 4.4 }], ["picture", CX - 2.6, -2.4, 0, { y: 2.6, w: 1.1, h: 1.4, seed: 4 }], ["cat", CX + 1.6, 0.3, 0.6, { n: 1, paint: seen("#c9753a") }], ["books", CX - 5.2, 5.6, 0.3],
-        ["picture", CX - 3.2, -2.4, 0, { y: 6.5, w: 0.9, h: 1.2, seed: 8 }], ["picture", CX + 3.2, -2.4, 0, { y: 6.5, w: 0.9, h: 1.2, seed: 13 }],
+        ["bookcase", CX - 4.15, -2, 0, { y: 4.6, w: 0.74, h: 1.85, paint: WALNUT }], ["bookcase", CX + 4.15, -2, 0, { y: 4.6, w: 0.74, h: 1.85, paint: WALNUT }], ["picture", CX - 3.2, -2.4, 0, { y: 6.5, w: 0.9, h: 1.2, seed: 8 }], ["picture", CX + 3.2, -2.4, 0, { y: 6.5, w: 0.9, h: 1.2, seed: 13 }],
       ],
       people: [[CX + 3.8, 1.5, -PI / 2, 1, "kameez"], [CX - 1, 5.6, 0.2, 7, "sadri"]],
     },
@@ -32,7 +32,7 @@ export const sixteen: Inside = {
       lamps: [{ x: -9, y: 3, z: -6.4, reach: 10 }, { x: -9.4, y: 2.8, z: -11.8, reach: 6 }],
       things: [
         ["cooker", -10.9, -12.65, 0], ["sinkunit", -8.5, -12.65, 0, { paint: PINE }], ["counter", -6.5, -12.65, 0, { paint: PINE, w: 1.6 }], ["fridge", -11.65, -10.9, PI / 2, { paint: RUST }], ["cupboard", -11.8, -8.8, PI / 2, { paint: PINE, w: 1.8 }],
-        ["dining", -8.9, -6.2, PI / 2, { w: 4.4, d: 3.2, n: 2, second: RUST }], ["pendant", -8.9, -6.2, 0, { paint: PINE, h: 1.3, w: 1.2 }], ["rug", -8.9, -6.2, PI / 2, { w: 5, d: 3.6, paint: RUST }], ["sconce", -8.6, -13.2, 0, { y: 3.8 }], ["shelf", -6.4, -13.2, 0, { y: 2.6, w: 1.6 }], ["plant", -11.7, -3.6, 0, { h: 1.8 }],
+        ["dining", -8.9, -6.2, PI / 2, { w: 4.4, d: 3.2, n: 2, second: RUST }], ["pendant", -8.9, -6.2, 0, { paint: PINE, h: 1.3, w: 1.2 }], ["rug", -8.9, -6.2, PI / 2, { w: 5, d: 3.6, paint: RUST }], ["sconce", -8.6, -13.2, 0, { y: 3.8 }], ["shelf", -6.4, -13.2, 0, { y: 2.6, w: 1.6 }], ["plant", -11.7, -4.65, 0, { h: 1.8 }],
       ],
       people: [[-9.6, -11.5, PI, 0, "dupatta"]],
     },
@@ -54,7 +54,7 @@ export const sixteen: Inside = {
     {
       key: "bath", name: "The bathroom", box: [-3.4, -0.3, -11, -7.4], y: 1, high: 3.6, look: { wall: CREAM, stuff: "plaster", dado: [PINE, 1.8, "tile"], floor: "check", floorPaint: CREAM, floorPaint2: INK, trim: WALNUT, ceiling: CREAM, top: "plain" },
       s: [{ kind: "door", at: -1.9, w: 1.5, high: 3.3 }],
-      things: [["bath", -1.85, -10.4, 0, { w: 2.6, d: 1.1 }], ["basin", -3.05, -8.6, PI / 2, { w: 1.2, d: 0.7 }], ["towels", -0.45, -9.2, -PI / 2, { w: 0.9, d: 0.2 }], ["lantern", -1.9, -9, 0, { h: 0.4, w: 0.8 }]],
+      things: [["bath", -1.85, -10.4, 0, { w: 2.6, d: 1.1 }], ["basin", -3.05, -8.6, PI / 2, { w: 1.2, d: 0.7 }], ["mirror", -3.38, -8.6, PI / 2, { y: 2.25, w: 1.1, h: 1.25 }], ["towels", -0.45, -9.2, -PI / 2, { w: 0.9, d: 0.2 }], ["lantern", -1.9, -9, 0, { h: 0.4, w: 0.8 }]],
     },
     {
       key: "loft", name: "The loft", box: [CX - 4.6, CX + 4.6, -13.2, -2.7], y: 5.6, high: 7.4, shell: false, look: { ...wood, top: "none" },
