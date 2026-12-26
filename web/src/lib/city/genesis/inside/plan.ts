@@ -82,6 +82,8 @@ export type ThingLook = {
   free?: boolean;
 };
 export type Room = {
+  atrium?: Rect;
+  gallery?: Rect;
   key: string;
   /** Shown when you walk in. */
   name: string;
@@ -184,8 +186,13 @@ export function framework(i: Inside): Built {
   for (const r of i.rooms) {
     const [x0, x1, z0, z1] = r.box, G = WALL / 2 + 0.03;
     zones.push({ room: r, box: r.box, y: r.y, high: r.high });
-    for (const f of without([x0 - G, x1 + G, z0 - G, z1 + G], wellIn(i, r)?.box)) floor(f, r.y);
-    for (const c of without(r.box, wellAbove(i, r)?.box)) slab(c, r.y + r.high, 0.4);
+    for (const f of without([x0 - G, x1 + G, z0 - G, z1 + G], r.gallery ?? wellIn(i, r)?.box)) floor(f, r.y);
+    for (const c of without(r.box, r.atrium ?? wellAbove(i, r)?.box)) slab(c, r.y + r.high, 0.4);
+    if (r.gallery) {
+      const [a,b,c,d]=r.gallery;
+      for(const x of [a,b]) walls.push([x,(c+d)/2,.1,(d-c)/2,1.45,0,r.y]);
+      for(const z of [c,d]) walls.push([(a+b)/2,z,(b-a)/2,.1,1.45,0,r.y]);
+    }
     for (const side of SIDES) {
       const open = r[side];
       if (open === null) continue;

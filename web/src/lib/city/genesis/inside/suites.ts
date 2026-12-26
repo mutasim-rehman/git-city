@@ -1,3 +1,4 @@
+import { rising } from "./rising";
 import { seen } from "@/ink/palette";
 import type { Residence } from "../index";
 import type { Inside, Look, Opening, Room, Thing } from "./plan";
@@ -39,7 +40,7 @@ const plans: Record<string, string[]> = {
   gulmohar: ["K.P/LFH/.MA", "..D/.BS"],
   noor: ["RFG/LHK", "B.D/VSB"],
   bougainvillea: ["LKA/.H.", "BD./.S."],
-  winter: [".KA../.AP../.LHC.", "...../..B../..SD."],
+  winter: [".KA../.AP../.LHC.", "...../..X../.BSD."],
   palace: ["..CTG../.MRALQ./.KPHFE.", ".DBRBD./.UGAVO./...S..."],
 };
 const titles: Record<string, string> = {
@@ -412,5 +413,6 @@ export function suite(r: Residence): Inside {
       }),
     );
   });
-  return { rooms, stairs, doors };
+  const i = { rooms, stairs, doors };
+  return royal || r.key === "winter" ? rising(i, royal) : i;
 }

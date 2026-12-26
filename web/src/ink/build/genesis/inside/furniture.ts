@@ -1,3 +1,4 @@
+import { tufted } from "./atrium";
 import { SIZE, type Room, type Thing, type ThingLook } from "@/lib/city/genesis/inside/plan";
 import { seen } from "../../../palette";
 import type { Extras } from "../../facade";
@@ -262,7 +263,8 @@ export const KINDS = { stand: STAND, wall: HANG, ceiling: LIGHTS, loose: LOOSE }
 /** Draw one piece where the plan puts it. */
 export function furnish(p: Press, out: Extras, r: Room, [kind, x, z, turn = 0, o = {}]: Thing, i: number) {
   const size = SIZE[kind] ?? [1, 1, 1], ask: Ask = { ...o, seed: o.seed ?? i * 3 + r.key.length, high: r.high - (LIGHTS[kind] ? 0 : o.y ?? 0), out, hw: o.w !== undefined ? o.w / 2 : size[0], hd: o.d !== undefined ? o.d / 2 : size[1], top: o.h ?? size[2] };
-  const draw = STAND[kind] ?? LOOSE[kind], wall = HANG[kind], light = LIGHTS[kind];
+  const custom = r.atrium || r.name === "The hall of beams";
+  const draw: Draw = custom && kind === "sofa" ? (p,o)=>tufted(p,o.hw,o.hd,o.paint??W.teal,o.second??CREAM) : STAND[kind] ?? LOOSE[kind], wall = HANG[kind], light = LIGHTS[kind];
   if (wall) return void p.at(x, r.y, z, turn, () => wall(p, ask));
   if (light) return void p.at(x, r.y + (o.y ?? r.high), z, turn, () => light(p, ask));
   if (!draw) throw new Error("No drawing for " + kind);
