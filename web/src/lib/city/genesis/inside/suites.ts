@@ -8,16 +8,16 @@ export const ARRIVAL = 4;
 const themes: Record<string, [string, Look["floor"], string, string]> = {
   bougainvillea: ["#99385c", "terrazzo", "easel", "Rose studio"],
   jharoka: ["#934522", "check", "takht", "Carved salon"],
-  steps: ["#327782", "marble", "statue", "Sculpture hall"],
+  steps: ["#245196", "marble", "statue", "Sculpture hall"],
   liner: ["#254b70", "boards", "globe", "Chart room"],
   pomegranate: ["#952f38", "tile", "samovar", "Tea room"],
   pavilion: ["#49694b", "herring", "piano", "Music room"],
-  nine: ["#515269", "stone", "tv", "Cinema lounge"],
+  nine: ["#e66a32", "stone", "tv", "Cinema lounge"],
   observatory: ["#323567", "boards", "telescope", "Star gallery"],
   wind: ["#a25833", "tile", "birdcage", "Ochre salon"],
   winter: ["#286654", "check", "palm", "Conservatory"],
-  cypress: ["#305343", "herring", "clock", "Cypress hall"],
-  skyline: ["#32587a", "terrazzo", "grand", "Sky lounge"],
+  cypress: ["#85492d", "herring", "clock", "Cypress hall"],
+  skyline: ["#ad8868", "terrazzo", "grand", "Sky lounge"],
   gulmohar: ["#a63825", "boards", "easel", "Flame gallery"],
   noor: ["#176966", "marble", "fountain", "Fountain court"],
   palace: ["#772941", "marble", "statue", "Lotus vestibule"],
@@ -166,7 +166,9 @@ export function suite(r: Residence): Inside {
                 {
                   kind: "window",
                   at,
-                  w: modern ? 5 : 3.2,
+                  w: r.key === "winter" || r.key === "skyline" ? 7.4 : modern ? 5 : 3.2,
+                  foot: r.key === "winter" || r.key === "skyline" ? .35 : 1.2,
+                  high: r.key === "winter" || r.key === "skyline" ? high - .55 : 3.8,
                   style: modern ? "steel" : royal ? "jali" : "wood",
                   drapes: paint,
                 },
@@ -197,6 +199,7 @@ export function suite(r: Residence): Inside {
             y1: y + pitch,
             paint: trim,
             runner: paint,
+            open: r.key === "skyline",
             rail: modern ? "glass" : "turned",
           });
         const light =
@@ -207,7 +210,8 @@ export function suite(r: Residence): Inside {
               : modern
                 ? "pendant"
                 : "lantern";
-        put(light, 0, 0, 0, { h: high - 3.5 });
+        if (r.key === "nine" && ["L", "M", "C"].includes(code)) put("orbit",0,0);
+        else put(light, 0, 0, 0, { h: high - 3.5 });
         room.lamps = [
           { x, y: 3.45, z, reach: 10 },
           { x: x + 3.6, y: 2, z: z - 3.5, reach: 5, hue: code === "D" ? [0.7, 0.96, 1] : [1.2, 0.76, 0.45] },
@@ -243,6 +247,21 @@ export function suite(r: Residence): Inside {
             d: 6,
             paint,
           });
+        const mediterranean = r.key === "steps" || r.key === "bougainvillea";
+        const court = r.key === "pomegranate" || r.key === "wind";
+        const cobalt = seen("#214f97");
+        if ((royal && ["T","H","F","P"].includes(code)) || (court && ["P","F"].includes(code))) {
+          const rug = things.findIndex(t => t[0] === "rug");
+          if (rug >= 0) things.splice(rug,1);
+          put("compass",core ? 1 : 0,0,0,{w:core ? 4.6 : 8.4,paint:royal ? seen("#273139") : paint});
+        }
+        if (!core && ((r.key === "winter" && ["K","L","P"].includes(code)) ||
+            (r.key === "cypress" && ["K","L","R"].includes(code)) || (court && ["P","F"].includes(code)))) {
+          put("ribs",0,0,-turn,{w:hw*2,d:hd*2,n:r.key === "winter" ? 1 : 0,paint:trim,second:seen("#b68757")});
+        }
+        if (r.key === "nine" && !core) {
+          room.look = {...room.look,wall:seen("#f8e5c3"),ceiling:seen("#d8eee4"),trim:seen("#ba5938"),floorPaint:seen("#ebd6ae")};
+        }
         switch (code) {
           case "H":
           case "S":
@@ -311,7 +330,10 @@ export function suite(r: Residence): Inside {
                 w: code === "F" ? 4 : 8,
                 y: code === "F" ? 2.6 : 1,
               });
-            put(code === "P" && royal ? "statue" : "fountain", 0, 0);
+            if (r.key === "winter") {
+              put("round",0,0,0,{paint:seen("#ede1c8")});
+              for (const side of [-1,1]) put("chair",side*1.95,0,-side*pi/2,{paint:seen("#75a68b")});
+            } else put(code === "P" && royal ? "statue" : "fountain", 0, 0);
             for (const e of [-1, 1])
               for (const b of [-1, 1]) {
                 put("palm", 4.65 * e, 4.65 * b);
@@ -359,16 +381,17 @@ export function suite(r: Residence): Inside {
           case "L": {
             const low = ["wind", "jharoka", "pavilion", "pomegranate", "gulmohar"].includes(r.key);
             put(low ? "takht" : modern ? "daybed" : "sofa", 0, 3.35, pi, { paint });
-            put(low ? "round" : "coffee", 0, 0.8, 0, { paint: trim });
+            put(low || mediterranean || r.key === "nine" ? "round" : "coffee", 0, 0.8, 0, { paint: trim });
             if (back >= 0) {
               put(r.key === "cypress" ? "hearth" : low ? "screen" : "console", 0, -5, 0, {
                 paint: trim,
                 h: r.key === "cypress" ? high : undefined,
               });
-              if (!low && r.key !== "cypress") put("gallery", 0, -5.62, 0, { y: 3.1, seed });
+              if (mediterranean) put("porcelain",0,-5.62,0,{paint:cobalt,second:seen("#6398bc")});
+              else if (!low && r.key !== "cypress") put("gallery", 0, -5.62, 0, { y: 3.1, seed });
             }
             for (const e of [-1, 1]) {
-              put(low ? "pouf" : modern ? "armchair" : "wingchair", e * 3.35, -1.8, -e * 1.1, { paint });
+              put(low ? "pouf" : modern ? "armchair" : "wingchair", e * (mediterranean ? 2.25 : 3.35), -1.8, -e * .87, { paint:mediterranean ? cobalt : paint });
               put("palm", e * 4.7, -4.8);
               put(low ? "lantern" : "lamp", e * 4.6, 4.65, 0, low ? { h: high - 2.3 } : {});
             }
@@ -384,7 +407,7 @@ export function suite(r: Residence): Inside {
               put("plant", 4.8 * e, -4.8);
             }
         }
-        if (!core && back >= 0 && !["T", "P", "F", "D", "B", "U", "G", "V", "R", "A", "E", "O"].includes(code))
+        if (!core && back >= 0 && !(mediterranean && code === "L") && !["T", "P", "F", "D", "B", "U", "G", "V", "R", "A", "E", "O"].includes(code))
           put("picture", -3.4, -5.62, 0, { y: 3, w: 2.1, h: 1.5, paint });
       }),
     );

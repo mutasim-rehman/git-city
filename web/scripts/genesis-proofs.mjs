@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 const require = createRequire(import.meta.url),
   { chromium } = require("playwright-core");
-const out = "../qa/genesis-proofs";
+const out = process.env.PROOF_ROOMS ? "../qa/genesis-reference" : "../qa/genesis-proofs";
 const metrics = {};
 fs.mkdirSync(out, { recursive: true });
 const built = await require("esbuild").build({
@@ -77,6 +77,7 @@ try {
     metrics[key] = { rooms: names.length, buildMs: ms, doorLeaves: leaves };
     console.log(key, names.length, ms, leaves);
     for (const [i, name] of [...names.entries(), [0, "night"]]) {
+      if (process.env.PROOF_ROOMS && !new RegExp(process.env.PROOF_ROOMS).test(name)) continue;
       const jpg = await p.evaluate(([n, h]) => window.shot(n, h), [i, name === "night" ? 22 : 15]);
       fs.writeFileSync(out + "/" + key + "-" + name + ".jpg", Buffer.from(jpg, "base64"));
     }

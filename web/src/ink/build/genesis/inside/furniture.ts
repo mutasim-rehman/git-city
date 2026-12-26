@@ -162,6 +162,18 @@ function art(p: Press, w: number, h: number, seed: number, frame: string) {
 }
 /* ---- on a wall ---- */
 const HANG: Record<string, Draw> = {
+  porcelain:(p,o)=>{
+    const blue=o.paint??W.teal;
+    for(let col=-5;col<=5;col++)for(let row=0;row<4;row++){
+      const x=col*.51,y=1.99+row*.51;
+      p.ink(CREAM).face(x-.25,x+.25,y-.25,y+.25,.072);
+      for(let n=0;n<8;n++){
+        const a=n*PI/4;
+        const petal:Pt[]=[[.02,0],[.13,-.055],[.24,0],[.13,.055]];
+        p.ink(n%2?blue:o.second??GOLD,M.paint,{line:0}).flat(petal.map(([u,v]):Pt=>[x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a)]),.083);
+      }
+    }
+  },
   // A fan of inlaid lancets. Each blade has a brass rim, coloured enamel and a pale eye.
   fanlight: (p,o) => {
     const radius=(o.w??6)/2, foot=o.y??1.2, count=o.n??13;
@@ -200,6 +212,43 @@ const LIGHTS: Record<string, Draw> = {
 };
 /* ---- flat on the floor or on a table ---- */
 const LOOSE: Record<string, Draw> = {
+  orbit:(p,o)=>{
+    for(let i=0;i<3;i++){
+      const radius=1.48-i*.32;
+      for(let j=0;j<32;j++){
+        const pt=(a:number):[number,number,number]=>[radius*cos(a),o.high-.7-i*.29+.22*sin(a+i),radius*sin(a)];
+        p.ink(i===1?GOLD:CREAM,M.iron);
+        tube(p,pt(j*PI/16),pt((j+1)*PI/16),.065,.065,7);
+        if(j%8===0)tube(p,pt(j*PI/16),[0,o.high,0],.017,.017,5);
+      }
+    }
+  },
+  // Recessed ribs across a room. The spring line clears the tallest passage.
+  ribs: (p,o) => {
+    const w=o.hw-.12,h=o.high-.12, glass=o.n===1;
+    for(const z of [-o.hd*.68,0,o.hd*.68]){
+      for(let i=0;i<24;i++){
+        const at=(j:number):Pt=>[w*cos(j*PI/24),h-1.45+1.45*sin(j*PI/24)];
+        const [x,y]=at(i),[u,v]=at(i+1);
+        p.ink(glass?GOLD:i%2?o.paint??STONE:o.second??CREAM,glass?M.iron:M.block);
+        tube(p,[x,y,z],[u,v,z],glass?.055:.17,glass?.055:.17,8);
+        if(glass&&z===0&&i%3===0)tube(p,[x,y,-o.hd],[x,y,o.hd],.035,.035,6);
+      }
+    }
+  },
+  // A marble compass rose assembled from paired tapered stone inlays.
+  compass:(p,o)=>{
+    const r=o.hw;
+    for(let i=0;i<32;i++){
+      const point=(j:number,k:number):[number,number,number]=>[r*k*cos(j*PI/16),.032,r*k*sin(j*PI/16)];
+      for(const e of [-1,1]){
+        const a=point(i,.08),b=point(i+e*.47,.52),c=point(i,i%2?.73:.95);
+        p.ink(e<0?o.paint??EBONY:GOLD,M.paint,{line:0});
+        const [u,v]=e<0?[c,a]:[a,c];
+        p.quad(...u,...b,...v,...point(i,.5));
+      }
+    }
+  },
   rug: (p, o) => { const w = (o.w ?? 4) / 2, d = (o.d ?? 3) / 2, k = Math.max(1, w / 3.5, d / 3.5); p.ink(o.paint ?? W.crimson, M.rug, { phase: min(15, round((w / k) * 4)) + 16 * min(15, round((d / k) * 4)), line: 1 }).quad(-w, 0.03, d, w, 0.03, d, w, 0.03, -d, -w, 0.03, -d, [-w / k, d / k, w / k, d / k, w / k, -d / k, -w / k, -d / k]); p.ink(CREAM, M.tin, { line: 0 }); for (const e of [-1, 1]) p.slab(e < 0 ? -w - 0.16 : w, e < 0 ? -w : w + 0.16, -d, d, 0.02); },
   roundrug: (p, o) => { const r = (o.w ?? 3) / 2; for (const [i, k] of [1, 0.86, 0.8, 0.5, 0.42].entries()) p.ink([o.paint ?? W.crimson, o.second ?? CREAM, W.navy, W.mustard, o.paint ?? W.crimson][i]!, M.cloth, { line: 1 }).lathe([[r * k, 0], [0.02, 0]], 0, 0.02 + i * 0.012, 0, 24, false); },
   runner: (p, o) => { const w = (o.w ?? 1.4) / 2, d = (o.d ?? 6) / 2; p.ink(o.paint ?? W.crimson, M.cloth, { line: 1 }).slab(-w, w, -d, d, 0.025); p.ink(o.second ?? W.mustard, M.cloth, { line: 1 }); for (const e of [-1, 1]) p.slab(e < 0 ? -w + 0.1 : w - 0.2, e < 0 ? -w + 0.2 : w - 0.1, -d, d, 0.037); },
