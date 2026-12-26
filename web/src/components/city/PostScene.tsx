@@ -77,6 +77,12 @@ export function WalkerRig({
   useEffect(() => {
     const held = keys.current;
     function down(e: KeyboardEvent) {
+      if (active && !typing(e) && !e.repeat && e.code === "KeyL" && shelter.here) {
+        const {home,room} = shelter.here;
+        const key = home.r.key + "/" + room.key;
+        if (!visit.dimmed.delete(key)) visit.dimmed.add(key);
+        visit.refresh?.();
+      }
       if (active && !typing(e) && !e.repeat && e.code === "KeyI") visit.requested = true;
       if(active&&!typing(e)&&!e.repeat&&inputCode(e)==="Space"&&!bounce.current.height)bounce.current.velocity=5.4;
       if (active && !typing(e)) held.add(inputCode(e));
