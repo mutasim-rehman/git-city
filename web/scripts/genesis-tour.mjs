@@ -3,14 +3,15 @@ import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const { RESIDENCES, PAD } = await import("@/lib/city/genesis");
 const { INSIDES } = await import("@/lib/city/genesis/inside");
-const out = "../qa/genesis-tour";
+const out = process.env.BENCHMARK ? "../qa/genesis-game" : "../qa/genesis-tour";
 fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({
   channel: "msedge",
-  args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  args: process.env.GENESIS_GPU ? ["--use-angle=d3d11"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
 });
 try {
-  const p = await b.newPage({ viewport: { width: 960, height: 540 } });
+  const p = await b.newPage({ viewport: process.env.BENCHMARK ? {width:640,height:360} : { width: 960, height: 540 } });
+  p.on("crash",()=>{console.error("Game renderer crashed");void b.close()});
   p.setDefaultTimeout(60000);
   p.on("pageerror", (e) => console.log(e.message.slice(0, 200)));
   if (process.env.GENESIS_OFFLINE) await (await import("./genesis-offline.mjs")).offline(p);
@@ -29,6 +30,7 @@ try {
   await p.getByRole("button", { name: /Pick a garage/ }).click();
   await p.getByRole("button", { name: /Open the doors/ }).click();
   await snap("ready");
+  if(await p.getByText(/Graphics connection lost/).count())throw Error("WebGL context lost at garage");
   await p.getByRole("button", { name: /^Drive$/i }).click();
   await p.waitForFunction(() => !!window.northstarSet);
   if (process.env.GATES_ONLY) await p.setViewportSize({ width: 640, height: 360 });
@@ -38,6 +40,18 @@ try {
       c = Math.cos(r.yaw),
       s = Math.sin(r.yaw);
     const pt = (x, y, z) => [r.x + c * x + s * z, r.y + y, r.z - s * x + c * z];
+    async function benchmark(){
+      if(!process.env.BENCHMARK)return;
+      const room=INSIDES[key].rooms.find(r=>key==="sixteen"?r.key==="hall":r.key.startsWith(key==="winter"?"P_":"T_"));
+      const [a,b,c,d]=room.box,u=(a+b)/2,v=(c+d)/2;
+      for(const hour of [15,22])for(const n of [0,1]){
+        const view=[...pt(u+(n?2.7:0),room.y+2.45,v+(key==="sixteen"?4:5.8)),...pt(u-n,room.y+3.8,v-3)];
+        await p.evaluate(([hour,view])=>{window.northstarHour(hour);window.northstarView=view},[hour,view]);
+        await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+        await snap(key+"-"+n+"-"+hour);
+      }
+      await p.evaluate(()=>delete window.northstarView);
+    }
     const [x, , z] = key === "sixteen" ? pt(8.3, 0, 4.7) : pt(r.gate, 0, PAD[r.tier][1] - 2);
     await p.evaluate(
       ([x, z, yaw]) => {
@@ -96,6 +110,7 @@ try {
       await walk(4.7, 0);
       await walk(4.7, -5);
       if ((await local())[3] !== "entry") throw Error("Entrance not reached");
+      await benchmark();
       await snap("sixteen-arrival");
       await walk(4.7, 0);
 
@@ -119,6 +134,7 @@ try {
     await p.keyboard.press("KeyL");
     await p.waitForFunction(() => document.querySelector(".room-caption")?.textContent.includes("brighten"));
     await p.keyboard.press("KeyL");
+    await benchmark();
     if (!process.env.GATES_ONLY)
       for (const room of INSIDES[key].rooms) {
         const [a, b, d, e] = room.box,
