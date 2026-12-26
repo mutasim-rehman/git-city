@@ -1,17 +1,22 @@
-﻿// Standalone proofing rig. Uses the production mesh and room shader, without the city or Finish pass.
-import {createRequire} from "node:module";
+// Standalone proofing rig. Uses the production mesh and room shader, without the city or Finish pass.
+import { createRequire } from "node:module";
 import fs from "node:fs";
-const require=createRequire(import.meta.url), {chromium}=require("playwright-core");
-const out="../qa/genesis-proofs";
-fs.mkdirSync(out,{recursive:true});
-const built=await require("esbuild").build({stdin:{resolveDir:process.cwd(),contents:`
+const require = createRequire(import.meta.url),
+  { chromium } = require("playwright-core");
+const out = "../qa/genesis-proofs";
+const metrics = {};
+fs.mkdirSync(out, { recursive: true });
+const built = await require("esbuild").build({
+  stdin: {
+    resolveDir: process.cwd(),
+    contents: `
 import * as T from "three";
 import {INSIDES,SEATS} from "@/lib/city/genesis/inside";
 import {RESIDENCES} from "@/lib/city/genesis";
 import {furnished,ROWS} from "@/ink/build/genesis/inside";
 import {masonry,printed,solid} from "@/ink/build/masonry";
-import {inkUniforms as u,installInk,page} from "@/ink/language";
-import {grain} from "@/components/city/Surfaces";
+import {inkUniforms as u,page} from "@/ink/language";
+
 import {readPage} from "@/ink/chapters";
 import "@/components/city/worldShader";
 const gl=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -41,7 +46,7 @@ window.loadHome=key=>{
   u.inkLamp.value.setRGB(2.5,1.22,.36).multiplyScalar(page.lamp*(.25+.75*page.night));
   const room=rooms[index],[a,b,d,e]=room.box,x=(a+b)/2,z=(d+e)/2;
   const pt=(i,y,j)=>new T.Vector3(i,room.y+y,j).applyAxisAngle(new T.Vector3(0,1,0),home.yaw).add(new T.Vector3(home.x,home.y,home.z));
-  const angle=room.things?.find(t=>t[0]==="picture")?.[3]??0;
+  const angle=home.key==="sixteen"?0:room.things[0][3]??0;
   const point=(i,y,j)=>pt(x+i*Math.cos(angle)+j*Math.sin(angle),y,z+j*Math.cos(angle)-i*Math.sin(angle));
   camera.position.copy(point(-.16*(b-a),2.65,(e-d)*.425));camera.lookAt(point(.4,1.8,-1));
   gl.render(scene,camera);
@@ -49,19 +54,35 @@ window.loadHome=key=>{
  };
  return {names:rooms.map(r=>r.key),ms:Math.round(f.ms),leaves:f.leaves.length};
 };
-`},tsconfig:"tsconfig.json",write:false,bundle:true,define:{"process.env.NODE_ENV":'"production"'}});
-const browser=await chromium.launch({channel:"msedge",args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
-try{
- const p=await browser.newPage();p.on("pageerror",e=>console.error(e.message));p.on("console",m=>{if(m.type()==="error")console.error(m.text().slice(-900))});
- await p.addScriptTag({content:built.outputFiles[0].text});
- for(const key of process.argv.length>2?process.argv.slice(2):await p.evaluate(()=>window.keys)){
- const {names,ms,leaves}=await p.evaluate(k=>window.loadHome(k),key);
- console.log(key,names.length,ms,leaves);
- for(const [i,name] of [...names.entries(),[0,"night"]]){
- const jpg=await p.evaluate(([n,h])=>window.shot(n,h),[i,name==="night"?22:15]);
- fs.writeFileSync(out+"/"+key+"-"+name+".jpg",Buffer.from(jpg,"base64"));
- }
- await p.evaluate(()=>window.disposeHome());
- }
-}finally{await browser.close()}
-
+`,
+  },
+  tsconfig: "tsconfig.json",
+  write: false,
+  bundle: true,
+  define: { "process.env.NODE_ENV": '"production"' },
+});
+const browser = await chromium.launch({
+  channel: "msedge",
+  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+});
+try {
+  const p = await browser.newPage();
+  p.on("pageerror", (e) => console.error(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") console.error(m.text().slice(-900));
+  });
+  await p.addScriptTag({ content: built.outputFiles[0].text });
+  for (const key of process.argv.length > 2 ? process.argv.slice(2) : await p.evaluate(() => window.keys)) {
+    const { names, ms, leaves } = await p.evaluate((k) => window.loadHome(k), key);
+    metrics[key] = { rooms: names.length, buildMs: ms, doorLeaves: leaves };
+    console.log(key, names.length, ms, leaves);
+    for (const [i, name] of [...names.entries(), [0, "night"]]) {
+      const jpg = await p.evaluate(([n, h]) => window.shot(n, h), [i, name === "night" ? 22 : 15]);
+      fs.writeFileSync(out + "/" + key + "-" + name + ".jpg", Buffer.from(jpg, "base64"));
+    }
+    await p.evaluate(() => window.disposeHome());
+  }
+  if (process.argv.length === 2) fs.writeFileSync(out + "/measurements.json", JSON.stringify(metrics, null, 2));
+} finally {
+  await browser.close();
+}

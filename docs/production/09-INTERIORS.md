@@ -30,3 +30,53 @@ Read alongside [the owner register](08-GENESIS-HEIGHTS.md). Dimensions below are
 - Prototype order: Bougainvillea, Winter Garden, Genesis Palace.
 - Pending for each row: physical alignment, gameplay entry and exit, stair and camera walkthrough, daylight and night contact sheets, multiplayer and frame timing.
 - From web run node --import ./scripts/map/hook.mjs scripts/check-interiors.mjs and scripts/check-genesis.mjs with the same hook. The flood fill checks free floor, not visual quality.
+
+## Implementation checkpoint
+
+The visit-layer homes now use individual room maps and bay spans in suites.ts. The compiler pairs wall openings, rotates groups towards exterior walls, sets room-specific lighting and inserts stair wells. H is the arrival point and S is a stair landing. A slash starts a row and each string is a floor. The separate Sixteen Beams plan still follows the cedar roof. L dims the current room locally. A crossing refreshes the mesh visibility in the same frame. Furniture and room checks use the same plan as the renderer.
+
+### Verification record
+
+The 15 visit-layer properties passed F to exit the vehicle, I to enter, L to dim and restore, I to leave and F to drive again in the offline client. This run used the test warp to place the vehicle and predates the last bay and finish changes. It did not drive the route, walk every stair or verify network replication. The final plans passed TypeScript, check-interiors, check-room-clearance and check-genesis. Checks cover floor reachability, drawing, bounding boxes, paired openings and furniture separation. Door leaf sweeps, railings and full camera paths still need manual inspection.
+
+All 167 room views plus one night view per home were rendered in isolation with the game mesh builder, masonry material, room lamp texture and daylight palette. These proof sheets omit the world, player and Finish pass. The last image per sheet is the same entrance at 22:00. Gameplay frames live separately under qa/genesis-tour. Measurements are single cold mesh builds while other QA was running. They exclude GPU upload and are not frame times.
+
+| Residence | Rooms including landings | Triangles | Mesh build ms | Review |
+|---|---:|---:|---:|---|
+| bougainvillea | 7 | 32,363 | 94 | [Sheet](../../qa/genesis-proofs/bougainvillea-sheet.jpg) |
+| jharoka | 9 | 50,426 | 82 | [Sheet](../../qa/genesis-proofs/jharoka-sheet.jpg) |
+| steps | 8 | 36,382 | 48 | [Sheet](../../qa/genesis-proofs/steps-sheet.jpg) |
+| liner | 8 | 30,420 | 112 | [Sheet](../../qa/genesis-proofs/liner-sheet.jpg) |
+| pomegranate | 9 | 45,586 | 144 | [Sheet](../../qa/genesis-proofs/pomegranate-sheet.jpg) |
+| sixteen | 7 | 27,922 | 41 | [Sheet](../../qa/genesis-proofs/sixteen-sheet.jpg) |
+| pavilion | 6 | 29,719 | 72 | [Sheet](../../qa/genesis-proofs/pavilion-sheet.jpg) |
+| nine | 18 | 69,524 | 130 | [Sheet](../../qa/genesis-proofs/nine-sheet.jpg) |
+| observatory | 9 | 32,320 | 106 | [Sheet](../../qa/genesis-proofs/observatory-sheet.jpg) |
+| wind | 8 | 40,471 | 79 | [Sheet](../../qa/genesis-proofs/wind-sheet.jpg) |
+| winter | 10 | 55,097 | 112 | [Sheet](../../qa/genesis-proofs/winter-sheet.jpg) |
+| cypress | 12 | 45,480 | 92 | [Sheet](../../qa/genesis-proofs/cypress-sheet.jpg) |
+| skyline | 11 | 38,898 | 72 | [Sheet](../../qa/genesis-proofs/skyline-sheet.jpg) |
+| gulmohar | 10 | 49,411 | 97 | [Sheet](../../qa/genesis-proofs/gulmohar-sheet.jpg) |
+| noor | 11 | 51,977 | 96 | [Sheet](../../qa/genesis-proofs/noor-sheet.jpg) |
+| palace | 24 | 120,874 | 289 | [Sheet](../../qa/genesis-proofs/palace-sheet.jpg) |
+
+### Remaining architecture
+
+- The fifteen elevated plans are intermediate. They still use gate entry at LEVEL 80. Their rooms do not follow the original shell openings, and a window can see the sky or a neighbouring room through an unfinished wall. Do not remove the separate visit layer until the corresponding roof, collision blocks, openings and approach are rebuilt in local coordinates.
+- Start with the arcade of Bougainvillea. Keep its fountain axis open. Replace the rear solid in the ground plan and replace the identical volume in the drawing together. Test the approach on foot, then update INSIDES to select the physical plan. Sixteen Beams is the working example.
+- Winter Garden needs the glass nave, curved wings and apse. The palace needs a physical connection to the spring hall and more distinctive wings. Level Nine needs round plates, a planted sixth floor and actual rooftop pool. White Steps needs all five terraces. Several kitchens, studies and bathrooms share furniture groups. Review each commission above before approval.
+- Final passes still needed for terraces, parking and garage transitions, door and lighting replication, independent camera walkthroughs, room culling, memory and frame-time comparisons. Local lamp state is client-only. No multiplayer run has been performed.
+
+### Reproduce
+
+Run commands from web. The browser scripts require Edge and playwright-core. The offline bundle and proof renderer also use esbuild. Both were installed outside the project in the temporary genesis-tools directory and resolved via NODE_PATH. Run the full game and proof renderer separately on memory-constrained machines.
+
+    node --import ./scripts/map/hook.mjs scripts/check-interiors.mjs
+    node --import ./scripts/map/hook.mjs scripts/check-room-clearance.mjs
+    node --import ./scripts/map/hook.mjs scripts/check-genesis.mjs
+    node scripts/genesis-proofs.mjs
+    node scripts/genesis-sheets.mjs
+
+Set GENESIS_OFFLINE=1 and GATES_ONLY=1 for the offline control route. Pass the desired residence keys after the script name. The offline harness loads the real client and workers with a React lazy import adapter and local assets. It skips the Next server, hosted services and multiplayer.
+
+    node --import ./scripts/map/hook.mjs scripts/genesis-tour.mjs winter palace bougainvillea
