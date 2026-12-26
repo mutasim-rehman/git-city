@@ -1,4 +1,4 @@
-import { SIZE, type Room, type Thing, type ThingLook } from "@/lib/city/genesis/inside/plan";
+﻿import { SIZE, type Room, type Thing, type ThingLook } from "@/lib/city/genesis/inside/plan";
 import { seen } from "../../../palette";
 import type { Extras } from "../../facade";
 import * as F from "../../fittings";
@@ -162,6 +162,23 @@ function art(p: Press, w: number, h: number, seed: number, frame: string) {
 }
 /* ---- on a wall ---- */
 const HANG: Record<string, Draw> = {
+  // A fan of inlaid lancets. Each blade has a brass rim, coloured enamel and a pale eye.
+  fanlight: (p,o) => {
+    const radius=(o.w??6)/2, foot=o.y??1.2, count=o.n??13;
+    for(let i=0;i<count;i++){
+      const a=(i-(count-1)/2)*2.68/count, length=radius*(.83+.17*cos(a*2));
+      for(const [layer,paint] of [GOLD,i%2?o.paint??W.teal:EBONY,GOLD,CREAM].entries()){
+        const start=[.05,.1,.56,.63][layer]!, end=[1,.95,.86,.8][layer]!;
+        const blade:Pt[]=[];
+        for(let j=0;j<20;j++){
+          const t=j*PI/10, v=length*(start+(end-start)*(.5+.5*cos(t)));
+          const u=length*sin(t)*[1.32,1.04,.59,.34][layer]!/count;
+          blade.push([sin(a)*v+cos(a)*u,foot+cos(a)*v-sin(a)*u]);
+        }
+        p.ink(paint!,layer%2?M.paint:M.iron,{line:0}).flat(blade,.05+layer*.012);
+      }
+    }
+  },
   picture: (p, o) => p.at(0, o.y ?? 2.4, 0, 0, () => art(p, o.w ?? 1.6, o.h ?? 1.2, o.seed, o.paint ?? WALNUT)),
   gallery: (p, o) => { const y = o.y ?? 2.5; for (const [i, [x, v, w, h]] of ([[-1.35, 0.12, 0.9, 1.2], [0, 0.05, 1.4, 1.05], [1.3, 0.25, 0.8, 0.8], [1.35, -0.62, 0.95, 0.6], [-0.1, -0.86, 0.9, 0.55]] as const).entries()) p.at(x, y + v, 0, 0, () => art(p, w, h, o.seed + i * 3, i % 2 ? GOLD : WALNUT)); },
   mirror: (p, o) => { const w = (o.w ?? 1.3) / 2, h = (o.h ?? 2) / 2, y = o.y ?? 2.5, oval = (k: number): Pt[] => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * PI, q = 0.86; return [Math.sign(cos(a)) * Math.abs(cos(a)) ** q * (w - k), y + Math.sign(sin(a)) * Math.abs(sin(a)) ** q * (h - k)]; }); p.ink(o.paint ?? GOLD).plate(oval(0), 0, 0.1); p.ink(GLASS, M.lamp, { phase: 8, line: 1 }).plate(oval(0.13), 0.1, 0.12); p.ink(CREAM, M.paint, { line: 0 }).quad(-w * 0.5, y - h * 0.1, 0.125, -w * 0.32, y - h * 0.1, 0.125, w * 0.2, y + h * 0.55, 0.125, w * 0.02, y + h * 0.55, 0.125); },
@@ -202,3 +219,4 @@ export function furnish(p: Press, out: Extras, r: Room, [kind, x, z, turn = 0, o
   if (!draw) throw new Error("No drawing for " + kind);
   p.at(x, r.y + (o.y ?? 0), z, turn, () => draw(p, ask));
 }
+

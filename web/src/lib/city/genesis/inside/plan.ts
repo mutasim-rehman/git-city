@@ -1,4 +1,4 @@
-import type { Place } from "../../placeLayout";
+﻿import type { Place } from "../../placeLayout";
 
 /**
  * The inside of a home, as a plan. One list says where the rooms, doors, stairs and furniture
@@ -211,9 +211,10 @@ export function framework(i: Inside): Built {
     const turn = s.up === "s" ? 0 : s.up === "n" ? PI : s.up === "e" ? PI / 2 : -PI / 2, dx = s.up === "e" ? 1 : s.up === "w" ? -1 : 0, dz = s.up === "s" ? 1 : s.up === "n" ? -1 : 0;
     floors.push([X, Z, wide / 2, l / 2 + 0.05, turn, (s.y0 + s.y1) / 2, rise]);
     const n = Math.ceil(rise / 0.75);
-    for (let k = 1; k < n; k++) { const t = (k + 0.5) / n - 0.5, top = (rise * k) / n - 0.1, low = s.open ? top - 0.5 : 0; walls.push([X + dx * l * t, Z + dz * l * t, wide / 2, l / n / 2, top - low, turn, s.y0 + low]); }
+    for (let k = 1; k < n; k++) { const t = (k + 0.5) / n - 0.5, top = (rise * k) / n - Math.max(0.1, 0.45 * rise / l), low = s.open ? top - 0.5 : 0; walls.push([X + dx * l * t, Z + dz * l * t, wide / 2, l / n / 2, top - low, turn, s.y0 + low]); }
   }
   return { walls, things, floors, zones };
 }
 /** How far the plan reaches from the middle of the home. */
 export const reachOf = (i: Inside) => max(...i.rooms.flatMap(({ box: [a, b, c, d] }) => [hypot(a, c), hypot(a, d), hypot(b, c), hypot(b, d)]));
+
