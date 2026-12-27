@@ -141,8 +141,10 @@ export default function Interiors({ fine = 1 }: { fine?: number }) {
     const f = w.ready.shift();
     if (f) { w.asked = ""; if (!w.shown.has(f.key)) { const s = raise(f, sheet); w.shown.set(f.key, s); root.add(s.root); visit.ready.add(f.key); visit.refresh?.(); } }
 
-    for (const s of w.shown.values()) if(s.root.visible) for (const d of s.doors) {
-      const near = Math.min(stroller.live && Math.abs(stroller.y - d.y) < 3 ? Math.hypot(stroller.x - d.x, stroller.z - d.z) : 99, Math.abs(y - d.y) < 4 ? Math.hypot(x - d.x, z - d.z) + 1 : 99), want = near < 3.4 + d.w / 2 ? 1 : 0;
+    for (const s of w.shown.values()) for (const d of s.doors) {
+      // Allow a closing leaf to settle before skipping inactive homes.
+      if (!s.root.visible && !d.open) continue;
+      const near = !s.root.visible ? Infinity : Math.min(stroller.live && Math.abs(stroller.y - d.y) < 3 ? Math.hypot(stroller.x - d.x, stroller.z - d.z) : 99, Math.abs(y - d.y) < 4 ? Math.hypot(x - d.x, z - d.z) + 1 : 99), want = near < 3.4 + d.w / 2 ? 1 : 0;
       if (d.open === want) continue;
       d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.1);
       const k = d.open * d.open * (3 - 2 * d.open);

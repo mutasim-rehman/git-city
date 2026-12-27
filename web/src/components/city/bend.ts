@@ -73,13 +73,20 @@ export function bentSpot<P extends { x: number; y: number; z: number }>(x: numbe
   out.z = z + swing(WAVES.z, x);
   return out;
 }
-/** Where a point is drawn. For labels placed by the page rather than the shader. */
-export function bendPoint(p: T.Vector3) {
-  const [cx, cz, sx, sz, cos, sin, lift, amount] = state;
+/** Static bounds keep these offsets for their lifetime. The camera's rotation
+ * and the transition to a straight world still apply every frame. */
+export function bendOffset(p: T.Vector3) {
+  return new T.Vector3(swing(WAVES.x, p.z), bendLift(p.x, p.z), swing(WAVES.z, p.x));
+}
+
+/** Where a point is drawn. For labels and static visibility tests. */
+export function bendPoint(p: T.Vector3, offset?: T.Vector3) {
+  const cx = state[0], cz = state[1], sx = state[2], sz = state[3];
+  const cos = state[4], sin = state[5], lift = state[6], amount = state[7];
   if (!amount) return p;
-  const x = p.x - cx + amount * (swing(WAVES.x, p.z) - sx),
-    z = p.z - cz + amount * (swing(WAVES.z, p.x) - sz);
-  p.y += amount * (bendLift(p.x, p.z) - lift);
+  const x = p.x - cx + amount * ((offset ? offset.x : swing(WAVES.x, p.z)) - sx),
+    z = p.z - cz + amount * ((offset ? offset.z : swing(WAVES.z, p.x)) - sz);
+  p.y += amount * ((offset ? offset.y : bendLift(p.x, p.z)) - lift);
   p.x = cx + x * cos + z * sin;
   p.z = cz - x * sin + z * cos;
   return p;
