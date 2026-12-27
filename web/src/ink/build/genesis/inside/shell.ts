@@ -151,10 +151,15 @@ export function shell(p: Press, i: Inside, r: Room) {
   const k = r.look, well = wellIn(i, r), above = wellAbove(i, r), G = WALL / 2, [x0, x1, z0, z1] = r.box;
   if (r.shell !== false) {
     // Under each doorway the floor runs on to the middle of the wall.
-    for (const f of without(r.box, well?.box)) lay(p, f, r.y, k);
+    for (const f of without(r.box, r.gallery ?? well?.box)) lay(p, f, r.y, k);
     p.ink(k.floorPaint, LAID[k.floor], { line: 1, phase: 130 });
     for (const side of SIDES) { const open = r[side]; if (!open) continue; const l = wallLine(r.box, side); for (const o of open) if (o.kind !== "window") { const a = o.at - o.w / 2, b = o.at + o.w / 2, q = l.at + l.out * (G + 0.02), [c, e] = [min(l.at, q), max(l.at, q)]; if (l.along) p.slab(a, b, c, e, r.y); else p.slab(c, e, a, b, r.y); } }
-    ceiling(p, r.box, r.y + r.high, k, above?.box);
+    ceiling(p, r.box, r.y + r.high, k, r.atrium ?? above?.box);
+    if(r.gallery){
+      const [a,b,c,d]=r.gallery;
+      for(const x of [a,b]) banister(p,[x,r.y,c],[x,r.y,d],"turned",k.trim);
+      for(const z of [c,d]) banister(p,[a,r.y,z],[b,r.y,z],"turned",k.trim);
+    }
     for (const side of SIDES) openings(p, r, side);
   }
   if (well) {

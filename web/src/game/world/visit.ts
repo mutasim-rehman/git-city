@@ -1,4 +1,4 @@
-﻿import { PAD } from "@/lib/city/genesis";
+import { PAD } from "@/lib/city/genesis";
 import { opened, type Open } from "@/lib/city/genesis/inside";
 import { ARRIVAL, LEVEL } from "@/lib/city/genesis/inside/suites";
 import type { Space } from "../airspace";
@@ -6,6 +6,9 @@ import type { Space } from "../airspace";
 type Pose = { x: number; y: number; z: number; yaw: number };
 export const visit = {
   requested: false,
+  // A crossing can happen after the interiors frame callback. Update visibility before this frame draws.
+  refresh: null as (() => void) | null,
+  dimmed: new Set<string>(),
   ready: new Set<string>(),
   active: null as Open | null,
   gate: null as Open | null,
@@ -24,6 +27,7 @@ export function endVisit() {
   visit.requested = false;
   visit.release = [];
   visit.active = visit.gate = visit.back = null;
+  visit.refresh?.();
 }
 export function crossGate(w: Pose, space: Space) {
   if (visit.back) {
@@ -36,6 +40,7 @@ export function crossGate(w: Pose, space: Space) {
   const { r, c, s, made } = home;
   visit.back = {x:w.x, y:w.y, z:w.z, yaw:w.yaw};
   visit.active = home;
+  visit.refresh?.();
   visit.gate = null;
   // Only the walker needs these volumes. Aircraft must never hit a hidden room.
   visit.release = [...made.walls,...made.things].map(([x,z,width,depth,h,turn=0,foot=0]) =>

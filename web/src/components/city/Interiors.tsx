@@ -72,6 +72,19 @@ export default function Interiors({ fine = 1 }: { fine?: number }) {
   const work = useRef({ shown: new Map<string, Shown>(), asked: "", next: 0, worker: null as Worker | null, ready: [] as Furnished[] });
   useEffect(() => {
     const w = work.current;
+    const refresh = () => {
+      for (const [key, shown] of w.shown) {
+        shown.root.visible = visit.active ? visit.active.r.key === key : INSIDES[key]?.rooms[0]?.y !== LEVEL;
+        const home = RESIDENCES.findIndex(r => r.key === key);
+        const width = sheet.image.width as number;
+        INSIDES[key]!.rooms.forEach((room, index) => {
+          const offset = (width + seatOf(home,index) - 1) * 4 + 3;
+          (sheet.image.data as Float32Array)[offset] = visit.dimmed.has(key + "/" + room.key) ? 1 : 0;
+        });
+      }
+      sheet.needsUpdate = true;
+    };
+    visit.refresh = refresh;
     inkUniforms.inkHomes.value = sheet;
     try {
       w.worker = new Worker(new URL("../../ink/build/genesis/inside/inside.worker.ts", import.meta.url));
@@ -79,6 +92,7 @@ export default function Interiors({ fine = 1 }: { fine?: number }) {
       w.worker.onerror = () => { w.worker?.terminate(); w.worker = null; w.asked = ""; };
     } catch { w.worker = null; }
     return () => {
+      if (visit.refresh === refresh) visit.refresh = null;
       w.worker?.terminate();
       w.worker = null;
       w.shown.forEach((s) => s.off());
@@ -93,8 +107,8 @@ export default function Interiors({ fine = 1 }: { fine?: number }) {
   useFrame(({ camera }, dt) => {
     const w = work.current, now = performance.now(), { x, y, z } = camera.position;
     const f = w.ready.shift();
-    if (f) { w.asked = ""; if (!w.shown.has(f.key)) { const s = raise(f, sheet); w.shown.set(f.key, s); root.add(s.root); visit.ready.add(f.key); } }
-    for (const [key,s] of w.shown) s.root.visible = visit.active ? visit.active.r.key === key : INSIDES[key]?.rooms[0]?.y !== LEVEL;
+    if (f) { w.asked = ""; if (!w.shown.has(f.key)) { const s = raise(f, sheet); w.shown.set(f.key, s); root.add(s.root); visit.ready.add(f.key); visit.refresh?.(); } }
+
     for (const s of w.shown.values()) for (const d of s.doors) {
       const near = Math.min(stroller.live && Math.abs(stroller.y - d.y) < 3 ? Math.hypot(stroller.x - d.x, stroller.z - d.z) : 99, Math.abs(y - d.y) < 4 ? Math.hypot(x - d.x, z - d.z) + 1 : 99), want = near < 3.4 + d.w / 2 ? 1 : 0;
       if (d.open === want) continue;
@@ -127,12 +141,12 @@ export function RoomCaption() {
     const t = window.setInterval(() => {
       const gate = visit.gate?.r;
       setHint(!stroller.live ? "" : visit.active ? "I - Leave " + visit.active.r.title : gate ? (visit.ready.has(gate.key) ? "I - Enter " : "Opening ") + gate.title : "");
-      const h = shelter.here, key = h ? h.home.r.key + "/" + h.room.key : "";
+      const h = shelter.here, key = h ? h.home.r.key + "/" + h.room.key + "/" + visit.dimmed.has(h.home.r.key + "/" + h.room.key) : "";
       if (key === last.current) return;
       last.current = key;
       window.clearTimeout(away);
       if (!h) return show(false);
-      set({ home: h.home.r.title, room: h.room.name });
+      set({ home: h.home.r.title, room: h.room.name + (key.endsWith("/true") ? " · L to brighten" : " · L to dim") });
       show(true);
       away = window.setTimeout(() => show(false), 3200);
     }, 180);

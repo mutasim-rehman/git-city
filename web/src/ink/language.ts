@@ -392,7 +392,7 @@ vec3 geometryClearcoatNormal = vec3( 0.0 );
     vec3 K_=mix(S_.rgb,S_.rgb*.45+inkGlow*.46,day_*(.35+.65*S_.w))*side_;
     shade=paint*K_;grey=dot(shade,vec3(.30,.55,.15));
     shade=mix(shade,vec3(grey)*K_/max(max(K_.r,max(K_.g,K_.b)),.01)*1.3,.18)+inkInk*.07;
-    float dim_=on_*mix(1.,.62,day_*S_.w);
+    float dim_=on_*mix(1.,.62,day_*S_.w)*mix(1.,.18,inkRoom(room_,1).w);
     col=shade+paint*((H_*(.26*p1+.30*p2+.26*p3)+G_*(.26*q1+.36*q2))*dim_+inkGlow*(.17*s1+.20*s2+.22*s3)*mix(.30,1.,day_));
     float sun_=max(inkSunny(inkSite,inkToSun,W1,V1,C_.x),inkSunny(inkSite,inkToSun,W2,V2,C_.y))*step(.04,dot(N,inkToSun))*day_*(1.-.85*inkAir.y);
     col=mix(col,max(col,paint*inkSun*1.02),sun_);

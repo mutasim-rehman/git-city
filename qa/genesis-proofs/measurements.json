@@ -1,0 +1,82 @@
+{
+  "bougainvillea": {
+    "rooms": 7,
+    "buildMs": 94,
+    "doorLeaves": 2
+  },
+  "jharoka": {
+    "rooms": 9,
+    "buildMs": 82,
+    "doorLeaves": 3
+  },
+  "steps": {
+    "rooms": 8,
+    "buildMs": 48,
+    "doorLeaves": 2
+  },
+  "liner": {
+    "rooms": 8,
+    "buildMs": 112,
+    "doorLeaves": 2
+  },
+  "pomegranate": {
+    "rooms": 9,
+    "buildMs": 144,
+    "doorLeaves": 3
+  },
+  "sixteen": {
+    "rooms": 7,
+    "buildMs": 41,
+    "doorLeaves": 1
+  },
+  "pavilion": {
+    "rooms": 6,
+    "buildMs": 72,
+    "doorLeaves": 2
+  },
+  "nine": {
+    "rooms": 18,
+    "buildMs": 130,
+    "doorLeaves": 2
+  },
+  "observatory": {
+    "rooms": 9,
+    "buildMs": 106,
+    "doorLeaves": 2
+  },
+  "wind": {
+    "rooms": 8,
+    "buildMs": 79,
+    "doorLeaves": 2
+  },
+  "winter": {
+    "rooms": 10,
+    "buildMs": 112,
+    "doorLeaves": 2
+  },
+  "cypress": {
+    "rooms": 12,
+    "buildMs": 92,
+    "doorLeaves": 3
+  },
+  "skyline": {
+    "rooms": 11,
+    "buildMs": 72,
+    "doorLeaves": 2
+  },
+  "gulmohar": {
+    "rooms": 10,
+    "buildMs": 97,
+    "doorLeaves": 2
+  },
+  "noor": {
+    "rooms": 11,
+    "buildMs": 96,
+    "doorLeaves": 3
+  },
+  "palace": {
+    "rooms": 24,
+    "buildMs": 289,
+    "doorLeaves": 9
+  }
+}

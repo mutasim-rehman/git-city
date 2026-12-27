@@ -1,3 +1,4 @@
+import { tufted } from "./atrium";
 import { SIZE, type Room, type Thing, type ThingLook } from "@/lib/city/genesis/inside/plan";
 import { seen } from "../../../palette";
 import type { Extras } from "../../facade";
@@ -162,6 +163,35 @@ function art(p: Press, w: number, h: number, seed: number, frame: string) {
 }
 /* ---- on a wall ---- */
 const HANG: Record<string, Draw> = {
+  porcelain:(p,o)=>{
+    const blue=o.paint??W.teal;
+    for(let col=-5;col<=5;col++)for(let row=0;row<4;row++){
+      const x=col*.51,y=1.99+row*.51;
+      p.ink(CREAM).face(x-.25,x+.25,y-.25,y+.25,.072);
+      for(let n=0;n<8;n++){
+        const a=n*PI/4;
+        const petal:Pt[]=[[.02,0],[.13,-.055],[.24,0],[.13,.055]];
+        p.ink(n%2?blue:o.second??GOLD,M.paint,{line:0}).flat(petal.map(([u,v]):Pt=>[x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a)]),.083);
+      }
+    }
+  },
+  // A fan of inlaid lancets. Each blade has a brass rim, coloured enamel and a pale eye.
+  fanlight: (p,o) => {
+    const radius=(o.w??6)/2, foot=o.y??1.2, count=o.n??13;
+    for(let i=0;i<count;i++){
+      const a=(i-(count-1)/2)*2.68/count, length=radius*(.83+.17*cos(a*2));
+      for(const [layer,paint] of [GOLD,i%2?o.paint??W.teal:EBONY,GOLD,CREAM].entries()){
+        const start=[.05,.1,.56,.63][layer]!, end=[1,.95,.86,.8][layer]!;
+        const blade:Pt[]=[];
+        for(let j=0;j<20;j++){
+          const t=j*PI/10, v=length*(start+(end-start)*(.5+.5*cos(t)));
+          const u=length*sin(t)*[1.32,1.04,.59,.34][layer]!/count;
+          blade.push([sin(a)*v+cos(a)*u,foot+cos(a)*v-sin(a)*u]);
+        }
+        p.ink(paint!,layer%2?M.paint:M.iron,{line:0}).flat(blade,.05+layer*.012);
+      }
+    }
+  },
   picture: (p, o) => p.at(0, o.y ?? 2.4, 0, 0, () => art(p, o.w ?? 1.6, o.h ?? 1.2, o.seed, o.paint ?? WALNUT)),
   gallery: (p, o) => { const y = o.y ?? 2.5; for (const [i, [x, v, w, h]] of ([[-1.35, 0.12, 0.9, 1.2], [0, 0.05, 1.4, 1.05], [1.3, 0.25, 0.8, 0.8], [1.35, -0.62, 0.95, 0.6], [-0.1, -0.86, 0.9, 0.55]] as const).entries()) p.at(x, y + v, 0, 0, () => art(p, w, h, o.seed + i * 3, i % 2 ? GOLD : WALNUT)); },
   mirror: (p, o) => { const w = (o.w ?? 1.3) / 2, h = (o.h ?? 2) / 2, y = o.y ?? 2.5, oval = (k: number): Pt[] => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * PI, q = 0.86; return [Math.sign(cos(a)) * Math.abs(cos(a)) ** q * (w - k), y + Math.sign(sin(a)) * Math.abs(sin(a)) ** q * (h - k)]; }); p.ink(o.paint ?? GOLD).plate(oval(0), 0, 0.1); p.ink(GLASS, M.lamp, { phase: 8, line: 1 }).plate(oval(0.13), 0.1, 0.12); p.ink(CREAM, M.paint, { line: 0 }).quad(-w * 0.5, y - h * 0.1, 0.125, -w * 0.32, y - h * 0.1, 0.125, w * 0.2, y + h * 0.55, 0.125, w * 0.02, y + h * 0.55, 0.125); },
@@ -183,6 +213,43 @@ const LIGHTS: Record<string, Draw> = {
 };
 /* ---- flat on the floor or on a table ---- */
 const LOOSE: Record<string, Draw> = {
+  orbit:(p,o)=>{
+    for(let i=0;i<3;i++){
+      const radius=1.48-i*.32;
+      for(let j=0;j<32;j++){
+        const pt=(a:number):[number,number,number]=>[radius*cos(a),o.high-.7-i*.29+.22*sin(a+i),radius*sin(a)];
+        p.ink(i===1?GOLD:CREAM,M.iron);
+        tube(p,pt(j*PI/16),pt((j+1)*PI/16),.065,.065,7);
+        if(j%8===0)tube(p,pt(j*PI/16),[0,o.high,0],.017,.017,5);
+      }
+    }
+  },
+  // Recessed ribs across a room. The spring line clears the tallest passage.
+  ribs: (p,o) => {
+    const w=o.hw-.12,h=o.high-.12, glass=o.n===1;
+    for(const z of [-o.hd*.68,0,o.hd*.68]){
+      for(let i=0;i<24;i++){
+        const at=(j:number):Pt=>[w*cos(j*PI/24),h-1.45+1.45*sin(j*PI/24)];
+        const [x,y]=at(i),[u,v]=at(i+1);
+        p.ink(glass?GOLD:i%2?o.paint??STONE:o.second??CREAM,glass?M.iron:M.block);
+        tube(p,[x,y,z],[u,v,z],glass?.055:.17,glass?.055:.17,8);
+        if(glass&&z===0&&i%3===0)tube(p,[x,y,-o.hd],[x,y,o.hd],.035,.035,6);
+      }
+    }
+  },
+  // A marble compass rose assembled from paired tapered stone inlays.
+  compass:(p,o)=>{
+    const r=o.hw;
+    for(let i=0;i<32;i++){
+      const point=(j:number,k:number):[number,number,number]=>[r*k*cos(j*PI/16),.032,r*k*sin(j*PI/16)];
+      for(const e of [-1,1]){
+        const a=point(i,.08),b=point(i+e*.47,.52),c=point(i,i%2?.73:.95);
+        p.ink(e<0?o.paint??EBONY:GOLD,M.paint,{line:0});
+        const [u,v]=e<0?[c,a]:[a,c];
+        p.quad(...u,...b,...v,...point(i,.5));
+      }
+    }
+  },
   rug: (p, o) => { const w = (o.w ?? 4) / 2, d = (o.d ?? 3) / 2, k = Math.max(1, w / 3.5, d / 3.5); p.ink(o.paint ?? W.crimson, M.rug, { phase: min(15, round((w / k) * 4)) + 16 * min(15, round((d / k) * 4)), line: 1 }).quad(-w, 0.03, d, w, 0.03, d, w, 0.03, -d, -w, 0.03, -d, [-w / k, d / k, w / k, d / k, w / k, -d / k, -w / k, -d / k]); p.ink(CREAM, M.tin, { line: 0 }); for (const e of [-1, 1]) p.slab(e < 0 ? -w - 0.16 : w, e < 0 ? -w : w + 0.16, -d, d, 0.02); },
   roundrug: (p, o) => { const r = (o.w ?? 3) / 2; for (const [i, k] of [1, 0.86, 0.8, 0.5, 0.42].entries()) p.ink([o.paint ?? W.crimson, o.second ?? CREAM, W.navy, W.mustard, o.paint ?? W.crimson][i]!, M.cloth, { line: 1 }).lathe([[r * k, 0], [0.02, 0]], 0, 0.02 + i * 0.012, 0, 24, false); },
   runner: (p, o) => { const w = (o.w ?? 1.4) / 2, d = (o.d ?? 6) / 2; p.ink(o.paint ?? W.crimson, M.cloth, { line: 1 }).slab(-w, w, -d, d, 0.025); p.ink(o.second ?? W.mustard, M.cloth, { line: 1 }); for (const e of [-1, 1]) p.slab(e < 0 ? -w + 0.1 : w - 0.2, e < 0 ? -w + 0.2 : w - 0.1, -d, d, 0.037); },
@@ -196,7 +263,8 @@ export const KINDS = { stand: STAND, wall: HANG, ceiling: LIGHTS, loose: LOOSE }
 /** Draw one piece where the plan puts it. */
 export function furnish(p: Press, out: Extras, r: Room, [kind, x, z, turn = 0, o = {}]: Thing, i: number) {
   const size = SIZE[kind] ?? [1, 1, 1], ask: Ask = { ...o, seed: o.seed ?? i * 3 + r.key.length, high: r.high - (LIGHTS[kind] ? 0 : o.y ?? 0), out, hw: o.w !== undefined ? o.w / 2 : size[0], hd: o.d !== undefined ? o.d / 2 : size[1], top: o.h ?? size[2] };
-  const draw = STAND[kind] ?? LOOSE[kind], wall = HANG[kind], light = LIGHTS[kind];
+  const custom = r.atrium || r.name === "The hall of beams";
+  const draw: Draw = custom && kind === "sofa" ? (p,o)=>tufted(p,o.hw,o.hd,o.paint??W.teal,o.second??CREAM) : STAND[kind] ?? LOOSE[kind], wall = HANG[kind], light = LIGHTS[kind];
   if (wall) return void p.at(x, r.y, z, turn, () => wall(p, ask));
   if (light) return void p.at(x, r.y + (o.y ?? r.high), z, turn, () => light(p, ask));
   if (!draw) throw new Error("No drawing for " + kind);

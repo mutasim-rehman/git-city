@@ -1333,6 +1333,7 @@ export function CityCanvas({
             northstarResetWarpCount: () => {
               testWarpCountRef.current = 0;
             },
+            northstarHour: (hour: number) => climate.set(hour),
             northstarSet: (x: number, z: number, hour: number, rain: number, tier: Quality, yaw = 0) => {
               testWarpCountRef.current += 1;
               relay.setWarp({ x, z, yaw });

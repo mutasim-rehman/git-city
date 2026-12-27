@@ -5,6 +5,7 @@ import { extras, type Extras } from "../../facade";
 import { PIECE, Press, type Printed } from "../../press";
 import { KINDS, furnish } from "./furniture";
 import { leaf, shell, stair } from "./shell";
+import { atrium, lodge } from "./atrium";
 import { sixteen } from "./sixteen";
 
 /** What a home draws inside by itself, besides its plan. Its own coordinates, after everything else. `enter(key)` gives what follows the light of that room. */
@@ -51,12 +52,14 @@ export function draw(p: Press, out: Extras, key: string, from: number) {
   const i = INSIDES[key]!, enter = (name: string) => { const n = i.rooms.findIndex((r) => r.key === name); if (n < 0) throw new Error(key + " has no room " + name); p.cell = from + n + 1; return i.rooms[n]!; };
   for (const r of i.rooms) {
     enter(r.key); shell(p, i, r);
+    if(r.atrium || r.gallery) atrium(p,r,key==="palace");
     // One piece that fails leaves a gap in the room, nothing more.
     (r.things ?? []).forEach((t, n) => { try { furnish(p, out, r, t, n + 1); } catch (e) { console.error("Could not draw " + t[0] + " in " + key + " " + r.key, e); } });
     for (const [x, z, turn, pose, look, y = 0] of r.people ?? []) { const [X, Y, Z] = p.spot(x, r.y + y + 0.02, z); out.people.push({ x: X, y: Y, z: Z, yaw: p.yaw + turn, seed: Math.abs(Math.round(x * 37 + z * 91)) + 3, seated: pose === 1, pose, look }); }
   }
   for (const s of i.stairs ?? []) { enter((i.rooms.find((r) => Math.abs(r.y - s.y0) < 0.3 && s.box[0] >= r.box[0] - 0.2 && s.box[1] <= r.box[1] + 0.2 && s.box[2] >= r.box[2] - 0.2 && s.box[3] <= r.box[3] + 0.2) ?? i.rooms[0]!).key); stair(p, s); }
   OWN[key]?.(p, out, enter);
+  if(key==="sixteen"){enter("hall");lodge(p);}
 }
 const leavesOf = (d: Door, home: Residence): Leaf[] => {
   const c = cos(home.yaw), s = sin(home.yaw), half = d.w / 2, w = d.pair ? half : d.w;
