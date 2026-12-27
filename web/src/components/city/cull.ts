@@ -1,11 +1,14 @@
 import { useEffect } from "react";
 import * as T from "three";
 import { bendPoint, bentSpot, onAnchor } from "./bend";
+import { cover, outside, resetCoverage } from "./coverage";
 import { hidden, outline, raiseHorizon, type Outline } from "./horizon";
 
 /** Something in the city that is shown or left out as a whole. */
 export type Piece = {
   group: T.Object3D;
+  extent?: T.Vector3;
+  faces?: Float32Array;
   /** Its middle, before the bend, and how far it reaches from there as drawn. */
   centre: T.Vector3;
   radius: number;
@@ -40,7 +43,8 @@ export function piece(group: T.Object3D, box: T.Box3, shade?: T.Object3D): Piece
   const centre = box.getCenter(new T.Vector3()), edge = outline(box), { x, y, z } = bentSpot(centre.x, centre.z, place);
   let wide = 0;
   for (let i = 0; i < edge.length - 1; i += 2) wide = Math.max(wide, Math.hypot(edge[i]! - x, edge[i + 1]! - z));
-  return { group, centre, radius: Math.hypot(wide + 1, (box.max.y - box.min.y) / 2 + Math.max(0, edge[edge.length - 1]! - box.max.y - y)) + 1, top: box.max.y, outline: edge, shade };
+  const extent = group instanceof T.Mesh && group.geometry.hasAttribute("pen") ? box.getSize(new T.Vector3()).multiplyScalar(.5) : undefined;
+  return { group, centre, extent, radius: Math.hypot(wide + 1, (box.max.y - box.min.y) / 2 + Math.max(0, edge[edge.length - 1]! - box.max.y - y)) + 1, top: box.max.y, outline: edge, shade };
 }
 
 /** The ground the one shadow map covers: its middle, the way to the sun and half its width. `Daylight` keeps it. */
@@ -62,10 +66,12 @@ function throwsIn({ x, y, z }: T.Vector3, r: number, top: number) {
 const unseen: T.Object3D[] = [];
 /** Of a mesh with many copies, only the first ones stand near enough to throw a shadow into the picture. */
 export const casters = new Map<T.InstancedMesh, number>();
+const candidates: Piece[] = [];
 const ready = new WeakSet<object>();
 /** Call it once before each picture, when the bend is set and before anything is shown or hidden. */
 export function beginPicture(gl: T.WebGLRenderer, camera: T.Camera) {
-  unseen.length = 0;
+  unseen.length = candidates.length = 0;
+  resetCoverage(camera);
   raiseHorizon(camera);
   cone.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const map = gl.shadowMap;
@@ -80,17 +86,32 @@ export function beginPicture(gl: T.WebGLRenderer, camera: T.Camera) {
     for (const o of unseen) o.visible = false;
   };
 }
-function sift(pieces: Iterable<Piece>) {
+function sift(pieces: Iterable<Piece>, camera:T.Camera) {
   for (const p of pieces) {
     // Things are drawn bent, so judge them by where they appear, not where they are.
     const at = bendPoint(spot.copy(p.centre)), seen = cone.planes.every((side) => side.distanceToPoint(at) > -p.radius) && !hidden(p.outline);
     p.group.visible = seen;
+    if(seen && p.extent){
+      if(p.faces?.length)cover(p.faces,camera);
+      else candidates.push(p);
+    }
     if (!p.shade) continue;
     p.shade.castShadow = throwsIn(at, p.radius, p.top);
     if (!seen && p.shade.castShadow) unseen.push(p.group);
   }
 }
+/** All nearby occluders have now been projected. Keep shadow-only draws. */
+export function finishCoverage(){
+  for(const p of candidates){
+    const {centre:c,extent:e}=p;
+    if(e && outside(c.x,c.y,c.z,e.x,e.y,e.z)){
+      p.group.visible=false;
+      if(p.shade?.castShadow)unseen.push(p.group);
+    }
+  }
+  candidates.length=0;
+}
 /** Shows only what is in the picture and not behind the houses in front. */
 export function useCulling(pieces: () => Iterable<Piece>) {
-  useEffect(() => onAnchor(() => sift(pieces())), [pieces]);
+  useEffect(() => onAnchor(camera => sift(pieces(),camera)), [pieces]);
 }
