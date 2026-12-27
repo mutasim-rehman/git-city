@@ -2,6 +2,7 @@ import { INSIDES, seatOf } from "@/lib/city/genesis/inside";
 import { RESIDENCES, type Residence } from "@/lib/city/genesis";
 import { HEAD, SILL, WALL, wallLine, type Door, type Inside, type Opening, type Room, type Side } from "@/lib/city/genesis/inside/plan";
 import { extras, type Extras } from "../../facade";
+import {opaqueFaces,roomRanges,type Range} from "../../visibility";
 import { PIECE, Press, type Printed } from "../../press";
 import { KINDS, furnish } from "./furniture";
 import { leaf, shell, stair } from "./shell";
@@ -16,7 +17,7 @@ const OWN: Record<string, Own> = { sixteen };
 /** Ten numbers of four for each room: two lamps, the shade, two rows of windows. The shader reads them, see language.ts. */
 export const ROWS = 10;
 export type Leaf = { printed: Printed; x: number; y: number; z: number; yaw: number; /** Swings to the left or the right, and how wide the whole door is. */ side: 1 | -1; w: number };
-export type Furnished = { key: string; solid: Printed; leaves: Leaf[]; /** First column on the sheet, then ROWS × 4 numbers for each room. */ from: number; light: Float32Array; extras: Extras; ms: number };
+export type Furnished = { faces: Float32Array; ranges: Range[]; key: string; solid: Printed; leaves: Leaf[]; /** First column on the sheet, then ROWS × 4 numbers for each room. */ from: number; light: Float32Array; extras: Extras; ms: number };
 
 const { hypot, max, min, cos, sin } = Math;
 type Band = { x: number; y: number; z: number; half: number; nx: number; nz: number; tall: number; pitch: number; one: number; area: number };
@@ -77,7 +78,8 @@ export function furnished(key: string): Furnished | null {
   const began = performance.now(), p = new Press(), out = extras(), from = seatOf(at, 0) - 1;
   p.piece = PIECE[2];
   p.at(home.x, home.y, home.z, home.yaw, () => draw(p, out, key, from));
-  return { key, solid: p.done(), leaves: (i.doors ?? []).flatMap((d) => leavesOf(d, home)), from, light: lightOf(i, home), extras: out, ms: performance.now() - began };
+  const solid=p.done();
+  return { key, solid, faces:opaqueFaces(solid,1),ranges:roomRanges(solid), leaves: (i.doors ?? []).flatMap((d) => leavesOf(d, home)), from, light: lightOf(i, home), extras: out, ms: performance.now() - began };
 }
 export const sizeOf = (key: string) => { const p = new Press(); draw(p, extras(), key, 0); return p.f; };
 export { KINDS };

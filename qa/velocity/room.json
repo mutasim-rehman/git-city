@@ -1,0 +1,30 @@
+[
+  {
+    "players": 2,
+    "packets": 1200,
+    "bytes": 64460,
+    "bytesPerPlayerSecond": 537.1666666666666,
+    "msPerSimulatedFrameAllClients": 0.006984138888888888
+  },
+  {
+    "players": 4,
+    "packets": 1312,
+    "bytes": 73228,
+    "bytesPerPlayerSecond": 305.1166666666667,
+    "msPerSimulatedFrameAllClients": 0.022006611111111116
+  },
+  {
+    "players": 10,
+    "packets": 1800,
+    "bytes": 96410,
+    "bytesPerPlayerSecond": 160.68333333333334,
+    "msPerSimulatedFrameAllClients": 0.07243986111111111
+  },
+  {
+    "players": 12,
+    "packets": 2160,
+    "bytes": 116016,
+    "bytesPerPlayerSecond": 161.13333333333333,
+    "msPerSimulatedFrameAllClients": 0.10461066666666669
+  }
+]

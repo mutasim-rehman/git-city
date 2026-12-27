@@ -469,13 +469,13 @@ export function masonry(rail = false, indoors = false, home = false) {
 attribute vec4 tint;attribute vec4 pen;
 flat varying vec3 inkMat;varying vec4 inkTone;varying vec4 inkAux;varying vec3 inkFace;
 #ifdef INK_HOME
-attribute vec2 cell;flat varying float inkCell;
+attribute float cell;flat varying float inkCell;
 #endif`)
       .replace("#include <project_vertex>", `#include <project_vertex>
 inkMat=pen.xzw;inkTone=vec4(pow(tint.rgb,vec3(2.2)),pen.y/255.);
 inkAux=vec4(uv/256.,tint.a,inkSite.y);
 #ifdef INK_HOME
-inkCell=cell.x;
+inkCell=cell;
 #endif
 #ifdef USE_INSTANCING
 inkFace=mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal;
@@ -498,14 +498,22 @@ if(inkSet>.01)reflectedLight.directDiffuse=mix(reflectedLight.directDiffuse,diff
 export function printed(p: Printed) {
   const g = new T.BufferGeometry();
   // Stored in centimetres. The mesh scales them back, see Solid.
-  g.setAttribute("position", new T.BufferAttribute(p.position, 4));
+  if (p.cell) {
+    const stream = new T.InterleavedBuffer(p.position, 4);
+    g.setAttribute("position", new T.InterleavedBufferAttribute(stream, 3, 0));
+    g.setAttribute("cell", new T.InterleavedBufferAttribute(stream, 1, 3));
+  } else g.setAttribute("position", new T.BufferAttribute(p.position, 4));
   g.setAttribute("normal", new T.BufferAttribute(p.normal, 4, true));
   g.setAttribute("tint", new T.BufferAttribute(p.tint, 4, true));
   g.setAttribute("pen", new T.BufferAttribute(p.pen, 4));
   g.setAttribute("uv", new T.BufferAttribute(p.uv, 2));
-  if (p.cell) g.setAttribute("cell", new T.BufferAttribute(p.cell, 2));
+
   g.setIndex(new T.BufferAttribute(p.index, 1));
-  g.computeBoundingSphere();
+  if (p.bounds) {
+    const [a,b,c,x,y,z] = p.bounds;
+    g.boundingBox = new T.Box3(new T.Vector3(a,b,c), new T.Vector3(x,y,z));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere());
+  } else g.computeBoundingSphere();
   return g;
 }
 /** A finished mesh, put back where it was drawn. */

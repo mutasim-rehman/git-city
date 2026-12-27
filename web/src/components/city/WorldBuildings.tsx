@@ -27,6 +27,7 @@ function raise(b: Built, key: string): Shown {
   const pieces: Piece[] = [];
   const add = (m: T.Mesh | null, shade = false) => { if (m) { pieces.push(piece(m, boxOf(m), shade ? m : undefined)); settle(m); } };
   add(solid(b.solid, false), b.detail > 0);
+  pieces[0]!.faces = b.faces;
   add(b.high && solid(b.high, false));
   add(signMesh(b.extras.signs));
   return { detail: b.detail, pieces, leave: register(key, b.extras.people) };
