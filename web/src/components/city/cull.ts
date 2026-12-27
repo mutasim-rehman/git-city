@@ -17,20 +17,24 @@ export type Piece = {
 const spot = new T.Vector3(), place = { x: 0, y: 0, z: 0 }, cone = new T.Frustum(), lens = new T.Matrix4();
 
 /** Once a mesh is on the graphics card its copy in memory is not needed. */
-function letGo(this: T.BufferAttribute) {
+function letGo(this: T.BufferAttribute | T.InterleavedBuffer) {
   this.array = new (this.array.constructor as new (n: number) => T.TypedArray)(0);
 }
 /** Prepare a finished mesh for the city: hidden by its piece, never picked, and its arrays freed after upload. */
 export function settle(m: T.Mesh, keep = false) {
   m.frustumCulled = false;
   m.raycast = () => {};
-  if (!keep) for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) if (a instanceof T.BufferAttribute) a.onUpload(letGo);
+  if (!keep) for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) {
+    if (a instanceof T.BufferAttribute) a.onUpload(letGo);
+    else if (a instanceof T.InterleavedBufferAttribute) a.data.onUpload(letGo);
+  }
   return m;
 }
 /** The box round a placed mesh. Ask before `settle` frees its points. */
 export function boxOf(m: T.Mesh) {
   m.updateMatrixWorld(true);
-  return new T.Box3().setFromBufferAttribute(m.geometry.getAttribute("position") as T.BufferAttribute).applyMatrix4(m.matrixWorld);
+  if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+  return m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld);
 }
 export function piece(group: T.Object3D, box: T.Box3, shade?: T.Object3D): Piece {
   const centre = box.getCenter(new T.Vector3()), edge = outline(box), { x, y, z } = bentSpot(centre.x, centre.z, place);

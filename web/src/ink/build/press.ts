@@ -64,7 +64,9 @@ export type Printed = {
   centre: [number, number, number];
   lamps: Lamp[];
   /** For the inside of a home: the room each point belongs to, counted from 1 over all homes. */
-  cell?: Uint16Array;
+  cell?: boolean;
+  /** Exact local bounds in centimetres after packing, ready for the render thread. */
+  bounds?: [number, number, number, number, number, number];
 };
 /**
  * The game bends the city a little, point by point, so a long flat piece cuts the corner while a finely
@@ -353,10 +355,23 @@ export class Press {
     for (let i = 0; i < n * 3; i++) { const v = a[i]!, k = i % 3; if (v < lo[k]!) lo[k] = v; if (v > hi[k]!) hi[k] = v; }
     const centre = lo.map((v, k) => (n ? Math.round((v + hi[k]!) / 2) : 0)) as [number, number, number];
     const position = new Int16Array(n * 4), uv = new Int16Array(n * 2);
-    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) position[i * 4 + k] = Math.round((a[i * 3 + k]! - centre[k]!) * 100);
+    // Use the fourth short in the aligned position stride for the room light index.
+    // SEATS * residences fits in a signed short. No extra vertex stream or conversion callback.
+    const cells = this.cells;
+    let xmin = 32767, ymin = 32767, zmin = 32767, xmax = -32768, ymax = -32768, zmax = -32768;
+    for (let i = 0; i < n; i++) {
+      const j = i * 4;
+      position[j] = Math.round((a[i * 3]! - centre[0]) * 100);
+      position[j+1] = Math.round((a[i * 3+1]! - centre[1]) * 100);
+      position[j+2] = Math.round((a[i * 3+2]! - centre[2]) * 100);
+      if (cells) position[j+3] = cells[i] ?? 0;
+      const x = position[j]!, y = position[j+1]!, z = position[j+2]!;
+      xmin = Math.min(xmin,x); ymin = Math.min(ymin,y); zmin = Math.min(zmin,z);
+      xmax = Math.max(xmax,x); ymax = Math.max(ymax,y); zmax = Math.max(zmax,z);
+    }
     for (let i = 0; i < n * 2; i++) uv[i] = Math.max(-32767, Math.min(32767, Math.round(this.uv[i]! * 256)));
     const index = this.index.subarray(0, this.f * 3);
-    return { position, uv, centre, lamps: this.lamps, normal: this.normal.slice(0, n * 4), tint: this.tint.slice(0, n * 4), pen: this.pen.slice(0, n * 4), index: n < 65536 ? Uint16Array.from(index) : index.slice(), ...(this.cells ? { cell: Uint16Array.from({ length: n * 2 }, (_, i) => (i % 2 ? 0 : this.cells![i / 2] ?? 0)) } : {}) };
+    return { position, uv, centre, lamps: this.lamps, normal: this.normal.slice(0, n * 4), tint: this.tint.slice(0, n * 4), pen: this.pen.slice(0, n * 4), index: n < 65536 ? Uint16Array.from(index) : index.slice(), cell: !!cells, bounds: n ? [xmin,ymin,zmin,xmax,ymax,zmax] : undefined };
   }
 }
 
