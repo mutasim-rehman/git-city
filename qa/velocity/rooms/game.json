@@ -1,0 +1,3233 @@
+{
+  "build": "KV6CK-6mOOinM5JupQmc6",
+  "runs": {},
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "showroomMs": 3865.600000023842,
+  "worldMs": 28330.80000001192,
+  "views": {
+    "bougainvillea": {
+      "hall": {
+        "changed": 8,
+        "noise": 6,
+        "nonzero": 518400,
+        "before": {
+          "frame": 755,
+          "calls": 212,
+          "triangles": 614107,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 756,
+          "calls": 212,
+          "triangles": 614107,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "L_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 772,
+          "calls": 211,
+          "triangles": 617841,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 773,
+          "calls": 210,
+          "triangles": 615583,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "K_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 790,
+          "calls": 212,
+          "triangles": 606537,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 791,
+          "calls": 211,
+          "triangles": 604279,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "A_0_0_2": {
+        "changed": 7,
+        "noise": 6,
+        "nonzero": 518400,
+        "before": {
+          "frame": 807,
+          "calls": 212,
+          "triangles": 585870,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 808,
+          "calls": 213,
+          "triangles": 573251,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "B_1_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 824,
+          "calls": 211,
+          "triangles": 611971,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 825,
+          "calls": 210,
+          "triangles": 609713,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "D_1_0_1": {
+        "changed": 7,
+        "noise": 4,
+        "nonzero": 518400,
+        "before": {
+          "frame": 841,
+          "calls": 211,
+          "triangles": 605141,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 842,
+          "calls": 211,
+          "triangles": 602971,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "S_1_1_1": {
+        "changed": 11,
+        "noise": 14,
+        "nonzero": 518400,
+        "before": {
+          "frame": 858,
+          "calls": 215,
+          "triangles": 608105,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 859,
+          "calls": 214,
+          "triangles": 608017,
+          "points": 280,
+          "lines": 8813
+        }
+      }
+    },
+    "jharoka": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 1956,
+          "calls": 1129,
+          "triangles": 3046376,
+          "points": 280,
+          "lines": 84784
+        },
+        "after": {
+          "frame": 1957,
+          "calls": 788,
+          "triangles": 1934307,
+          "points": 280,
+          "lines": 84784
+        }
+      },
+      "K_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 1973,
+          "calls": 1115,
+          "triangles": 3045690,
+          "points": 280,
+          "lines": 80212
+        },
+        "after": {
+          "frame": 1974,
+          "calls": 783,
+          "triangles": 1923032,
+          "points": 280,
+          "lines": 80212
+        }
+      },
+      "P_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 1990,
+          "calls": 1113,
+          "triangles": 3020896,
+          "points": 280,
+          "lines": 80212
+        },
+        "after": {
+          "frame": 1991,
+          "calls": 842,
+          "triangles": 2229669,
+          "points": 280,
+          "lines": 80212
+        }
+      },
+      "L_0_0_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2007,
+          "calls": 1093,
+          "triangles": 2961404,
+          "points": 280,
+          "lines": 79816
+        },
+        "after": {
+          "frame": 2008,
+          "calls": 801,
+          "triangles": 1959368,
+          "points": 280,
+          "lines": 79816
+        }
+      },
+      "D_1_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2024,
+          "calls": 1122,
+          "triangles": 3050270,
+          "points": 280,
+          "lines": 80202
+        },
+        "after": {
+          "frame": 2025,
+          "calls": 800,
+          "triangles": 1991292,
+          "points": 280,
+          "lines": 80202
+        }
+      },
+      "B_1_0_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2041,
+          "calls": 1101,
+          "triangles": 2981886,
+          "points": 280,
+          "lines": 79806
+        },
+        "after": {
+          "frame": 2042,
+          "calls": 808,
+          "triangles": 1978232,
+          "points": 280,
+          "lines": 79806
+        }
+      },
+      "R_1_1_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2058,
+          "calls": 1146,
+          "triangles": 3095598,
+          "points": 280,
+          "lines": 84774
+        },
+        "after": {
+          "frame": 2059,
+          "calls": 824,
+          "triangles": 2125629,
+          "points": 280,
+          "lines": 84774
+        }
+      },
+      "S_1_1_1": {
+        "changed": 5,
+        "noise": 6,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2075,
+          "calls": 1136,
+          "triangles": 3057204,
+          "points": 280,
+          "lines": 84774
+        },
+        "after": {
+          "frame": 2076,
+          "calls": 846,
+          "triangles": 2095693,
+          "points": 280,
+          "lines": 84774
+        }
+      },
+      "B_1_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2092,
+          "calls": 1129,
+          "triangles": 3098144,
+          "points": 280,
+          "lines": 84198
+        },
+        "after": {
+          "frame": 2093,
+          "calls": 759,
+          "triangles": 1933871,
+          "points": 280,
+          "lines": 84198
+        }
+      }
+    },
+    "steps": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2927,
+          "calls": 920,
+          "triangles": 2497010,
+          "points": 280,
+          "lines": 63597
+        },
+        "after": {
+          "frame": 2928,
+          "calls": 715,
+          "triangles": 1869091,
+          "points": 280,
+          "lines": 63597
+        }
+      },
+      "L_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2944,
+          "calls": 912,
+          "triangles": 2503047,
+          "points": 280,
+          "lines": 63597
+        },
+        "after": {
+          "frame": 2945,
+          "calls": 639,
+          "triangles": 1581749,
+          "points": 280,
+          "lines": 63597
+        }
+      },
+      "K_0_0_1": {
+        "changed": 2,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2961,
+          "calls": 899,
+          "triangles": 2453220,
+          "points": 280,
+          "lines": 59196
+        },
+        "after": {
+          "frame": 2962,
+          "calls": 592,
+          "triangles": 1443209,
+          "points": 280,
+          "lines": 59196
+        }
+      },
+      "A_0_1_2": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2978,
+          "calls": 937,
+          "triangles": 2534922,
+          "points": 280,
+          "lines": 63597
+        },
+        "after": {
+          "frame": 2979,
+          "calls": 651,
+          "triangles": 1628491,
+          "points": 280,
+          "lines": 63597
+        }
+      },
+      "B_1_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 2995,
+          "calls": 923,
+          "triangles": 2507260,
+          "points": 280,
+          "lines": 63597
+        },
+        "after": {
+          "frame": 2996,
+          "calls": 644,
+          "triangles": 1585689,
+          "points": 280,
+          "lines": 63597
+        }
+      },
+      "D_1_0_1": {
+        "changed": 2,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 3012,
+          "calls": 910,
+          "triangles": 2479926,
+          "points": 280,
+          "lines": 59196
+        },
+        "after": {
+          "frame": 3013,
+          "calls": 615,
+          "triangles": 1500031,
+          "points": 280,
+          "lines": 59196
+        }
+      },
+      "S_1_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 3029,
+          "calls": 933,
+          "triangles": 2520518,
+          "points": 280,
+          "lines": 63597
+        },
+        "after": {
+          "frame": 3030,
+          "calls": 720,
+          "triangles": 1876721,
+          "points": 280,
+          "lines": 63597
+        }
+      },
+      "R_1_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 3046,
+          "calls": 944,
+          "triangles": 2538302,
+          "points": 280,
+          "lines": 63597
+        },
+        "after": {
+          "frame": 3047,
+          "calls": 652,
+          "triangles": 1622533,
+          "points": 280,
+          "lines": 63597
+        }
+      }
+    },
+    "liner": {
+      "hall": {
+        "changed": 8,
+        "noise": 14,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4345,
+          "calls": 230,
+          "triangles": 708017,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4346,
+          "calls": 230,
+          "triangles": 708017,
+          "points": 280,
+          "lines": 9893
+        }
+      },
+      "L_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4359,
+          "calls": 233,
+          "triangles": 709395,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4360,
+          "calls": 231,
+          "triangles": 708897,
+          "points": 280,
+          "lines": 9893
+        }
+      },
+      "K_0_0_2": {
+        "changed": 4,
+        "noise": 6,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4376,
+          "calls": 233,
+          "triangles": 708873,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4377,
+          "calls": 231,
+          "triangles": 706075,
+          "points": 280,
+          "lines": 9893
+        }
+      },
+      "B_1_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4394,
+          "calls": 233,
+          "triangles": 704435,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4395,
+          "calls": 230,
+          "triangles": 702447,
+          "points": 280,
+          "lines": 9893
+        }
+      },
+      "S_1_0_1": {
+        "changed": 3,
+        "noise": 40,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4408,
+          "calls": 232,
+          "triangles": 705751,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4409,
+          "calls": 229,
+          "triangles": 699175,
+          "points": 280,
+          "lines": 9893
+        }
+      },
+      "D_1_0_2": {
+        "changed": 10,
+        "noise": 9,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4425,
+          "calls": 232,
+          "triangles": 698565,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4426,
+          "calls": 230,
+          "triangles": 695767,
+          "points": 280,
+          "lines": 9893
+        }
+      },
+      "S_2_0_1": {
+        "changed": 20,
+        "noise": 32,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4442,
+          "calls": 232,
+          "triangles": 695661,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4443,
+          "calls": 232,
+          "triangles": 695661,
+          "points": 280,
+          "lines": 9893
+        }
+      },
+      "O_2_0_2": {
+        "changed": 8,
+        "noise": 8,
+        "nonzero": 518400,
+        "before": {
+          "frame": 4459,
+          "calls": 231,
+          "triangles": 692417,
+          "points": 280,
+          "lines": 9893
+        },
+        "after": {
+          "frame": 4460,
+          "calls": 229,
+          "triangles": 689619,
+          "points": 280,
+          "lines": 9893
+        }
+      }
+    },
+    "pomegranate": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5471,
+          "calls": 1160,
+          "triangles": 3081248,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5472,
+          "calls": 796,
+          "triangles": 1957359,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "K_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5488,
+          "calls": 1193,
+          "triangles": 3181555,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5489,
+          "calls": 830,
+          "triangles": 2038252,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "F_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5505,
+          "calls": 1191,
+          "triangles": 3176499,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5506,
+          "calls": 915,
+          "triangles": 2399913,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "L_0_0_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5522,
+          "calls": 1180,
+          "triangles": 3145360,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5523,
+          "calls": 850,
+          "triangles": 2117685,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "A_0_1_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5540,
+          "calls": 1171,
+          "triangles": 3107989,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5541,
+          "calls": 896,
+          "triangles": 2294351,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "D_1_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5557,
+          "calls": 1190,
+          "triangles": 3179381,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5558,
+          "calls": 822,
+          "triangles": 2018737,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "B_1_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5574,
+          "calls": 1190,
+          "triangles": 3174173,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5575,
+          "calls": 918,
+          "triangles": 2414769,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "S_1_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5591,
+          "calls": 1162,
+          "triangles": 3081180,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5592,
+          "calls": 774,
+          "triangles": 1872080,
+          "points": 280,
+          "lines": 85170
+        }
+      },
+      "U_1_1_2": {
+        "changed": 1,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 5608,
+          "calls": 1153,
+          "triangles": 3063000,
+          "points": 280,
+          "lines": 85170
+        },
+        "after": {
+          "frame": 5609,
+          "calls": 834,
+          "triangles": 2108413,
+          "points": 280,
+          "lines": 85170
+        }
+      }
+    },
+    "sixteen": {
+      "hall": {
+        "changed": 8,
+        "noise": 10,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6221,
+          "calls": 189,
+          "triangles": 711007,
+          "points": 280,
+          "lines": 4736
+        },
+        "after": {
+          "frame": 6222,
+          "calls": 189,
+          "triangles": 711007,
+          "points": 280,
+          "lines": 4736
+        }
+      },
+      "kitchen": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6304,
+          "calls": 182,
+          "triangles": 707621,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 6305,
+          "calls": 182,
+          "triangles": 707621,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "lobby": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6322,
+          "calls": 211,
+          "triangles": 729950,
+          "points": 280,
+          "lines": 5312
+        },
+        "after": {
+          "frame": 6323,
+          "calls": 207,
+          "triangles": 723312,
+          "points": 280,
+          "lines": 5312
+        }
+      },
+      "passage": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6339,
+          "calls": 221,
+          "triangles": 780394,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 6340,
+          "calls": 211,
+          "triangles": 760706,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "entry": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6356,
+          "calls": 204,
+          "triangles": 707203,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 6357,
+          "calls": 204,
+          "triangles": 685163,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "bath": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6370,
+          "calls": 219,
+          "triangles": 766632,
+          "points": 280,
+          "lines": 8813
+        },
+        "after": {
+          "frame": 6371,
+          "calls": 205,
+          "triangles": 746076,
+          "points": 280,
+          "lines": 8813
+        }
+      },
+      "loft": {
+        "changed": 17,
+        "noise": 19,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6387,
+          "calls": 183,
+          "triangles": 708847,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 6388,
+          "calls": 183,
+          "triangles": 708847,
+          "points": 280,
+          "lines": 524
+        }
+      }
+    },
+    "pavilion": {
+      "hall": {
+        "changed": 1,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6888,
+          "calls": 950,
+          "triangles": 2544910,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 6889,
+          "calls": 726,
+          "triangles": 1887725,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "K_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6905,
+          "calls": 948,
+          "triangles": 2520114,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 6906,
+          "calls": 678,
+          "triangles": 1758202,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "L_0_0_2": {
+        "changed": 1,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6922,
+          "calls": 952,
+          "triangles": 2594453,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 6923,
+          "calls": 691,
+          "triangles": 1830327,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "B_1_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6939,
+          "calls": 945,
+          "triangles": 2515396,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 6940,
+          "calls": 683,
+          "triangles": 1774384,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "S_1_0_1": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6956,
+          "calls": 950,
+          "triangles": 2542510,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 6957,
+          "calls": 732,
+          "triangles": 1889919,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "D_1_0_2": {
+        "changed": 2,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 6973,
+          "calls": 952,
+          "triangles": 2595245,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 6974,
+          "calls": 690,
+          "triangles": 1829569,
+          "points": 280,
+          "lines": 63607
+        }
+      }
+    },
+    "nine": {
+      "hall": {
+        "changed": 12,
+        "noise": 7,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8251,
+          "calls": 189,
+          "triangles": 676505,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8252,
+          "calls": 190,
+          "triangles": 631291,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "G_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8268,
+          "calls": 192,
+          "triangles": 653404,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8269,
+          "calls": 192,
+          "triangles": 608812,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "L_1_0_0": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8285,
+          "calls": 190,
+          "triangles": 649700,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8286,
+          "calls": 189,
+          "triangles": 610511,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_1_0_1": {
+        "changed": 10,
+        "noise": 9,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8302,
+          "calls": 187,
+          "triangles": 672541,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8303,
+          "calls": 187,
+          "triangles": 632730,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "K_2_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8319,
+          "calls": 190,
+          "triangles": 647606,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8320,
+          "calls": 188,
+          "triangles": 618507,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_2_0_1": {
+        "changed": 40,
+        "noise": 30,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8336,
+          "calls": 186,
+          "triangles": 639267,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8337,
+          "calls": 186,
+          "triangles": 609912,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "M_3_0_0": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8353,
+          "calls": 187,
+          "triangles": 635376,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8354,
+          "calls": 186,
+          "triangles": 612991,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_3_0_1": {
+        "changed": 11,
+        "noise": 11,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8370,
+          "calls": 185,
+          "triangles": 631061,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8371,
+          "calls": 185,
+          "triangles": 607300,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "B_4_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8387,
+          "calls": 183,
+          "triangles": 622772,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8388,
+          "calls": 183,
+          "triangles": 608076,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_4_0_1": {
+        "changed": 24,
+        "noise": 30,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8404,
+          "calls": 181,
+          "triangles": 620315,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8405,
+          "calls": 181,
+          "triangles": 602547,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "P_5_0_0": {
+        "changed": 2,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8421,
+          "calls": 183,
+          "triangles": 616536,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8422,
+          "calls": 182,
+          "triangles": 598752,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_5_0_1": {
+        "changed": 27,
+        "noise": 13,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8438,
+          "calls": 178,
+          "triangles": 615205,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8439,
+          "calls": 178,
+          "triangles": 593715,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "D_6_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8455,
+          "calls": 177,
+          "triangles": 611976,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8456,
+          "calls": 177,
+          "triangles": 585675,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_6_0_1": {
+        "changed": 21,
+        "noise": 19,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8472,
+          "calls": 178,
+          "triangles": 608507,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8473,
+          "calls": 179,
+          "triangles": 579252,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "C_7_0_0": {
+        "changed": 2,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8489,
+          "calls": 178,
+          "triangles": 613006,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8490,
+          "calls": 178,
+          "triangles": 576502,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_7_0_1": {
+        "changed": 15,
+        "noise": 11,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8506,
+          "calls": 176,
+          "triangles": 608379,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8507,
+          "calls": 177,
+          "triangles": 568923,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "F_8_0_0": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8523,
+          "calls": 175,
+          "triangles": 609810,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8524,
+          "calls": 175,
+          "triangles": 566261,
+          "points": 280,
+          "lines": 524
+        }
+      },
+      "S_8_0_1": {
+        "changed": 37,
+        "noise": 34,
+        "nonzero": 518400,
+        "before": {
+          "frame": 8540,
+          "calls": 174,
+          "triangles": 605617,
+          "points": 280,
+          "lines": 524
+        },
+        "after": {
+          "frame": 8541,
+          "calls": 175,
+          "triangles": 559160,
+          "points": 280,
+          "lines": 524
+        }
+      }
+    },
+    "observatory": {
+      "hall": {
+        "changed": 2,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9419,
+          "calls": 1001,
+          "triangles": 2687629,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9420,
+          "calls": 775,
+          "triangles": 2131956,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "E_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9436,
+          "calls": 990,
+          "triangles": 2618243,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9437,
+          "calls": 730,
+          "triangles": 1917680,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "K_0_0_2": {
+        "changed": 7,
+        "noise": 8,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9453,
+          "calls": 985,
+          "triangles": 2629277,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9454,
+          "calls": 752,
+          "triangles": 2041822,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "L_0_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9470,
+          "calls": 991,
+          "triangles": 2640843,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9471,
+          "calls": 735,
+          "triangles": 1925440,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "B_1_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9487,
+          "calls": 990,
+          "triangles": 2615421,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9488,
+          "calls": 729,
+          "triangles": 1913728,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "D_1_0_2": {
+        "changed": 6,
+        "noise": 2,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9504,
+          "calls": 985,
+          "triangles": 2627627,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9505,
+          "calls": 719,
+          "triangles": 1888048,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "S_1_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9521,
+          "calls": 998,
+          "triangles": 2671715,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9522,
+          "calls": 749,
+          "triangles": 2020053,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "O_2_0_1": {
+        "changed": 7,
+        "noise": 5,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9538,
+          "calls": 986,
+          "triangles": 2597399,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9539,
+          "calls": 729,
+          "triangles": 1893334,
+          "points": 280,
+          "lines": 63607
+        }
+      },
+      "S_2_1_1": {
+        "changed": 1,
+        "noise": 4,
+        "nonzero": 518400,
+        "before": {
+          "frame": 9555,
+          "calls": 998,
+          "triangles": 2680427,
+          "points": 280,
+          "lines": 63607
+        },
+        "after": {
+          "frame": 9556,
+          "calls": 783,
+          "triangles": 2143810,
+          "points": 280,
+          "lines": 63607
+        }
+      }
+    },
+    "wind": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10781,
+          "calls": 123,
+          "triangles": 383599,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10782,
+          "calls": 122,
+          "triangles": 381127,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "K_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10798,
+          "calls": 116,
+          "triangles": 383403,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10799,
+          "calls": 116,
+          "triangles": 367205,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "P_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10812,
+          "calls": 118,
+          "triangles": 386713,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10813,
+          "calls": 118,
+          "triangles": 378525,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "L_0_0_2": {
+        "changed": 2,
+        "noise": 4,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10829,
+          "calls": 115,
+          "triangles": 386971,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10830,
+          "calls": 116,
+          "triangles": 377840,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "R_0_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10846,
+          "calls": 119,
+          "triangles": 389679,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10847,
+          "calls": 119,
+          "triangles": 387509,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "D_1_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10863,
+          "calls": 116,
+          "triangles": 368863,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10864,
+          "calls": 116,
+          "triangles": 360675,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "B_1_0_2": {
+        "changed": 1,
+        "noise": 2,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10880,
+          "calls": 113,
+          "triangles": 365419,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10881,
+          "calls": 114,
+          "triangles": 356288,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "S_1_1_1": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 10897,
+          "calls": 122,
+          "triangles": 390583,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 10898,
+          "calls": 121,
+          "triangles": 388111,
+          "points": 280,
+          "lines": 20
+        }
+      }
+    },
+    "winter": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 11911,
+          "calls": 1362,
+          "triangles": 3651617,
+          "points": 280,
+          "lines": 86934
+        },
+        "after": {
+          "frame": 11912,
+          "calls": 971,
+          "triangles": 2469022,
+          "points": 280,
+          "lines": 86934
+        }
+      },
+      "K_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 11928,
+          "calls": 1362,
+          "triangles": 3644497,
+          "points": 280,
+          "lines": 87402
+        },
+        "after": {
+          "frame": 11929,
+          "calls": 921,
+          "triangles": 2194434,
+          "points": 280,
+          "lines": 87402
+        }
+      },
+      "A_0_0_2": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 11945,
+          "calls": 1361,
+          "triangles": 3645143,
+          "points": 280,
+          "lines": 87402
+        },
+        "after": {
+          "frame": 11946,
+          "calls": 985,
+          "triangles": 2417451,
+          "points": 280,
+          "lines": 87402
+        }
+      },
+      "A_0_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 11962,
+          "calls": 1369,
+          "triangles": 3658003,
+          "points": 280,
+          "lines": 87402
+        },
+        "after": {
+          "frame": 11963,
+          "calls": 1004,
+          "triangles": 2560233,
+          "points": 280,
+          "lines": 87402
+        }
+      },
+      "P_0_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 11979,
+          "calls": 1361,
+          "triangles": 3660909,
+          "points": 280,
+          "lines": 87402
+        },
+        "after": {
+          "frame": 11980,
+          "calls": 980,
+          "triangles": 2451863,
+          "points": 280,
+          "lines": 87402
+        }
+      },
+      "L_0_2_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 12044,
+          "calls": 1361,
+          "triangles": 3652351,
+          "points": 280,
+          "lines": 86934
+        },
+        "after": {
+          "frame": 12045,
+          "calls": 1022,
+          "triangles": 2625530,
+          "points": 280,
+          "lines": 86934
+        }
+      },
+      "C_0_2_3": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 12061,
+          "calls": 1360,
+          "triangles": 3644843,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 12062,
+          "calls": 926,
+          "triangles": 2158813,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "X_1_1_2": {
+        "changed": 10,
+        "noise": 15,
+        "nonzero": 518400,
+        "before": {
+          "frame": 12078,
+          "calls": 1361,
+          "triangles": 3661389,
+          "points": 280,
+          "lines": 87402
+        },
+        "after": {
+          "frame": 12079,
+          "calls": 1260,
+          "triangles": 3390575,
+          "points": 280,
+          "lines": 87402
+        }
+      },
+      "B_1_2_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 12095,
+          "calls": 1356,
+          "triangles": 3647121,
+          "points": 280,
+          "lines": 86934
+        },
+        "after": {
+          "frame": 12096,
+          "calls": 884,
+          "triangles": 2082090,
+          "points": 280,
+          "lines": 86934
+        }
+      },
+      "S_1_2_2": {
+        "changed": 6,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 12112,
+          "calls": 1358,
+          "triangles": 3644913,
+          "points": 280,
+          "lines": 86934
+        },
+        "after": {
+          "frame": 12113,
+          "calls": 980,
+          "triangles": 2450146,
+          "points": 280,
+          "lines": 86934
+        }
+      },
+      "D_1_2_3": {
+        "changed": 2,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 12129,
+          "calls": 1354,
+          "triangles": 3626653,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 12130,
+          "calls": 961,
+          "triangles": 2302138,
+          "points": 280,
+          "lines": 86430
+        }
+      }
+    },
+    "cypress": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13389,
+          "calls": 124,
+          "triangles": 486344,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13390,
+          "calls": 124,
+          "triangles": 486344,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "K_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13403,
+          "calls": 119,
+          "triangles": 485874,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13404,
+          "calls": 121,
+          "triangles": 465836,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "L_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13420,
+          "calls": 121,
+          "triangles": 489412,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13421,
+          "calls": 122,
+          "triangles": 478828,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "R_0_0_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13437,
+          "calls": 123,
+          "triangles": 488330,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13438,
+          "calls": 125,
+          "triangles": 466581,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "G_0_0_3": {
+        "changed": 0,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13454,
+          "calls": 121,
+          "triangles": 488560,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13455,
+          "calls": 123,
+          "triangles": 443190,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "D_1_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13471,
+          "calls": 119,
+          "triangles": 484102,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13472,
+          "calls": 121,
+          "triangles": 465956,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "B_1_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13485,
+          "calls": 119,
+          "triangles": 487920,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13486,
+          "calls": 120,
+          "triangles": 480842,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "V_1_0_2": {
+        "changed": 2,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13502,
+          "calls": 122,
+          "triangles": 487040,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13503,
+          "calls": 124,
+          "triangles": 468797,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "S_1_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13516,
+          "calls": 120,
+          "triangles": 487238,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13517,
+          "calls": 120,
+          "triangles": 487238,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "G_1_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13533,
+          "calls": 125,
+          "triangles": 539746,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13534,
+          "calls": 126,
+          "triangles": 537492,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "R_2_0_1": {
+        "changed": 2,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13550,
+          "calls": 119,
+          "triangles": 484566,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13551,
+          "calls": 120,
+          "triangles": 476002,
+          "points": 280,
+          "lines": 20
+        }
+      },
+      "S_2_1_1": {
+        "changed": 3,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 13564,
+          "calls": 118,
+          "triangles": 482410,
+          "points": 280,
+          "lines": 20
+        },
+        "after": {
+          "frame": 13565,
+          "calls": 118,
+          "triangles": 482410,
+          "points": 280,
+          "lines": 20
+        }
+      }
+    },
+    "skyline": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14500,
+          "calls": 1322,
+          "triangles": 3544371,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14501,
+          "calls": 1049,
+          "triangles": 2687275,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "E_0_0_2": {
+        "changed": 7,
+        "noise": 6,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14517,
+          "calls": 1345,
+          "triangles": 3586739,
+          "points": 280,
+          "lines": 86934
+        },
+        "after": {
+          "frame": 14518,
+          "calls": 1069,
+          "triangles": 2694152,
+          "points": 280,
+          "lines": 86934
+        }
+      },
+      "C_0_1_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14534,
+          "calls": 1327,
+          "triangles": 3557377,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14535,
+          "calls": 951,
+          "triangles": 2484936,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "L_0_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14551,
+          "calls": 1328,
+          "triangles": 3558955,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14552,
+          "calls": 941,
+          "triangles": 2445982,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "K_0_1_3": {
+        "changed": 2,
+        "noise": 2,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14568,
+          "calls": 1317,
+          "triangles": 3539824,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14569,
+          "calls": 888,
+          "triangles": 2122904,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "B_1_0_2": {
+        "changed": 6,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14585,
+          "calls": 1342,
+          "triangles": 3575793,
+          "points": 280,
+          "lines": 86934
+        },
+        "after": {
+          "frame": 14586,
+          "calls": 1056,
+          "triangles": 2664485,
+          "points": 280,
+          "lines": 86934
+        }
+      },
+      "S_1_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14602,
+          "calls": 1319,
+          "triangles": 3537075,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14603,
+          "calls": 1000,
+          "triangles": 2528326,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "D_1_1_3": {
+        "changed": 4,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14619,
+          "calls": 1315,
+          "triangles": 3526532,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14620,
+          "calls": 880,
+          "triangles": 2079630,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "V_2_0_2": {
+        "changed": 4,
+        "noise": 7,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14636,
+          "calls": 1337,
+          "triangles": 3556233,
+          "points": 280,
+          "lines": 86934
+        },
+        "after": {
+          "frame": 14637,
+          "calls": 1060,
+          "triangles": 2660094,
+          "points": 280,
+          "lines": 86934
+        }
+      },
+      "S_2_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14653,
+          "calls": 1318,
+          "triangles": 3534783,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14654,
+          "calls": 1046,
+          "triangles": 2687343,
+          "points": 280,
+          "lines": 86430
+        }
+      },
+      "Q_2_1_3": {
+        "changed": 6,
+        "noise": 5,
+        "nonzero": 518400,
+        "before": {
+          "frame": 14670,
+          "calls": 1309,
+          "triangles": 3518226,
+          "points": 280,
+          "lines": 86430
+        },
+        "after": {
+          "frame": 14671,
+          "calls": 901,
+          "triangles": 2178224,
+          "points": 280,
+          "lines": 86430
+        }
+      }
+    },
+    "gulmohar": {
+      "hall": {
+        "changed": 4,
+        "noise": 3,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15478,
+          "calls": 1380,
+          "triangles": 3542280,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15479,
+          "calls": 1048,
+          "triangles": 2596465,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "K_0_0_0": {
+        "changed": 1,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15496,
+          "calls": 1382,
+          "triangles": 3555127,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15497,
+          "calls": 942,
+          "triangles": 2183486,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "P_0_0_2": {
+        "changed": 6,
+        "noise": 7,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15513,
+          "calls": 1387,
+          "triangles": 3573999,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15514,
+          "calls": 1013,
+          "triangles": 2403405,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "L_0_1_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15531,
+          "calls": 1366,
+          "triangles": 3494520,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15532,
+          "calls": 981,
+          "triangles": 2392027,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "F_0_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15548,
+          "calls": 1368,
+          "triangles": 3502331,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15549,
+          "calls": 944,
+          "triangles": 2225566,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "M_0_2_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15565,
+          "calls": 1398,
+          "triangles": 3652788,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15566,
+          "calls": 1066,
+          "triangles": 2591556,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "A_0_2_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15582,
+          "calls": 1393,
+          "triangles": 3624684,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15583,
+          "calls": 1038,
+          "triangles": 2608627,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "D_1_0_2": {
+        "changed": 4,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15599,
+          "calls": 1383,
+          "triangles": 3572177,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15600,
+          "calls": 1001,
+          "triangles": 2388209,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "B_1_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15616,
+          "calls": 1368,
+          "triangles": 3515959,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15617,
+          "calls": 933,
+          "triangles": 2239174,
+          "points": 280,
+          "lines": 88086
+        }
+      },
+      "S_1_1_2": {
+        "changed": 1,
+        "noise": 2,
+        "nonzero": 518400,
+        "before": {
+          "frame": 15633,
+          "calls": 1378,
+          "triangles": 3563859,
+          "points": 280,
+          "lines": 88086
+        },
+        "after": {
+          "frame": 15634,
+          "calls": 1024,
+          "triangles": 2576903,
+          "points": 280,
+          "lines": 88086
+        }
+      }
+    },
+    "noor": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16446,
+          "calls": 1391,
+          "triangles": 3545388,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16447,
+          "calls": 989,
+          "triangles": 2357193,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "R_0_0_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16460,
+          "calls": 1368,
+          "triangles": 3479992,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16461,
+          "calls": 981,
+          "triangles": 2411360,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "F_0_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16477,
+          "calls": 1369,
+          "triangles": 3487592,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16478,
+          "calls": 1002,
+          "triangles": 2358659,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "G_0_0_2": {
+        "changed": 2,
+        "noise": 2,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16494,
+          "calls": 1368,
+          "triangles": 3493726,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16495,
+          "calls": 992,
+          "triangles": 2405270,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "L_0_1_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16511,
+          "calls": 1393,
+          "triangles": 3543720,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16512,
+          "calls": 1039,
+          "triangles": 2480109,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "K_0_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16528,
+          "calls": 1391,
+          "triangles": 3553206,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16529,
+          "calls": 1031,
+          "triangles": 2426998,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "B_1_0_0": {
+        "changed": 5,
+        "noise": 4,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16545,
+          "calls": 1367,
+          "triangles": 3476886,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16546,
+          "calls": 974,
+          "triangles": 2344169,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "D_1_0_2": {
+        "changed": 4,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16562,
+          "calls": 1364,
+          "triangles": 3481226,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16563,
+          "calls": 970,
+          "triangles": 2341455,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "V_1_1_0": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16579,
+          "calls": 1392,
+          "triangles": 3543136,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16580,
+          "calls": 962,
+          "triangles": 2249119,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "S_1_1_1": {
+        "changed": 6,
+        "noise": 4,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16596,
+          "calls": 1392,
+          "triangles": 3550250,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16597,
+          "calls": 1032,
+          "triangles": 2466976,
+          "points": 280,
+          "lines": 88096
+        }
+      },
+      "B_1_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 16613,
+          "calls": 1388,
+          "triangles": 3548172,
+          "points": 280,
+          "lines": 88096
+        },
+        "after": {
+          "frame": 16614,
+          "calls": 914,
+          "triangles": 2178083,
+          "points": 280,
+          "lines": 88096
+        }
+      }
+    },
+    "palace": {
+      "hall": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17322,
+          "calls": 1442,
+          "triangles": 3909923,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17323,
+          "calls": 1163,
+          "triangles": 3054458,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "C_0_0_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17339,
+          "calls": 1426,
+          "triangles": 3836287,
+          "points": 280,
+          "lines": 88492
+        },
+        "after": {
+          "frame": 17340,
+          "calls": 1072,
+          "triangles": 2742840,
+          "points": 280,
+          "lines": 88492
+        }
+      },
+      "T_0_0_3": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17356,
+          "calls": 1424,
+          "triangles": 3841979,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17357,
+          "calls": 999,
+          "triangles": 2487087,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "G_0_0_4": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17421,
+          "calls": 1421,
+          "triangles": 3846671,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17422,
+          "calls": 1071,
+          "triangles": 2735439,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "M_0_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17438,
+          "calls": 1436,
+          "triangles": 3857381,
+          "points": 280,
+          "lines": 88492
+        },
+        "after": {
+          "frame": 17439,
+          "calls": 1037,
+          "triangles": 2600234,
+          "points": 280,
+          "lines": 88492
+        }
+      },
+      "R_0_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17455,
+          "calls": 1436,
+          "triangles": 3862871,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17456,
+          "calls": 1093,
+          "triangles": 2836302,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "A_0_1_3": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17472,
+          "calls": 1436,
+          "triangles": 3866949,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17473,
+          "calls": 1126,
+          "triangles": 2933598,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "L_0_1_4": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17489,
+          "calls": 1437,
+          "triangles": 3877803,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17490,
+          "calls": 1097,
+          "triangles": 2800608,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "Q_0_1_5": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17506,
+          "calls": 1437,
+          "triangles": 3876565,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17507,
+          "calls": 1049,
+          "triangles": 2623897,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "K_0_2_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17523,
+          "calls": 1442,
+          "triangles": 3860975,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17524,
+          "calls": 1065,
+          "triangles": 2702020,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "P_0_2_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17540,
+          "calls": 1443,
+          "triangles": 3872279,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17541,
+          "calls": 1117,
+          "triangles": 2896123,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "F_0_2_4": {
+        "changed": 0,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17557,
+          "calls": 1441,
+          "triangles": 3910075,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17558,
+          "calls": 1123,
+          "triangles": 2918319,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "E_0_2_5": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17574,
+          "calls": 1438,
+          "triangles": 3907865,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17575,
+          "calls": 1077,
+          "triangles": 2761767,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "D_1_0_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17591,
+          "calls": 1426,
+          "triangles": 3782001,
+          "points": 280,
+          "lines": 88492
+        },
+        "after": {
+          "frame": 17592,
+          "calls": 1057,
+          "triangles": 2599870,
+          "points": 280,
+          "lines": 88492
+        }
+      },
+      "B_1_0_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17608,
+          "calls": 1423,
+          "triangles": 3816789,
+          "points": 280,
+          "lines": 88492
+        },
+        "after": {
+          "frame": 17609,
+          "calls": 1041,
+          "triangles": 2637459,
+          "points": 280,
+          "lines": 88492
+        }
+      },
+      "R_1_0_3": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17625,
+          "calls": 1419,
+          "triangles": 3817621,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17626,
+          "calls": 1085,
+          "triangles": 2813042,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "B_1_0_4": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17642,
+          "calls": 1419,
+          "triangles": 3841061,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17643,
+          "calls": 1034,
+          "triangles": 2587010,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "D_1_0_5": {
+        "changed": 1,
+        "noise": 1,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17659,
+          "calls": 1417,
+          "triangles": 3844119,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17660,
+          "calls": 1089,
+          "triangles": 2740573,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "U_1_1_1": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17676,
+          "calls": 1437,
+          "triangles": 3855903,
+          "points": 280,
+          "lines": 88492
+        },
+        "after": {
+          "frame": 17677,
+          "calls": 964,
+          "triangles": 2446358,
+          "points": 280,
+          "lines": 88492
+        }
+      },
+      "G_1_1_2": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17693,
+          "calls": 1436,
+          "triangles": 3860039,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17694,
+          "calls": 990,
+          "triangles": 2546314,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "A_1_1_3": {
+        "changed": 1,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17710,
+          "calls": 1435,
+          "triangles": 3862691,
+          "points": 280,
+          "lines": 87412
+        },
+        "after": {
+          "frame": 17711,
+          "calls": 1125,
+          "triangles": 2984642,
+          "points": 280,
+          "lines": 87412
+        }
+      },
+      "V_1_1_4": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17727,
+          "calls": 1434,
+          "triangles": 3872013,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17728,
+          "calls": 1034,
+          "triangles": 2700955,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "O_1_1_5": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17744,
+          "calls": 1436,
+          "triangles": 3874007,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17745,
+          "calls": 1012,
+          "triangles": 2617024,
+          "points": 280,
+          "lines": 86944
+        }
+      },
+      "S_1_2_3": {
+        "changed": 0,
+        "noise": 0,
+        "nonzero": 518400,
+        "before": {
+          "frame": 17761,
+          "calls": 1440,
+          "triangles": 3907385,
+          "points": 280,
+          "lines": 86944
+        },
+        "after": {
+          "frame": 17762,
+          "calls": 1050,
+          "triangles": 2721564,
+          "points": 280,
+          "lines": 86944
+        }
+      }
+    }
+  }
+}
