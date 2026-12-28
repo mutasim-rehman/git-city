@@ -285,9 +285,11 @@ export function Fleet({
       );
       const turn = Math.atan2(Math.sin(v.yaw - from.yaw), Math.cos(v.yaw - from.yaw));
       mesh.rotation.set(pitch, from.yaw + turn * t, roll, "YXZ");
-      mesh.visible =
-        v.position.distanceToSquared(camera.position) <= radius * radius;
-      if (mesh.visible && v.position.distanceToSquared(camera.position) < 14400) seat(role, id, mesh.position.x, mesh.position.y, mesh.position.z, mesh.rotation.y, clock.elapsedTime);
+      const distSq = v.position.distanceToSquared(camera.position);
+      mesh.visible = distSq <= radius * radius;
+      // Only nearby cars cast into the sun map (~100 m); distant fleet is shade-only.
+      mesh.castShadow = mesh.visible && distSq < 10000;
+      if (mesh.visible && distSq < 14400) seat(role, id, mesh.position.x, mesh.position.y, mesh.position.z, mesh.rotation.y, clock.elapsedTime);
     });
   });
   return (

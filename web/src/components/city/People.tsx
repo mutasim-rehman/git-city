@@ -535,8 +535,8 @@ export class Company {
       mesh.raycast = () => {};
       mesh.customDepthMaterial = shade;
       mesh.receiveShadow = true;
-      // The shadow map ends where the small figures begin.
-      mesh.castShadow = level > 0;
+      // Only the closest figure LOD casts shadows; mid/far LODs are shade receivers only.
+      mesh.castShadow = level === 2;
       mesh.count = 0;
       mesh.visible = false;
       this.group.add(mesh);

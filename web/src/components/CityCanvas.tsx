@@ -12,9 +12,6 @@ import { InkStreet } from "./city/ink/Street";
 import { PostHUD, usePost } from "./city/Post";
 import { PostScene, WalkerRig } from "./city/PostScene";
 import { PlaceLife } from "./city/PlaceLife";
-import { Match } from "./city/Match";
-import { LivingCrowds } from "./city/LivingCrowds";
-import { StreetLife } from "./city/StreetLife";
 import { People } from "./city/People";
 import { Dressing } from "./city/Dressing";
 import { DestinationPrompt } from "./city/DestinationPrompt";
@@ -25,14 +22,13 @@ import { GarageHouses } from "./city/GarageHouses";
 import { garageAt } from "@/lib/city/garages";
 import { Ports } from "./city/Kestrel";
 import { snapToDrivingLane } from "@/game/world/RoadGraph";
-import { Festival } from "./city/Festival";
 import "./city/worldShader";
 import { Bend } from "./city/BendRig";
 import { bendWanted } from "./city/bend";
 import { Loose } from "@/ink/nature/Turf";
+import { lush } from "@/ink/nature/Grove";
 import { FlightScene, FlightHUD, session } from "./city/Skyline";
 import { makeCourse } from "@/game/skyline";
-import { Harbour } from "./city/Harbour";
 import { Fireflies } from "./city/Listening";
 import { Arc } from "./city/Frequency";
 import { Archipelago, SignalPath } from "./city/Archipelago";
@@ -40,6 +36,7 @@ import { useRelay, RelayHUD } from "./city/Relay";
 import { land as terrainHeight } from "@/lib/city/relief";
 import { shores } from "@/lib/city/sound";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { CityId, CityTheme, PositionedBuilding } from "@/lib/types";
@@ -50,7 +47,6 @@ import {
   PulseTargetBuilding,
 } from "@/components/city/Buildings";
 import WorldBuildings from "./city/WorldBuildings";
-import Interiors, { RoomCaption } from "./city/Interiors";
 import { FieldBuildingProps } from "@/components/city/FieldBuildingProps";
 import { fieldDisplayLabel, fieldEmoji } from "@/lib/city/buildingFieldStyles";
 import type { CityLayoutResult } from "@/lib/city/layout";
@@ -82,12 +78,21 @@ import { LeftCars } from "@/components/city/LeftCars";
 import { shapeOf, type Ride } from "@/game/content/rides";
 import { OWN, pool } from "@/game/world/motorpool";
 import { supabase } from "@/lib/supabaseClient";
-import { CityDiscoveries } from "./city/WorldExtras";
 import { PhotoDesk, PhotoRig } from "./city/PhotoMode";
 import { FacadeWorkspaces, WorkspaceCamera, useWorkspace } from "./city/WorldWorkspace";
 import { DeferredMount } from "@/components/DeferredMount";
 import { gameAnalytics } from "@/lib/analytics/tracker";
 import { useGameAnalytics } from "@/lib/analytics/useGameAnalytics";
+
+// Heavy street systems load after first paint so cold entry compiles less JS up front.
+const Harbour = dynamic(() => import("./city/Harbour").then((m) => m.Harbour), { ssr: false });
+const Festival = dynamic(() => import("./city/Festival").then((m) => m.Festival), { ssr: false });
+const Match = dynamic(() => import("./city/Match").then((m) => m.Match), { ssr: false });
+const LivingCrowds = dynamic(() => import("./city/LivingCrowds").then((m) => m.LivingCrowds), { ssr: false });
+const StreetLife = dynamic(() => import("./city/StreetLife").then((m) => m.StreetLife), { ssr: false });
+const CityDiscoveries = dynamic(() => import("./city/WorldExtras").then((m) => m.CityDiscoveries), { ssr: false });
+const Interiors = dynamic(() => import("./city/Interiors"), { ssr: false });
+const RoomCaption = dynamic(() => import("./city/Interiors").then((m) => ({ default: m.RoomCaption })), { ssr: false });
 
 export type { CarVariant };
 
@@ -571,9 +576,7 @@ export function CityCanvas({
   const [mouse, setMouse] = useState(false);
   const [navigation, setNavigation] = useState(legacy);
   const climate = useClimate(cityActive && !legacy)
-  const { night } = climate
-  // Drivers switch their lights on for the dark, for rain and for fog.
-  const dim = night || climate.rain > 0.3 || climate.mist > 0.5
+  const { night, dim } = climate
   const [inspection, setInspection] = useState<PositionedBuilding | null>(null);
   const [level, setLevel] = useState<number | null>(null);
   const [showLinks, setShowLinks] = useState(false);
@@ -734,6 +737,8 @@ export function CityCanvas({
   }, [showStatsBox, statsOpenToken, statsBuilding]);
 
   const [quality, setQuality] = useState<Quality>(firstQuality);
+  // Leaf shadows only on high/ultra — Grove reads this each frame.
+  lush.shadows = quality === "high" || quality === "ultra";
   const pickQuality = (q: Quality) => { keepQuality(q); setQuality(q); };
 
   // Going to Low or back builds every shader again. The game waits for it.
@@ -756,7 +761,7 @@ export function CityCanvas({
           cameraFar: 6000,
         };
       case "ultra":
-        return { npcMaxCars: 10, npcViewRadius: 1050, shadowMapSize: 3072, cameraFar: 9000 };
+        return { npcMaxCars: 10, npcViewRadius: 1050, shadowMapSize: 2048, cameraFar: 9000 };
       case "high":
       default:
         return {
@@ -808,9 +813,19 @@ export function CityCanvas({
 
   useEffect(() => {
     if (!cityActive && !streetMode) return;
+    // HUD pose ~4 Hz; 3D systems read playerPoseRef directly where possible.
     const id = window.setInterval(() => {
+      const p = playerPoseRef.current;
       if (streetMode) {
-        setUiPose({ ...playerPoseRef.current });
+        setUiPose((old) =>
+          old &&
+          Math.abs(old.x - p.x) < 0.35 &&
+          Math.abs(old.z - p.z) < 0.35 &&
+          Math.abs(old.yaw - p.yaw) < 0.04 &&
+          Math.abs(old.speed - p.speed) < 0.4
+            ? old
+            : { x: p.x, z: p.z, yaw: p.yaw, speed: p.speed },
+        );
         if (ship) setInstruments({ ...ship });
       }
       setDots((old) => drivers.length ? drivers.filter((p) => p.track.shown.ready).map((p) => ({ id: p.id, x: p.track.shown.x, z: p.track.shown.z, yaw: p.track.shown.yaw, mode: p.track.shown.mode, color: p.paint, name: p.name })) : old.length ? [] : old);
@@ -820,7 +835,7 @@ export function CityCanvas({
         setToast("Arrived at " + (residenceAt(navTarget)?.title ?? goal.name)); setPin(null); setNavTarget(null); setNavQuery(""); setNavRoute([])
         window.setTimeout(() => setToast(null), 2200)
       }
-    }, 120)
+    }, 250)
     return () => window.clearInterval(id)
   }, [cityActive, streetMode, goal, navTarget, ship, arrival, drivers])
   const destinationXZ = goal
@@ -1003,12 +1018,24 @@ export function CityCanvas({
     window.addEventListener("keydown", open, true);
     return () => window.removeEventListener("keydown", open, true);
   }, [doorId, onGarage]);
+  // Nearest road node for relay/mail paths — updated only when the node itself changes.
+  const [relayFrom, setRelayFrom] = useState<RoadNodeId | null>(null);
+  useEffect(() => {
+    if (!streetMode || ship || legacy) return;
+    if (!mail && !relay.tour && !objective) return;
+    const id = window.setInterval(() => {
+      const p = playerPoseRef.current;
+      const node = nearestRoadNode(roadGraph, p.x, p.z);
+      setRelayFrom((prev) => (prev === node ? prev : node));
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [streetMode, ship, legacy, mail, relay.tour, objective, roadGraph]);
   const relayRoute = useMemo(() => {
-    if (mail && uiPose) return aStar(roadGraph, nearestRoadNode(roadGraph, uiPose.x, uiPose.z), nearestRoadNode(roadGraph, mail.x, mail.z));
-    if (ship || legacy || !uiPose || (!objective && !relay.tour)) return [];
-    const goal = { x: relay.x, z: relay.z };
-    return aStar(roadGraph, nearestRoadNode(roadGraph, uiPose.x, uiPose.z), nearestRoadNode(roadGraph, goal.x, goal.z));
-  }, [mail, ship, legacy, roadGraph, uiPose, objective, relay.tour, relay.x, relay.z]);
+    if (!relayFrom) return [];
+    if (mail) return aStar(roadGraph, relayFrom, nearestRoadNode(roadGraph, mail.x, mail.z));
+    if (ship || legacy || (!objective && !relay.tour)) return [];
+    return aStar(roadGraph, relayFrom, nearestRoadNode(roadGraph, relay.x, relay.z));
+  }, [mail, ship, legacy, roadGraph, relayFrom, objective, relay.tour, relay.x, relay.z]);
   const canLaunch = cityActive && !paused && !foot && !ship && !mouse && !legacy && !relay.tour && streetMode && !inspection && !exploring && !showReviewModal && !photo;
   const launch = useCallback((target?: PositionedBuilding) => {
     if (document.pointerLockElement) document.exitPointerLock();
@@ -1186,7 +1213,7 @@ export function CityCanvas({
       <CityAmbientAudio pose={playerPoseRef} />
       <Canvas
         frameloop={asleep ? "never" : "always"}
-        dpr={quality === "low" ? 1 : [1, quality === "ultra" ? 2 : quality === "high" ? 1.5 : 1.25]} gl={{ antialias: quality !== "low", alpha: false }} shadows="percentage"
+        dpr={quality === "low" ? 1 : [1, quality === "ultra" || quality === "high" ? 1.5 : 1.25]} gl={{ antialias: quality !== "low", alpha: false }} shadows="percentage"
         camera={{ position: [800, 700, 1000], fov: 55, near: ship || flight ? 2 : .35, far: onStreet && !ship && !flight ? 6500 : Math.max(extent * 4, qualityConfig.cameraFar) }}
       >
         <SpawnBarrier ready={legacy || prepared ? onPrepared : undefined} />
@@ -1196,7 +1223,7 @@ export function CityCanvas({
         <fog attach="fog" args={["#fbc4a8", streetMode ? (legacy ? theme.fogNear : 118) : extent * .95, streetMode ? (legacy ? theme.fogFar : 3100) : extent * 3.1]} />
 
         {/* One light. The colours of sun and shade come from the hour. */}
-        <Daylight key={quality} air={climate} wet={wet} shadow={qualityConfig.shadowMapSize} reach={onStreet ? 76 : 420} strokes={quality === "low" ? .6 : 1} />
+        <Daylight air={climate} wet={wet} shadow={qualityConfig.shadowMapSize} reach={onStreet ? 76 : 420} strokes={quality === "low" ? .6 : 1} />
 
         {/* Sky & atmosphere */}
         {!legacy && <Air a={climate} street={onStreet} />}
@@ -1253,7 +1280,7 @@ export function CityCanvas({
           onSelect={b => { if (!streetMode && b.workspaces && !inspection) inspect(b) }}
           meshRef={instancedRef}
         />}
-        {!legacy && <Interiors />}
+        {!legacy && <Interiors quality={quality} />}
         {legacy ? <FieldBuildingProps buildings={buildings} /> : <WorldBuildings key={city} city={city} buildings={buildings} space={space} detailAt={ship ?? inspection ?? uiPose} air={!!ship}
           route={(goal ? navRoute : relayRoute).slice(0, 10).map(id => roadGraph.nodes.get(id)!).filter(Boolean)}
           target={travelTarget} arrive={() => { if (travelTarget) { completeTravel(travelTarget); setTravelTarget(null) } }}
@@ -1290,7 +1317,7 @@ export function CityCanvas({
             {!legacy && <Dressing space={space} reach={quality === "low" ? 120 : quality === "medium" ? 190 : quality === "high" ? 260 : 330} />}
             {!legacy && <LeftCars space={space} />}
             {!legacy && <GarageHouses space={space} />}
-            {!legacy && <LivingCrowds space={space} pose={uiPose} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}
+            {!legacy && <LivingCrowds space={space} pose={playerPoseRef} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} />}
             {!legacy && <StreetLife space={space} hour={climate.hour} rain={climate.rain} snow={climate.snow} paused={paused || held} reach={quality === "low" ? 70 : quality === "medium" ? 100 : 135} most={quality === "low" ? 90 : quality === "medium" ? 170 : 280} />}
             <People />
             {foot && <WalkerRig walker={foot} l={life} space={space} park={life.park} active={live && !navigation && !mouse && !paused} pose={p => { playerPoseRef.current = p }} />}

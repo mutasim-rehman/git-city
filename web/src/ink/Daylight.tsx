@@ -35,12 +35,36 @@ export function Daylight({
 }) {
   const light = useRef<T.DirectionalLight>(null);
   const target = useMemo(() => new T.Object3D(), []);
-  const budget = useRef({ time: 0, frames: 0 });
+  const budget = useRef({ time: 0, frames: 0, applied: 0 });
   const canvas = useThree((s) => s.gl.domElement);
   useEffect(() => {
     canvas.addEventListener("webglcontextrestored", relight);
     return () => canvas.removeEventListener("webglcontextrestored", relight);
   }, [canvas]);
+
+  // Apply requested shadow map size without remounting Daylight (avoids full shader rebuilds).
+  useEffect(() => {
+    const sun = light.current;
+    if (!sun) return;
+    const want = shadow > 0 ? shadow : 0;
+    sun.castShadow = want > 0;
+    if (!want) {
+      budget.current.applied = 0;
+      return;
+    }
+    const s = sun.shadow;
+    if (s.mapSize.x === want && budget.current.applied === want) return;
+    // Resize in place; Three allocates a new map on the next shadow render.
+    if (s.map && s.mapSize.x !== want) {
+      s.map.dispose();
+      s.map = null!;
+    }
+    s.mapSize.set(want, want);
+    s.needsUpdate = true;
+    budget.current.applied = want;
+    budget.current.time = budget.current.frames = 0;
+  }, [shadow]);
+
   useFrame(({ scene, camera, clock, gl }, dt) => {
     readPage(air, page);
     const u = inkUniforms;
@@ -64,18 +88,22 @@ export function Daylight({
     b.time += Math.min(dt, 0.1);
     b.frames++;
     // Hold a size for six seconds. One missed frame cannot force a new shadow map.
-    if (b.time >= 6 && shadow && !centre) {
+    // Only downscale from the configured size — never dispose upward thrash within the window.
+    if (b.time >= 6 && shadow && !centre && b.applied > 0) {
       const mean = b.time / b.frames;
-      const size = mean > 0.026 ? shadow / 2 : mean < 0.017 ? shadow : s.mapSize.x;
+      const size = mean > 0.026 ? Math.max(512, shadow / 2) : mean < 0.017 ? shadow : s.mapSize.x;
       if (size !== s.mapSize.x) {
-        s.map?.dispose();
-        s.map = null;
+        if (s.map) {
+          s.map.dispose();
+          s.map = null!;
+        }
         s.mapSize.set(size, size);
         s.needsUpdate = true;
+        b.applied = size;
       }
       b.time = b.frames = 0;
     }
-    const step = (reach * 2) / s.mapSize.x;
+    const step = (reach * 2) / Math.max(1, s.mapSize.x);
     const at = centre ?? camera.position, x = Math.round(at.x / step) * step, z = Math.round(at.z / step) * step;
     const y = centre ? Math.round(at.y / step) * step : Math.max(0, Math.round((at.y - 16) / step) * step);
     target.position.set(x, y, z);

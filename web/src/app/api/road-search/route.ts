@@ -5,22 +5,17 @@ import path from "node:path";
 const indexes = new Map<string, Promise<[string, string][]>>();
 async function index(city: string) {
   const rows: [string, string][] = [];
-  for (let i = 0; i < 32; i++) {
-    const data: Record<string, { projects: { name: string }[] }> = JSON.parse(
-      await readFile(
-        path.join(
-          process.cwd(),
-          "public",
-          "world",
-          city,
-          "projects-" + i + ".json",
-        ),
+  const sheets = await Promise.all(
+    Array.from({ length: 32 }, (_, i) =>
+      readFile(
+        path.join(process.cwd(), "public", "world", city, "projects-" + i + ".json"),
         "utf8",
-      ),
-    );
+      ).then((raw) => JSON.parse(raw) as Record<string, { projects: { name: string }[] }>),
+    ),
+  );
+  for (const data of sheets)
     for (const [user, sheet] of Object.entries(data))
       for (const p of sheet.projects) rows.push([user, p.name]);
-  }
   return rows;
 }
 export async function GET(request: Request) {

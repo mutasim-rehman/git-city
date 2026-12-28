@@ -51,6 +51,7 @@ function berths(): Berth[] {
   return out;
 }
 const at = new T.Object3D();
+const wingScratch = new T.Matrix4();
 /** Sets a boat on the water: it rises, rolls and tugs at its rope. */
 function float(kind: Craft, i: number, x: number, z: number, yaw: number, t: number, wind: number) {
   const big = kind === "ferry" || kind === "dhow" ? 0.5 : kind === "fisher" ? 0.8 : 1.25, a = t * (0.9 + 0.13 * (i % 5)) + i * 2.4, w = 0.55 + wind * 0.9;
@@ -170,8 +171,8 @@ function Gulls({ x, y, z, still, count = 9 }: { x: number; y: number; z: number;
       at.position.set(x + r * sin(a), y + 5 * sin(a * 1.7 + i) + i * 1.6, z + r * 0.8 * cos(a));
       at.rotation.set(0, a + PI / 2, -0.3, "YXZ"); at.scale.setScalar(1.35); at.updateMatrix();
       kit.parts[0]!.setMatrixAt(i, at.matrix);
-      const m = at.matrix.clone();
-      for (const e of [1, -1]) { at.position.set(0, 0.04, 0.05); at.rotation.set(0, 0, e * flap); at.scale.setScalar(1); at.updateMatrix(); kit.parts[e > 0 ? 1 : 2]!.setMatrixAt(i, at.matrix.premultiply(m)); }
+      wingScratch.copy(at.matrix);
+      for (const e of [1, -1]) { at.position.set(0, 0.04, 0.05); at.rotation.set(0, 0, e * flap); at.scale.setScalar(1); at.updateMatrix(); kit.parts[e > 0 ? 1 : 2]!.setMatrixAt(i, at.matrix.premultiply(wingScratch)); }
     }
     for (const m of kit.parts) m.instanceMatrix.needsUpdate = true;
   });
