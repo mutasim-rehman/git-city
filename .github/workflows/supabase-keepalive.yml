@@ -1,0 +1,53 @@
+# Ping Supabase PostgREST so the Free Tier project is not paused for inactivity.
+# Hits Postgres via a public SELECT on github_users (RLS allows anon read).
+name: Supabase Keepalive
+
+on:
+  schedule:
+    # Every 3 days at 09:00 UTC — well inside the 7-day Free Tier inactivity window.
+    - cron: "0 9 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          missing=0
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "::error::Missing repository secret SUPABASE_URL (same value as NEXT_PUBLIC_SUPABASE_URL in web/.env.local)."
+            missing=1
+          fi
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Missing repository secret SUPABASE_ANON_KEY (same value as NEXT_PUBLIC_SUPABASE_ANON_KEY in web/.env.local)."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Query github_users (PostgREST)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          url="${SUPABASE_URL%/}/rest/v1/github_users?select=id&limit=1"
+          http_code=$(curl -sS -o /tmp/supabase-keepalive-body.txt -w "%{http_code}" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Accept: application/json" \
+            "$url")
+
+          if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
+            echo "::error::Supabase keepalive failed with HTTP ${http_code}"
+            cat /tmp/supabase-keepalive-body.txt
+            exit 1
+          fi
+
+          echo "Supabase keepalive OK (HTTP ${http_code})"
