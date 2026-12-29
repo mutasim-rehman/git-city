@@ -147,11 +147,14 @@ function sidle(a: Local, space: Space, ux: number, uz: number, step: number, flo
   return go;
 }
 
-export function LivingCrowds({ space, pose, hour, rain, snow, paused = false }: { space: Space; pose: Point | null; hour: number; rain: number; snow: number; paused?: boolean }) {
+type PoseIn = Point | null | { current: Point };
+
+export function LivingCrowds({ space, pose, hour, rain, snow, paused = false }: { space: Space; pose: PoseIn; hour: number; rain: number; snow: number; paused?: boolean }) {
   const everyone = useMemo(() => locals(), []), heading = useRef(new Map<number, number>());
 
   useFrame(({ clock }, raw) => {
-    const dt = paused ? 0 : Math.min(raw, 0.08), t = clock.elapsedTime, px = pose?.x ?? 0, pz = pose?.z ?? 0;
+    const p = pose && "current" in pose ? pose.current : pose;
+    const dt = paused ? 0 : Math.min(raw, 0.08), t = clock.elapsedTime, px = p?.x ?? 0, pz = p?.z ?? 0;
     const wet = Math.max(rain, rainfall.value), day = citySchedule(hour, rain, snow), brolly = Math.min(1, Math.max(day.umbrellaChance, wet > 0.1 ? 0.78 : 0));
     for (const a of everyone) {
       const away = Math.hypot(a.dest.x - px, a.dest.z - pz);

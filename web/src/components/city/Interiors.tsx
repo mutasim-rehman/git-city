@@ -18,14 +18,18 @@ import { onAnchor } from "./bend";
 import { cover, outside } from "./coverage";
 import { settle } from "./cull";
 import { register } from "./People";
+import type { Quality } from "@/ink/Finish";
 
 /**
  * The rooms of the homes on Genesis Heights. A home is furnished by a helper thread while you
  * come up the road and is taken apart again when you leave. Its doors swing open for you.
  */
-const NEAR = 78, FAR = 118;
+const NEAR = { low: 48, medium: 58, high: 78, ultra: 78 } as const;
+const FAR = { low: 78, medium: 95, high: 118, ultra: 118 } as const;
+/** Interior body (furniture/detail) waits until closer; doors stay for approach continuity. */
+const DETAIL = { low: 22, medium: 32, high: 48, ultra: 56 } as const;
 type Hung = { hinge: T.Group; x: number; y: number; z: number; side: 1 | -1; w: number; open: number };
-type Shown = { root: T.Group; body: T.Mesh; doors: Hung[]; reach: number; x: number; z: number; off: () => void };
+type Shown = { root: T.Group; body: T.Mesh; doors: Hung[]; reach: number; x: number; z: number; key: string; off: () => void };
 
 function mesh(p: Printed) {
   const m = new T.Mesh(printed(p), [masonry(false, false, true)]);
@@ -43,7 +47,7 @@ function raise(f: Furnished, sheet: T.DataTexture): Shown {
   const {geometry}=body,{ranges,faces}=f;
   geometry.addGroup(0,f.solid.index.length,0);
   const unwatch=onAnchor(camera=>{
-    if(!root.visible)return;
+    if(!root.visible || !body.visible)return;
     cover(faces,camera);
     // Coalesce consecutive ranges without rearranging triangles or re-uploading indices.
     let n=0;
@@ -79,10 +83,10 @@ function raise(f: Furnished, sheet: T.DataTexture): Shown {
     return { hinge, x: l.x - c * l.side * half, y: l.y, z: l.z + s * l.side * half, side: l.side, w: l.w, open: 0 };
   });
   const offs = [unwatch,shine("inside " + f.key, lamps), register("inside " + f.key, f.extras.people)];
-  return { root, body, doors, reach: open.reach, x: home.x, z: home.z, off: () => { offs.forEach((g) => g()); root.removeFromParent(); root.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); }); } };
+  return { root, body, doors, reach: open.reach, x: home.x, z: home.z, key: f.key, off: () => { offs.forEach((g) => g()); root.removeFromParent(); root.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); }); } };
 }
 
-export default function Interiors({ fine = 1 }: { fine?: number }) {
+export default function Interiors({ fine = 1, quality = "medium" }: { fine?: number; quality?: Quality }) {
   // Finish compiles the entire scene (including hidden meshes) against the actual
   // half-float target and sunlight during loading. Include the home variant there,
   // so the first visit doesn't link it synchronously during a walk.
@@ -102,6 +106,9 @@ export default function Interiors({ fine = 1 }: { fine?: number }) {
     return t;
   }, []);
   const work = useRef({ shown: new Map<string, Shown>(), asked: "", next: 0, worker: null as Worker | null, ready: [] as Furnished[] });
+  const near = NEAR[quality] * fine;
+  const far = FAR[quality] * fine;
+  const detail = DETAIL[quality] * fine;
   useEffect(() => {
     const w = work.current;
     const refresh = () => {
@@ -141,21 +148,27 @@ export default function Interiors({ fine = 1 }: { fine?: number }) {
     const f = w.ready.shift();
     if (f) { w.asked = ""; if (!w.shown.has(f.key)) { const s = raise(f, sheet); w.shown.set(f.key, s); root.add(s.root); visit.ready.add(f.key); visit.refresh?.(); } }
 
-    for (const s of w.shown.values()) for (const d of s.doors) {
-      // Allow a closing leaf to settle before skipping inactive homes.
-      if (!s.root.visible && !d.open) continue;
-      const near = !s.root.visible ? Infinity : Math.min(stroller.live && Math.abs(stroller.y - d.y) < 3 ? Math.hypot(stroller.x - d.x, stroller.z - d.z) : 99, Math.abs(y - d.y) < 4 ? Math.hypot(x - d.x, z - d.z) + 1 : 99), want = near < 3.4 + d.w / 2 ? 1 : 0;
-      if (d.open === want) continue;
-      d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.1);
-      const k = d.open * d.open * (3 - 2 * d.open);
-      d.hinge.children[0]!.parent!.rotation.y = (d.hinge.userData.yaw ??= d.hinge.rotation.y) - d.side * k * 1.5;
+    for (const s of w.shown.values()) {
+      const away = Math.max(0, Math.hypot(x - s.x, z - s.z) - s.reach);
+      const inside = visit.active?.r.key === s.key;
+      // Doors stay for approach; furniture/detail body waits until near the door or entered.
+      s.body.visible = !!(s.root.visible && (inside || away < detail));
+      for (const d of s.doors) {
+        // Allow a closing leaf to settle before skipping inactive homes.
+        if (!s.root.visible && !d.open) continue;
+        const nearDoor = !s.root.visible ? Infinity : Math.min(stroller.live && Math.abs(stroller.y - d.y) < 3 ? Math.hypot(stroller.x - d.x, stroller.z - d.z) : 99, Math.abs(y - d.y) < 4 ? Math.hypot(x - d.x, z - d.z) + 1 : 99), want = nearDoor < 3.4 + d.w / 2 ? 1 : 0;
+        if (d.open === want) continue;
+        d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.1);
+        const k = d.open * d.open * (3 - 2 * d.open);
+        d.hinge.children[0]!.parent!.rotation.y = (d.hinge.userData.yaw ??= d.hinge.rotation.y) - d.side * k * 1.5;
+      }
     }
     if (now < w.next) return;
     w.next = now + 200;
-    let best = "", least = NEAR * fine;
+    let best = "", least = near;
     for (const o of opened()) {
       const away = visit.active === o || visit.gate === o ? -1 : Math.max(0, Math.hypot(x - o.r.x, z - o.r.z) - o.reach), have = w.shown.get(o.r.key);
-      if (have && away > FAR * fine) { have.off(); visit.ready.delete(o.r.key); w.shown.delete(o.r.key); }
+      if (have && away > far) { have.off(); visit.ready.delete(o.r.key); w.shown.delete(o.r.key); }
       else if (!have && away < least) { least = away; best = o.r.key; }
     }
     if (!best || w.asked) return;

@@ -22,6 +22,7 @@ type Shown = { detail: Detail; pieces: Piece[]; leave: () => void };
 
 /** How near a square must be for each level of detail, and how far before it is dropped again. */
 const NEAR = 34, NEAR_OUT = 62, MID = 215, MID_OUT = 270;
+const viewDir = new T.Vector3();
 
 function raise(b: Built, key: string): Shown {
   const pieces: Piece[] = [];
@@ -119,7 +120,7 @@ export default function WorldBuildings({ buildings, space, detailAt, air, route,
     s.next = now + 80;
     const p: Pose = detailAt ?? { x: 0, z: -200 }, speed = p.speed ?? 0, yaw = p.yaw ?? 0, lead = air ? 5 : 3.4;
     const ahead = { x: p.x + (p.vx ?? -Math.sin(yaw) * speed) * lead, z: p.z + (p.vz ?? -Math.cos(yaw) * speed) * lead };
-    const view = camera.getWorldDirection(new T.Vector3());
+    const view = camera.getWorldDirection(viewDir);
     // A square is as near as its nearest edge, or the edge of a landmark that is wider than the square.
     const range = (c: Cell, a: Point) => {
       let d = Math.hypot(Math.max(0, Math.abs(c.x - a.x) - CELL / 2), Math.max(0, Math.abs(c.z - a.z) - CELL / 2));

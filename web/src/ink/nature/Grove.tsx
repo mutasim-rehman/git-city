@@ -16,7 +16,8 @@ const { floor, hypot, max, min } = Math;
 const CELL = 96, REGION = 1152;
 const REACH = { near: 110, middle: 480 }, MOST = { near: 130, middle: 800, close: 260, low: 2400 };
 /** A film has time to draw more plants with care: how many times further, and how many times as many. Set it before the plants are laid out. */
-export const lush = { reach: 1, most: 1 };
+/** `shadows` is set from the view quality menu: leaf shadows only on high/ultra. */
+export const lush = { reach: 1, most: 1, shadows: false };
 const reachOf = (kind: Species) => (kind === "bush" ? 300 : kind === "fern" ? 120 : LOW.has(kind) ? 170 : REACH.middle) * lush.reach;
 const key = (x: number, z: number) => floor(x / CELL) * 8192 + floor(z / CELL);
 
@@ -51,7 +52,7 @@ function lay(kind: Species, rows: ArrayLike<number>, root: T.Group): Bed {
     return mesh;
   };
   const near = sheet(shape[0]!, kit.leaf, low ? MOST.close : MOST.near), middle = sheet(shape[1]!, kit.leaf, low ? MOST.low : MOST.middle);
-  near.castShadow = !low;
+  near.castShadow = !low && lush.shadows;
   near.customDepthMaterial = kit.cast;
   const far = low ? null : distantLeaf(from);
   for (const list of regions.values()) {
@@ -127,6 +128,8 @@ export function Grove({ garden }: { garden: Garden }) {
   const turn = useMemo(() => ({ next: 0, look: new T.Vector3() }), []);
   useFrame(({ camera }) => {
     camera.getWorldDirection(turn.look);
+    // Keep cast flags in sync if the player changes quality without remounting the grove.
+    for (const b of beds) if (!b.low) b.near.castShadow = lush.shadows;
     // A few kinds each frame, so no single frame carries all the work.
     for (let i = 0, done = 0; i < beds.length && done < 5; i++) {
       const b = beds[turn.next++ % beds.length]!;

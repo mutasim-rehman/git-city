@@ -353,10 +353,8 @@ export function PostScene({ space, l }: { space: Space; l: Life }) {
     if (!l.page) l.time.current += Math.min(dt, 0.1);
     const t = l.time.current,
       b = route(t);
-    if (
-      Math.floor(t * 5) !== Math.floor((t - Math.min(dt, 0.1)) * 5) &&
-      !l.page
-    )
+    // HUD bus clock only needs whole-second React updates; 3D uses l.time.current.
+    if (!l.page && Math.floor(t) !== Math.floor(t - Math.min(dt, 0.1)))
       l.setSeconds(t);
     const went = Math.hypot(b.x - bus.current!.position.x, b.z - bus.current!.position.z);
     bus.current!.position.set(b.x, 0.06, b.z);

@@ -66,8 +66,9 @@ void main(){
 
   // Wet ground mirrors the street in broken upright strokes. Open water always does.
   float still=step(7.5,mine.x);
-  float damp=rich>.5&&world.y>-1.&&world.y<1.6?inkAir.x:0.;
-  if(wetGround>.5&&max(inkAir.y,damp)+still>.02&&depth<mix(130.,420.,still)&&eye.y>.25){
+  float damp=rich>.9&&world.y>-1.&&world.y<1.6?inkAir.x:0.;
+  // Wet-ground mirrors and hollow ink only run on ultra (rich≈1); medium/high keep outlines.
+  if(rich>.9&&wetGround>.5&&max(inkAir.y,damp)+still>.02&&depth<mix(130.,420.,still)&&eye.y>.25){
     // Puddles after rain; on a clear night only the patches where water was thrown.
     if(damp>.02)damp*=.66*smoothstep(.535,.585,texture2D(inkNoise,world.xz*.021).a+(texture2D(inkNoise,world.xz*.19).a-.54)*.16);
     // The shift is cut into steps, so the picture breaks into strokes and never into grain.
@@ -132,7 +133,7 @@ void main(){
 
   // Hollows. Pairs of samples a fixed size in the world, so ink stays put as you move.
   float hollow=0.;
-  if(far<.5&&rich>.5){
+  if(far<.5&&rich>.9){
     float reach=.00116*900.*pixel.y;
     vec2 dir=vec2(.94,.342);
     for(int i=0;i<4;i++){
@@ -229,11 +230,12 @@ export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality;
   const warm = useRef<{ step: "cold" | "busy" | "done"; since: number; left: Set<T.Material>; plain: boolean; rest: number }>({ step: "cold", since: 0, left: new Set(), plain: false, rest: 0 });
   const budget = useRef({ age: 0, average: 16, scale: 1, before: 0, rest: 0 });
   const fall = useRef(dryAir());
+  const sized = useRef({ w: 0, h: 0 });
   const pass = useMemo(() => {
     const buffer = new T.WebGLRenderTarget(1, 1, {
       type: T.HalfFloatType,
       depthTexture: new T.DepthTexture(1, 1),
-      samples: tier === "ultra" ? 4 : tier === "high" ? 2 : 0,
+      samples: tier === "ultra" || tier === "high" ? 2 : 0,
     });
     const stage = new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
     const uniforms = {
@@ -248,7 +250,8 @@ export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality;
       fallWay: { value: new T.Vector3(0, -1, 0) },
       fallAhead: { value: new T.Vector3(0, 0, -1) },
       fallAt: { value: new T.Vector2() },
-      rich: { value: tier === "low" ? 0 : 1 },
+      // 0 = low (no rich ink), 0.5 = medium/high outlines, 1 = ultra wet/hollow
+      rich: { value: tier === "ultra" ? 1 : tier === "low" ? 0 : 0.5 },
     };
     const ink = new T.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, vertexShader: FLAT, fragmentShader: FINISH });
     const fit = new T.ShaderMaterial({ uniforms: { picture: { value: stage.texture }, pixel: uniforms.pixel, mood: { value: 0 }, cell: { value: 5 } }, depthTest: false, depthWrite: false, vertexShader: FLAT, fragmentShader: FIT });
@@ -262,6 +265,7 @@ export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality;
     corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
     // Asking for errors makes the browser wait for each shader. Test builds still ask.
     if (process.env.NEXT_PUBLIC_RENDER_TEST !== "1" && process.env.NODE_ENV === "production") gl.debug.checkShaderErrors = false;
+    sized.current.w = sized.current.h = 0;
     return () => {
       pass.buffer.dispose();
       pass.stage.dispose();
@@ -346,8 +350,12 @@ export function Finish({ tier, onView, onDrawn, ready = true }: { tier: Quality;
     u.planes.value.set(cam.near, cam.far);
     leanRain(fall.current, u, cam, dt);
     const draw = (w: number, h: number, out: T.WebGLRenderTarget | null) => {
-      buffer.setSize(w, h);
-      stage.setSize(w, h);
+      if (sized.current.w !== w || sized.current.h !== h) {
+        buffer.setSize(w, h);
+        stage.setSize(w, h);
+        sized.current.w = w;
+        sized.current.h = h;
+      }
       u.invProjection.value.copy(cam.projectionMatrixInverse);
       u.pixel.value.set(1 / w, 1 / h);
       pass.fit.uniforms.mood.value = darkroom.mood;
