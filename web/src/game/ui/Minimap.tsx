@@ -16,6 +16,7 @@ type Props = {
   walking?:boolean;
   destinationXZ: { x: number; z: number } | null;
   route: RoadNodeId[];
+  raceLine?: { x: number; z: number }[];
   sectors?: Array<{ id: number; rect: LayoutRect }>;
   park?: LayoutRect | null;
   lake?: LayoutRect | null;
@@ -62,7 +63,7 @@ export function Minimap({
   playerYaw = null,
   otherPlayers = [],
   destinationXZ, speed=0, walking=false,
-  route,
+  route, raceLine,
   sectors = [],
   park = null,
   lake = null,
@@ -115,14 +116,12 @@ export function Minimap({
     );
   }, [bounds, size]);
   const routePoints = React.useMemo(() => {
-    if (!route.length) return "";
-    const pts = route
-      .map((id) => graph.nodes.get(id))
-      .filter(Boolean)
+    if (!raceLine && !route.length) return "";
+    const pts = (raceLine ?? route.map((id) => graph.nodes.get(id)).filter(Boolean))
       .map((n) => project(bounds, n!.x, n!.z, size))
       .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`);
     return pts.join(" ");
-  }, [route, graph, size, bounds]);
+  }, [route, raceLine, graph, size, bounds]);
 
   const playerP = playerXZ ? project(bounds, playerXZ.x, playerXZ.z, size) : null;
   const destP = destinationXZ

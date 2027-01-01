@@ -191,6 +191,7 @@ export class Steward {
       name: string;
       car: CarVariant;
       rules: Rules;
+      patch?: Partial<Rules>;
       p: Point;
       revision: number;
     },
@@ -247,8 +248,7 @@ export class Steward {
       if (action === "cancel") {
         this.rooms.delete(code);
         return null;
-      }
-      else if (!r.start) r.players = r.players.filter((v) => v !== e);
+      } else if (!r.start) r.players = r.players.filter((v) => v !== e);
       else {
         if (active(d)) d.dnf = true;
         e.key = "";
@@ -259,10 +259,11 @@ export class Steward {
     }
     if (!r.start) {
       if (action === "rules" && host) {
-        if (!valid(m.rules) || m.rules.max < r.players.length)
+        const next = m.patch ? { ...r.rules, ...m.patch } : m.rules;
+        if (!valid(next) || next.max < r.players.length)
           throw Error("Invalid race settings");
         for (const k of Object.keys(defaults) as (keyof Rules)[])
-          Object.assign(r.rules, { [k]: m.rules[k] });
+          Object.assign(r.rules, { [k]: next[k] });
         for (const v of r.players) v.d.ready = false;
       }
       if (action === "car" && CAR_VARIANTS.includes(m.car)) {

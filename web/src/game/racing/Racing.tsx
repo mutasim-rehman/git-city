@@ -19,6 +19,7 @@ export type EventDrive = {
   car: CarVariant;
   locked: boolean;
   gate: Point | null;
+  line: Point[];
   rules: Snapshot["rules"];
 };
 type Props = {
@@ -33,7 +34,7 @@ const clock = (ms: number) =>
   Math.floor(ms / 60000) +
   ":" +
   ((ms % 60000) / 1000).toFixed(2).padStart(5, "0");
-function MapLine({ t, p, next }: { t: Course; p?: Point; next: number }) {
+function MapLine({ t, next }: { t: Course; next: number }) {
   const xs = t.gates.map((g) => g.x),
     zs = t.gates.map((g) => g.z),
     x = Math.min(...xs),
@@ -56,7 +57,12 @@ function MapLine({ t, p, next }: { t: Course; p?: Point; next: number }) {
         strokeLinejoin="round"
       />
       <circle cx={q.x} cy={q.z} r={2 * k} fill="#ffc461" />
-      {p && <circle cx={p.x} cy={p.z} r={1.6 * k} fill="white" />}
+      <circle
+        cx={t.gates.at(-1)!.x}
+        cy={t.gates.at(-1)!.z}
+        r={k}
+        fill="white"
+      />
     </svg>
   );
 }
@@ -101,8 +107,24 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
   useEffect(() => {
     alive.current = true;
     const s = session.current;
-    const saved = sessionStorage.getItem(storage);
-    if (saved) Object.assign(s, JSON.parse(saved));
+    try {
+      const saved = sessionStorage.getItem(storage);
+      if (saved) Object.assign(s, JSON.parse(saved));
+    } catch {
+      /* Private browsing may disable storage. */
+    }
+    const remember = () => {
+      try {
+        if (!s.key) sessionStorage.removeItem(storage);
+        else
+          sessionStorage.setItem(
+            storage,
+            JSON.stringify({ key: s.key, code: s.code }),
+          );
+      } catch {
+        /* The live session still works in memory. */
+      }
+    };
     let timer: ReturnType<typeof setTimeout>;
     const abort = new AbortController();
     async function poll() {
@@ -136,30 +158,29 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
         if (abort.signal.aborted) return;
         if (!res.ok) {
           if (/expired/i.test(json.error)) {
-            sessionStorage.removeItem(storage);
             s.key = "";
+            s.start = 0;
+            remember();
             setRace(undefined);
             drive(null);
           }
           fail(json.error);
         } else if (!json) {
-          sessionStorage.removeItem(storage);
           s.key = "";
+          remember();
           drive(null);
           close();
           return;
         } else {
           const r: Snapshot = json.state,
             d = r.players.find((p) => p.id === r.me)!;
+          const changed = s.key !== json.key;
           s.key = json.key;
           s.code = r.code;
           s.start = r.end || d.finish || d.dnf ? 0 : r.start;
           s.revision = d.revision;
           s.offset = r.now - (before + Date.now()) / 2;
-          sessionStorage.setItem(
-            storage,
-            JSON.stringify({ key: s.key, code: s.code }),
-          );
+          if (changed) remember();
           tick(Date.now() + s.offset);
           feed.update(r);
           setRace(r);
@@ -214,6 +235,7 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
         : me.car,
       code: race.code,
       locked,
+      line: t.gates.slice(me.passed % (t.gates.length - 1)),
       gate: running ? t.gates[(me.passed % (t.gates.length - 1)) + 1] : null,
       rules: race.rules,
     });
@@ -262,10 +284,10 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
       localStorage.setItem(personal, JSON.stringify(stats));
       setResult(
         "Local record " +
-          (Number.isFinite(record) ? clock(record) : "?") +
-          " ? PB " +
-          (Number.isFinite(best) ? clock(best) : "?") +
-          " ? " +
+          (Number.isFinite(record) ? clock(record) : "-") +
+          " / PB " +
+          (Number.isFinite(best) ? clock(best) : "-") +
+          " / " +
           stats.wins +
           " wins / " +
           stats.races +
@@ -314,8 +336,7 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
     laps = r.circuit ? r.laps : 1,
     idx = (me.passed % n) + 1,
     host = race.host === me.id;
-  const rules = (patch: Partial<typeof r>) =>
-    send("rules", { rules: { ...r, ...patch } });
+  const rules = (patch: Partial<typeof r>) => send("rules", { patch });
   const leave = <button onClick={() => send("leave")}>Return to city</button>;
   const board = (
     <ol>
@@ -356,14 +377,14 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
             {t.name}　/　LAP {1 + Math.floor(me.passed / n)} OF {laps}
           </small>
           <h2>
-            P{race.players.indexOf(me) + 1}　
+            P{race.players.indexOf(me) + 1} / {race.players.length} &nbsp;　
             {clock(Math.max(0, now - race.start))}
           </h2>
           Gate {idx}/{n}　·　{Math.round(Math.abs(p.speed) * DIAL)} km/h
           <br />
           Lap {clock(Math.max(0, now - me.lapStart))}　 Best{" "}
           {me.best ? clock(me.best) : "—"}
-          <MapLine t={t} p={p} next={idx} />
+          <br />
           <button onClick={() => send("reset")}>Reset</button>
           {leave}
         </aside>
@@ -505,7 +526,11 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
             <select
               aria-label="Vehicle"
               disabled={r.equal && !host}
-              value={me.car}
+              value={
+                r.equal
+                  ? race.players.find((v) => v.id === race.host)!.car
+                  : me.car
+              }
               onChange={(e) => send("car", { car: e.target.value })}
             >
               {CAR_VARIANTS.map((c) => (
@@ -519,6 +544,20 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
             </button>
           </>
         )}
+        {race.end > 0 && (
+          <div className="gcPodium">
+            {race.players
+              .filter((v) => v.finish)
+              .slice(0, 3)
+              .map((v, i) => (
+                <div key={v.id}>
+                  <b>#{i + 1}</b>
+                  {v.name}
+                  <small>{clock(v.finish)}</small>
+                </div>
+              ))}
+          </div>
+        )}
         {board}
         {race.end > 0 && <small>{result}</small>}
         <p role="status">{error}</p>
@@ -531,7 +570,7 @@ export default function Racing({ city, name, car, pose, drive, close }: Props) {
               <button onClick={() => send("cancel")}>Cancel race</button>
             </>
           ) : (
-            race.end && (
+            race.end > 0 && (
               <button className="gold" onClick={() => send("rematch")}>
                 Rematch
               </button>

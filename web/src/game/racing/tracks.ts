@@ -1,3 +1,4 @@
+import { pass } from "../../lib/city/relief";
 import { CURVED_CORRIDORS } from "../../lib/city/roadNetwork";
 export type Point = { x: number; z: number };
 export const distance = (a: Point, b: Point) =>
@@ -86,6 +87,7 @@ export const tracks = [
     4,
     [...climb].reverse().concat([...farm].reverse().slice(1)),
   ),
+  course("Calder Pass", 4, pass),
 ];
 export type Course = (typeof tracks)[number];
 export function spawn(track: Course, passed: number, slot: number) {

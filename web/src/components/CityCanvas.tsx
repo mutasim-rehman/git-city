@@ -1220,7 +1220,7 @@ export function CityCanvas({
     >
       <CityAmbientAudio pose={playerPoseRef} />
       {racing ? <Racing city={city} car={garageCar} name={playerName} pose={playerPoseRef} drive={setEventDrive} close={closeRace} /> :
-        live && !clean && !foot && !ship && !borrowed && !paused && !navigation && <button style={{position:"absolute",right:"3%",top:"24%",zIndex:35,background:"#112936",color:"#ffc461",padding:"9px 16px",borderLeft:"4px solid #ffc461",fontWeight:750}} onClick={()=>setRacing(true)}>? Racing</button>}
+        live && !clean && !foot && !ship && !borrowed && !paused && !navigation && <button style={{position:"absolute",right:"3%",top:"24%",zIndex:35,background:"#112936",color:"#ffc461",padding:"9px 16px",borderLeft:"4px solid #ffc461",fontWeight:750}} onClick={()=>setRacing(true)}>&#9873; Racing</button>}
       <Canvas
         frameloop={asleep ? "never" : "always"}
         dpr={quality === "low" ? 1 : [1, quality === "ultra" || quality === "high" ? 1.5 : 1.25]} gl={{ antialias: quality !== "low", alpha: false }} shadows="percentage"
@@ -1622,7 +1622,8 @@ export function CityCanvas({
                 playerXZ={uiPose ? { x: uiPose.x, z: uiPose.z } : null}
                 speed={uiPose?.speed ?? 0} walking={!!foot} playerYaw={uiPose?.yaw ?? null}
                 otherPlayers={dots}
-                air={!!ship} destinationXZ={ship ? airGoal : destinationXZ ?? mail ?? (relayRoute.length ? { x: relay.x, z: relay.z } : null)}
+                raceLine={eventDrive?.line}
+                air={!!ship} destinationXZ={eventDrive?.gate ?? (ship ? airGoal : destinationXZ ?? mail ?? (relayRoute.length ? { x: relay.x, z: relay.z } : null))}
                 route={ship ? [] : goal ? navRoute : relayRoute}
                 sectors={layoutResult.sectors.map((s) => ({ id: s.id, rect: s.rect }))}
                 park={layoutResult.park}
@@ -1631,7 +1632,7 @@ export function CityCanvas({
               />
             </div></div>
 
-            {!ship && !legacy && !navigation && <div>{wear > 0 && !foot && <div className="worn">{wear}% damaged. Stop and press Y, or find a garage.</div>}<div className="speedo">{Math.round(Math.abs(uiPose?.speed ?? 0) * DIAL)}<small>km/h</small></div></div>}
+            {!racing && !ship && !legacy && !navigation && <div>{wear > 0 && !foot && <div className="worn">{wear}% damaged. Stop and press Y, or find a garage.</div>}<div className="speedo">{Math.round(Math.abs(uiPose?.speed ?? 0) * DIAL)}<small>km/h</small></div></div>}
             {legacy && navigation && <div className="pointer-events-auto w-[280px] rounded-2xl border border-emerald-900 bg-black/75 px-3 py-3 backdrop-blur-md shadow-[0_0_30px_rgba(6,78,59,0.3)]">
               <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/90">
                 Navigation
