@@ -27,7 +27,7 @@ function chooseWire(): OpenWire | null {
 }
 
 /** Joins the city's room once the player is out on the street, and stays until they leave the city. */
-export function useRoom(city: string, playing: boolean, name: string, car: CarVariant, outing: number, ride: Ride | null = null) {
+export function useRoom(city: string, playing: boolean, name: string, car: CarVariant, outing: number, ride: Ride | null = null, raceWire?: OpenWire) {
   const [entered, enter] = useState(false),
     [room, setRoom] = useState<Room | null>(null);
   if (playing && !entered) enter(true);
@@ -40,7 +40,7 @@ export function useRoom(city: string, playing: boolean, name: string, car: CarVa
     room?.introduce(me);
   }, [room, me]);
   useEffect(() => {
-    const wire = entered ? chooseWire() : null;
+    const wire = entered ? raceWire ?? chooseWire() : null;
     if (!wire) return;
     const who = latest.current,
       next = new Room(city, who, wire);
@@ -53,7 +53,7 @@ export function useRoom(city: string, playing: boolean, name: string, car: CarVa
       next.close();
       setRoom(null);
     };
-  }, [city, entered]);
+  }, [city, entered, raceWire]);
   return room;
 }
 const never = () => () => {};

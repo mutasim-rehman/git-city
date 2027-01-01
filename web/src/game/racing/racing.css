@@ -1,0 +1,128 @@
+.gcRace {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  color: #fff6da;
+  font: 600 14px/1.5 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.gcRace.sheet {
+  display: grid;
+  place-items: center;
+  background: #0b1724a8;
+  backdrop-filter: blur(5px);
+  overflow: auto;
+  padding: 18px;
+}
+.gcRace section,
+.gcRace aside {
+  background: #0c1e2bf5;
+  border-top: 4px solid #ffbe5a;
+  box-shadow: 0 12px 44px #00101c55;
+  padding: 22px;
+}
+.gcRace section {
+  width: min(480px, 90vw);
+}
+.gcRace h1,
+.gcRace h2 {
+  font: bold italic 40px/1.2 Georgia;
+  margin: 6px 0 14px;
+}
+.gcRace h2 {
+  font-size: 26px;
+}
+.gcRace small {
+  color: #71dcd7;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.gcRace button,
+.gcRace select,
+.gcRace input:not([type="checkbox"]) {
+  background: #213a48;
+  color: inherit;
+  padding: 8px 12px;
+  border: 1px solid #57717a;
+  border-radius: 4px;
+  margin: 4px 6px 4px 0;
+  cursor: pointer;
+}
+.gcRace button:hover,
+.gcRace .gold {
+  background: #ffc461;
+  color: #122634;
+}
+.gcRace input:not([type="checkbox"]) {
+  width: 155px;
+  letter-spacing: 0.35em;
+  font-size: 21px;
+}
+.gcRace label {
+  margin-right: 10px;
+  font-size: 13px;
+}
+.gcRace input {
+  accent-color: #ffc461;
+  margin-right: 4px;
+}
+.gcRace svg {
+  height: 120px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    #ffffff06 0 1px,
+    transparent 1px 18px
+  );
+}
+.gcRace ol {
+  margin: 10px 0;
+  padding: 0;
+}
+.gcRace li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 0;
+  border-bottom: 1px solid #ffffff20;
+}
+.gcRace li:first-child,
+.gcRace p {
+  color: #ffc461;
+}
+.gcRace.raceLive {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 5vh 3vw;
+  pointer-events: none;
+}
+.gcRace aside {
+  padding: 12px;
+  background: #0c1e2bda;
+  max-width: 44vw;
+}
+.gcRace aside button {
+  pointer-events: auto;
+  font-size: 12px;
+}
+.gcRace strong {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold italic clamp(28px, 5vw, 90px) Georgia;
+  text-align: center;
+  text-shadow: 0 3px 12px #00131f;
+  animation: gcPulse 0.32s ease-out;
+}
+.gcRace strong span {
+  display: block;
+  color: #ffc461;
+}
+@keyframes gcPulse {
+  from {
+    opacity: 0;
+    scale: 1.25;
+  }
+}

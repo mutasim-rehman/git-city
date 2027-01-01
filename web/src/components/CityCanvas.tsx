@@ -85,6 +85,8 @@ import { gameAnalytics } from "@/lib/analytics/tracker";
 import { useGameAnalytics } from "@/lib/analytics/useGameAnalytics";
 
 // Heavy street systems load after first paint so cold entry compiles less JS up front.
+import type { EventDrive } from "@/game/racing/Racing";
+const Racing = dynamic(() => import("@/game/racing/Racing"), { ssr: false });
 const Harbour = dynamic(() => import("./city/Harbour").then((m) => m.Harbour), { ssr: false });
 const Festival = dynamic(() => import("./city/Festival").then((m) => m.Festival), { ssr: false });
 const Match = dynamic(() => import("./city/Match").then((m) => m.Match), { ssr: false });
@@ -453,7 +455,7 @@ export function CityCanvas({
   playerName,
   focusUsername,
   destinationUsername,
-  carVariant = DEFAULT_CAR_VARIANT,
+  carVariant: garageCar = DEFAULT_CAR_VARIANT,
   startInStreetMode = false,
   fullHeight = false,
   initialBiome = "alpine",
@@ -466,6 +468,10 @@ export function CityCanvas({
   inkMode = "off",
   onPrepared, onStream,
 }: CityCanvasProps) {
+  const [racing, setRacing] = useState(false);
+  const [eventDrive, setEventDrive] = useState<EventDrive | null>(null);
+  const closeRace = useCallback(() => { setRacing(false); setEventDrive(null) }, []);
+  const carVariant = eventDrive?.car ?? garageCar;
   const [geoGenSettings, setGeoGenSettings] = useState({
     theme: initialBiome,
     snow: true,
@@ -575,7 +581,9 @@ export function CityCanvas({
   const clean = tidy || photo;
   const [mouse, setMouse] = useState(false);
   const [navigation, setNavigation] = useState(legacy);
-  const climate = useClimate(cityActive && !legacy)
+  const localClimate = useClimate(cityActive && !legacy && !eventDrive)
+  const rules = eventDrive?.rules
+  const climate = useMemo(() => rules ? { ...localClimate, hour:rules.hour, displayHour:rules.hour, night:rules.hour===22, dim:rules.hour===22||rules.rain, rain:Number(rules.rain), cloud:Number(rules.rain), sky:rules.rain?3:0, snow:0, mist:0, day:rules.hour===22?0:1, high:rules.hour===22?0:1 } : localClimate, [rules,localClimate])
   const { night, dim } = climate
   const [inspection, setInspection] = useState<PositionedBuilding | null>(null);
   const [level, setLevel] = useState<number | null>(null);
@@ -782,7 +790,7 @@ export function CityCanvas({
   const [seated, sit] = useState<{ key: string; ride: Ride | null; wear: number; trip: string }>({ key: OWN, ride: null, wear: 0, trip: "" });
   const trip = carVariant + outing, borrowed = seated.trip === trip && seated.key !== OWN ? seated : null;
   useEffect(() => pool.remove(OWN), [trip]);
-  const room = useRoom(city, cityActive, playerName, carVariant, outing, borrowed?.ride);
+  const room = useRoom(eventDrive ? city + "-race-" + eventDrive.code : city, cityActive, playerName, carVariant, outing, borrowed?.ride, eventDrive?.feed.open);
   const { peers: drivers } = usePeers(room);
   const [dots, setDots] = useState<{ id: string; x: number; z: number; yaw: number; mode: number; color: string; name: string }[]>([]);
   // Say who arrived and who left.
@@ -968,7 +976,7 @@ export function CityCanvas({
     },
     [space],
   );
-  const life = usePost(city, uiPose, live && !navigation && !mouse, !!ship, !!goal, freeDrive, setFreeDrive, canStand, {
+  const life = usePost(city, uiPose, !racing && live && !navigation && !mouse, !!ship, !!goal, freeDrive, setFreeDrive, canStand, {
     size: shapeOf(borrowed?.ride ?? null, carVariant).size,
     borrowed: !!borrowed,
     own: () => pool.find(OWN),
@@ -1036,7 +1044,7 @@ export function CityCanvas({
     if (ship || legacy || (!objective && !relay.tour)) return [];
     return aStar(roadGraph, relayFrom, nearestRoadNode(roadGraph, relay.x, relay.z));
   }, [mail, ship, legacy, roadGraph, relayFrom, objective, relay.tour, relay.x, relay.z]);
-  const canLaunch = cityActive && !paused && !foot && !ship && !mouse && !legacy && !relay.tour && streetMode && !inspection && !exploring && !showReviewModal && !photo;
+  const canLaunch = !racing && cityActive && !paused && !foot && !ship && !mouse && !legacy && !relay.tour && streetMode && !inspection && !exploring && !showReviewModal && !photo;
   const launch = useCallback((target?: PositionedBuilding) => {
     if (document.pointerLockElement) document.exitPointerLock();
     if (!target && objective) {
@@ -1211,6 +1219,8 @@ export function CityCanvas({
       className={`${live ? "in-town" : ""} relative w-full overflow-hidden bg-black shadow-[0_0_60px_rgba(2,6,23,0.95)] ${fullHeight ? "border-0 min-h-0 flex-1 rounded-none" : "border border-emerald-950 h-[560px] rounded-3xl"}`}
     >
       <CityAmbientAudio pose={playerPoseRef} />
+      {racing ? <Racing city={city} car={garageCar} name={playerName} pose={playerPoseRef} drive={setEventDrive} close={closeRace} /> :
+        live && !clean && !foot && !ship && !borrowed && !paused && !navigation && <button style={{position:"absolute",right:"3%",top:"24%",zIndex:35,background:"#112936",color:"#ffc461",padding:"9px 16px",borderLeft:"4px solid #ffc461",fontWeight:750}} onClick={()=>setRacing(true)}>? Racing</button>}
       <Canvas
         frameloop={asleep ? "never" : "always"}
         dpr={quality === "low" ? 1 : [1, quality === "ultra" || quality === "high" ? 1.5 : 1.25]} gl={{ antialias: quality !== "low", alpha: false }} shadows="percentage"
@@ -1255,7 +1265,11 @@ export function CityCanvas({
         {!legacy && <Harbour mended={!!(life.echoes & 16)} still={held} who={playerPoseRef} />}
         {live && life.site >= 0 && <Fireflies index={life.site} solved={!!(life.echoes & (1 << life.site))} />}
         {live && !ship && life.cue && <Arc point={life.cue.point} />}
-        {live && !ship && goal && <SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget || !!navTarget.home} compact={!!navTarget?.home} />}
+        {eventDrive?.gate && <group position={[eventDrive.gate.x,ground(eventDrive.gate.x,eventDrive.gate.z)+5,eventDrive.gate.z]}>
+          <mesh><cylinderGeometry args={[9,9,10,32,1,true]}/><meshBasicMaterial transparent opacity={.23} color="#62ffff" depthWrite={false} /></mesh>
+          <mesh position={[0,7,0]} rotation={[Math.PI,0,0]}><coneGeometry args={[2,4,4]}/><meshBasicMaterial color="#ffc461"/></mesh>
+        </group>}
+        {live && !eventDrive && !ship && goal && <SignalPath route={navRoute} graph={roadGraph} x={goal.x} z={goal.z} stop={!navTarget || !!navTarget.home} compact={!!navTarget?.home} />}
         {(canLaunch || relay.tour && streetMode && !inspection && !exploring) && !flight && !goal && relayRoute.length > 0 && <SignalPath route={relayRoute} graph={roadGraph} x={mail?.x ?? relay.x} z={mail?.z ?? relay.z} stop={!mail && !!relay.task} compact={inkMode === "slice"} />}
 
         {/* ── City infrastructure (order matters for z-fighting) ── */}
@@ -1328,17 +1342,17 @@ export function CityCanvas({
             <StreetView onWear={showWear} key={carVariant + outing} time={life.time} paused={paused || held} walking={!!foot} space={space} airborne={!!ship || (photo && !stage.car)}
               hour={climate.hour} rain={climate.rain}
               inkMode={inkMode}
-              onExit={() => setStreetMode(false)}
-              warp={legacy ? null : relay.warp} coastal={!legacy} headlights={!legacy && dim} inspecting={!cityActive || paused || !!foot || !!ship || mouse || (!legacy && navigation) || showReviewModal || (!legacy && relay.chart) || !!flight || !!inspection || !streetMode || exploring || photo}
+              onExit={() => { if (!racing) setStreetMode(false) }}
+              warp={eventDrive?.warp ?? (legacy ? null : relay.warp)} coastal={!legacy} headlights={!legacy && dim} inspecting={(racing && (!eventDrive || eventDrive.locked)) || !cityActive || paused || !!foot || !!ship || mouse || (!legacy && navigation) || showReviewModal || (!legacy && relay.chart) || !!flight || !!inspection || !streetMode || exploring || photo}
               focusBuilding={focusBuilding}
               carVariant={carVariant} ride={borrowed?.ride ?? null} rideKey={borrowed?.key ?? OWN} rideWear={borrowed?.wear ?? 0}
               onVehiclePose={(pose) => { playerPoseRef.current = pose }}
               roadGraph={roadGraph}
               defaultSpawn={defaultSpawn}
-              npcMaxCars={qualityConfig.npcMaxCars * 2}
+              npcMaxCars={rules && !rules.traffic ? 0 : qualityConfig.npcMaxCars * 2}
               viewRadius={qualityConfig.npcViewRadius}
               moonPosition={moonPosition}
-              room={room}
+              room={rules && !rules.contact ? null : room}
             />
             <StreetTargetTracker
               enabled={!ship && !flight && streetMode && !inspection}
@@ -1457,7 +1471,7 @@ export function CityCanvas({
       </Canvas>
 
       {redrawing && <p className="pp repaint" role="status">Drawing the city again</p>}
-      {live && !clean && !navigation && !mouse && <PostHUD l={life} navigating={!!goal} ship={!!ship} garages={onGarage && (() => onGarage())} flats={onVisit && (() => onVisit(""))} company={<Company room={room} join={(p) => {
+      {live && !racing && !clean && !navigation && !mouse && <PostHUD l={life} navigating={!!goal} ship={!!ship} garages={onGarage && (() => onGarage())} flats={onVisit && (() => onVisit(""))} company={<Company room={room} join={(p) => {
         // Pull up a few lengths behind them.
         const lane = snapToDrivingLane(roadGraph, p.x + 13 * Math.sin(p.yaw), p.z + 13 * Math.cos(p.yaw));
         relay.setWarp({ x: lane.x, z: lane.z, yaw: p.yaw });

@@ -49,6 +49,7 @@ function driver(name: string, car: CarVariant, now: number) {
     wrong: false,
     slot: 0,
     revision: 0,
+    pose: [0, 0, 0, 0, 0, 0, 0, 0] as import("../net/track").Packet,
   };
 }
 type Driver = ReturnType<typeof driver>;
@@ -72,12 +73,14 @@ export type Snapshot = Omit<Race, "players" | "expires"> & {
 const active = (d: Driver) => !d.dnf && !d.finish;
 function reset(r: Race, e: Entry, now: number) {
   e.p = spawn(tracks[r.rules.track], e.d.passed, e.d.slot);
+  const at = spawn(tracks[r.rules.track], e.d.passed, e.d.slot);
+  e.d.pose = [now / 1000, at.x, 0, at.z, at.yaw, 0, 0, 0];
   e.time = Math.max(now, r.start);
   e.credit = 0;
   e.d.revision++;
   e.d.wrong = e.d.miss = false;
 }
-function advance(r: Race, e: Entry, p: Point, now: number) {
+function advance(r: Race, e: Entry, p: Point & { yaw?: number }, now: number) {
   const d = e.d,
     t = tracks[r.rules.track],
     n = t.gates.length - 1;
@@ -99,7 +102,20 @@ function advance(r: Race, e: Entry, p: Point, now: number) {
     reset(r, e, now);
     return;
   }
+
+  const dt = (now - e.time) / 1000;
+  if (dt < 0.045) return;
   e.credit = Math.min(5, budget - travel);
+  d.pose = [
+    now / 1000,
+    p.x,
+    0,
+    p.z,
+    Number.isFinite(p.yaw) ? p.yaw! : d.pose[4],
+    (p.x - e.p.x) / dt,
+    (p.z - e.p.z) / dt,
+    0,
+  ];
   e.time = now;
   const i = d.passed % n,
     a = t.gates[i],
@@ -119,7 +135,11 @@ function advance(r: Race, e: Entry, p: Point, now: number) {
     Math.floor(d.passed / n) * t.length +
     a.s +
     Math.max(0, Math.min(len, along));
-  if (distance(p, b) > 10 && !(along >= len && along < len + 10 && across < 9))
+  if (
+    i === n - 1
+      ? along < len - 0.001 || across > 9
+      : distance(p, b) > 10 && !(along >= len && along < len + 10 && across < 9)
+  )
     return;
   d.passed++;
   d.progress = Math.floor((d.passed - 1) / n) * t.length + b.s;
@@ -133,8 +153,10 @@ function advance(r: Race, e: Entry, p: Point, now: number) {
 
 export class Steward {
   rooms = new Map<string, Race>();
-  sweep(now: number) {
-    for (const [code, r] of this.rooms) {
+  sweep(now: number, only?: string) {
+    for (const [code, r] of only
+      ? [[only, this.rooms.get(only)!] as const]
+      : this.rooms) {
       if (now >= r.expires) {
         this.rooms.delete(code);
         continue;
@@ -174,8 +196,9 @@ export class Steward {
     },
     now = Date.now(),
   ) {
-    this.sweep(now);
     const { action, city } = m;
+    if (action === "create" || this.rooms.has(String(m.code)))
+      this.sweep(now, action === "create" ? undefined : String(m.code));
     let code = String(m.code);
     if (action === "create") {
       if (
@@ -202,7 +225,7 @@ export class Steward {
     const r = this.rooms.get(code);
     if (!r || r.city !== city)
       throw Error("Invalid or expired code for this city");
-    let e = r.players.find((v) => v.key === m.key);
+    let e = r.players.find((v) => v.key && v.key === m.key);
     if (action === "create" || action === "join") {
       if (r.start || r.players.length >= r.rules.max)
         throw Error("Race full or already started");
@@ -221,14 +244,17 @@ export class Steward {
       host = r.host === d.id;
     d.seen = now;
     if (action === "leave" || (action === "cancel" && host && !r.start)) {
-      if (action === "cancel") this.rooms.delete(code);
+      if (action === "cancel") {
+        this.rooms.delete(code);
+        return null;
+      }
       else if (!r.start) r.players = r.players.filter((v) => v !== e);
       else {
         if (active(d)) d.dnf = true;
         e.key = "";
         d.seen = now - 30001;
       }
-      this.sweep(now);
+      this.sweep(now, code);
       return null;
     }
     if (!r.start) {
@@ -276,7 +302,7 @@ export class Steward {
       if (action === "reset") reset(r, e, now);
       if (action === "pose" && m.revision === d.revision)
         advance(r, e, m.p, now);
-      this.sweep(now);
+      this.sweep(now, code);
     }
     const { players, expires, ...publicRace } = r;
     void expires;

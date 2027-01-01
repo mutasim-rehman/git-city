@@ -62,9 +62,18 @@ function course(name: string, level: number, path: Point[], closed = false) {
   }
   return { name, level, closed, grid, gates, length };
 }
+// Downtown follows the Crown Park collectors in cityRoads, clear of the park.
+const downtown = [
+  [-288, -315],
+  [288, -315],
+  [288, 315],
+  [-288, 315],
+  [-288, -315],
+].map(([x, z]) => ({ x, z }));
 export const tracks = [
   course("Sea breeze", 0, shore),
   course("Waterfront dash", 0, line("southspur")),
+  course("Downtown Grand Prix", 1, downtown, true),
   course("Margalla express", 1, line("ringway")),
   course("Chinar crossing", 1, [...shore, ...fields.slice(1)]),
   course("Pine descent", 2, line("pinetrail")),

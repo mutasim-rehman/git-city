@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
 import { Steward, defaults } from "../src/game/racing/server";
 import { tracks, distance } from "../src/game/racing/tracks";
-import { nearestNetworkRoad } from "../src/lib/city/roadNetwork";
+import { cityRoads } from "../src/lib/city/sound";
+import { extraRoadSegments } from "../src/lib/city/roadNetwork";
+const roads = cityRoads().concat(extraRoadSegments());
+function onRoad(p: { x: number; z: number }) {
+  return roads.some(({ x1, x2, z1, z2, width }) => {
+    const dx = x2 - x1,
+      dz = z2 - z1;
+    const u = Math.min(
+      1,
+      Math.max(
+        0,
+        ((p.x - x1) * dx + (p.z - z1) * dz) / (dx * dx + dz * dz || 1),
+      ),
+    );
+    return Math.hypot(p.x - x1 - u * dx, p.z - z1 - u * dz) <= width / 2;
+  });
+}
 let now = 1700000000000;
 const s = new Steward();
 function send(
@@ -42,6 +58,8 @@ for (const [track, t] of tracks.entries()) {
   send("rules", host, {
     rules: { ...defaults, track, circuit: t.closed, laps: 2 },
   });
+  for (const gate of t.gates)
+    assert(onRoad(gate), t.name + " " + JSON.stringify(gate));
   send("ready", host);
   send("ready", guest);
   const race = send("start", host).state;
@@ -58,7 +76,7 @@ for (const [track, t] of tracks.entries()) {
   );
   for (const [i, p] of t.grid.entries()) {
     assert(t.grid.slice(0, i).every((q) => distance(p, q) > 5));
-    assert(nearestNetworkRoad(p.x, p.z).distance < 4);
+    assert(onRoad(p), t.name + " grid");
   }
   let p = t.grid[0],
     last = now;
